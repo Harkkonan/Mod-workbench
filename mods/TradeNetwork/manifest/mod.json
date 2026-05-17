@@ -337,7 +337,7 @@
       "jsonPath": "_analysis/WindroseAssetLibrary/requests/20260517-031620-TradeNetwork_vendor_markets.json",
       "result": "historical-blocked-run",
       "blockingIssue": "Configured FModel export root was missing during the request.",
-      "nextAction": "Superseded by 20260517-034424 after the Workbench FModel path was corrected."
+      "nextAction": "Superseded by 20260517-034424 after the ignored Workbench FModel setting was corrected."
     },
     {
       "id": "20260517-034424-TradeNetwork_vendor_markets",
@@ -345,7 +345,7 @@
       "path": "_analysis/WindroseAssetLibrary/requests/20260517-034424-TradeNetwork_vendor_markets.md",
       "jsonPath": "_analysis/WindroseAssetLibrary/requests/20260517-034424-TradeNetwork_vendor_markets.json",
       "result": "created-static-matches-after-fmodel-root-fix",
-      "summary": "Confirmed TradeOutpost, TradeContact, ClayT01, CraftTrade, DA_CraftParams_Trade, R5BLLootParams, contract, unlock, and vendor hits from the FModel export root at C:/Users/Brian/OneDrive/Documents/New project/FModel/Output/Exports/R5. Broad content terms such as package, stock, and recipe are noisy because Unreal JSON metadata repeats those words.",
+      "summary": "Confirmed TradeOutpost, TradeContact, ClayT01, CraftTrade, DA_CraftParams_Trade, R5BLLootParams, contract, unlock, and vendor hits from the private local FModel evidence root at C:/Users/Brian/OneDrive/Documents/New project/FModel/Output/Exports/R5. Broad content terms such as package, stock, and recipe are noisy because Unreal JSON metadata repeats those words.",
       "nextAction": "Use refined TradeOutpost/Trader/ClayT01/UI/scenario terms plus runtime TradeNetworkScout output to confirm exact price, quantity, output, authority, and rollback behavior."
     },
     {
@@ -656,7 +656,7 @@
     "Ship inventory can contain currency-like stacks in Character Editor output; TradeNetwork must prove the purchase source before touching or relying on ship inventory.",
     "Character Editor research is mapping evidence only. Do not call the editor API, commit raw save dumps, or use save mutation as the TradeNetwork release route.",
     "Visible prices may be driven by Piastre/Guinea item paths, another currency item, a wallet-like component, recipe cost fields, or UI view models; the exact route is not proven.",
-    "The active FModel export root is an older project path outside this workspace; keep Workbench settings intact or research requests will lose static coverage.",
+    "The local FModel evidence root is an older/private project path outside this workspace; keep ignored Workbench settings deliberate or research requests will lose static coverage.",
     "Broad asset-request terms such as package, stock, and recipe are noisy against Unreal JSON metadata; prefer exact TradeOutpost, Trader, UI, and asset-name fragments.",
     "Adding new market rows may leave save or uninstall behavior unproven; first proof should replace one existing row.",
     "Progression gates, boss unlocks, permit requirements, delivery timers, and package/container outputs may be separate fields from stock and price.",

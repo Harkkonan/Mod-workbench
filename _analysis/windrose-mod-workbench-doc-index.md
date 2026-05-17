@@ -8,7 +8,15 @@ This index is for the clean `Mod workbench` workspace at:
 
 `C:\Dev\WindroseModWorkbench`
 
-After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy is archive/fallback storage, not the live editing workspace.
+After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy is archive-only reference storage, not the live editing workspace.
+
+## Path Roles After Migration
+
+- `C:\Dev\WindroseModWorkbench` is the only active Workbench repo and the only normal edit/commit/push location.
+- The old OneDrive `Mod workbench` copy is archive-only. Do not edit, stage, commit, or push from it.
+- `C:\Users\Brian\OneDrive\Documents\Agent edit` is private read-only Character Editor Agent evidence, not a Workbench repo.
+- `C:\Users\Brian\OneDrive\Documents\New project` is private historical/local FModel and research evidence, not a Workbench repo.
+- Ignored local evidence under `_analysis/WindroseModWorkbench/` and `_analysis/WindroseAssetLibrary/` can be used for analysis, but only distilled conclusions belong in tracked docs.
 
 ## Start Here
 
@@ -97,9 +105,9 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
 Local-only supporting evidence:
 
 - `C:\Users\Brian\OneDrive\Documents\Agent edit`
-  - Read-only Character Editor Agent project and generated exports. Use it for current evidence, but do not copy raw dumps, presets, save UUIDs, account paths, or backups into tracked docs.
+  - Private read-only Character Editor Agent project and generated exports. Use it for current evidence, but do not copy raw dumps, presets, save UUIDs, account paths, or backups into tracked docs.
 - `C:\Users\Brian\OneDrive\Documents\New project`
-  - Historical workspace. Pull forward only distilled lessons when needed, especially UE4SS logger/debugging lessons about direct hook payloads, capped class/function discovery, stale runtime installs, and retired broad scan shapes.
+  - Private historical/local evidence workspace, including older FModel exports and UE4SS logger lessons. Pull forward only distilled lessons when needed, especially direct hook payloads, capped class/function discovery, stale runtime installs, and retired broad scan shapes.
 
 - `_analysis/pirate-treasure-delusion-next-step-plan.md`
   - Current next-step plan for the Pirate Treasure Delusion scout line.

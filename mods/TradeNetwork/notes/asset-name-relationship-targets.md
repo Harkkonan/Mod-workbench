@@ -53,15 +53,15 @@ Initial Asset Library search terms:
 ```text
 requestDossier: _analysis/WindroseAssetLibrary/requests/20260517-031620-TradeNetwork_vendor_markets.md
 requestJson: _analysis/WindroseAssetLibrary/requests/20260517-031620-TradeNetwork_vendor_markets.json
-result: dossier created; no static FModel matches because configured export root was missing
+result: dossier created; no static FModel matches because the configured local FModel evidence root was missing
 missingRoot: C:\Users\Brian\OneDrive\Documents\Mod workbench\FModel\Output\Exports\R5
-nextAction: superseded by corrected request after Workbench FModel path was pointed at the old project export root
+nextAction: superseded by corrected request after the ignored Workbench setting was pointed at the private local evidence export root
 ```
 
 Corrected Asset Library search:
 
 ```text
-activeFModelRoot: C:\Users\Brian\OneDrive\Documents\New project\FModel\Output\Exports\R5
+localEvidenceFModelRoot: C:\Users\Brian\OneDrive\Documents\New project\FModel\Output\Exports\R5
 requestDossier: _analysis/WindroseAssetLibrary/requests/20260517-034424-TradeNetwork_vendor_markets.md
 requestJson: _analysis/WindroseAssetLibrary/requests/20260517-034424-TradeNetwork_vendor_markets.json
 refinedRouteDossier: _analysis/WindroseAssetLibrary/requests/20260517-035745-TradeNetwork_outpost_trader_route.md

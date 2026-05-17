@@ -10,7 +10,9 @@ Canonical workspace:
 C:\Dev\WindroseModWorkbench
 ```
 
-Treat `C:\Dev\WindroseModWorkbench` as the active workspace. Treat the old OneDrive `Mod workbench` copy as archive/fallback storage. Treat `New project` as historical unless the user explicitly asks to pull something forward.
+Treat `C:\Dev\WindroseModWorkbench` as the active workspace. Treat the old OneDrive `Mod workbench` copy as archive-only reference storage. Treat `New project` and `Agent edit` as private local evidence sources, not active repos, unless the user explicitly starts a dedicated evidence-review task.
+
+Before editing, staging, committing, or pushing, confirm the current repo root is `C:\Dev\WindroseModWorkbench`. Do not use the old OneDrive archive as the working tree.
 
 ## Chat Naming Pattern
 
@@ -180,7 +182,7 @@ mods/<ModName>/
   sessions/
   notes/
 
-Use manifest/mod.json as the editable source manifest. Keep generated packages in dist/. Do not touch extracted assets, logs, zips, paks, installers, local settings, private save data, unrelated mods, or old New project files unless I explicitly ask.
+Use manifest/mod.json as the editable source manifest. Keep generated packages in dist/. Do not touch extracted assets, logs, zips, paks, installers, local settings, private save data, unrelated mods, or private local evidence folders such as New project or Agent edit unless I explicitly ask.
 
 My mod idea is:
 [describe the idea here]

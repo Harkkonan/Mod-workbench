@@ -107,20 +107,20 @@ _analysis/WindroseAssetLibrary/requests/20260517-031620-TradeNetwork_vendor_mark
 Initial result:
 
 - The new request tool ran successfully and gathered existing TradeNetwork notes, Workbench standards, recent log evidence, and related local research.
-- Static asset matches were not available because the configured FModel export root does not exist: `C:\Users\Brian\OneDrive\Documents\Mod workbench\FModel\Output\Exports\R5`.
+- Static asset matches were not available because the configured local FModel evidence root did not exist: `C:\Users\Brian\OneDrive\Documents\Mod workbench\FModel\Output\Exports\R5`.
 - No relationship seeds could be inferred until targeted FModel exports are restored or re-exported.
 
 Corrected result:
 
 ```text
-activeFModelRoot: C:\Users\Brian\OneDrive\Documents\New project\FModel\Output\Exports\R5
+localEvidenceFModelRoot: C:\Users\Brian\OneDrive\Documents\New project\FModel\Output\Exports\R5
 requestDossier: _analysis/WindroseAssetLibrary/requests/20260517-034424-TradeNetwork_vendor_markets.md
 requestJson: _analysis/WindroseAssetLibrary/requests/20260517-034424-TradeNetwork_vendor_markets.json
 refinedRouteDossier: _analysis/WindroseAssetLibrary/requests/20260517-035745-TradeNetwork_outpost_trader_route.md
 refinedRouteJson: _analysis/WindroseAssetLibrary/requests/20260517-035745-TradeNetwork_outpost_trader_route.json
 ```
 
-- Workbench settings now point at the actual FModel export root in `C:\Users\Brian\OneDrive\Documents\New project\FModel\Output\Exports\R5`.
+- At the time of this request, ignored Workbench settings pointed at the private local FModel evidence root in `C:\Users\Brian\OneDrive\Documents\New project\FModel\Output\Exports\R5`.
 - The request was rerun after the path fix and produced static matches.
 - Useful exact hits include `TradeOutpost`, `TradeContact`, `ClayT01`, `CraftTrade`, `DA_CraftParams_Trade`, `R5BLLootParams`, `contract`, `unlock`, and `vendor`.
 - Broad content terms such as `package`, `stock`, and `recipe` are noisy because Unreal JSON metadata repeats those words. Refined follow-up searches should use exact asset fragments such as `TradeOutpost`, `Trader_Resources`, `DA_CraftParams_Outpost`, `WBP_CraftTrade_Outpost`, `RecipeOutpostProgression`, and `RecipeLootUnlock`.

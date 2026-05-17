@@ -33,12 +33,12 @@ _analysis/WindroseAssetLibrary/requests/20260517-034424-TradeNetwork_vendor_mark
 _analysis/WindroseAssetLibrary/requests/20260517-034424-TradeNetwork_vendor_markets.json
 _analysis/WindroseAssetLibrary/requests/20260517-035745-TradeNetwork_outpost_trader_route.md
 _analysis/WindroseAssetLibrary/requests/20260517-035745-TradeNetwork_outpost_trader_route.json
-activeFModelRoot: C:\Users\Brian\OneDrive\Documents\New project\FModel\Output\Exports\R5
+localEvidenceFModelRoot: C:\Users\Brian\OneDrive\Documents\New project\FModel\Output\Exports\R5
 ```
 
 Corrected result:
 
-- The Workbench FModel setting was updated to the actual old-project export root.
+- The ignored Workbench FModel setting was updated to the private local evidence export root.
 - The request was rerun and produced static asset matches.
 - Useful exact hits include `TradeOutpost`, `TradeContact`, `ClayT01`, `CraftTrade`, `DA_CraftParams_Trade`, `R5BLLootParams`, `contract`, `unlock`, and `vendor`.
 - The strongest current route is the Trade Outpost/resource trader path, with linked outpost UI, trader building item, progression, and unlock assets.

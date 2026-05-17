@@ -68,7 +68,7 @@
 - Ran the Workbench Asset Research Request tool for TradeNetwork vendor markets and linked the local dossier.
 - Added Enhanced Merchant-inspired research lessons: permit/base market route, contract market route, replacement-row-first rule, delivery/package/progression checks, and merchant/localization conflict risk.
 - Expanded `TradeNetworkScout` search vocabulary and targets for market, contract, permit, delivery, unlock, package/container, localization, and trade buy UI evidence.
-- Corrected the Workbench FModel export path to `C:\Users\Brian\OneDrive\Documents\New project\FModel\Output\Exports\R5` and reran the TradeNetwork asset research request.
+- Corrected the local FModel evidence path to `C:\Users\Brian\OneDrive\Documents\New project\FModel\Output\Exports\R5` and reran the TradeNetwork asset research request.
 - Reran a refined outpost-trader route request after the backend ranking fix and linked `_analysis/WindroseAssetLibrary/requests/20260517-035745-TradeNetwork_outpost_trader_route.md`.
 - Promoted the Trade Outpost/resource trader route as the strongest current target chain, with linked resource/food/animal trader building items, outpost trade UI, progression, and unlock assets.
 - Expanded `TradeNetworkScout` targets to include resource/food/animal trader assets, `DA_CraftParams_Outpost`, `BP_HFSM_Trade_Outpost`, outpost recipe-list UI, and recipe progression/unlock scenario assets.

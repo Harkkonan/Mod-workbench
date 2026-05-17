@@ -12,7 +12,9 @@ Active work now lives at:
 C:\Dev\WindroseModWorkbench
 ```
 
-The old OneDrive `Mod workbench` folder is archive/fallback storage after the 2026-05-17 migration. Use OneDrive for dated private backups, not live editing, unless a future migration plan deliberately changes that.
+The old OneDrive `Mod workbench` folder is archive-only reference storage after the 2026-05-17 migration. Do not edit, stage, commit, or push from that copy. If historical material is needed, bring forward only reviewed notes or files through this active workspace in a dedicated task.
+
+Private OneDrive evidence folders such as `New project` and `Agent edit` are not active workspaces. The ignored `WindroseModWorkbench/settings.json` file may point to them so the dashboard can search local FModel exports or read-only Character Editor Agent reports, but those folders stay local-only and outside Git.
 
 ## Start Here
 
@@ -58,6 +60,7 @@ Keep these outside Git and outside normal release packages:
 - extracted FModel exports
 - Character Editor binaries and save dumps
 - Character Editor Agent raw exports, preset JSON, save UUIDs, account paths, and backup inventories
+- private local evidence folders such as `New project` and `Agent edit`
 - UE4SS logs and crash dumps
 - packaged `.pak`, `.ucas`, `.utoc`, `.zip`, `.7z`, `.exe`, and `.dll` files
 - machine-specific `settings.json`

@@ -5,7 +5,8 @@ This is the rewrite target described in WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md.
 Active app:
 - The browser dashboard is now the only active Workbench.
 - Canonical active workspace: `C:\Dev\WindroseModWorkbench`.
-- The old OneDrive `Mod workbench` folder is archive/fallback storage, not the live editing workspace.
+- The old OneDrive `Mod workbench` folder is archive-only reference storage, not the live editing workspace.
+- Private local evidence folders such as `New project` and `Agent edit` may be referenced by ignored settings or research notes, but they are not Workbench roots and should not be edited through normal Workbench cleanup.
 - The old PowerShell WinForms launcher, `App`, `Modules`, `Profiles`, and `Exports` folders were retired to `Retired\WinFormsWorkbench` for reference only.
 
 Browser dashboard:
@@ -65,9 +66,10 @@ Log-driven mod rule:
 
 Character Editor Agent rule:
 - `C:\Users\Brian\OneDrive\Documents\Agent edit` is a local read-only evidence source for save, inventory, fleet, world-storage, and diff reports. Use distilled Agent conclusions in Workbench notes; keep raw Agent exports, presets, save IDs, account paths, and backups local-only.
+- Do not treat `Agent edit` as a Workbench repo or active mod source. It is evidence only unless the user starts a dedicated Agent review.
 
 FModel asset-library rule:
-- The FModel export tree is local reference material only. Keep extracted game-owned content ignored by Git and out of shared mod packages.
+- The FModel export tree is local reference material only, even when the configured path points into an older/private project folder. Keep extracted game-owned content ignored by Git and out of shared mod packages.
 - Use the Asset page to find asset paths and property evidence, then pair those findings with UE4SS logs or in-game tests.
 - Use `Attach Reference` for asset paths worth remembering. It writes local-only notes instead of copying bulk game assets into tracked docs.
 - For large exports, use `Build Index` first. Review file counts, folder summaries, and recent paths before turning on JSON content search or previewing files.

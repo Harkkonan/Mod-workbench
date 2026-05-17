@@ -158,7 +158,7 @@ Use this only as behavior and risk inspiration, not as source material. The rele
 ## Discovery Plan
 
 1. Search the Asset Library for vendor, shop, trade, price, stock, item, resource, animal product, and food terms.
-2. Use the corrected Workbench FModel export root at `C:\Users\Brian\OneDrive\Documents\New project\FModel\Output\Exports\R5`.
+2. Use the FModel export root configured in ignored `WindroseModWorkbench/settings.json`. The 2026-05-17 research used the private local evidence path `C:\Users\Brian\OneDrive\Documents\New project\FModel\Output\Exports\R5`; that path is not the active Workbench workspace.
 3. Run the Workbench Asset Research Request tool for `TradeNetwork vendor markets`; current refined route dossier is `_analysis/WindroseAssetLibrary/requests/20260517-035745-TradeNetwork_outpost_trader_route.md`.
 4. Record candidate cooked paths and related internal names in `notes/asset-name-relationship-targets.md`.
 5. Link static evidence before editing: vendor definition, stock table, item data, price data, recipe row, market/contract/outpost entry, unlock flag, delivery timer, or shop UI reference.
