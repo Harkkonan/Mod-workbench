@@ -100,14 +100,36 @@ _analysis/*
 *.tmp
 *.bak
 *.f-token-backup
+*.token-backup
+.env
+.env.*
+*.env
+*.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+.npmrc
+.pypirc
+id_rsa
+id_ed25519
 *conflicted copy*
 *Conflicted Copy*
 *-Copy*
 *-Brian.json
+**/mod-*.json
+**/manifest/mod-*.json
 **/settings.json
 **/Install-*-Admin.ps1
 **/Run-Install-*-Admin.ps1
 **/Run-Install-*-Admin.cmd
+*.sav
+*.save
+*.savegame
+**/SaveGames/
+**/Saved/SaveGames/
+**/Steam/userdata/
+**/userdata/
 
 # Local/editor/tool folders.
 .vs/
@@ -126,6 +148,13 @@ releases/
 76561198013366814/
 windrosemod/
 MoreMineralResources*/
+**/_extracted/
+**/FModel/Output/Exports/
+**/FModel/Output/Exports/**
+**/Output/Exports/R5/
+**/Output/Exports/R5/**
+**/Character Editor/exports/
+**/Agent edit/exports/
 
 # Generated distribution folders inside source trees. Keep only .gitkeep so the
 # expected mod layout survives checkout; packages inside dist remain ignored.
@@ -135,6 +164,9 @@ MoreMineralResources*/
 **/build/
 **/bin/
 **/obj/
+**/stage/R5/
+mods/WR_EveryShipIsAWhale_v001/build.ps1
+mods/WR_EveryShipIsAWhale_v001/source/every-ship-is-a-whale-overrides.json
 **/node_modules/
 **/.vs/
 **/.idea/
