@@ -1,0 +1,118 @@
+{
+  "schemaVersion": "1.0",
+  "id": "ConsoleEnablerMod",
+  "displayName": "Console Enabler",
+  "author": "RE-UE4SS / Workbench packaged by Brian",
+  "version": "0.1.0",
+  "workbenchBuild": "v001-workbench-utility",
+  "modType": "ue4ss-lua",
+  "summary": "Workbench-managed UE4SS utility that enables the visible in-game Unreal console with Tilde and F10. This is separate from the dashboard command bridge and does not edit gameplay, saves, inventory, or assets.",
+  "game": "Windrose",
+  "gameVersionTested": "unknown-2026-05-17",
+  "releaseChannel": "scout",
+  "confidence": "linked",
+  "createdUtc": "2026-05-17T00:00:00Z",
+  "updatedUtc": "2026-05-17T00:00:00Z",
+  "installTargets": [
+    "client",
+    "ue4ss-runtime",
+    "workbench-utility"
+  ],
+  "requiresAllPlayers": false,
+  "serverSupport": "client-only-utility",
+  "loadOrder": {
+    "prefix": "050",
+    "hint": "ue4ss-console-utility",
+    "mustLoadAfter": [
+      "shared/UEHelpers"
+    ],
+    "mustLoadBefore": []
+  },
+  "variants": {
+    "utilityType": "visible-in-game-console",
+    "consoleKeys": "Tilde,F10",
+    "dashboardBridgeRequired": false,
+    "f12Reserved": true
+  },
+  "runtimeMarkers": {
+    "version": "v001-workbench-utility",
+    "important": [
+      "ConsoleEnablerMod",
+      "v001-workbench-utility loaded",
+      "[ConsoleEnabler]",
+      "ConsoleKey",
+      "Tilde",
+      "F10"
+    ]
+  },
+  "files": [
+    {
+      "relativePath": "stage/ue4ss/ConsoleEnablerMod/README.txt",
+      "installRole": "ue4ss-readme",
+      "targetFolder": "ue4ss/Mods/ConsoleEnablerMod",
+      "sha256": "FE11A5DB80E8D7110AA2F10A13BA5F5024229BF7C90DD46AEBD33D8BFF0B102F",
+      "sizeBytes": 787
+    },
+    {
+      "relativePath": "stage/ue4ss/ConsoleEnablerMod/THIRD_PARTY_NOTICE.txt",
+      "installRole": "third-party-notice",
+      "targetFolder": "ue4ss/Mods/ConsoleEnablerMod",
+      "sha256": "863CB9719930E6F4937D35DBE0372EBDFE04BC609B31CC4158BD36FD181C6D4F",
+      "sizeBytes": 1159
+    },
+    {
+      "relativePath": "stage/ue4ss/ConsoleEnablerMod/Scripts/main.lua",
+      "installRole": "ue4ss-lua-main",
+      "targetFolder": "ue4ss/Mods/ConsoleEnablerMod/Scripts",
+      "sha256": "68D617DA550E84205F23A51F56A36E5B545A8A0EB51E2FCE8A2C847F921BBE81",
+      "sizeBytes": 3265
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "UE4SS",
+      "required": true,
+      "notes": "Requires a working UE4SS Lua runtime in the Windrose install."
+    },
+    {
+      "id": "shared/UEHelpers",
+      "required": true,
+      "notes": "The script requires UEHelpers from the UE4SS shared helper folder."
+    }
+  ],
+  "conflicts": [
+    {
+      "id": "another-ue4ss-mod-with-ConsoleEnablerMod-folder",
+      "severity": "blocker",
+      "reason": "UE4SS mod folder names must be unique."
+    },
+    {
+      "id": "other-console-key-remappers",
+      "severity": "warning",
+      "reason": "Another runtime utility changing InputSettings.ConsoleKeys may add or remove different visible console hotkeys."
+    }
+  ],
+  "testSessions": [
+    {
+      "sessionId": "2026-05-17_ConsoleEnablerMod_v001",
+      "summaryPath": "mods/ConsoleEnablerMod/sessions/2026-05-17_ConsoleEnablerMod_v001/summary.md",
+      "result": "packaged-pending-restart-and-visible-console-proof"
+    }
+  ],
+  "knownRisks": [
+    "Requires shared/UEHelpers to be present in the UE4SS Mods folder.",
+    "Requires a Windrose restart after install before Tilde or F10 will open the visible console.",
+    "The dashboard command bridge does not require this utility; do not block dashboard bridge tests just because the visible console is absent.",
+    "If Windrose or UE4SS changes the console class or viewport behavior, the utility may need a UE4SS update."
+  ],
+  "uninstall": {
+    "strategy": "remove-listed-files",
+    "notes": "Remove ConsoleEnablerMod from the UE4SS Mods folder and remove or disable ConsoleEnablerMod : 1 in mods.txt."
+  },
+  "links": {
+    "source": "https://github.com/UE4SS-RE/RE-UE4SS",
+    "nexus": "",
+    "curseforge": "",
+    "github": "https://github.com/UE4SS-RE/RE-UE4SS"
+  }
+}

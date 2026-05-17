@@ -198,8 +198,9 @@ Boarding Completion Scout, or TradeNetworkScout are loaded.
 `v0.40-no-console-hotkey` adds an `F10` fallback that writes the same goal
 summary to the log when Windrose will not open a console.
 
-`v0.41-console-enabler-compatible` moves the fallback to `F11` so UE4SS
-ConsoleEnablerMod can use `F10` to open the in-game console.
+`v0.41-console-enabler-compatible` moves the fallback to `F11` so the Workbench
+`ConsoleEnablerMod` utility can use `F10` or `Tilde` to open the visible
+in-game console.
 
 `v0.42-effects-shallow-safe` disables the default deep status row/buff/struct
 probes after `ptd effects` crashed during `ST_CharacterBuff` probing on the

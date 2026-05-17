@@ -6,7 +6,9 @@ Purpose: make the durable Windrose modding rules easy for future chats, tools, o
 
 This index is for the clean `Mod workbench` workspace at:
 
-`C:\Users\Brian\OneDrive\Documents\Mod workbench`
+`C:\Dev\WindroseModWorkbench`
+
+After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy is archive/fallback storage, not the live editing workspace.
 
 ## Start Here
 

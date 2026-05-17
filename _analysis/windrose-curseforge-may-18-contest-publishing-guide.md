@@ -181,7 +181,7 @@ Use this for the focused contest-publish pass:
 ```text
 I'm working in:
 
-C:\Users\Brian\OneDrive\Documents\Mod workbench
+C:\Dev\WindroseModWorkbench
 
 This chat is only for preparing one Windrose mod for the CurseForge May 18, 2026 contest.
 

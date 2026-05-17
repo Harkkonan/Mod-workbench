@@ -7,10 +7,10 @@ Purpose: keep Codex chats easy to find by giving each chat one job: Workbench, o
 Canonical workspace:
 
 ```text
-C:\Users\Brian\OneDrive\Documents\Mod workbench
+C:\Dev\WindroseModWorkbench
 ```
 
-Treat `Mod workbench` as the permanent workspace. Treat `New project` as historical unless the user explicitly asks to pull something forward.
+Treat `C:\Dev\WindroseModWorkbench` as the active workspace. Treat the old OneDrive `Mod workbench` copy as archive/fallback storage. Treat `New project` as historical unless the user explicitly asks to pull something forward.
 
 ## Chat Naming Pattern
 
@@ -35,6 +35,9 @@ These are now part of the Workbench process, not just one mod's private notes:
 - The dashboard command bridge is a shared Workbench surface. Bridge-enabled
   UE4SS mods should document their console prefix, command files, full
   allowlist, mobile-safe subset, ack markers, and handoff markers.
+- ConsoleEnablerMod is the shared Workbench utility for the visible in-game
+  console. It is useful for direct `Tilde`/`F10` typing, but it is not required
+  for the dashboard command bridge.
 - The Mobile/LAN companion is a paired, limited phone surface. Record whether a
   test used desktop-only mode or LAN/mobile mode, and keep risky or mutating
   commands desktop-only unless a deliberate test says otherwise.
@@ -70,7 +73,7 @@ bridge profiles, mobile phone access, LAN exposure, or command handoff:
 ```text
 I'm working in:
 
-C:\Users\Brian\OneDrive\Documents\Mod workbench
+C:\Dev\WindroseModWorkbench
 
 This chat is for the shared Workbench dashboard command bridge and Mobile/LAN
 companion, not one mod's gameplay design.
@@ -99,7 +102,7 @@ Copy this into the first Workbench baseline chat:
 ```text
 I'm starting in my clean Windrose modding workspace:
 
-C:\Users\Brian\OneDrive\Documents\Mod workbench
+C:\Dev\WindroseModWorkbench
 
 This chat is for the Workbench itself, not a specific mod.
 
@@ -143,7 +146,7 @@ Use this when starting a chat for exactly one mod or mod idea:
 ```text
 I'm working in:
 
-C:\Users\Brian\OneDrive\Documents\Mod workbench
+C:\Dev\WindroseModWorkbench
 
 This chat is only for [mod name / mod idea].
 
@@ -190,7 +193,7 @@ Use this when starting a chat for target discovery, theory, save mapping, FModel
 ```text
 I'm working in:
 
-C:\Users\Brian\OneDrive\Documents\Mod workbench
+C:\Dev\WindroseModWorkbench
 
 This chat is for research only, not implementation.
 
@@ -215,7 +218,7 @@ Use this when one chat should focus on one install/gameplay test pass:
 ```text
 I'm working in:
 
-C:\Users\Brian\OneDrive\Documents\Mod workbench
+C:\Dev\WindroseModWorkbench
 
 This chat is for one test pass only.
 
@@ -255,7 +258,7 @@ Use this when one chat should focus on preparing exactly one public package, Cur
 ```text
 I'm working in:
 
-C:\Users\Brian\OneDrive\Documents\Mod workbench
+C:\Dev\WindroseModWorkbench
 
 This chat is only for publishing [mod folder / package].
 

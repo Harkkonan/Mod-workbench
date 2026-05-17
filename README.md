@@ -4,6 +4,16 @@ This is the clean Windrose mod-making workspace. It tracks durable standards, Wo
 
 It intentionally does not track extracted game assets, pak archives, crash dumps, installers, logs, screenshots, private save data, local settings, or generated packages.
 
+## Canonical Workspace
+
+Active work now lives at:
+
+```text
+C:\Dev\WindroseModWorkbench
+```
+
+The old OneDrive `Mod workbench` folder is archive/fallback storage after the 2026-05-17 migration. Use OneDrive for dated private backups, not live editing, unless a future migration plan deliberately changes that.
+
 ## Start Here
 
 Read these first when opening a new Codex chat or starting a new mod:
@@ -31,6 +41,7 @@ Read these first when opening a new Codex chat or starting a new mod:
 
 Current migrated active mods:
 
+- `mods/ConsoleEnablerMod/` (Workbench utility for the visible in-game console)
 - `mods/AlphaGoatProject/`
 - `mods/PirateTreasureDelusion/`
 - `mods/TradeNetwork/`

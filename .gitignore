@@ -58,6 +58,10 @@ _analysis/*
 # Source/workbench folders we may want under version control.
 !WindroseModWorkbench/
 !WindroseModWorkbench/**
+!tools/
+!tools/**
+!scripts/
+!scripts/**
 !WindrosePakWorkbench/
 !WindrosePakWorkbench/**
 !WindroseTuner/
@@ -95,6 +99,11 @@ _analysis/*
 *.log
 *.tmp
 *.bak
+*.f-token-backup
+*conflicted copy*
+*Conflicted Copy*
+*-Copy*
+*-Brian.json
 **/settings.json
 **/Install-*-Admin.ps1
 **/Run-Install-*-Admin.ps1
@@ -110,6 +119,10 @@ Lua/
 Process Monitor/
 _reference/
 _package*/
+archive/
+local/
+scratch/
+releases/
 76561198013366814/
 windrosemod/
 MoreMineralResources*/

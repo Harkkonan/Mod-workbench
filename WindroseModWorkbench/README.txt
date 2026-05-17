@@ -4,6 +4,8 @@ This is the rewrite target described in WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md.
 
 Active app:
 - The browser dashboard is now the only active Workbench.
+- Canonical active workspace: `C:\Dev\WindroseModWorkbench`.
+- The old OneDrive `Mod workbench` folder is archive/fallback storage, not the live editing workspace.
 - The old PowerShell WinForms launcher, `App`, `Modules`, `Profiles`, and `Exports` folders were retired to `Retired\WinFormsWorkbench` for reference only.
 
 Browser dashboard:
@@ -17,6 +19,7 @@ Browser dashboard:
 - Use `Scan Sources` to list packages found under the project `mods` folder and nearby archives.
 - Use the source filter on the Mods page to focus the list on Lua checkers or pak packages.
 - Use `Preview Install` before installing to see the exact copy/enable actions and any existing files that will be backed up.
+- Install `ConsoleEnablerMod` when you need the visible in-game console. It is a Workbench utility for `Tilde`/`F10` direct typing and is separate from the dashboard command bridge.
 - Use the Git tab when a mod is ready to snapshot. It can initialize the clean workspace repo, stage the selected mod, optionally include Workbench and standards docs, block local-only artifacts before commit, set a GitHub origin, commit staged files, and push deliberately.
 
 Dashboard developer safety:
@@ -33,6 +36,7 @@ Active dashboard features:
 - Save UnrealPak and the UnrealPak IoStore utilities module path for future pak/IoStore build tests.
 - List installed Pak files.
 - Install, enable, disable, list, and uninstall UE4SS runtime mods such as PirateTreasureDelusion.
+- Install Workbench utility UE4SS mods such as ConsoleEnablerMod when a test needs direct in-game console typing.
 - Label read-only/scout UE4SS Lua tools as Lua checkers and mutating Lua tools as Lua runtime mods in the source picker.
 - Show installed runtime mod versions in the installed mods list and install log.
 - Keep dated runtime backup folders and shared helper folders out of the Installed Runtime Mods list; runtime backups belong under Workbench backups, not beside active UE4SS mods.

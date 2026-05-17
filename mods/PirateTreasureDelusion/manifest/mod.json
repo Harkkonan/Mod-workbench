@@ -171,7 +171,7 @@
       "notes": "Requires a working UE4SS Lua runtime in the Windrose install."
     },
     {
-      "id": "UE4SS ConsoleEnablerMod",
+      "id": "ConsoleEnablerMod",
       "required": false,
       "notes": "Needed for the visible in-game console. PTD v0.51 keeps F11 as a log-only goals fallback if the visible console is unavailable; PTD commands include focused Piastre/Guinea treasure watches, guarded slot badge paint, and ptd currency for the research-backed target dossier."
     }
@@ -307,7 +307,7 @@
     "The v0.51 guarded slot badge painter is intentionally conservative: it paints at most one candidate after a live tooltip target and skips ambiguous matches, but still needs runtime smoke proof on Piastre.",
     "The ptd goals command is a static Workbench testing guide; use latest log evidence and ptd cockpit state to decide whether goals have been completed.",
     "The ptd goals command can only add companion goals for enabled UE4SS mod names it knows about; unknown loaded mods still need manual Workbench review.",
-    "The visible in-game command prompt requires UE4SS ConsoleEnablerMod plus shared UEHelpers to be installed/enabled, followed by a Windrose restart.",
+    "The visible in-game command prompt requires the Workbench ConsoleEnablerMod utility plus shared UEHelpers to be installed/enabled, followed by a Windrose restart.",
     "The F11 no-console fallback is a log-only hotkey and does not open a visible in-game command prompt.",
     "Deep status row-field scouting, buff-widget scouting, and ST_CharacterBuff struct probing are disabled by default because v0.41 crashed during ptd effects on the Character Info status screen.",
     "Research dossier output is local-only and must not be packaged or redistributed; PTD only promotes paths, conclusions, and confidence notes.",
