@@ -1,6 +1,10 @@
 # Windrose Every ship is a Whale! Research - 2026-05-15
 
-Status update, 2026-05-16: the cooked pak direction below is historical evidence. Multiple proof builds did not affect live boarding payouts, so the active mod in `mods/WR_EveryShipIsAWhale_v001` is now the UE4SS Lua runtime inventory-monitor build `v004-runtime-inventory-scan-hardening`. The old active pak artifacts were removed from the mod folder; this note keeps the discovery trail.
+Status update, 2026-05-17: Stage 5 reviewed the current cooked-pak files and kept them ignored as local evidence. The active mod in `mods/WR_EveryShipIsAWhale_v001` is now the UE4SS guarded UI/currency correlation line, currently `v010-guarded-ui-currency-correlation`. Do not force-add `build.ps1`, `source/every-ship-is-a-whale-overrides.json`, `stage/R5`, or future pak output. Safe cooked-data source may be extracted later only as a fresh reviewed spec or note.
+
+Status update, 2026-05-16: the cooked pak direction below became historical evidence. Multiple proof builds did not affect live boarding payouts, so the active mod in `mods/WR_EveryShipIsAWhale_v001` moved to the UE4SS Lua runtime inventory-monitor build `v004-runtime-inventory-scan-hardening`. The old active pak artifacts were removed from tracked source at that point; Stage 5 later documented that any current/recovered cooked-pak experiment files stay ignored local evidence.
+
+Historical warning: pak install commands, proof package names, hashes, and generated stage paths below are part of the discovery trail. They are not current install instructions unless a future dedicated Whale cooked-data review deliberately reopens that route.
 
 ## Goal
 
@@ -260,12 +264,12 @@ Conclusion:
 
 Treat the reusable ship Piastre RSS path as negative for this live boarding-completion reward. The next search direction should follow the actual boarding-completion event: after boarding starts, the game tracks a crew kill quota such as `2/2`; when the quota completes, enemy crew stops fighting and Piastre plus a rare item are granted directly to inventory.
 
-Packaging cleanup note:
+Packaging cleanup note (historical, superseded by the 2026-05-17 Stage 5 cooked-pak decision):
 
-- Active lab pak: `mods/WR_EveryShipIsAWhale_v001/dist/WR_EveryShipIsAWhale_v001_P.pak`
-- Workbench folder install layout also exists at `mods/WR_EveryShipIsAWhale_v001/mod.json` plus `mods/WR_EveryShipIsAWhale_v001/files/pak/WR_EveryShipIsAWhale_v001_P.pak`.
+- Historical lab pak evidence: `mods/WR_EveryShipIsAWhale_v001/dist/WR_EveryShipIsAWhale_v001_P.pak`
+- Historical Workbench folder install layout also existed at `mods/WR_EveryShipIsAWhale_v001/mod.json` plus `mods/WR_EveryShipIsAWhale_v001/files/pak/WR_EveryShipIsAWhale_v001_P.pak`.
 - Old internal draft packages should not be installed.
-- Public release should not include the current `build.ps1` as-is because it contains local game install assumptions and private lab setup details.
+- Public release should not include the ignored cooked-pak build helper or generated output. Any future cooked-data revival needs a fresh reviewed source/spec extraction and a dedicated build review.
 
 ## Risks
 

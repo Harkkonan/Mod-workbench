@@ -35,6 +35,10 @@ Read these first when opening a new Codex chat or starting a new mod:
 - `_analysis/windrose-workbench-implementation-backlog.md`
 - `_analysis/windrose-mod-release-readiness-audit.md`
 
+Before treating any mod as installable, package-ready, publishable, or current,
+check `_analysis/windrose-mod-release-readiness-audit.md` and the decision
+records linked from `_analysis/windrose-mod-workbench-doc-index.md`.
+
 ## Active Work Areas
 
 - `WindroseModWorkbench/`: active browser dashboard source and Workbench docs.

@@ -50,7 +50,7 @@ Status: install actions now generate a basic session folder with `session.json`,
 - Add a handoff coverage check.
 - Include missing marker, bridge command, pending-command, acknowledgement, and mobile-safe warnings in the handoff file.
 
-Status: manual dashboard bridge profiles and mobile-safe subsets exist for the current shared console bridge. Automated cross-file validation is still pending.
+Status: manual dashboard bridge profiles and mobile-safe subsets exist for the current shared console bridge. Recent handoff-marker drift was fixed manually for Pirate Treasure Delusion v0.51, which confirms automated cross-file validation is still pending.
 
 ## Priority 6: Release Gate
 
@@ -96,6 +96,8 @@ Status: first request-oriented slice implemented. The Asset page can create loca
 - Keep extracted game assets, dumps, logs, and private local research ignored by Git.
 - Add a pre-commit/release check for accidental `.dmp`, `.pak`, `.ucas`, `.utoc`, `.uasset`, and extracted FModel files.
 
+Status: migration safety hardening now protects local-only secrets, saves, Steam userdata, extracted assets, FModel exports, generated packages, staged install output, and the current Whale cooked-pak experiment files. A dashboard or command-line pre-commit/release check should still make those rules visible before each package or push.
+
 ## Priority 10: Retired Knowledge And Cleanup
 
 - Link retired folders to salvage notes before deletion.
@@ -104,6 +106,8 @@ Status: first request-oriented slice implemented. The Asset page can create loca
 - Keep old generated package snapshots out of release views.
 - Keep runtime backup folders out of the live UE4SS Mods list and move dated backup folders into Workbench backups instead of leaving them beside active runtime mods.
 
+Status: AlphaGoatProject v003 runtime artifacts and Whale cooked-pak artifacts are now explicitly marked as lab/local evidence rather than current install routes. Future cleanup should add a small decision index for retired or deferred approaches so useful evidence stays findable without making generated files look releasable.
+
 ## Priority 11: Git Snapshot Flow
 
 - Keep the dashboard Git tab aligned with the whitelist-style `.gitignore`.
@@ -111,7 +115,7 @@ Status: first request-oriented slice implemented. The Asset page can create loca
 - Keep push as an explicit action after a GitHub `origin` is deliberately configured.
 - Add future per-mod commit message suggestions from manifest ID, version, release channel, and latest session summary.
 
-Status: first slice implemented in the browser dashboard. It can initialize the clean workspace repo, stage a selected mod, stage mod plus Workbench/standards docs, safety-check staged files, commit, set origin, and push.
+Status: first slice implemented in the browser dashboard. It can initialize the clean workspace repo, stage a selected mod, stage mod plus Workbench/standards docs, safety-check staged files, commit, set origin, and push. The first private GitHub baseline was pushed from `C:\Dev\WindroseModWorkbench` after migration safety hardening and Stage 4/5 standards decisions.
 
 ## Priority 12: Character Editor Agent Evidence
 
@@ -127,3 +131,12 @@ Status: first slice implemented in the browser dashboard. It can initialize the 
 - Show stale installed version warnings when copied runtime files do not match the selected mod's current workbench build.
 - Record restart/no-restart reason in generated gameplay session summaries.
 - Surface retired unsafe scan shapes and crash-prone config toggles in the dashboard test prep checklist.
+
+## Priority 14: Documentation Polish And Decision Index
+
+- Keep the root README, document index, chat starter guide, release-readiness audit, and implementation backlog in agreement after each standards batch.
+- Add a lightweight per-mod decision index that distinguishes active source, lab evidence, generated output, ignored local evidence, and historical research.
+- Add historical-note banners when an older research note contains install commands or package references that are no longer current guidance.
+- Keep current status docs short enough for future Codex chats to read before touching mod folders.
+
+Status: first Stage 6 polish slice updated the current-status docs for the AlphaGoatProject v0.4.1 metadata decision and the Whale Stage 5 cooked-pak decision. Broader prose cleanup, duplicate reduction, and read-order tuning can proceed after this scoped pass.

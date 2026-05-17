@@ -8,6 +8,10 @@ The v003 runtime bridge is no longer the preferred discovery path for AlphaGoatP
 
 - `C:\Users\Brian\OneDrive\Documents\New project\FModel\Output\Exports\R5`
 
+That path is a private local evidence source, not an active workspace and not a
+tracked source tree. Keep any extracted asset bodies local-only; only reviewed
+target paths and conclusions belong in this note.
+
 Research dossier:
 
 - `_analysis/WindroseAssetLibrary/requests/20260517-063143-AlphaGoatProject_goat_spawner_pak_targets.md`

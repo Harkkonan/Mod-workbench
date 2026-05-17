@@ -66,6 +66,10 @@ These are now part of the Workbench process, not just one mod's private notes:
 - Alpha Goat Project currently belongs on the pak/IoStore research route unless
   a future chat deliberately re-opens the older UE4SS bridge artifact. Do not
   treat an old bridge build as the active install route by accident.
+- Every Ship Is A Whale currently belongs on the UE4SS guarded UI/currency
+  correlation route. Its cooked-pak files are ignored local evidence from a
+  negative/deferred experiment; do not force-add them or treat old pak install
+  instructions as current guidance without a dedicated Whale review.
 
 ## Dashboard Bridge And Mobile Chat Starter
 
@@ -152,7 +156,7 @@ C:\Dev\WindroseModWorkbench
 
 This chat is only for [mod name / mod idea].
 
-Before designing or changing anything, read README.md and _analysis/windrose-mod-workbench-doc-index.md, then read the standards docs that apply to this mod.
+Before designing or changing anything, read README.md, _analysis/windrose-mod-workbench-doc-index.md, and _analysis/windrose-mod-release-readiness-audit.md, then read the standards docs that apply to this mod.
 
 Classify the idea as pak-override, pak-iostore, UE4SS Lua, UE4SS C++, WindrosePlus/server-script, tool-only, or hybrid.
 
@@ -323,6 +327,9 @@ or untested scout as a finished stable gameplay mod.
   policy, and clean snapshot flow for staging a selected mod with the right
   Workbench/standards docs.
 - Alpha Goat Project's active direction is pak/IoStore research; its older UE4SS bridge artifact is lab evidence unless a future chat intentionally reopens that route.
+- Every Ship Is A Whale's active direction is the v010 guarded UE4SS UI/currency
+  correlation path; its cooked-pak experiment remains ignored local evidence
+  unless a future dedicated Whale review extracts safe source from conclusions.
 - Active mod work starts in `mods/<ModName>/` and uses `manifest/`, `source/`, `stage/`, `dist/`, `sessions/`, and `notes/`.
 - Save editing, inventory mutation, UE4SS probing, and DLL/native work stay lab-only until proven safe.
 - If a mod adds or changes bridge commands, update its README/config/manifest,

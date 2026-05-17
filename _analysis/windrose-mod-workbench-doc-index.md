@@ -36,6 +36,20 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
   - Use this to keep each chat focused and easy to find later, especially when a mod participates in the shared dashboard command bridge or Mobile/LAN test surface.
   - Also records the current shared Character Editor Agent and UE4SS logger/debugging defaults that future chats should preserve.
 
+## Current Status And Decision Records
+
+- `_analysis/windrose-mod-release-readiness-audit.md`
+  - Current release-state table for each migrated `mods/` folder.
+  - Read this before assuming a mod is active, lab-only, scout, stable, package-ready, or publishable.
+
+- `mods/AlphaGoatProject/notes/research-tool-pak-targets.md`
+  - Current AlphaGoatProject direction record.
+  - Treat AlphaGoatProject as pak/IoStore research with `isInstallable=false` and `packageReady=false` until a dedicated build/test proves otherwise.
+
+- `mods/WR_EveryShipIsAWhale_v001/notes/cooked-pak-experiment-review-2026-05-17.md`
+  - Current Whale cooked-pak decision record.
+  - Keep the existing cooked-pak build helper, override spec, generated `stage/R5` tree, and future pak output ignored unless a dedicated Whale review creates fresh safe source.
+
 ## Community Standard Documents
 
 - `_analysis/windrose-community-mod-standard.md`
@@ -57,10 +71,6 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
 - `_analysis/windrose-session-review-template.md`
   - Standard session review shape for environment, installed mods, expected/observed result, handoff coverage, evidence, and rollback.
   - Use this for generated or manual test summaries.
-
-- `_analysis/windrose-mod-release-readiness-audit.md`
-  - Current release-state table for each migrated `mods/` folder.
-  - Use this to tell whether a mod is active, lab-only, scout, stable, or historical before testing or publishing.
 
 - `_analysis/windrose-curseforge-may-18-contest-publishing-guide.md`
   - Contest-specific publishing guide for the CurseForge Windrose modding contest ending May 18, 2026.
@@ -118,8 +128,9 @@ When starting Windrose modding work:
 
 1. Read the root README.
 2. Read this index.
-3. Read the chat starter guide when opening a new focused chat.
-4. Read the community standard.
-5. Read the ethical modding policy.
-6. Read the release workflow and release gate checklist.
-7. Read the relevant research note only for the specific mod idea.
+3. Read the release-readiness audit before assuming current mod status.
+4. Read the chat starter guide when opening a new focused chat.
+5. Read the community standard.
+6. Read the ethical modding policy.
+7. Read the release workflow and release gate checklist.
+8. Read the relevant research note only for the specific mod idea.
