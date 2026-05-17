@@ -4,6 +4,9 @@
 
 - Kept the old v003 UE4SS runtime artifact manual-first by default if the lab path is reopened.
 - Clarified that the current Workbench target is research/cooked-data planning, not a current installable runtime package.
+- Synchronized the root and canonical manifests to version `0.4.1`, current `pak-iostore` target metadata, and explicit `isInstallable=false` / `packageReady=false` intent.
+- Expanded the deprecated v003 runtime control docs to match the actual `F8`/`F9`/`F10`/`F11` controls and `agp` bridge command allowlist.
+- Corrected the v003 runtime startup log text so it names `F8`, `F9`, `F10`, and `F11` accurately.
 
 ## 0.4.0 - 2026-05-17
 

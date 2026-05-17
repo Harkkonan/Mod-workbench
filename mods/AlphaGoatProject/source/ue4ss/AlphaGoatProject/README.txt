@@ -15,13 +15,24 @@ F9 scans and reports loaded goat-looking actors and spawner candidates.
 F10 searches loaded classes/functions for goat, animal, herd, spawn, health, and damage leads.
 F11 writes bridge status to the log.
 
-Console/bridge commands:
+Console/desktop bridge commands:
 
+agp help
+agp ping
 agp cockpit
+agp goals
+agp route
+agp status
+agp config
+agp safe
 agp report
 agp apply
 agp apex
 agp hunt
+agp loop-on
+agp loop-off
 agp handoff
+agp session <label>
+agp mark <label>
 
 This is a lab candidate. It edits reflected runtime fields when Windrose exposes them, and logs what it changed to UE4SS.log.

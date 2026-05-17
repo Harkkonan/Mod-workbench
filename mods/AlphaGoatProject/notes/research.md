@@ -5,8 +5,8 @@ Created: 2026-05-17
 ## Classification
 
 - Mod idea: make goats stronger and more plentiful.
-- Current implementation: `hybrid` research workspace with a deprecated `ue4ss-lua` lab artifact.
-- Intended release implementation: `pak-iostore` cooked-data override for dedicated-server testing.
+- Current implementation: `pak-iostore` research workspace for cooked-data override planning.
+- Legacy lab artifact: deprecated `ue4ss-lua` v003 runtime bridge retained as reference only.
 - Current dedicated-server status: not built, not tested, not supported yet.
 
 ## Confirmed Facts

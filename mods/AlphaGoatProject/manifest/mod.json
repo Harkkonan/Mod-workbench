@@ -3,11 +3,11 @@
   "id": "AlphaGoatProject",
   "displayName": "Alpha Goat Project",
   "author": "Brian",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "workbenchBuild": "v004-research-tool-pak-targets",
-  "modType": "hybrid",
-  "intendedReleaseModType": "pak-iostore",
-  "summary": "Research-backed Alpha Goat Project workspace. The existing UE4SS package is a lab-only v003 bridge artifact; the dedicated-server target is now a PAK/IoStore cooked-data override for goat population, strength, aggression, and damage.",
+  "modType": "pak-iostore",
+  "legacyLabModType": "ue4ss-lua",
+  "summary": "Research-backed Alpha Goat Project workspace. The current target is a PAK/IoStore cooked-data override for goat population, strength, aggression, and damage. The existing UE4SS files are retained only as a deprecated v003 local lab bridge artifact.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-17",
   "releaseChannel": "lab",
@@ -24,20 +24,20 @@
   "serverSupport": "dedicated-server-untested",
   "loadOrder": {
     "prefix": "120",
-    "hint": "runtime-gameplay-wildlife-balance",
+    "hint": "pak-iostore-wildlife-balance",
     "mustLoadAfter": [],
     "mustLoadBefore": []
   },
   "variants": {
     "scope": "goat actors and goat-related spawners",
     "mode": "more plentiful stronger aggressive goats",
-    "implementation": "v003 runtime bridge retained as lab artifact only; v004 research-tool targets point to pak-iostore cooked-data overrides",
+    "implementation": "current v004 workspace is pak-iostore planning; v003 runtime bridge retained as lab artifact only",
     "dedicatedServerTarget": "pak-iostore installed on the dedicated server content path",
     "researchDossier": "_analysis/WindroseAssetLibrary/requests/20260517-063143-AlphaGoatProject_goat_spawner_pak_targets.md",
     "labRuntimeArtifact": "dist/AlphaGoatProject_v003.zip",
     "labHotkeys": "F8 apply, F9 report, F10 class hunt, F11 bridge status",
     "labConsoleCommand": "agp",
-    "labBridgeCommands": "agp cockpit, agp report, agp apply, agp apex, agp hunt, agp handoff"
+    "labBridgeCommands": "agp help/ping/cockpit/goals/route/status/config/safe/report/apply/apex/hunt/loop-on/loop-off/handoff/session/mark"
   },
   "runtimeMarkers": {
     "version": "v003-dashboard-console-bridge-apex-goats",
@@ -217,6 +217,7 @@
   "knownRisks": [
     "The v003 UE4SS runtime artifact is not a dedicated-server release and is not known to work on dedicated servers.",
     "The dedicated-server target is now pak-iostore cooked-data override work, but no PAK/IoStore build has been created or tested yet.",
+    "isInstallable=false and packageReady=false are intentional: tracked v003 UE4SS source/stage files are lab reference only and no current v004 installable package exists.",
     "FModel JSON exports are research evidence, not directly installable game assets.",
     "Changing IslandGenerator spawner collections or foliage placement constraints can affect world generation, spawn density, and save behavior.",
     "Female goats currently map the aggressive state to fear behavior; making them truly attack may require state-tree or behavior remapping, not only numeric tuning.",

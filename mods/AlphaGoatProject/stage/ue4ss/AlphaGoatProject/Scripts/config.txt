@@ -40,10 +40,16 @@ COUNT_MODE=2x
 # In-game console and dashboard bridge. Open the UE/Windrose console and type:
 #   agp help
 #   agp cockpit
+#   agp goals
+#   agp route
+#   agp status
 #   agp report
 #   agp apply
 #   agp apex
+#   agp hunt
 #   agp handoff
+#   agp session <label>
+#   agp mark <label>
 ENABLE_CONSOLE_INTERFACE=true
 CONSOLE_COMMAND=agp
 CONSOLE_DEFAULT_SESSION=default

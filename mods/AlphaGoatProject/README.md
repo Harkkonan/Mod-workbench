@@ -2,6 +2,7 @@
 
 Windrose goat balance mod research track.
 
+Current workspace version: `0.4.1`
 Current workbench build: `v004-research-tool-pak-targets`
 
 ## Purpose
@@ -27,6 +28,7 @@ The dedicated-server candidate route should tune:
 - Local-only historical package: old v003 UE4SS runtime zips may exist under ignored `dist/`
 - Current package status: research only; not dedicated-server approved
 - Intended release type: `pak-iostore`
+- Manifest package flags: `isInstallable=false`, `packageReady=false`
 - Dedicated server status: planned, not built, not tested
 
 ## Research Targets
@@ -72,6 +74,23 @@ Current evidence gate:
 There is no dedicated-server-approved AlphaGoat package yet. The research points to cooked assets that should load under the server's game content pipeline, which is the right direction for server support, but a PAK build still has to be created and tested.
 
 The v003 UE4SS runtime package should be kept as a local lab artifact only. Runtime mutation requires a runtime loader in the running process and is not proven here as a dedicated-server mod format. Its startup apply default is off so it requires an explicit manual action if a future lab plan deliberately reopens it.
+
+## Deprecated v003 Lab Runtime Controls
+
+Only use these controls if a future lab plan deliberately reopens the old UE4SS route. They are not part of the intended dedicated-server PAK/IoStore release.
+
+- `F8`: apply the runtime goat tuning pass.
+- `F9`: report loaded goat-like actors and spawner candidates.
+- `F10`: hunt loaded goat/animal/herd/spawn/health/damage classes and functions.
+- `F11`: write console/bridge status to the log.
+
+Console and desktop dashboard commands use the `agp` prefix:
+
+- Read/status: `agp help`, `agp ping`, `agp cockpit`, `agp goals`, `agp route`, `agp status`, `agp config`, `agp safe`, `agp handoff`
+- Evidence labels: `agp session <label>`, `agp mark <label>`
+- Lab scans/actions: `agp report`, `agp apply`, `agp apex`, `agp hunt`, `agp loop-on`, `agp loop-off`
+
+Mobile/LAN may use the common read/status commands plus the AlphaGoat `report` extra. Treat `apply`, `apex`, `hunt`, and loop commands as desktop-only lab actions.
 
 ## Uninstall
 

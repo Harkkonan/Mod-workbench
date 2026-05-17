@@ -1321,4 +1321,4 @@ RegisterKeyBind(console_status_key, function()
     end)
 end)
 
-log_info(MOD_VERSION .. " loaded. 98 applies goat tuning, 99 reports goat candidates, 910 hunts classes, 911 writes bridge status. console=" .. tostring(config.CONSOLE_COMMAND) .. " dashboard_bridge=" .. tostring(state.dashboard_bridge_status) .. ".")
+log_info(MOD_VERSION .. " loaded. F8 applies goat tuning, F9 reports goat candidates, F10 hunts classes, F11 writes bridge status. console=" .. tostring(config.CONSOLE_COMMAND) .. " dashboard_bridge=" .. tostring(state.dashboard_bridge_status) .. ".")
