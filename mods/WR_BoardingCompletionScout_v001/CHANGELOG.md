@@ -1,5 +1,10 @@
 # Boarding Completion Scout Changelog
 
+## 0.1.4 - source-stage-alignment - 2026-05-17
+
+- Synced the source UE4SS files to the staged v004 reward-hook scout so future edits start from the same code that the manifest packages.
+- Kept the read-only narrow hook model unchanged; broad combat text/property scans remain retired.
+
 ## 0.1.3 - v004-reward-hook-scout - 2026-05-16
 
 - Kept v003's stable F9/F10/F8 behavior unchanged.

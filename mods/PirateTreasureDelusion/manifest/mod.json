@@ -10,7 +10,7 @@
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
-  "confidence": "candidate-guarded-slot-badge-display",
+  "confidence": "runtime-confirmed",
   "createdUtc": "2026-05-14T00:00:00Z",
   "updatedUtc": "2026-05-17T00:00:00Z",
   "installTargets": [

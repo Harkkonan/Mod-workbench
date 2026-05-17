@@ -17,6 +17,8 @@ const MOBILE_PIN = String(
     : (process.env.WINDROSE_MOBILE_PIN || crypto.randomInt(100000, 1000000))
 ).trim();
 const mobileAuthFailures = new Map();
+const JSON_BODY_LIMIT_BYTES = 2 * 1024 * 1024;
+const MOBILE_JSON_BODY_LIMIT_BYTES = 16 * 1024;
 
 const dashboardDir = __dirname;
 const rootDir = path.dirname(dashboardDir);
@@ -143,11 +145,35 @@ function text(res, statusCode, value, contentType = "text/plain; charset=utf-8")
   res.end(body);
 }
 
-function readBody(req) {
+function bodyTooLargeError(maxBytes) {
+  const error = new Error(`Request body is too large. Limit is ${maxBytes} bytes.`);
+  error.statusCode = 413;
+  return error;
+}
+
+function readBody(req, maxBytes = JSON_BODY_LIMIT_BYTES) {
   return new Promise((resolve, reject) => {
     const chunks = [];
-    req.on("data", (chunk) => chunks.push(chunk));
+    let total = 0;
+    let failed = false;
+    const declaredLength = Number(req.headers["content-length"] || 0);
+    if (declaredLength > maxBytes) {
+      reject(bodyTooLargeError(maxBytes));
+      return;
+    }
+    req.on("data", (chunk) => {
+      if (failed) return;
+      total += chunk.length;
+      if (total > maxBytes) {
+        failed = true;
+        reject(bodyTooLargeError(maxBytes));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
     req.on("end", () => {
+      if (failed) return;
       const raw = Buffer.concat(chunks).toString("utf8");
       if (!raw.trim()) return resolve({});
       try {
@@ -517,11 +543,11 @@ function validateManifest(manifestInfo, root) {
     }
     const stat = fs.statSync(source);
     if (entry.sizeBytes !== undefined && entry.sizeBytes !== null && Number(entry.sizeBytes) !== stat.size) {
-      add("warning", `Size mismatch for ${entry.relativePath}: manifest=${entry.sizeBytes}, actual=${stat.size}.`);
+      add("error", `Size mismatch for ${entry.relativePath}: manifest=${entry.sizeBytes}, actual=${stat.size}.`);
     }
     if (entry.sha256) {
       const actual = sha256File(source);
-      if (String(entry.sha256).toLowerCase() !== actual) add("warning", `SHA-256 mismatch for ${entry.relativePath}.`);
+      if (String(entry.sha256).toLowerCase() !== actual) add("error", `SHA-256 mismatch for ${entry.relativePath}.`);
     } else {
       add("info", `SHA-256 not recorded for ${entry.relativePath}.`);
     }
@@ -1091,15 +1117,62 @@ function copyLatestGameLog(settings) {
   return { copied: true, sourcePath: source, path: settings.LastLogCopyPath, bytes: stat.size, sourceLastWriteTime: fs.statSync(source).mtime };
 }
 
+function normalizeUe4ssLogText(text) {
+  return String(text || "")
+    .replace(/\r\n|\r/g, "\n")
+    .replace(/(?=\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d+\])/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function readProjectLogLines(settings) {
+  if (!fs.existsSync(settings.LastLogCopyPath)) return [];
+  return normalizeUe4ssLogText(fs.readFileSync(settings.LastLogCopyPath, "utf8"));
+}
+
+function summarizeUe4ssLogLines(lines, profiles = Object.values(allBridgeProfiles())) {
+  const errorLines = [];
+  const bridgeLines = [];
+  const markerCounts = [];
+  for (const line of lines) {
+    if (/error|warn|crash|fatal|exception/i.test(line)) errorLines.push(line);
+    if (/dashboard-bridge|dashboard-command|command-received|command-ack|console-|handoff/i.test(line)) bridgeLines.push(line);
+  }
+  for (const profile of profiles) {
+    const needles = [
+      profile.runtimeModName,
+      profile.prefix,
+      profile.runtimeMarkers?.version,
+      ...(profile.runtimeMarkers?.important || [])
+    ].filter(Boolean);
+    let count = 0;
+    for (const line of lines) {
+      if (needles.some((needle) => line.toLowerCase().includes(String(needle).toLowerCase()))) count += 1;
+    }
+    markerCounts.push({
+      profile: profile.id,
+      displayName: profile.displayName,
+      runtimeModName: profile.runtimeModName,
+      prefix: profile.prefix,
+      lines: count
+    });
+  }
+  return {
+    totalLines: lines.length,
+    errorsWarningsCrashes: errorLines.length,
+    bridgeLines: bridgeLines.length,
+    markerCounts: markerCounts.sort((a, b) => b.lines - a.lines || a.displayName.localeCompare(b.displayName)),
+    recentErrors: errorLines.slice(-40),
+    recentBridgeLines: bridgeLines.slice(-60)
+  };
+}
+
 function createLogHandoff(settings) {
   const logPath = settings.LastLogCopyPath;
   if (!fs.existsSync(logPath)) throw new Error(`Project log was not found at ${logPath}`);
   const text = fs.readFileSync(logPath, "utf8");
-  const lines = text
-    .replace(/(?=\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d+\])/g, "\\n")
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
+  const lines = normalizeUe4ssLogText(text);
 
   // Modding rule: when a UE4SS mod adds or changes log markers, scout block names,
   // hotkey diagnostics, or version/load lines, update this handoff profile before
@@ -1121,8 +1194,9 @@ function createLogHandoff(settings) {
     /Starting Lua mod 'WR_EveryShipIsAWhale'|\[WR_EveryShipIsAWhale\]|v010-guarded-ui-currency-correlation|v009-character-editor-currency-map|v008-ui-currency-scout|v007-no-static-lookup|v006-safe-discover|v005-dashboard-console-bridge|v004-runtime-inventory-scan-hardening|v003-runtime-game-thread-polling|ARMED|DISARMED|REWARD-DETECTED|grant-success|grant-failed|grant-verify-failed|window-expired|piastre-slot|piastre-tracking|piastre-ref-found|piastre-slots-found|tracked-piastre|total-piastre|currency-target|currency-secondary|poll-failed|LoopAsync unavailable|whale ping|whale cockpit|whale status|whale discover|whale discovery|whale ui|whale currency|whale arm|whale disarm|whale route|whale handoff|console-interface|console-status|console-event|console-goals|console-route|console-cockpit|console-mark|console-handoff|dashboard-bridge|dashboard-command|dashboard_command|discovery-mode|discovery-skip|discovery-class|piastre-scan-class|static-piastre-lookup|ui-currency|ui-currency-target|ui-currency-tooltip-amount|ui-currency-guarded-summary|ui-currency-guarded-candidate|ui-currency-guarded-skip/i,
     /Starting Lua mod 'AlphaGoatProject'|\[AlphaGoatProject\]|v003-dashboard-console-bridge-apex-goats|v002-runtime-goat-population-strength-aggression-pass|agp ping|agp cockpit|agp status|agp report|agp apply|agp apex|agp hunt|agp handoff|goat-candidate|field-change|goat-health|goat-damage|goat-aggressive|goat-aggro-range|goat-attack-range|goat-spawn-count|goat-respawn-target|apply-pass|apex-profile|console-interface|console-status|console-event|console-goals|console-route|console-cockpit|console-mark|console-handoff|dashboard-bridge|dashboard-command|dashboard_command/i,
     /Starting Lua mod 'WR_FollowTheBall'|\[WR_FollowTheBall\]|v001-marker-target-lab|v001-goathorn-visual-target-lab|ball ping|ball cockpit|ball status|ball target|ball targets|ball report|ball arm|ball disarm|ball hunt|ball handoff|target-set|target-not-chosen|visual-target|visual-target-report|visual-target-selected|candidate-report|candidate class=|ARMED|DISARMED|pull-tick|class-hunt|move-method-failed|console-interface|console-status|console-event|console-goals|console-route|console-cockpit|console-mark|console-handoff|dashboard-bridge|dashboard-command|dashboard_command/i,
+    /Starting Lua mod 'WR_MagneticLootRadius'|\[WR_MagneticLootRadius\]|v003-test-cockpit|v002-cdo-hook-hardened|v001-magnet-radius-runtime|magloot ping|magloot cockpit|magloot status|magloot report|magloot scan|magloot apply|magloot disable|magloot enable|magloot next|magloot prev|magloot profile|magloot test|magloot tests|magloot session|magloot mark|magloot handoff|MAGLOOT-DASHBOARD|test-plan|test-step|test-session|test-mark|pass-summary|sample magnet|class defaults|cdo-scan|static-ability-lookup|ability-hook|MagnetRadius|GA_Loot_AutoPickup|R5Ability_Loot_AutoPickup/i,
     /Starting Lua mod 'TradeNetworkScout'|\[TradeNetworkScout\]|v002-market-contract-discovery|v001-lab-discovery-pass-1|asset-scout|trade-object-scout|authority-function-scout|target-asset|asset-summary|trade-object|authority-func|authority-hunt|class-scan|session-start|disabled scans|market|contract|permit|delivery|restock|unlock|package|container|crate|localization|R5BLLootParams|R5BaseCraftUIParams|R5RecipeListVM|R5InventoryComponent|DA_RD_CID_TradeOutpost_ClayT01_01|DA_CID_TradeOutpost_ClayT01|DA_LT_TradeOutpost_ClayT01|DA_DID_Misc_TradeContact_Resources/i,
-    /Starting Lua mod 'TradeNetworkDrownedMerchantVisual'|\[TradeNetworkDrownedMerchantVisual\]|v004-mesh-direct-and-ui-scout|v003-project-rules-compliance|v002-dashboard-console-bridge|v001-drowned-booth-visual-proof|tn ping|tn cockpit|tn status|tn report|tn apply|tn rebuild|tn portrait|tn ui|tn restore|tn handoff|console-interface|console-status|console-event|console-goals|console-route|console-cockpit|console-mark|console-handoff|dashboard-bridge|dashboard-command|drowned merchant visual|buyer-scan|booth-scan|apply-scan|apply buyer|rebuild-scan|rebuild buyer|refresh-method|trade ui portrait scout|ui-candidate|direct_mesh|directMesh|v004_mesh_policy|BP_AnimatedActor_Buyer_01|BP_AnimatedActor_Buyer_02|BP_AnimatedActor_Buyer_03|SK_Drowned_Male_01|MI_Drowned_Male_Medium/i,
+    /Starting Lua mod 'TradeNetworkDrownedMerchantVisual'|\[TradeNetworkDrownedMerchantVisual\]|v005-apply-crash-guard|v004-mesh-direct-and-ui-scout|v003-project-rules-compliance|v002-dashboard-console-bridge|v001-drowned-booth-visual-proof|tn ping|tn cockpit|tn status|tn report|tn apply|tn rebuild|tn portrait|tn ui|tn restore|tn handoff|console-interface|console-status|console-event|console-goals|console-route|console-cockpit|console-mark|console-handoff|dashboard-bridge|dashboard-command|drowned merchant visual|buyer-scan|booth-scan|apply-scan|apply buyer|mesh-step|composite-step|rebuild-scan|rebuild buyer|refresh-method|trade ui portrait scout|ui-candidate|direct_mesh|directMesh|v004_mesh_policy|v005_crash_guard|BP_AnimatedActor_Buyer_01|BP_AnimatedActor_Buyer_02|BP_AnimatedActor_Buyer_03|SK_Drowned_Male_01|MI_Drowned_Male_Medium/i,
     /GE_Wpn_Shared_Bleed_StatusEffect|GE_Wpn_Shared_Weakness_StatusEffect|GameplayCue\.StatusEffect/i,
     /equipment-entry .*?(Head|Hat|Helmet|Mask|Slot|Item)/i,
     /HeadSlot|HeadItem|Hat|Helmet|Mask|head item/i,
@@ -1141,8 +1215,9 @@ function createLogHandoff(settings) {
     "Every ship is a Whale runtime lines including v010/v009/v008/v007/v006/v005/v004/v003 load, Whale console/dashboard bridge markers, safe-discover, Character Editor currency targets, static-lookup skip, guarded UI currency correlation markers, F9 or whale arm ARMED/DISARMED, Piastre slot discovery/tracking, REWARD-DETECTED, grant-success, and grant failure markers",
     "AlphaGoatProject lines including v003/v002 load, AGP console/dashboard bridge markers, agp report/apply/apex/hunt/handoff output, goat-candidate lines, field-change lines, aggression/range/spawn/respawn markers, apex-profile, and errors or crashes",
     "Follow the Ball lines including v001 load, ball console/dashboard bridge markers, visual-target/visual-target-selected, report-only target previews, target-set, target-not-chosen blocks, candidate-report/candidate class lines, ARMED/DISARMED, pull-tick moved counts, class-hunt output, movement failures, and errors or crashes",
+    "Magnetic Loot Radius lines including v003/v002/v001 load, magloot console/dashboard bridge markers, test-plan/test-step/session/mark lines, safe-mode report/apply flow, class default object scans, MagnetRadius samples, ability-hook retries, and errors or crashes",
     "TradeNetworkScout lines including v003/v002/v001 load, F5 asset-scout, F6 trade-object-scout, F7 authority-function-scout, F8 disabled scans, target assets, trade objects, market/contract/permit/delivery/package terms, and authority function output",
-    "TradeNetworkDrownedMerchantVisual lines including v004/v003/v002/v001 load, tn console/dashboard bridge markers, report/apply/rebuild/portrait/restore commands, booth-scan, buyer-scan, apply-scan, rebuild-scan, direct mesh evidence, refresh-method lines, trade UI portrait scout output, drowned mesh/material evidence, and errors or crashes",
+    "TradeNetworkDrownedMerchantVisual lines including v005/v004/v003/v002/v001 load, tn console/dashboard bridge markers, report/apply/rebuild/portrait/restore commands, booth-scan, buyer-scan, apply-scan, mesh-step and composite-step breadcrumbs, rebuild-scan, direct mesh evidence, refresh-method lines, trade UI portrait scout output, drowned mesh/material evidence, and errors or crashes",
     "HeadSlot / HeadItem / Hat / Helmet / Mask references",
     "tooltip display-paint, display-repaint, guarded icon-count-paint, icon-count-repaint, tooltip_counts, icon_paints, and ambiguous-skip lines"
   ];
@@ -1159,7 +1234,7 @@ function createLogHandoff(settings) {
     "",
     "## What To Ask Codex",
     "",
-    "Analyze the copied UE4SS.log after my in-game mod test. If this is a Pirate Treasure Delusion test, focus on the latest v0.51 guarded slot badge paint, v0.50 currency target dossier, v0.49 Piastre-focused treasure hunt workflow, v0.48 treasure-hunt watch workflow, v0.47 dashboard command-surface workflow, v0.46 research-target workflow, v0.45 dashboard bridge, and v0.44/v0.43 test cockpit workflow: ConsoleEnablerMod load, F10/Tilde console access, dashboard dropdown commands, dashboard-bridge watching/command-received/command-ack markers for ptd currency, ptd piastre, ptd guinea, ptd hunt, ptd stop, ptd paint, ptd session slot_badge_piastre, ptd session piastre_hunt, and ptd session research_targets, console-currency lines, ptd currency/currencies/coins/wallet output, Agent Edit export label, maxStackSize=9999, Piastre and Guinea itemParams, item.itemParams/count save-facing field notes, no_inventory_writes safety lines, treasure-hunt armed/tick/disarmed markers including target=piastre or target=guinea, target-tooltip-root lines, display-paint/display-repaint lines, guarded icon-count-paint/icon-count-repaint lines, tooltip_counts, icon_paints, ambiguous/no-guarded-candidate skips, console-research lines, ptd research/targets/evidence output, WBP_Tooltip_Item_C, txt_ItemName, txt_Amount, WBP_Currency_Item_C, dashboard command ids, F11 console-goals-hotkey output, console-event command IDs, session labels, console-cockpit summaries, the cockpit effects safety line such as effects_mode=shallow-safe, console-goals output, enabled UE4SS mods listed by ptd goals/cockpit, console-mark labels, console-route output, console-handoff markers, F9 console-status lines, ptd status/action summaries, F5 focused-marker block, safe F6 equipment panel widget-tree lines, equipment-widget-global samples with class_index/class_total/index_window, F7 status/effects UI text lines, F7 status-effect-row lines, status-row-field-scout skipped and status-buff-widget-scout skipped markers, WBP_CharacterStats_ScreenBig / WBP_CharacterBuff / WBP_CharacterBuffDescription evidence, custom inventory slot widget class counts, R5PlayerEquipment, tooltip paint results, next-best-command lines, and any errors or crashes. If this is an Every ship is a Whale! boarding test, focus on WR_EveryShipIsAWhale v010/v009/v008/v007/v006/v005/v004/v003 load, console-interface registration, dashboard-bridge watching/command-received/command-ack markers, whale cockpit/status/goals/route/handoff output, Character Editor currency target markers, safe-discover markers such as discovery-mode safe-shallow, discovery-skip, discovery-class begin/end, piastre-scan-class begin/end, static-piastre-lookup skipped, guarded UI currency scout markers such as ui-currency-target, ui-currency-tooltip-amount, ui-currency-guarded-summary, ui-currency-guarded-candidate, and ui-currency-guarded-skip, console-event command IDs, session labels, console-mark labels, F10 console-status lines, F9 or whale arm ARMED/DISARMED, Piastre slot discovery, piastre-tracking source/owner/module/score, REWARD-DETECTED, grant-success or grant-failed markers, final Piastre counts, and any errors or crashes. If this is an Alpha Goat Project test, focus on AlphaGoatProject v003/v002 load, console-interface registration, dashboard-bridge watching/command-received/command-ack markers, agp cockpit/status/goals/route/handoff output, console-event command IDs, session labels, console-mark labels, agp report/apply/apex/hunt command results, goat-candidate lines, field-change lines for goat-health/goat-damage/goat-aggressive/goat-aggro-range/goat-attack-range/goat-spawn-count/goat-respawn-target, apex-profile output, apply-pass summaries, counts for goat_matches/spawner_matches/components_touched/fields_changed, and any errors or crashes. If this is a Boarding Completion Scout test, focus on WR_BoardingCompletionScout F9 arm windows, boarding-snapshot timing, active ship/scenario/inventory objects, boarding-text lines, and any class/function hunt output. If this is a TradeNetworkScout test, focus on F5 asset-scout target resolution, F6 trade-object-scout loaded objects, F7 authority-function-scout output, F8 disabled-scan markers, price/stock/output/quantity fields, market/contract/permit/delivery/package/unlock evidence, authority/server/buy/craft functions, warnings, missing end markers, and crashes. If this is a TradeNetwork drowned merchant visual test, focus on TradeNetworkDrownedMerchantVisual v004/v003/v002/v001 load, console-interface registration, dashboard-bridge watching/command-received/command-ack markers, tn cockpit/status/goals/route/handoff output, console-event command IDs, session labels, target-specific report/apply/rebuild/portrait/restore evidence, booth-scan, buyer-scan, apply-scan, apply buyer lines, direct Mesh/SkinnedAsset/material evidence, refresh-method lines, trade UI portrait scout lines, mesh/composite/material/weapon visibility logs, interaction component state, no AI/combat/faction/loot side effects, trade UI unchanged notes, and any errors or crashes.",
+    "Analyze the copied UE4SS.log after my in-game mod test. If this is a Pirate Treasure Delusion test, focus on the latest v0.51 guarded slot badge paint, v0.50 currency target dossier, v0.49 Piastre-focused treasure hunt workflow, v0.48 treasure-hunt watch workflow, v0.47 dashboard command-surface workflow, v0.46 research-target workflow, v0.45 dashboard bridge, and v0.44/v0.43 test cockpit workflow: ConsoleEnablerMod load, F10/Tilde console access, dashboard dropdown commands, dashboard-bridge watching/command-received/command-ack markers for ptd currency, ptd piastre, ptd guinea, ptd hunt, ptd stop, ptd paint, ptd session slot_badge_piastre, ptd session piastre_hunt, and ptd session research_targets, console-currency lines, ptd currency/currencies/coins/wallet output, Agent Edit export label, maxStackSize=9999, Piastre and Guinea itemParams, item.itemParams/count save-facing field notes, no_inventory_writes safety lines, treasure-hunt armed/tick/disarmed markers including target=piastre or target=guinea, target-tooltip-root lines, display-paint/display-repaint lines, guarded icon-count-paint/icon-count-repaint lines, tooltip_counts, icon_paints, ambiguous/no-guarded-candidate skips, console-research lines, ptd research/targets/evidence output, WBP_Tooltip_Item_C, txt_ItemName, txt_Amount, WBP_Currency_Item_C, dashboard command ids, F11 console-goals-hotkey output, console-event command IDs, session labels, console-cockpit summaries, the cockpit effects safety line such as effects_mode=shallow-safe, console-goals output, enabled UE4SS mods listed by ptd goals/cockpit, console-mark labels, console-route output, console-handoff markers, F9 console-status lines, ptd status/action summaries, F5 focused-marker block, safe F6 equipment panel widget-tree lines, equipment-widget-global samples with class_index/class_total/index_window, F7 status/effects UI text lines, F7 status-effect-row lines, status-row-field-scout skipped and status-buff-widget-scout skipped markers, WBP_CharacterStats_ScreenBig / WBP_CharacterBuff / WBP_CharacterBuffDescription evidence, custom inventory slot widget class counts, R5PlayerEquipment, tooltip paint results, next-best-command lines, and any errors or crashes. If this is an Every ship is a Whale! boarding test, focus on WR_EveryShipIsAWhale v010/v009/v008/v007/v006/v005/v004/v003 load, console-interface registration, dashboard-bridge watching/command-received/command-ack markers, whale cockpit/status/goals/route/handoff output, Character Editor currency target markers, safe-discover markers such as discovery-mode safe-shallow, discovery-skip, discovery-class begin/end, piastre-scan-class begin/end, static-piastre-lookup skipped, guarded UI currency scout markers such as ui-currency-target, ui-currency-tooltip-amount, ui-currency-guarded-summary, ui-currency-guarded-candidate, and ui-currency-guarded-skip, console-event command IDs, session labels, console-mark labels, F10 console-status lines, F9 or whale arm ARMED/DISARMED, Piastre slot discovery, piastre-tracking source/owner/module/score, REWARD-DETECTED, grant-success or grant-failed markers, final Piastre counts, and any errors or crashes. If this is an Alpha Goat Project test, focus on AlphaGoatProject v003/v002 load, console-interface registration, dashboard-bridge watching/command-received/command-ack markers, agp cockpit/status/goals/route/handoff output, console-event command IDs, session labels, console-mark labels, agp report/apply/apex/hunt command results, goat-candidate lines, field-change lines for goat-health/goat-damage/goat-aggressive/goat-aggro-range/goat-attack-range/goat-spawn-count/goat-respawn-target, apex-profile output, apply-pass summaries, counts for goat_matches/spawner_matches/components_touched/fields_changed, and any errors or crashes. If this is a Boarding Completion Scout test, focus on WR_BoardingCompletionScout F9 arm windows, boarding-snapshot timing, active ship/scenario/inventory objects, boarding-text lines, and any class/function hunt output. If this is a TradeNetworkScout test, focus on F5 asset-scout target resolution, F6 trade-object-scout loaded objects, F7 authority-function-scout output, F8 disabled-scan markers, price/stock/output/quantity fields, market/contract/permit/delivery/package/unlock evidence, authority/server/buy/craft functions, warnings, missing end markers, and crashes. If this is a TradeNetwork drowned merchant visual test, focus on TradeNetworkDrownedMerchantVisual v005/v004/v003/v002/v001 load, console-interface registration, dashboard-bridge watching/command-received/command-ack markers, tn cockpit/status/goals/route/handoff output, console-event command IDs, session labels, target-specific report/apply/rebuild/portrait/restore evidence, booth-scan, buyer-scan, apply-scan, apply buyer lines, mesh-step and composite-step breadcrumbs, direct Mesh/SkinnedAsset/material evidence, refresh-method skip lines, trade UI portrait scout lines, mesh/composite/material/weapon visibility logs, interaction component state, no AI/combat/faction/loot side effects, trade UI unchanged notes, and any errors or crashes.",
     "If this is a Follow the Ball test, focus on WR_FollowTheBall v001 load, console-interface registration, dashboard-bridge watching/command-received/command-ack markers, ball cockpit/status/goals/route/handoff output, ball targets output as a report-only preview, visual-target and visual-target-selected lines for Galen/JohnDoe/boars, target-set coordinates after F8 or ball target, target-not-chosen blocks if arming was tried early, candidate-report begin/end, goat horn or dropped-item candidate class lines, ARMED/DISARMED, pull-tick scanned/matched/moved counts, class-hunt output, move-method-failed markers, and any errors or crashes.",
     "",
     "## Current Focus",
@@ -1170,9 +1245,10 @@ function createLogHandoff(settings) {
     "- WR_EveryShipIsAWhale v010 guarded UI currency correlation, Character Editor currency map, safe discovery, dashboard bridge, and runtime Piastre grant test",
     "- AlphaGoatProject v003 dashboard console bridge and apex goat population/aggression test",
     "- WR_FollowTheBall v001 goat-horn visual-target dropped-item pull test",
+    "- WR_MagneticLootRadius v003 in-session pickup magnet radius test ladder",
     "- WR_BoardingCompletionScout F9/F10/F8 log capture",
     "- TradeNetworkScout F5/F6/F7/F8 vendor and trade discovery",
-    "- TradeNetworkDrownedMerchantVisual v004 direct Mesh swap, rebuild refresh, read-only portrait scout, dashboard console bridge, screenshot-key reservation, and drowned booth visual proof",
+    "- TradeNetworkDrownedMerchantVisual v005 crash-guarded mesh-first apply, direct Mesh detection, disabled rebuild refresh by default, read-only portrait scout, dashboard console bridge, screenshot-key reservation, and drowned booth visual proof",
     "- F5 head-equipment scout blocks",
     "- F6 equipment panel widget-tree and global custom slot scout blocks",
     "- F7 Character Info effects/status text scout plus grouped effect-row, grouped row field, and buff-widget data/source scout",
@@ -1385,6 +1461,53 @@ const bridgeProfiles = {
     ]),
     commandsWithArgs: new Set(["session", "mark", "mode"])
   },
+  magneticloot: {
+    id: "magneticloot",
+    displayName: "Magnetic Loot Radius",
+    runtimeModName: "WR_MagneticLootRadius",
+    prefix: "magloot",
+    magic: "MAGLOOT-DASHBOARD-COMMAND v1",
+    ackMagic: "MAGLOOT-DASHBOARD-ACK v1",
+    safeCommands: new Set([
+      "help",
+      "ping",
+      "cockpit",
+      "now",
+      "status",
+      "config",
+      "safe",
+      "safety",
+      "handoff",
+      "report",
+      "scan",
+      "f10",
+      "apply",
+      "f8",
+      "next",
+      "f9",
+      "prev",
+      "previous",
+      "profile",
+      "test",
+      "step",
+      "control",
+      "tests",
+      "testplan",
+      "plan",
+      "session",
+      "mark",
+      "note",
+      "disable",
+      "off",
+      "f7",
+      "enable",
+      "on",
+      "set",
+      "radius",
+      "interaction"
+    ]),
+    commandsWithArgs: new Set(["set", "radius", "interaction", "profile", "test", "step", "session", "mark", "note"])
+  },
   tradenetwork: {
     id: "tradenetwork",
     displayName: "TradeNetwork Drowned Merchant Visual",
@@ -1437,32 +1560,322 @@ const bridgeProfiles = {
   }
 };
 
-function bridgeProfileByKey(key) {
-  return bridgeProfiles[key] || bridgeProfiles.ptd;
+const bridgeProfileCommandDefaults = new Set([
+  "help",
+  "ping",
+  "cockpit",
+  "now",
+  "next",
+  "goals",
+  "goal",
+  "todo",
+  "route",
+  "plan",
+  "session",
+  "mark",
+  "handoff",
+  "status",
+  "config",
+  "safe",
+  "safety"
+]);
+
+const bridgeProfileArgDefaults = new Set(["session", "mark", "note", "profile", "test", "step", "set", "radius", "interaction", "mode", "hunt"]);
+
+function readJsonIfExists(filePath) {
+  if (!fs.existsSync(filePath)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(filePath, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function workspaceManifestRecords() {
+  const modsRoot = path.join(projectDir, "mods");
+  if (!fs.existsSync(modsRoot)) return [];
+  const records = [];
+  for (const entry of fs.readdirSync(modsRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith("_")) continue;
+    const modRoot = path.join(modsRoot, entry.name);
+    const manifestPath = path.join(modRoot, "manifest", "mod.json");
+    const fallbackPath = path.join(modRoot, "mod.json");
+    const selected = fs.existsSync(manifestPath) ? manifestPath : fallbackPath;
+    const manifest = readJsonIfExists(selected);
+    if (!manifest) continue;
+    records.push({ modRoot, manifestPath: selected, manifest });
+  }
+  return records;
+}
+
+function collectBridgeSourceObjects(value, out = [], depth = 0) {
+  if (!value || depth > 8) return out;
+  if (Array.isArray(value)) {
+    for (const item of value) collectBridgeSourceObjects(item, out, depth + 1);
+    return out;
+  }
+  if (typeof value !== "object") return out;
+  const hasBridgeShape = [
+    "consoleCommand",
+    "labConsoleCommand",
+    "dashboardProfile",
+    "dashboardCommandFile",
+    "dashboardAckFile",
+    "dashboardBridge",
+    "bridgeCommands",
+    "labBridgeCommands",
+    "testCommands",
+    "mobileSafeCommands",
+    "mobileSafeBridgeCommands",
+    "desktopOnlyCommands",
+    "desktopOnlyBridgeCommands"
+  ].some((key) => Object.prototype.hasOwnProperty.call(value, key));
+  if (hasBridgeShape) out.push(value);
+  for (const child of Object.values(value)) collectBridgeSourceObjects(child, out, depth + 1);
+  return out;
+}
+
+function firstBridgePrefix(manifest, source) {
+  const values = [
+    source?.consoleCommand,
+    source?.labConsoleCommand,
+    manifest?.runtimeMarkers?.consoleCommand,
+    manifest?.variants?.consoleCommand,
+    manifest?.variants?.labConsoleCommand
+  ];
+  for (const value of values) {
+    const match = String(value || "").trim().match(/^([A-Za-z0-9_-]+)/);
+    if (match) return match[1].toLowerCase();
+  }
+  const commands = [
+    source?.bridgeCommands,
+    source?.labBridgeCommands,
+    source?.testCommands,
+    source?.mobileSafeCommands,
+    source?.mobileSafeBridgeCommands,
+    manifest?.variants?.bridgeCommands,
+    manifest?.variants?.labBridgeCommands,
+    manifest?.variants?.testCommands,
+    manifest?.runtimeMarkers?.important
+  ];
+  for (const value of commands) {
+    for (const item of splitCommandishList(value)) {
+      const match = item.match(/^([A-Za-z0-9_-]+)\s+[A-Za-z0-9_-]+/);
+      if (match) return match[1].toLowerCase();
+    }
+  }
+  return "";
+}
+
+function splitCommandishList(value) {
+  if (!value) return [];
+  if (Array.isArray(value)) return value.flatMap(splitCommandishList);
+  return String(value)
+    .split(/[\r\n,;]+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function parseManifestCommands(value, prefix) {
+  const commands = [];
+  for (const item of splitCommandishList(value)) {
+    let text = item.replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
+    if (prefix && new RegExp(`^${escapeRegExp(prefix)}(\\s|$)`, "i").test(text)) {
+      text = text.replace(new RegExp(`^${escapeRegExp(prefix)}\\s*`, "i"), "").trim();
+    }
+    const match = text.match(/^([A-Za-z0-9_-]+)/);
+    if (!match) continue;
+    const command = match[1].toLowerCase();
+    if (/^\d+$/.test(command)) continue;
+    commands.push({ command, hasArgs: /\s/.test(text) || /<[^>]+>/.test(item) });
+  }
+  return commands;
+}
+
+function runtimeModNameFromManifest(record, source) {
+  const names = manifestRuntimeModNames(record.manifest);
+  if (names.length) return names[0];
+  const sourcePath = String(source?.path || record.manifest?.variants?.labRuntimeArtifact || "").replace(/\\/g, "/");
+  const match = sourcePath.match(/(?:^|\/)(?:source|stage|files)\/ue4ss\/([^/]+)/i);
+  if (match) return match[1];
+  const fileTarget = (record.manifest.files || [])
+    .map((item) => String(item.targetFolder || ""))
+    .find((target) => /ue4ss[\\/]Mods[\\/][^\\/]+/i.test(target));
+  if (fileTarget) {
+    const targetMatch = fileTarget.replace(/\\/g, "/").match(/ue4ss\/Mods\/([^/]+)/i);
+    if (targetMatch) return targetMatch[1];
+  }
+  return String(record.manifest.id || path.basename(record.modRoot)).replace(/_v\d+$/i, "");
+}
+
+function bridgeProfileIdForManifest(manifest, source, prefix, runtimeModName) {
+  const dashboardBridge = source?.dashboardBridge || {};
+  const requested = source?.dashboardProfile || dashboardBridge.profileId || manifest?.variants?.dashboardProfile;
+  if (requested) return safeFileStem(requested, prefix || "bridge").toLowerCase();
+  const builtIn = Object.values(bridgeProfiles).find((profile) => {
+    return profile.prefix.toLowerCase() === String(prefix || "").toLowerCase()
+      || profile.runtimeModName.toLowerCase() === String(runtimeModName || "").toLowerCase();
+  });
+  if (builtIn) return builtIn.id;
+  return safeFileStem(prefix || manifest?.id || "bridge", "bridge").toLowerCase();
+}
+
+function bridgeProfileFromManifestSource(record, source) {
+  const manifest = record.manifest;
+  const prefix = firstBridgePrefix(manifest, source);
+  if (!prefix) return null;
+  const dashboardBridge = source?.dashboardBridge || {};
+  const runtimeModName = runtimeModNameFromManifest(record, source);
+  const id = bridgeProfileIdForManifest(manifest, source, prefix, runtimeModName);
+  const commandFile = source?.dashboardCommandFile || dashboardBridge.commandFile || manifest?.variants?.dashboardCommandFile || "Scripts/dashboard-command.txt";
+  const ackFile = source?.dashboardAckFile || dashboardBridge.ackFile || manifest?.variants?.dashboardAckFile || "Scripts/dashboard-command-ack.txt";
+  const safeCommands = new Set(bridgeProfileCommandDefaults);
+  const commandsWithArgs = new Set(bridgeProfileArgDefaults);
+  const mobileSafeCommands = new Set();
+  const desktopOnlyCommands = new Set();
+  for (const commandSource of [
+    source?.bridgeCommands,
+    source?.labBridgeCommands,
+    source?.testCommands,
+    source?.mobileSafeCommands,
+    source?.mobileSafeBridgeCommands,
+    manifest?.variants?.bridgeCommands,
+    manifest?.variants?.labBridgeCommands,
+    manifest?.variants?.testCommands
+  ]) {
+    for (const item of parseManifestCommands(commandSource, prefix)) {
+      safeCommands.add(item.command);
+      if (item.hasArgs) commandsWithArgs.add(item.command);
+    }
+  }
+  for (const commandSource of [source?.mobileSafeCommands, source?.mobileSafeBridgeCommands, manifest?.variants?.mobileSafeCommands]) {
+    for (const item of parseManifestCommands(commandSource, prefix)) {
+      safeCommands.add(item.command);
+      mobileSafeCommands.add(item.command);
+      if (item.hasArgs) commandsWithArgs.add(item.command);
+    }
+  }
+  for (const commandSource of [source?.desktopOnlyCommands, source?.desktopOnlyBridgeCommands, manifest?.variants?.desktopOnlyCommands]) {
+    for (const item of parseManifestCommands(commandSource, prefix)) {
+      safeCommands.add(item.command);
+      desktopOnlyCommands.add(item.command);
+      if (item.hasArgs) commandsWithArgs.add(item.command);
+    }
+  }
+  for (const line of manifest?.runtimeMarkers?.important || []) {
+    const regex = new RegExp(`\\b${escapeRegExp(prefix)}\\s+([A-Za-z0-9_-]+)\\b`, "ig");
+    let match;
+    while ((match = regex.exec(String(line || ""))) !== null) safeCommands.add(match[1].toLowerCase());
+  }
+  return {
+    id,
+    displayName: manifest.displayName || runtimeModName || id,
+    runtimeModName,
+    prefix,
+    magic: dashboardBridge.commandMagic || `${prefix.toUpperCase()}-DASHBOARD-COMMAND v1`,
+    ackMagic: dashboardBridge.ackMagic || `${prefix.toUpperCase()}-DASHBOARD-ACK v1`,
+    commandFile,
+    ackFile,
+    safeCommands,
+    commandsWithArgs,
+    mobileSafeCommands,
+    desktopOnlyCommands,
+    runtimeMarkers: manifest.runtimeMarkers || {},
+    manifestPath: record.manifestPath,
+    releaseChannel: manifest.releaseChannel || "",
+    confidence: manifest.confidence || "",
+    source: "manifest"
+  };
+}
+
+function cloneBridgeProfile(profile) {
+  return {
+    ...profile,
+    safeCommands: new Set(profile.safeCommands || []),
+    commandsWithArgs: new Set(profile.commandsWithArgs || []),
+    mobileSafeCommands: new Set(profile.mobileSafeCommands || []),
+    desktopOnlyCommands: new Set(profile.desktopOnlyCommands || []),
+    source: profile.source || "built-in"
+  };
+}
+
+function mergeBridgeProfile(base, extra) {
+  const merged = cloneBridgeProfile(base);
+  for (const command of extra.safeCommands || []) merged.safeCommands.add(command);
+  for (const command of extra.commandsWithArgs || []) merged.commandsWithArgs.add(command);
+  for (const command of extra.mobileSafeCommands || []) merged.mobileSafeCommands.add(command);
+  for (const command of extra.desktopOnlyCommands || []) merged.desktopOnlyCommands.add(command);
+  merged.runtimeMarkers = { ...(merged.runtimeMarkers || {}), ...(extra.runtimeMarkers || {}) };
+  merged.manifestPath = extra.manifestPath || merged.manifestPath || "";
+  merged.releaseChannel = extra.releaseChannel || merged.releaseChannel || "";
+  merged.confidence = extra.confidence || merged.confidence || "";
+  merged.commandFile = extra.commandFile || merged.commandFile;
+  merged.ackFile = extra.ackFile || merged.ackFile;
+  merged.magic = extra.magic || merged.magic;
+  merged.ackMagic = extra.ackMagic || merged.ackMagic;
+  merged.source = merged.source === "built-in" ? "built-in+manifest" : merged.source;
+  return merged;
+}
+
+function allBridgeProfiles() {
+  const profiles = {};
+  for (const [key, profile] of Object.entries(bridgeProfiles)) profiles[key] = cloneBridgeProfile(profile);
+  for (const record of workspaceManifestRecords()) {
+    for (const source of collectBridgeSourceObjects(record.manifest)) {
+      const profile = bridgeProfileFromManifestSource(record, source);
+      if (!profile) continue;
+      profiles[profile.id] = profiles[profile.id] ? mergeBridgeProfile(profiles[profile.id], profile) : profile;
+    }
+  }
+  return profiles;
+}
+
+function bridgeProfileByKey(key, options = {}) {
+  const profiles = allBridgeProfiles();
+  const raw = String(key || "").trim().toLowerCase();
+  const found = Object.values(profiles).find((profile) => {
+    return profile.id.toLowerCase() === raw
+      || profile.prefix.toLowerCase() === raw
+      || profile.runtimeModName.toLowerCase() === raw;
+  });
+  if (found) return found;
+  if (options.strict) throw new Error(`Unknown bridge profile: ${key}`);
+  return profiles.ptd || Object.values(profiles)[0];
 }
 
 function preferredBridgeProfile(settings) {
+  const profiles = allBridgeProfiles();
   const selected = String(settings.SelectedRuntimeModPath || "").toLowerCase();
-  if (selected.includes("wr_followtheball") || selected.includes("followtheball") || selected.includes("follow_the_ball")) return bridgeProfiles.followtheball;
-  if (selected.includes("alphagoatproject") || selected.includes("alpha_goat") || selected.includes("goat")) return bridgeProfiles.alphagoat;
-  if (selected.includes("tradenetworkdrownedmerchantvisual") || selected.includes("tradenetwork") || selected.includes("drownedmerchant")) return bridgeProfiles.tradenetwork;
-  if (selected.includes("everyshipisawhale") || selected.includes("everyshipisawhale") || selected.includes("whale")) return bridgeProfiles.whale;
-  if (selected.includes("piratetreasuredelusion")) return bridgeProfiles.ptd;
+  if (selected.includes("wr_magneticlootradius") || selected.includes("magneticloot") || selected.includes("lootradius") || selected.includes("magloot")) return profiles.magneticloot;
+  if (selected.includes("wr_followtheball") || selected.includes("followtheball") || selected.includes("follow_the_ball")) return profiles.followtheball;
+  if (selected.includes("alphagoatproject") || selected.includes("alpha_goat") || selected.includes("goat")) return profiles.alphagoat;
+  if (selected.includes("tradenetworkdrownedmerchantvisual") || selected.includes("tradenetwork") || selected.includes("drownedmerchant")) return profiles.tradenetwork;
+  if (selected.includes("everyshipisawhale") || selected.includes("whale")) return profiles.whale;
+  if (selected.includes("piratetreasuredelusion")) return profiles.ptd;
   const installed = runtimeMods(settings.UE4SSModsPath);
-  if (installed.some((mod) => mod.name === bridgeProfiles.followtheball.runtimeModName)) return bridgeProfiles.followtheball;
-  if (installed.some((mod) => mod.name === bridgeProfiles.alphagoat.runtimeModName)) return bridgeProfiles.alphagoat;
-  if (installed.some((mod) => mod.name === bridgeProfiles.tradenetwork.runtimeModName)) return bridgeProfiles.tradenetwork;
-  if (installed.some((mod) => mod.name === bridgeProfiles.whale.runtimeModName)) return bridgeProfiles.whale;
-  if (installed.some((mod) => mod.name === bridgeProfiles.ptd.runtimeModName)) return bridgeProfiles.ptd;
-  return bridgeProfiles.ptd;
+  for (const profile of Object.values(profiles)) {
+    if (installed.some((mod) => mod.name === profile.runtimeModName)) return profile;
+  }
+  return profiles.ptd || Object.values(profiles)[0];
 }
 
 function bridgeProfileForCommand(settings, input) {
   const raw = String(input || "").trim();
-  for (const profile of Object.values(bridgeProfiles)) {
-    if (new RegExp(`^${profile.prefix}(\\s|$)`, "i").test(raw)) return profile;
+  for (const profile of Object.values(allBridgeProfiles())) {
+    if (new RegExp(`^${escapeRegExp(profile.prefix)}(\\s|$)`, "i").test(raw)) return profile;
   }
   return preferredBridgeProfile(settings);
+}
+
+function bridgeScriptFilePath(scriptsPath, value, fallback) {
+  const cleaned = String(value || fallback || "")
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+    .replace(/^Scripts\//i, "");
+  const parts = cleaned.split("/").filter(Boolean);
+  const target = parts.length ? path.join(scriptsPath, ...parts) : path.join(scriptsPath, fallback);
+  assertInside(scriptsPath, target);
+  return target;
 }
 
 function bridgePaths(settings, profile) {
@@ -1470,8 +1883,8 @@ function bridgePaths(settings, profile) {
   assertInside(settings.UE4SSModsPath, scriptsPath);
   return {
     scriptsPath,
-    commandPath: path.join(scriptsPath, "dashboard-command.txt"),
-    ackPath: path.join(scriptsPath, "dashboard-command-ack.txt")
+    commandPath: bridgeScriptFilePath(scriptsPath, profile.commandFile, "dashboard-command.txt"),
+    ackPath: bridgeScriptFilePath(scriptsPath, profile.ackFile, "dashboard-command-ack.txt")
   };
 }
 
@@ -1543,11 +1956,17 @@ function bridgeCommandEnvelope(id, normalized) {
 function consoleBridgeStatus(settings, profile = preferredBridgeProfile(settings)) {
   const paths = bridgePaths(settings, profile);
   const runtime = runtimeMods(settings.UE4SSModsPath).find((mod) => mod.name === profile.runtimeModName) || null;
+  const profiles = allBridgeProfiles();
   return {
     ok: true,
     profile: profile.id,
     prefix: profile.prefix,
     displayName: profile.displayName,
+    source: profile.source || "built-in",
+    manifestPath: profile.manifestPath || "",
+    releaseChannel: profile.releaseChannel || "",
+    confidence: profile.confidence || "",
+    runtimeMarkers: profile.runtimeMarkers || {},
     scriptsPath: paths.scriptsPath,
     commandPath: paths.commandPath,
     ackPath: paths.ackPath,
@@ -1556,11 +1975,15 @@ function consoleBridgeStatus(settings, profile = preferredBridgeProfile(settings
     pending: readBridgeFile(paths.commandPath),
     ack: readBridgeFile(paths.ackPath),
     allowedCommands: [...profile.safeCommands].sort().map((command) => `${profile.prefix} ${command}`),
-    profiles: Object.values(bridgeProfiles).map((item) => ({
+    profiles: Object.values(profiles).map((item) => ({
       id: item.id,
       prefix: item.prefix,
       displayName: item.displayName,
-      runtimeModName: item.runtimeModName
+      runtimeModName: item.runtimeModName,
+      source: item.source || "built-in",
+      manifestPath: item.manifestPath || "",
+      allowedCommands: [...item.safeCommands].sort().map((command) => `${item.prefix} ${command}`),
+      desktopOnlyCommands: [...(item.desktopOnlyCommands || [])].sort().map((command) => `${item.prefix} ${command}`)
     }))
   };
 }
@@ -1628,24 +2051,32 @@ const mobileBridgeCommandExtras = {
   whale: new Set(["discover"]),
   alphagoat: new Set(["report"]),
   followtheball: new Set(["target", "targets", "report"]),
+  magneticloot: new Set(["report", "scan", "tests", "next", "mark"]),
   tradenetwork: new Set(["assets", "report", "report-resources", "report-food", "report-animals"])
 };
 
 function mobileBridgeCommandsForProfile(profile) {
   const extras = mobileBridgeCommandExtras[profile.id] || new Set();
-  return [...profile.safeCommands].filter((command) => mobileCommonBridgeCommands.has(command) || extras.has(command)).sort();
+  const manifestMobile = profile.mobileSafeCommands || new Set();
+  const desktopOnly = profile.desktopOnlyCommands || new Set();
+  return [...profile.safeCommands].filter((command) => {
+    if (desktopOnly.has(command)) return false;
+    return mobileCommonBridgeCommands.has(command) || extras.has(command) || manifestMobile.has(command);
+  }).sort();
 }
 
 function mobileConsoleBridgeStatus(settings, profile = preferredBridgeProfile(settings)) {
+  const profiles = allBridgeProfiles();
   return {
     ...consoleBridgeStatus(settings, profile),
     mobileLimited: true,
     allowedCommands: mobileBridgeCommandsForProfile(profile).map((command) => `${profile.prefix} ${command}`),
-    profiles: Object.values(bridgeProfiles).map((item) => ({
+    profiles: Object.values(profiles).map((item) => ({
       id: item.id,
       prefix: item.prefix,
       displayName: item.displayName,
       runtimeModName: item.runtimeModName,
+      source: item.source || "built-in",
       allowedCommands: mobileBridgeCommandsForProfile(item).map((command) => `${item.prefix} ${command}`)
     }))
   };
@@ -1653,7 +2084,7 @@ function mobileConsoleBridgeStatus(settings, profile = preferredBridgeProfile(se
 
 function mobileBridgeProfileFromUrl(settings, url) {
   const requested = String(url.searchParams.get("profile") || "").trim();
-  return requested ? bridgeProfileByKey(requested) : preferredBridgeProfile(settings);
+  return requested ? bridgeProfileByKey(requested, { strict: true }) : preferredBridgeProfile(settings);
 }
 
 function queueMobileConsoleBridgeCommand(settings, input) {
@@ -1668,13 +2099,552 @@ function queueMobileConsoleBridgeCommand(settings, input) {
   };
 }
 
+function fileMeta(filePath, extra = {}) {
+  const stat = fs.statSync(filePath);
+  return {
+    name: path.basename(filePath),
+    path: filePath,
+    relativePath: relFromProject(filePath),
+    sizeBytes: stat.size,
+    updatedUtc: stat.mtime.toISOString(),
+    ...extra
+  };
+}
+
+function folderMeta(folderPath, extra = {}) {
+  const files = walkFilesLimited(folderPath, 4);
+  const bytes = files.reduce((sum, file) => {
+    try {
+      return sum + fs.statSync(file).size;
+    } catch {
+      return sum;
+    }
+  }, 0);
+  return {
+    name: path.basename(folderPath),
+    path: folderPath,
+    relativePath: relFromProject(folderPath),
+    fileCount: files.length,
+    sizeBytes: bytes,
+    ...extra
+  };
+}
+
+function newestCrashDumps(settings, limit = 8) {
+  if (!fs.existsSync(settings.UE4SSPath)) return [];
+  return fs.readdirSync(settings.UE4SSPath, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && /\.dmp$/i.test(entry.name))
+    .map((entry) => fileMeta(path.join(settings.UE4SSPath, entry.name), { kind: "crash-dump-metadata-only" }))
+    .sort((a, b) => String(b.updatedUtc).localeCompare(String(a.updatedUtc)))
+    .slice(0, limit);
+}
+
+function debugArtifacts(settings) {
+  const categories = [];
+  const addCategory = (name, items, note = "") => categories.push({ name, note, items: items.filter(Boolean) });
+
+  const logs = [];
+  const liveLog = path.join(settings.UE4SSPath, "UE4SS.log");
+  if (fs.existsSync(liveLog)) logs.push(fileMeta(liveLog, { kind: "live-ue4ss-log" }));
+  if (fs.existsSync(settings.LastLogCopyPath)) logs.push(fileMeta(settings.LastLogCopyPath, { kind: "project-log-copy" }));
+  if (fs.existsSync(settings.UE4SSModsPath)) {
+    for (const mod of runtimeMods(settings.UE4SSModsPath)) {
+      const scripts = path.join(settings.UE4SSModsPath, mod.name, "Scripts");
+      if (!fs.existsSync(scripts)) continue;
+      for (const entry of fs.readdirSync(scripts, { withFileTypes: true })) {
+        if (entry.isFile() && /\.log$/i.test(entry.name)) {
+          logs.push(fileMeta(path.join(scripts, entry.name), { kind: "per-mod-log", mod: mod.name }));
+        }
+      }
+    }
+  }
+  addCategory("Logs", logs, "Text logs are safe to copy into gameplay sessions.");
+
+  const dumps = [];
+  for (const name of ["UE4SS_ObjectDump.txt", "UE4SS_ObjectDump.csv", "UE4SS_FunctionDump.txt"]) {
+    const target = path.join(settings.UE4SSPath, name);
+    if (fs.existsSync(target)) dumps.push(fileMeta(target, { kind: "ue4ss-dump" }));
+  }
+  for (const name of ["CXXHeaderDump", "UHTHeaderDump", "Mods/shared/types", "Mods\\shared\\types"]) {
+    const target = path.join(settings.UE4SSPath, ...name.split(/[\\/]/).filter(Boolean));
+    if (fs.existsSync(target) && fs.statSync(target).isDirectory()) dumps.push(folderMeta(target, { kind: "ue4ss-generated-folder" }));
+  }
+  if (fs.existsSync(settings.UE4SSPath)) {
+    for (const file of walkFilesLimited(settings.UE4SSPath, 2)) {
+      if (/\.usmap$/i.test(file)) dumps.push(fileMeta(file, { kind: "usmap" }));
+    }
+  }
+  addCategory("Dumps And Type Artifacts", dumps, "Keep generated dumps local unless a small excerpt is deliberately copied into notes.");
+
+  addCategory("Crash Dumps", newestCrashDumps(settings), "Crash dumps are metadata-only here; do not commit .dmp files.");
+
+  const sessionRoot = settings.SessionsRoot || path.join(projectDir, "_analysis", "WindroseModWorkbench", "sessions");
+  const sessions = fs.existsSync(sessionRoot)
+    ? fs.readdirSync(sessionRoot, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => folderMeta(path.join(sessionRoot, entry.name), { kind: "session" }))
+      .sort((a, b) => String(b.name).localeCompare(String(a.name)))
+      .slice(0, 12)
+    : [];
+  addCategory("Sessions", sessions, "Install and gameplay sessions are separate evidence folders.");
+
+  const totalItems = categories.reduce((sum, category) => sum + category.items.length, 0);
+  const totalBytes = categories.reduce((sum, category) => sum + category.items.reduce((inner, item) => inner + (item.sizeBytes || 0), 0), 0);
+  return {
+    ok: true,
+    checkedUtc: new Date().toISOString(),
+    ue4ssPath: settings.UE4SSPath,
+    modsPath: settings.UE4SSModsPath,
+    localOnlyPolicy: "Crash dumps, generated UE4SS dumps, pak/iostore files, and raw game-owned assets stay local unless explicitly sanitized.",
+    counts: { categories: categories.length, items: totalItems, bytes: totalBytes },
+    categories
+  };
+}
+
+function projectUe4ssScriptFiles(settings) {
+  const files = [];
+  const add = (file, origin) => {
+    if (fs.existsSync(file)) files.push({ file, origin, relativePath: relFromProject(file) });
+  };
+  const modsRoot = path.join(projectDir, "mods");
+  if (fs.existsSync(modsRoot)) {
+    for (const modDir of fs.readdirSync(modsRoot, { withFileTypes: true })) {
+      if (!modDir.isDirectory() || modDir.name.startsWith("_")) continue;
+      const modRoot = path.join(modsRoot, modDir.name);
+      for (const file of walkFilesLimited(modRoot, 6)) {
+        if (/Scripts[\\/]main\.lua$/i.test(file) && /[\\\/](source|stage|files)[\\\/]ue4ss[\\\/]/i.test(file)) add(file, "workspace");
+      }
+    }
+  }
+  if (fs.existsSync(settings.UE4SSModsPath)) {
+    for (const mod of runtimeMods(settings.UE4SSModsPath)) {
+      const main = path.join(settings.UE4SSModsPath, mod.name, "Scripts", "main.lua");
+      if (fs.existsSync(main)) add(main, "installed");
+    }
+  }
+  const seen = new Set();
+  return files.filter((item) => {
+    const key = item.file.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function addRuntimeSafetyItem(items, level, message, file, extra = {}) {
+  items.push({
+    level,
+    message,
+    path: file ? relFromProject(file) : "",
+    ...extra
+  });
+}
+
+function runtimeSafetyReport(settings) {
+  const items = [];
+  const scripts = projectUe4ssScriptFiles(settings);
+  const manifestRecords = workspaceManifestRecords();
+  const screenshotKeyPattern = new RegExp("\\bF" + "12\\b", "i");
+  const screenshotKeyPolicyLine = (line) => /(unused|reserved|do not bind|don't bind|intentionally unused|screenshot)/i.test(line);
+  const screenshotKeyLines = (text) => String(text || "")
+    .split(/\r?\n/)
+    .map((line, index, lines) => ({ line, index, lines }))
+    .filter((item) => screenshotKeyPattern.test(item.line));
+  const activeScreenshotKeyLine = (item) => {
+    if (screenshotKeyPolicyLine(item.line)) return false;
+    const nearby = item.lines.slice(Math.max(0, item.index - 3), item.index + 4).join(" ");
+    return /(RegisterKeyBind|hotkey|keybind|bind|key|control|command|desktopOnly|mobileSafe)/i.test(nearby);
+  };
+  for (const record of manifestRecords) {
+    const text = fs.readFileSync(record.manifestPath, "utf8");
+    const activeLine = screenshotKeyLines(text).find(activeScreenshotKeyLine);
+    if (activeLine) addRuntimeSafetyItem(items, "error", "Steam screenshot key appears in an active manifest hotkey/control field.", record.manifestPath, { mod: record.manifest.displayName || record.manifest.id || "", line: activeLine.index + 1 });
+    if (/ue4ss/i.test(String(record.manifest.modType || record.manifest.summary || "")) && !record.manifest.runtimeMarkers) {
+      addRuntimeSafetyItem(items, "warning", "UE4SS manifest has no runtimeMarkers block for log handoff discovery.", record.manifestPath, { mod: record.manifest.displayName || record.manifest.id || "" });
+    }
+  }
+  for (const script of scripts) {
+    let text = "";
+    try {
+      text = fs.readFileSync(script.file, "utf8");
+    } catch (error) {
+      addRuntimeSafetyItem(items, "error", `Could not read Lua script: ${error.message}`, script.file);
+      continue;
+    }
+    const modName = script.file.split(/[\\/]/).slice(-3, -2)[0] || path.basename(path.dirname(path.dirname(script.file)));
+    const lower = text.toLowerCase();
+    const keyLines = screenshotKeyLines(text);
+    const activeLine = keyLines.find(activeScreenshotKeyLine);
+    if (activeLine) {
+      addRuntimeSafetyItem(items, "error", "Lua script binds or controls the Steam screenshot key.", script.file, { mod: modName, origin: script.origin, line: activeLine.index + 1 });
+    } else if (keyLines.some((item) => !screenshotKeyPolicyLine(item.line))) {
+      addRuntimeSafetyItem(items, "warning", "Lua script mentions the Steam screenshot key without an obvious reserved/unused policy on that line.", script.file, { mod: modName, origin: script.origin });
+    }
+    if (/(APPLY_ON_STARTUP|STARTUP_APPLY|AUTO_APPLY|RUN_ON_STARTUP)\s*=\s*true/i.test(text)) {
+      addRuntimeSafetyItem(items, "warning", "Startup mutation appears enabled. Standards expect startup writes off by default.", script.file, { mod: modName, origin: script.origin });
+    }
+    if (/(ENABLE_DEEP_DISCOVERY|DEEP_DISCOVERY|ENABLE_STATUS_STRUCT_PROBE|USE_STATIC_FIND_OBJECT|STATIC_LOOKUP|STATIC_FIND)\s*=\s*true/i.test(text)) {
+      addRuntimeSafetyItem(items, "warning", "Broad/deep discovery or static lookup appears enabled by default.", script.file, { mod: modName, origin: script.origin });
+    }
+    const findAllCount = (text.match(/\bFindAllOf\b/g) || []).length;
+    if (findAllCount >= 5 && !/(MAX_|LIMIT|CAP|BUDGET)/i.test(text)) {
+      addRuntimeSafetyItem(items, "warning", `FindAllOf appears ${findAllCount} times without an obvious cap marker. Keep discovery narrow and capped.`, script.file, { mod: modName, origin: script.origin });
+    }
+    if (/\bRegisterHook\b/.test(text) && !/\bpcall\b/.test(text)) {
+      addRuntimeSafetyItem(items, "warning", "RegisterHook is present without an obvious pcall guard.", script.file, { mod: modName, origin: script.origin });
+    }
+    if (/\b(LoopAsync|ExecuteWithDelay)\b/.test(text) && !/(MAX_|LIMIT|CAP|STOP|DISABLE|ENABLED|INTERVAL|POLL)/i.test(text)) {
+      addRuntimeSafetyItem(items, "warning", "Loop or delay work is present without obvious interval/cap/stop markers.", script.file, { mod: modName, origin: script.origin });
+    }
+    if (/dashboard-command|dashboard-bridge|RegisterConsoleCommandHandler/i.test(text) && !/console-handoff|handoff/i.test(text)) {
+      addRuntimeSafetyItem(items, "warning", "Bridge-enabled script does not expose an obvious handoff command or marker.", script.file, { mod: modName, origin: script.origin });
+    }
+    if (!/(io\.open|\.log|file-log|file_log)/i.test(text)) {
+      addRuntimeSafetyItem(items, "info", "No per-mod file log marker found. Scouts should keep a small dedicated log when practical.", script.file, { mod: modName, origin: script.origin });
+    }
+    if (/(SetPropertyValue|:Set|= true|= false|MagnetRadius|Damage|Mesh|SkinnedAsset|Inventory|itemParams)/i.test(text)
+      && !/(kill|disable|disarm|safe|restore|off|enabled\s*=\s*false)/i.test(lower)) {
+      addRuntimeSafetyItem(items, "warning", "Script appears to mutate runtime state without an obvious kill switch or restore path.", script.file, { mod: modName, origin: script.origin });
+    }
+  }
+  if (!scripts.length) addRuntimeSafetyItem(items, "info", "No UE4SS Lua scripts were found in workspace or installed Mods.", "");
+  const errors = items.filter((item) => item.level === "error").length;
+  const warnings = items.filter((item) => item.level === "warning").length;
+  return {
+    ok: true,
+    healthy: errors === 0,
+    checkedUtc: new Date().toISOString(),
+    scriptsChecked: scripts.length,
+    counts: { errors, warnings, info: items.filter((item) => item.level === "info").length },
+    items
+  };
+}
+
+function copyTextArtifact(source, target, maxBytes = 2 * 1024 * 1024) {
+  if (!fs.existsSync(source)) return null;
+  const stat = fs.statSync(source);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  if (stat.size <= maxBytes) {
+    fs.copyFileSync(source, target);
+  } else {
+    const fd = fs.openSync(source, "r");
+    try {
+      const buffer = Buffer.alloc(maxBytes);
+      fs.readSync(fd, buffer, 0, maxBytes, stat.size - maxBytes);
+      fs.writeFileSync(target, `# Tail copy from ${source}; original bytes=${stat.size}\n\n${buffer.toString("utf8")}`, "utf8");
+    } finally {
+      fs.closeSync(fd);
+    }
+  }
+  return fileMeta(target, { sourcePath: source, sourceBytes: stat.size, truncated: stat.size > maxBytes });
+}
+
+function copyRuntimeLogArtifacts(settings, folder, profile) {
+  const copied = [];
+  const candidates = [];
+  if (profile) {
+    const scriptsPath = bridgePaths(settings, profile).scriptsPath;
+    if (fs.existsSync(scriptsPath)) {
+      for (const entry of fs.readdirSync(scriptsPath, { withFileTypes: true })) {
+        if (entry.isFile() && /\.log$/i.test(entry.name)) candidates.push(path.join(scriptsPath, entry.name));
+      }
+    }
+  }
+  if (fs.existsSync(settings.UE4SSModsPath)) {
+    for (const mod of runtimeMods(settings.UE4SSModsPath)) {
+      const scripts = path.join(settings.UE4SSModsPath, mod.name, "Scripts");
+      if (!fs.existsSync(scripts)) continue;
+      for (const entry of fs.readdirSync(scripts, { withFileTypes: true })) {
+        if (entry.isFile() && /\.log$/i.test(entry.name)) candidates.push(path.join(scripts, entry.name));
+      }
+    }
+  }
+  const seen = new Set();
+  for (const source of candidates) {
+    const key = source.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const dest = path.join(folder, "per-mod-logs", safeFileStem(path.basename(path.dirname(path.dirname(source)))) + "_" + path.basename(source));
+    const meta = copyTextArtifact(source, dest);
+    if (meta) copied.push(meta);
+  }
+  return copied;
+}
+
+function gameplayBridgeCommandPlan(settings, profile, sessionId, requestedCommand = "") {
+  const sessionLabel = safeFileStem(sessionId.replace(/_gameplay$/i, ""), "gameplay_session").slice(0, 72);
+  const commands = [
+    `${profile.prefix} session ${sessionLabel}`,
+    `${profile.prefix} ping`,
+    `${profile.prefix} cockpit`
+  ];
+  let commandError = "";
+  if (requestedCommand) {
+    try {
+      commands.push(normalizeBridgeCommand(settings, requestedCommand).consoleLine);
+    } catch (error) {
+      commandError = error.message;
+    }
+  }
+  commands.push(`${profile.prefix} handoff`);
+  return { commands: [...new Set(commands)], commandError };
+}
+
+function createGameplayTestSession(settings, body = {}) {
+  const profile = bridgeProfileForCommand(settings, body.command || "");
+  const root = settings.SessionsRoot || path.join(projectDir, "_analysis", "WindroseModWorkbench", "sessions");
+  assertInside(projectDir, root);
+  fs.mkdirSync(root, { recursive: true });
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
+  const sessionId = `${stamp}_${safeFileStem(profile.id, "ue4ss")}_gameplay`;
+  const folder = path.join(root, sessionId);
+  assertInside(root, folder);
+  fs.mkdirSync(folder, { recursive: true });
+
+  const planned = gameplayBridgeCommandPlan(settings, profile, sessionId, body.command || "");
+  const commandPlan = planned.commands;
+  let queued = null;
+  let queueError = "";
+  if (body.queueFirst !== false) {
+    try {
+      queued = queueConsoleBridgeCommand(settings, commandPlan[0]).queued || null;
+    } catch (error) {
+      queueError = error.message;
+    }
+  }
+
+  const liveLog = path.join(settings.UE4SSPath, "UE4SS.log");
+  const copied = [];
+  const liveCopy = copyTextArtifact(liveLog, path.join(folder, "UE4SS.live.log"), 8 * 1024 * 1024);
+  if (liveCopy) copied.push(liveCopy);
+  const projectCopy = copyTextArtifact(settings.LastLogCopyPath, path.join(folder, "UE4SS.project-copy.log"), 8 * 1024 * 1024);
+  if (projectCopy) copied.push(projectCopy);
+  copied.push(...copyRuntimeLogArtifacts(settings, folder, profile));
+
+  const primaryLog = liveCopy ? path.join(folder, "UE4SS.live.log") : projectCopy ? path.join(folder, "UE4SS.project-copy.log") : "";
+  const logLines = primaryLog ? normalizeUe4ssLogText(fs.readFileSync(primaryLog, "utf8")) : [];
+  fs.writeFileSync(path.join(folder, "UE4SS.normalized.log"), `${logLines.join("\n")}\n`, "utf8");
+  const logSummary = summarizeUe4ssLogLines(logLines, [profile]);
+  const bridgeStatus = consoleBridgeStatus(settings, profile);
+  const safety = runtimeSafetyReport(settings);
+  const crashDumps = newestCrashDumps(settings);
+  const installed = runtimeMods(settings.UE4SSModsPath);
+  const session = {
+    ok: true,
+    sessionId,
+    path: folder,
+    createdUtc: new Date().toISOString(),
+    action: "gameplay-test",
+    accessMode: mobileInfo(false),
+    profile: {
+      id: profile.id,
+      prefix: profile.prefix,
+      displayName: profile.displayName,
+      runtimeModName: profile.runtimeModName,
+      manifestPath: profile.manifestPath || ""
+    },
+    queued,
+    queueError,
+    commandError: planned.commandError,
+    copied,
+    commandPlan,
+    logSummary,
+    crashDumps,
+    safetyCounts: safety.counts,
+    installedMods: installed
+  };
+  fs.writeFileSync(path.join(folder, "session.json"), JSON.stringify(session, null, 2), "utf8");
+  fs.writeFileSync(path.join(folder, "bridge-status.json"), JSON.stringify(bridgeStatus, null, 2), "utf8");
+  fs.writeFileSync(path.join(folder, "runtime-safety.json"), JSON.stringify(safety, null, 2), "utf8");
+  fs.writeFileSync(path.join(folder, "crash-dumps.json"), JSON.stringify(crashDumps, null, 2), "utf8");
+  fs.writeFileSync(path.join(folder, "installed-mods.json"), JSON.stringify(installed, null, 2), "utf8");
+  fs.writeFileSync(path.join(folder, "log-summary.json"), JSON.stringify(logSummary, null, 2), "utf8");
+  fs.writeFileSync(path.join(folder, "bridge-commands.txt"), `${commandPlan.join("\n")}\n`, "utf8");
+  const summary = [
+    `# ${sessionId}`,
+    "",
+    `Profile: ${profile.displayName} (${profile.prefix})`,
+    `Runtime mod: ${profile.runtimeModName}`,
+    `Access mode: ${session.accessMode.mode} - ${session.accessMode.allowedSurface}`,
+    `Queued first marker: ${queued ? queued.consoleLine : "no"}`,
+    queueError ? `Queue issue: ${queueError}` : "",
+    planned.commandError ? `Command note: ${planned.commandError}` : "",
+    "",
+    "## Bridge Command Ladder",
+    "",
+    "```text",
+    ...commandPlan,
+    "```",
+    "",
+    "## Evidence",
+    "",
+    `Copied artifacts: ${copied.length}`,
+    `Normalized log lines: ${logSummary.totalLines}`,
+    `Errors/warnings/crashes: ${logSummary.errorsWarningsCrashes}`,
+    `Crash dump metadata records: ${crashDumps.length}`,
+    "",
+    "## Next Review Prompt",
+    "",
+    "Analyze this gameplay test session. Focus on the bridge command ladder, normalized UE4SS log, per-mod logs, safety report, and crash dump metadata."
+  ].filter((line) => line !== "").join("\n");
+  fs.writeFileSync(path.join(folder, "summary.md"), summary, "utf8");
+  writeStatus(`Created gameplay test session snapshot: ${folder}`);
+  return session;
+}
+
+function bridgeSmokeTest(settings, body = {}) {
+  const profile = body.profile ? bridgeProfileByKey(body.profile, { strict: true }) : bridgeProfileForCommand(settings, body.command || "");
+  const checks = [];
+  const add = (level, message, extra = {}) => checks.push({ level, message, ...extra });
+  const status = consoleBridgeStatus(settings, profile);
+  const queueRequested = body.queue !== false;
+  add(status.installed ? "ok" : "warning", status.installed ? `${profile.runtimeModName} is installed.` : `${profile.runtimeModName} is not installed.`, { path: status.scriptsPath });
+  add(status.scriptsFolderExists ? "ok" : (queueRequested ? "error" : "warning"), status.scriptsFolderExists ? "Scripts folder is present." : "Scripts folder is missing.", { path: status.scriptsPath });
+  add(status.pending ? (queueRequested ? "error" : "warning") : "ok", status.pending ? "A command is already pending; smoke test did not queue a new ping." : "No pending command was present.");
+  if (status.ack) add("info", `Last acknowledgement: ${status.ack.status || "unknown"} ${status.ack.command || ""}`.trim());
+  let queued = null;
+  let queueError = "";
+  if (!status.pending && queueRequested) {
+    try {
+      const result = queueConsoleBridgeCommand(settings, `${profile.prefix} ping`);
+      queued = result.queued;
+      add("ok", `Queued ping smoke command: ${queued.consoleLine}; waiting for game acknowledgement.`, { id: queued.id, status: "queued-pending-ack" });
+    } catch (error) {
+      queueError = error.message;
+      add("error", `Could not queue ping smoke command: ${error.message}`);
+    }
+  }
+  const passed = checks.every((check) => check.level !== "error");
+  return {
+    ok: true,
+    passed,
+    checkedUtc: new Date().toISOString(),
+    profile: profile.id,
+    displayName: profile.displayName,
+    queued,
+    queueError,
+    checks,
+    bridge: consoleBridgeStatus(settings, profile)
+  };
+}
+
+function ue4ssLogHelperSnippet() {
+  return [
+    "-- Windrose UE4SS test-log helper scaffold",
+    "-- Replace MOD_NAME, MOD_VERSION, PREFIX, MAGIC, and ACK_MAGIC for the mod.",
+    "local MOD_NAME = \"WR_YourRuntimeMod\"",
+    "local MOD_VERSION = \"v001-lab\"",
+    "local PREFIX = \"yourmod\"",
+    "local MAGIC = \"YOURMOD-DASHBOARD-COMMAND v1\"",
+    "local ACK_MAGIC = \"YOURMOD-DASHBOARD-ACK v1\"",
+    "",
+    "local function script_file(name)",
+    "    return debug.getinfo(1, \"S\").source:gsub(\"^@\", \"\"):gsub(\"main%.lua$\", name)",
+    "end",
+    "",
+    "local LOG_PATH = script_file(MOD_NAME .. \".log\")",
+    "local COMMAND_PATH = script_file(\"dashboard-command.txt\")",
+    "local ACK_PATH = script_file(\"dashboard-command-ack.txt\")",
+    "",
+    "local function append_file(path, text)",
+    "    local file = io.open(path, \"a\")",
+    "    if file then file:write(text .. \"\\n\"); file:close() end",
+    "end",
+    "",
+    "local function log(line)",
+    "    local text = \"[\" .. MOD_NAME .. \"] \" .. tostring(line)",
+    "    print(text)",
+    "    append_file(LOG_PATH, os.date(\"!%Y-%m-%dT%H:%M:%SZ \") .. text)",
+    "end",
+    "",
+    "local function mark(name, fields)",
+    "    local parts = { tostring(name) }",
+    "    for key, value in pairs(fields or {}) do",
+    "        parts[#parts + 1] = tostring(key) .. \"=\" .. tostring(value)",
+    "    end",
+    "    log(table.concat(parts, \" \"))",
+    "end",
+    "",
+    "local function guarded(label, fn)",
+    "    local ok, result = pcall(fn)",
+    "    if ok then mark(label .. \" end\", { status = \"ok\" }); return result end",
+    "    mark(label .. \" error\", { message = tostring(result) })",
+    "    return nil",
+    "end",
+    "",
+    "-- Use a tiny allowlist. Keep Mobile/LAN commands read-only unless the desktop runs them.",
+    "local handlers = {",
+    "    ping = function(args, id) return \"pong \" .. MOD_VERSION end,",
+    "    cockpit = function(args, id) mark(\"console-cockpit\", { version = MOD_VERSION }); return \"cockpit written\" end,",
+    "    handoff = function(args, id) mark(\"console-handoff\", { version = MOD_VERSION }); return \"handoff marker written\" end,",
+    "    session = function(args, id) mark(\"test-session\", { label = args or \"\" }); return \"session marked\" end,",
+    "    mark = function(args, id) mark(\"test-mark\", { label = args or \"\" }); return \"mark written\" end",
+    "}",
+    "",
+    "local function read_all(path)",
+    "    local file = io.open(path, \"r\")",
+    "    if not file then return nil end",
+    "    local text = file:read(\"*a\")",
+    "    file:close()",
+    "    return text",
+    "end",
+    "",
+    "local function parse_kv(text)",
+    "    local data = {}",
+    "    for line in tostring(text or \"\"):gmatch(\"[^\\r\\n]+\") do",
+    "        local key, value = line:match(\"^([A-Za-z0-9_]+)=(.*)$\")",
+    "        if key then data[key] = value end",
+    "    end",
+    "    return data",
+    "end",
+    "",
+    "local function write_ack(id, command, status, message)",
+    "    local body = table.concat({",
+    "        ACK_MAGIC,",
+    "        \"id=\" .. tostring(id or \"\"),",
+    "        \"created_utc=\" .. os.date(\"!%Y-%m-%dT%H:%M:%SZ\"),",
+    "        \"command=\" .. tostring(command or \"\"),",
+    "        \"status=\" .. tostring(status or \"ok\"),",
+    "        \"message=\" .. tostring(message or \"\"),",
+    "        \"\"",
+    "    }, \"\\n\")",
+    "    local file = io.open(ACK_PATH, \"w\")",
+    "    if file then file:write(body); file:close() end",
+    "end",
+    "",
+    "local function poll_dashboard_bridge()",
+    "    local text = read_all(COMMAND_PATH)",
+    "    if not text or text == \"\" then return end",
+    "    if not text:find(MAGIC, 1, true) then return end",
+    "    local data = parse_kv(text)",
+    "    local command = tostring(data.command or \"\"):lower()",
+    "    local handler = handlers[command]",
+    "    mark(\"dashboard-bridge command-received\", { id = data.id or \"\", command = command })",
+    "    local result = handler and guarded(\"command-\" .. command, function() return handler(data.args or \"\", data.id or \"\") end) or \"unknown command\"",
+    "    write_ack(data.id or \"\", command, handler and \"ok\" or \"error\", result)",
+    "    os.remove(COMMAND_PATH)",
+    "end",
+    "",
+    "log(MOD_VERSION .. \" loaded\")",
+    "mark(\"console-interface registered\", { command = PREFIX })",
+    "mark(\"dashboard-bridge watching\", { command_file = COMMAND_PATH })",
+    "-- Call poll_dashboard_bridge() from a safe interval/tick path with a clear stop condition.",
+    "-- Do not bind the Steam screenshot key; keep it reserved for screenshots."
+  ].join("\n");
+}
+
 async function handleMobileApi(req, res, url) {
   const settings = readSettings();
-  const body = req.method === "POST" ? await readBody(req) : {};
   if (req.method === "GET" && url.pathname === "/api/mobile/info") {
     return json(res, 200, mobileInfo(isLocalRequest(req)));
   }
-  if (!requireMobileAuth(req, res, url, body)) return;
+  let body = {};
+  if (req.method === "POST") {
+    if (!isLocalRequest(req) && lanAccessEnabled() && !requireMobileAuth(req, res, url, {})) return;
+    body = await readBody(req, MOBILE_JSON_BODY_LIMIT_BYTES);
+  } else if (!requireMobileAuth(req, res, url, body)) {
+    return;
+  }
   if (req.method === "GET" && url.pathname === "/api/mobile/status") {
     const profile = mobileBridgeProfileFromUrl(settings, url);
     return json(res, 200, {
@@ -2611,7 +3581,7 @@ function setGitRemote(body = {}) {
 
 function stageGitSnapshot(settings, body = {}) {
   ensureGitRepo();
-  const editGuard = assertWorkbenchEditGuardClean();
+  const preflightEditGuard = assertWorkbenchEditGuardClean();
   const paths = [];
   if (body.modPath || settings.SelectedRuntimeModPath) paths.push(selectedModRelativePath(settings, body.modPath));
   if (body.includeRoot !== false) {
@@ -2623,6 +3593,13 @@ function stageGitSnapshot(settings, body = {}) {
   const unique = [...new Set(paths)].filter((item) => fs.existsSync(path.join(projectDir, item)));
   if (!unique.length) throw new Error("None of the selected Git paths exist.");
   runGit(["add", "-A", "--", ...unique]);
+  let editGuard = preflightEditGuard;
+  try {
+    editGuard = assertWorkbenchEditGuardClean();
+  } catch (error) {
+    unstageGitPaths(unique);
+    throw error;
+  }
   const safety = gitSafetyReport(stagedGitPaths());
   if (!safety.ok) {
     unstageGitPaths(safety.blocked.map((item) => item.path));
@@ -2712,7 +3689,18 @@ async function handleApi(req, res, pathname) {
   if (req.method === "GET" && pathname === "/api/log/project") {
     return json(res, 200, { path: settings.LastLogCopyPath, text: fs.existsSync(settings.LastLogCopyPath) ? fs.readFileSync(settings.LastLogCopyPath, "utf8") : "" });
   }
+  if (req.method === "GET" && pathname === "/api/debug/artifacts") return json(res, 200, debugArtifacts(settings));
+  if (req.method === "GET" && pathname === "/api/ue4ss/safety") return json(res, 200, runtimeSafetyReport(settings));
+  if (req.method === "GET" && pathname === "/api/ue4ss/log-helper") return json(res, 200, { ok: true, text: ue4ssLogHelperSnippet() });
+  if (req.method === "POST" && pathname === "/api/gameplay/session") {
+    const body = await readBody(req);
+    return json(res, 200, createGameplayTestSession(settings, body));
+  }
   if (req.method === "GET" && pathname === "/api/console/bridge") return json(res, 200, consoleBridgeStatus(settings));
+  if (req.method === "POST" && pathname === "/api/console/bridge/smoke") {
+    const body = await readBody(req);
+    return json(res, 200, bridgeSmokeTest(settings, body));
+  }
   if (req.method === "POST" && pathname === "/api/console/bridge/queue") {
     const body = await readBody(req);
     return json(res, 200, queueConsoleBridgeCommand(settings, body.command || body.consoleLine || ""));
@@ -2937,7 +3925,8 @@ const server = http.createServer(async (req, res) => {
     }
   } catch (error) {
     writeStatus(`Dashboard error: ${error.message}`);
-    json(res, 500, { ok: false, error: error.message });
+    const statusCode = Number.isInteger(error.statusCode) ? error.statusCode : 500;
+    json(res, statusCode, { ok: false, error: error.message });
   }
 });
 

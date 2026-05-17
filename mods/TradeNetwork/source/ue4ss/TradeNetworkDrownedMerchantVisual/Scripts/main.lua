@@ -1,5 +1,5 @@
 local MOD_NAME = "TradeNetworkDrownedMerchantVisual"
-local MOD_VERSION = "v004-mesh-direct-and-ui-scout"
+local MOD_VERSION = "v005-apply-crash-guard"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local unpack_args = table.unpack or unpack
@@ -22,7 +22,13 @@ local config = {
     USE_DROWNED_ANIM_CLASS = "false",
     CLEAR_WEAPON_MESHES = "false",
     LOG_AFTER_APPLY = "true",
-    TRY_COMPOSITE_REBUILD = "true",
+    APPLY_DIRECT_MESH = "true",
+    USE_NATIVE_MESH_SETTER = "true",
+    DIRECT_MESH_PROPERTY_WRITE = "false",
+    APPLY_DROWNED_MATERIAL = "false",
+    APPLY_COMPOSITE_PARAMS = "false",
+    ALLOW_RENDER_REFRESH = "false",
+    TRY_COMPOSITE_REBUILD = "false",
     LOG_REBUILD_METHODS = "true",
     UI_SCOUT_MAX_OBJECTS = "8",
     ENABLE_CONSOLE_INTERFACE = "true",
@@ -300,6 +306,7 @@ end
 
 local function refresh_render_state(component)
     if not is_valid(component) then return end
+    if not config.ALLOW_RENDER_REFRESH then return end
     try_method(component, "MarkRenderStateDirty")
     try_method(component, "RefreshBoneTransforms")
     try_method(component, "UpdateBounds")
@@ -345,6 +352,15 @@ local mesh_refresh_methods = {
 
 local function try_refresh_methods(obj, label, scope, methods)
     if not is_valid(obj) then return 0 end
+    if not config.TRY_COMPOSITE_REBUILD then
+        log_line(string.format(
+            "%s     refresh-method-skip label=%s scope=%s reason=disabled-after-crash",
+            LOG_PREFIX,
+            tostring(label or "<unknown>"),
+            tostring(scope or "object")
+        ))
+        return 0
+    end
     local ok_count = 0
     local present_count = 0
     local failed_count = 0
@@ -429,6 +445,12 @@ local function load_config()
     config.USE_DROWNED_ANIM_CLASS = bool_config(config.USE_DROWNED_ANIM_CLASS)
     config.CLEAR_WEAPON_MESHES = bool_config(config.CLEAR_WEAPON_MESHES)
     config.LOG_AFTER_APPLY = bool_config(config.LOG_AFTER_APPLY)
+    config.APPLY_DIRECT_MESH = bool_config(config.APPLY_DIRECT_MESH)
+    config.USE_NATIVE_MESH_SETTER = bool_config(config.USE_NATIVE_MESH_SETTER)
+    config.DIRECT_MESH_PROPERTY_WRITE = bool_config(config.DIRECT_MESH_PROPERTY_WRITE)
+    config.APPLY_DROWNED_MATERIAL = bool_config(config.APPLY_DROWNED_MATERIAL)
+    config.APPLY_COMPOSITE_PARAMS = bool_config(config.APPLY_COMPOSITE_PARAMS)
+    config.ALLOW_RENDER_REFRESH = bool_config(config.ALLOW_RENDER_REFRESH)
     config.TRY_COMPOSITE_REBUILD = bool_config(config.TRY_COMPOSITE_REBUILD)
     config.LOG_REBUILD_METHODS = bool_config(config.LOG_REBUILD_METHODS)
     config.UI_SCOUT_MAX_OBJECTS = tonumber(config.UI_SCOUT_MAX_OBJECTS) or 8
@@ -782,9 +804,14 @@ local function report_pass(target_filter)
     return { booths = total_booths, buyers = total_buyers }
 end
 
-local function apply_mesh_visual(mesh_component, assets)
+local function apply_mesh_visual(mesh_component, assets, label)
     if not is_valid(mesh_component) or not is_valid(assets.mesh) then return 0 end
     local changed = 0
+
+    if not config.APPLY_DIRECT_MESH then
+        log_line(string.format("%s     mesh-step-skip label=%s reason=apply-direct-mesh-disabled", LOG_PREFIX, tostring(label or "<unknown>")))
+        return 0
+    end
 
     remember_property(mesh_component, "SkeletalMesh")
     remember_property(mesh_component, "SkinnedAsset")
@@ -792,17 +819,34 @@ local function apply_mesh_visual(mesh_component, assets)
     remember_property(mesh_component, "AnimationMode")
     remember_property(mesh_component, "AnimationData")
 
-    if try_method(mesh_component, "SetSkeletalMesh", assets.mesh) then changed = changed + 1 end
-    if safe_set_property(mesh_component, "SkeletalMesh", assets.mesh) then changed = changed + 1 end
-    if safe_set_property(mesh_component, "SkinnedAsset", assets.mesh) then changed = changed + 1 end
+    if config.USE_NATIVE_MESH_SETTER then
+        log_line(string.format("%s     mesh-step-begin label=%s op=SetSkeletalMesh", LOG_PREFIX, tostring(label or "<unknown>")))
+        if try_method(mesh_component, "SetSkeletalMesh", assets.mesh) then changed = changed + 1 end
+        log_line(string.format("%s     mesh-step-end label=%s op=SetSkeletalMesh changed=%d", LOG_PREFIX, tostring(label or "<unknown>"), changed))
+    else
+        log_line(string.format("%s     mesh-step-skip label=%s op=SetSkeletalMesh reason=disabled", LOG_PREFIX, tostring(label or "<unknown>")))
+    end
 
-    if is_valid(assets.material) and safe_set_material(mesh_component, config.DROWNED_MATERIAL_SLOT, assets.material) then
-        changed = changed + 1
+    if config.DIRECT_MESH_PROPERTY_WRITE then
+        log_line(string.format("%s     mesh-step-begin label=%s op=direct-property-write", LOG_PREFIX, tostring(label or "<unknown>")))
+        if safe_set_property(mesh_component, "SkeletalMesh", assets.mesh) then changed = changed + 1 end
+        if safe_set_property(mesh_component, "SkinnedAsset", assets.mesh) then changed = changed + 1 end
+        log_line(string.format("%s     mesh-step-end label=%s op=direct-property-write changed=%d", LOG_PREFIX, tostring(label or "<unknown>"), changed))
+    end
+
+    if config.APPLY_DROWNED_MATERIAL and is_valid(assets.material) then
+        log_line(string.format("%s     mesh-step-begin label=%s op=SetMaterial slot=%s", LOG_PREFIX, tostring(label or "<unknown>"), tostring(config.DROWNED_MATERIAL_SLOT)))
+        if safe_set_material(mesh_component, config.DROWNED_MATERIAL_SLOT, assets.material) then
+            changed = changed + 1
+        end
+        log_line(string.format("%s     mesh-step-end label=%s op=SetMaterial changed=%d", LOG_PREFIX, tostring(label or "<unknown>"), changed))
     end
 
     if config.USE_DROWNED_ANIM_CLASS and is_valid(assets.anim_class) then
+        log_line(string.format("%s     mesh-step-begin label=%s op=SetAnimInstanceClass", LOG_PREFIX, tostring(label or "<unknown>")))
         if try_method(mesh_component, "SetAnimInstanceClass", assets.anim_class) then changed = changed + 1 end
         if safe_set_property(mesh_component, "AnimClass", assets.anim_class) then changed = changed + 1 end
+        log_line(string.format("%s     mesh-step-end label=%s op=SetAnimInstanceClass changed=%d", LOG_PREFIX, tostring(label or "<unknown>"), changed))
     end
 
     refresh_render_state(mesh_component)
@@ -813,6 +857,12 @@ local function apply_composite_visual(composite_component, assets, label)
     if not is_valid(composite_component) then return 0 end
     local changed = 0
 
+    if not config.APPLY_COMPOSITE_PARAMS then
+        log_line(string.format("%s     composite-step-skip label=%s reason=disabled-after-crash", LOG_PREFIX, tostring(label or "<unknown>")))
+        return 0
+    end
+
+    log_line(string.format("%s     composite-step-begin label=%s op=params", LOG_PREFIX, tostring(label or "<unknown>")))
     if is_valid(assets.composite_default) and safe_set_property(composite_component, "DefaultParams", assets.composite_default) then
         changed = changed + 1
     end
@@ -825,6 +875,7 @@ local function apply_composite_visual(composite_component, assets, label)
     if is_valid(assets.preset) and safe_set_property(composite_component, "PresetParams", assets.preset) then
         changed = changed + 1
     end
+    log_line(string.format("%s     composite-step-end label=%s op=params changed=%d", LOG_PREFIX, tostring(label or "<unknown>"), changed))
 
     refresh_render_state(composite_component)
     if config.TRY_COMPOSITE_REBUILD then
@@ -872,16 +923,16 @@ local function apply_to_buyer(actor, label)
 
     log_line(string.format("%s   apply buyer label=%s class=%s name=%s", LOG_PREFIX, label, safe_class_name(actor), safe_fullname(actor) or "<unknown>"))
 
+    if is_valid(parts.mesh) then
+        changed = changed + apply_mesh_visual(parts.mesh, assets, label)
+    else
+        log_line(string.format("%s     warning mesh component missing label=%s", LOG_PREFIX, label))
+    end
+
     if is_valid(parts.composite) then
         changed = changed + apply_composite_visual(parts.composite, assets, label)
     else
         log_line(string.format("%s     warning composite component missing label=%s", LOG_PREFIX, label))
-    end
-
-    if is_valid(parts.mesh) then
-        changed = changed + apply_mesh_visual(parts.mesh, assets)
-    else
-        log_line(string.format("%s     warning mesh component missing label=%s", LOG_PREFIX, label))
     end
 
     for _, weapon in ipairs(parts.weapons) do
@@ -1278,11 +1329,11 @@ end
 local function goal_lines()
     return {
         "TradeNetwork drowned merchant visual goals:",
-        "1. Confirm v004 loads and the dashboard bridge is watching.",
+        "1. Confirm v005 loads and the dashboard bridge is watching.",
         "2. Place or load the Resources/Food/Animals trader booth under test.",
         "3. Run the matching tn report-* command and confirm Buyer_01/02/03 plus the Mesh component are live.",
-        "4. Run the matching tn apply-* command and confirm the drowned mesh appears with no aggro, health bar, combat audio, loot, blocking collision, or pathing behavior.",
-        "5. If the booth visual stays human, run the matching tn rebuild-* command and capture the refresh-method lines.",
+        "4. Run the matching tn apply-* command and confirm the mesh-step begin/end lines finish without a crash.",
+        "5. If the booth visual stays human, do not enable rebuild yet; capture tn handoff so the crash-guard breadcrumbs can be read first.",
         "6. Open the booth trade UI, run tn portrait while the screen is open if the portrait is still human, and confirm stock/prices are unchanged.",
         "7. Run tn restore and confirm current-run visual restore, then tn handoff.",
     }
@@ -1424,7 +1475,13 @@ local function console_config(output_device)
         "startup_apply=" .. tostring(config.APPLY_ON_STARTUP)
             .. " use_drowned_anim_class=" .. tostring(config.USE_DROWNED_ANIM_CLASS)
             .. " clear_weapon_meshes=" .. tostring(config.CLEAR_WEAPON_MESHES),
-        "try_composite_rebuild=" .. tostring(config.TRY_COMPOSITE_REBUILD)
+        "apply_direct_mesh=" .. tostring(config.APPLY_DIRECT_MESH)
+            .. " native_mesh_setter=" .. tostring(config.USE_NATIVE_MESH_SETTER)
+            .. " direct_mesh_property_write=" .. tostring(config.DIRECT_MESH_PROPERTY_WRITE)
+            .. " apply_drowned_material=" .. tostring(config.APPLY_DROWNED_MATERIAL),
+        "apply_composite_params=" .. tostring(config.APPLY_COMPOSITE_PARAMS)
+            .. " allow_render_refresh=" .. tostring(config.ALLOW_RENDER_REFRESH)
+            .. " try_composite_rebuild=" .. tostring(config.TRY_COMPOSITE_REBUILD)
             .. " log_rebuild_methods=" .. tostring(config.LOG_REBUILD_METHODS)
             .. " ui_scout_max_objects=" .. tostring(config.UI_SCOUT_MAX_OBJECTS),
         "mesh=" .. tostring(config.DROWNED_MESH),
@@ -1441,7 +1498,8 @@ local function console_safe(output_device)
     local lines = {
         "startup_apply=false by default; dashboard and console actions are manual.",
         "visual_mutation=buyer mesh/composite/material/weapon visibility only; save_mutation=false inventory_mutation=false trade_ui_mutation=false",
-        "v004_mesh_policy=direct buyer.Mesh component is updated after composite params so the visible booth body changes even when composite rebuild is deferred.",
+        "v005_crash_guard=apply runs mesh first and leaves composite params, render refresh, material, and rebuild methods disabled by default after the 08:32 apply crash.",
+        "mesh_policy=detect direct buyer.Mesh/MeshComponent, use SetSkeletalMesh only by default, and log mesh-step begin/end breadcrumbs.",
         "full_drowned_enemy_blueprint=false; BP_Mob_Drowned_Naked is donor evidence only.",
         "animation_policy=passive buyer idle by default; ABP_Drowned disabled unless explicitly enabled in config.",
         "portrait_scout=read-only UI evidence capture while the trade screen is open; no widget or trade data writes.",
@@ -1989,7 +2047,7 @@ end)
 schedule_startup_apply()
 
 log_info(string.format(
-    "%s loaded. %s applies drowned buyer visuals, %s reports booth/buyer state, %s restores touched visuals, %s disables further apply passes, %s logs console status. console_command=%s dashboard_bridge=%s startupApply=%s drownedAnimClass=%s directMesh=true rebuild=%s portraitScout=true",
+    "%s loaded. %s applies drowned buyer visuals, %s reports booth/buyer state, %s restores touched visuals, %s disables further apply passes, %s logs console status. console_command=%s dashboard_bridge=%s startupApply=%s drownedAnimClass=%s directMesh=%s nativeMeshSetter=%s compositeParams=%s renderRefresh=%s rebuild=%s portraitScout=true",
     MOD_VERSION,
     config.APPLY_KEY,
     config.REPORT_KEY,
@@ -2000,5 +2058,9 @@ log_info(string.format(
     state.dashboard_bridge_status,
     tostring(config.APPLY_ON_STARTUP),
     tostring(config.USE_DROWNED_ANIM_CLASS),
+    tostring(config.APPLY_DIRECT_MESH),
+    tostring(config.USE_NATIVE_MESH_SETTER),
+    tostring(config.APPLY_COMPOSITE_PARAMS),
+    tostring(config.ALLOW_RENDER_REFRESH),
     tostring(config.TRY_COMPOSITE_REBUILD)
 ))

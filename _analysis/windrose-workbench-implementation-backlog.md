@@ -86,6 +86,8 @@ Status: first request-oriented slice implemented. The Asset page can create loca
 - Add checklist fields for "safe by default": safe mode present, loops off by default, startup mutation off by default.
 - Add a release validation warning when a runtime tool has risky features but no documented kill switch hotkey.
 - Include runtime safety warnings in release validation output.
+- Add a specific warning when a runtime tool exposes `StaticFindObject`, broad `FindAllOf`/`ForEachUObject` hunts, broad widget/property dumps, or combat/mining-time field scans without an explicit `lab` gate and retired-scan note.
+- Validate that bridge/handoff profiles include dedicated per-mod log markers and loaded-version markers for active runtime scouts.
 
 ## Priority 9: Path And Input Hardening
 
@@ -110,3 +112,18 @@ Status: first request-oriented slice implemented. The Asset page can create loca
 - Add future per-mod commit message suggestions from manifest ID, version, release channel, and latest session summary.
 
 Status: first slice implemented in the browser dashboard. It can initialize the clean workspace repo, stage a selected mod, stage mod plus Workbench/standards docs, safety-check staged files, commit, set origin, and push.
+
+## Priority 12: Character Editor Agent Evidence
+
+- Add a Workbench read-only evidence panel for the local `Agent edit` project.
+- Detect latest Agent `report`, `health`, `fleet`, `worlds`, and `diff` export folders.
+- Import only distilled CSV/summary facts into the dashboard view; keep raw JSON, presets, save UUIDs, account paths, and backup inventories local-only.
+- Let a session summary reference the Agent command/report folder and selected distilled conclusions.
+- Add release/session warnings when a mod claims save, inventory, fleet, recipe, currency, or world-storage evidence without a linked Agent/FModel/UE4SS source.
+
+## Priority 13: Runtime Install Match Verification
+
+- Compare intended `source/`, `stage/`, and installed UE4SS `Scripts/main.lua`, `Scripts/config.txt`, and README files before a gameplay test.
+- Show stale installed version warnings when copied runtime files do not match the selected mod's current workbench build.
+- Record restart/no-restart reason in generated gameplay session summaries.
+- Surface retired unsafe scan shapes and crash-prone config toggles in the dashboard test prep checklist.

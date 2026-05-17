@@ -157,6 +157,7 @@ button.danger { border-color: var(--danger); color: #ffd8d8; }
 .tab[data-tab="mods"]::before { background-image: var(--crate-icon); }
 .tab[data-tab="assets"]::before { background-image: var(--compass-icon); }
 .tab[data-tab="logs"]::before { background-image: var(--scroll-icon); }
+.tab[data-tab="debug"]::before { background-image: var(--gear-icon); }
 .tab[data-tab="git"]::before { background-image: var(--scroll-icon); }
 .tab[data-tab="settings"]::before { background-image: var(--gear-icon); }
 
@@ -182,6 +183,7 @@ main {
 .toolbar {
   display: flex;
   align-items: end;
+  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 16px;
 }

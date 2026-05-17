@@ -56,6 +56,17 @@ function isTextFile(filePath) {
   return textExtensions.has(path.extname(filePath).toLowerCase());
 }
 
+function gitTrackedFiles(relativeRoot) {
+  const result = childProcess.spawnSync("git", ["ls-files", relativeRoot], {
+    cwd: projectDir,
+    encoding: "utf8",
+    windowsHide: true,
+    timeout: 15000
+  });
+  if (result.status !== 0) return [];
+  return result.stdout.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+}
+
 function isIgnoredDir(filePath) {
   const relative = rel(filePath).toLowerCase();
   const parts = relative.split("/");
@@ -138,6 +149,14 @@ function addDashboardTargets(targets) {
 }
 
 function addStandardsTargets(targets) {
+  const trackedAnalysis = gitTrackedFiles("_analysis")
+    .map((relative) => path.join(projectDir, relative))
+    .filter((filePath) => fs.existsSync(filePath) && isTextFile(filePath));
+  if (trackedAnalysis.length) {
+    trackedAnalysis.forEach((filePath) => targets.add(filePath));
+    return;
+  }
+
   [
     "_analysis/windrose-chat-starter-guide.md",
     "_analysis/windrose-community-mod-standard.md",

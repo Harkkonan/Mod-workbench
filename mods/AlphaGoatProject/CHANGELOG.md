@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 - safety-default-polish - 2026-05-17
+
+- Kept the old v003 UE4SS runtime artifact manual-first by default if the lab path is reopened.
+- Clarified that the current Workbench target is research/cooked-data planning, not a current installable runtime package.
+
 ## 0.4.0 - 2026-05-17
 
 - Reclassified the active workspace away from the v003 runtime path and toward a dedicated-server-oriented `pak-iostore` cooked-data target.

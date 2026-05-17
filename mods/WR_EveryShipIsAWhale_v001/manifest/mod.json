@@ -30,6 +30,33 @@
     "scope": "runtime boarding reward detection via safe-shallow inventory polling, Character Editor Piastre identifiers, dashboard console bridge testing, and guarded read-only UI currency correlation",
     "futureModes": "timeWindowMultiplier, timeWindowCorruption, timeWindowPotionCorruption"
   },
+  "runtimeMarkers": {
+    "version": "v010-guarded-ui-currency-correlation",
+    "consoleCommand": "whale",
+    "important": [
+      "console-interface registered command=whale",
+      "dashboard-bridge watching",
+      "dashboard-bridge command-received",
+      "dashboard-bridge command-ack",
+      "console-event",
+      "console-mark",
+      "console-route",
+      "console-handoff focus=whale_bridge",
+      "discovery-mode safe-shallow",
+      "discovery-class begin",
+      "discovery-class end",
+      "piastre-scan-class begin",
+      "piastre-scan-class end",
+      "static-piastre-lookup skipped",
+      "ui-currency-target",
+      "ui-currency-tooltip-amount",
+      "ui-currency-guarded-summary",
+      "ui-currency-guarded-candidate",
+      "REWARD-DETECTED",
+      "grant-success",
+      "grant-failed"
+    ]
+  },
   "files": [
     {
       "relativePath": "stage/ue4ss/WR_EveryShipIsAWhale/Scripts/main.lua",

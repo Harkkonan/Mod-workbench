@@ -37,6 +37,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Save impact is documented.
 - Steam Cloud state is documented for any save/inventory test.
 - Full `SaveProfiles` backup exists before any save/inventory mutation.
+- Character Editor Agent `health`/`diff` evidence is recorded when a save/inventory test depends on current save state.
 - Multiplayer impact is documented.
 - Install target is clear.
 - Runtime mutation, if any, is clearly labeled.
@@ -80,6 +81,11 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Installed mod/file snapshot exists.
 - Gameplay test session exists before calling the mod working, stable, or publishable.
 - Expected version/start/end markers were found in logs when applicable.
+- The loaded game log version matches the intended staged/source build, not a stale installed runtime folder.
+- Installed runtime folder match was checked after the latest source/stage edit when applicable.
+- Restart/no-restart reason is recorded.
+- Dedicated per-mod log path and file-log startup marker are recorded when the mod writes its own log.
+- Character Editor Agent report folder and distilled conclusions are recorded when Agent evidence was used.
 - Dashboard bridge status was tested when applicable: watching marker, command-received marker, command-ack marker, command ID, acknowledgement status, and acknowledgement result.
 - Pending-command overwrite and clear behavior were tested when applicable.
 - Copy + Prepare Analysis captured bridge markers, command IDs, session labels, mobile/LAN mode, and mobile-safe status when applicable.
@@ -87,6 +93,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Result confidence is recorded: `candidate`, `linked`, `runtime-confirmed`, or `mod-proven`.
 - Uninstall or rollback was tested when practical.
 - Crash logs and dump metadata are recorded if the result is crash/unsafe.
+- Retired unsafe scan shapes from the test are recorded in the mod README/config/session notes before continuing.
 
 ## Conflict Check
 
@@ -109,4 +116,5 @@ Do not publish a `candidate` as a working gameplay mod.
 - Dashboard Git safety gate passes before commit.
 - Staged files contain source, manifests, README, changelog, standards/session notes, and Workbench changes needed to understand the mod.
 - Staged files do not contain generated packages, paks, IoStore sidecars, logs, dumps, installers, private FModel output, local asset-library output, backups, screenshots, or machine-specific settings.
+- Staged files do not contain raw Character Editor Agent exports, preset JSON, save UUIDs, account paths, copied save folders, or backup inventories.
 - Push only after the intended GitHub `origin` is configured.

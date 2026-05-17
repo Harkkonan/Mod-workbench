@@ -109,9 +109,13 @@ For UE4SS tests:
 
 - install/update the runtime tool
 - confirm the mod is enabled
+- verify the installed UE4SS `Scripts/main.lua`, `Scripts/config.txt`, and README match the intended `stage/` or source build after the latest edit
 - confirm log output proves the expected version loaded
+- record the restart or no-restart reason for this pass; restart for runtime code/config/package changes, installed-pak changes, or recovery from a bad/crashed state
 - start with safe mode enabled (if the mod provides it), then graduate to normal mode after basic proof
 - avoid enabling loops/timers until the hotkey-driven scout path behaves safely
+- prefer direct hooks and report-only commands before any broad class/function hunt
+- keep retired broad scans, static lookups, and field dumps disabled unless the session plan explicitly re-opens them
 - if the mod uses log-based scouts, hotkeys, verification markers, or support diagnostics, update the Workbench `Copy + Prepare Analysis` handoff patterns before testing
 - if the mod uses the dashboard command bridge, verify the console prefix, bridge profile, `dashboard-command.txt`, `dashboard-command-ack.txt`, full allowlist, and mobile-safe subset before testing
 - queue one safe dashboard command, verify the game writes an `ok` acknowledgement, confirm the dashboard refuses to overwrite a pending command, and clear pending only when deliberate
@@ -130,14 +134,28 @@ For bridge-enabled runtime mods, save or summarize the latest bridge ack details
 and command IDs in the gameplay session. Include whether the test used desktop
 dashboard commands, the Mobile/LAN companion, or both.
 
-Recommended folder:
+For Character Editor Agent evidence, record only the export/report folder name,
+command used, and distilled conclusion. Do not copy raw Agent JSON dumps,
+presets, save UUIDs, account paths, or backup inventories into tracked session
+summaries.
+
+Recommended local evidence folder:
 
 ```text
 _analysis/WindroseModWorkbench/sessions/
   2026-05-15_WR_ResourceClay_Yield10_Respawn1h_v001/
 ```
 
-Recommended contents:
+This folder is ignored by Git because it may contain copied logs, screenshots,
+Companion data, local paths, and other private evidence. Promote only a short
+tracked summary into the relevant mod folder:
+
+```text
+mods/<ModFolder>/sessions/
+  2026-05-15_WR_ResourceClay_Yield10_Respawn1h_v001/summary.md
+```
+
+Recommended local-only evidence contents:
 
 ```text
 session.json
@@ -155,6 +173,8 @@ Minimum test questions:
 
 - Did the game load the expected files?
 - Did UE4SS or the checker confirm expected values?
+- Did the dedicated per-mod log and `UE4SS.log` agree on loaded version and command markers?
+- Did any Character Editor Agent `health`, `fleet`, `worlds`, or `diff` evidence support the test, and did it stay read-only?
 - Did gameplay match the expected behavior?
 - Did uninstall restore the previous state?
 - Did the mod interact badly with known popular mods?
@@ -177,13 +197,21 @@ For resource mods, record:
 - date
 - game version or test date
 - install target
+- installed version actually loaded in the game log
+- whether installed files matched staged/source files
+- restart or no-restart reason
 - files installed
+- dedicated per-mod log path and file-log status when applicable
+- Character Editor Agent evidence command/report folder when applicable
 - in-game controls, hotkeys, scouts, or toggles tested
 - exact search targets and useful/missing result markers for each tested key
 - expected behavior
 - observed behavior
 - pass/fail
+- crash/no-crash state and newest relevant dump/log timestamp if crash was possible
+- uninstall or rollback result
 - known risks
+- retired unsafe scan shapes or config defaults that must stay disabled
 - next action
 - whether `Copy + Prepare Analysis` was updated and verified for any new log markers
 

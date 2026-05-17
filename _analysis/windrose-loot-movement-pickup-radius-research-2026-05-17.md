@@ -4,6 +4,10 @@ Date: 2026-05-17
 
 Scope: research-only pass on how loot flies toward the player, what appears to define pickup distance, and why dropped or spawned loot seems to pop outward.
 
+Addendum: a later third-party mod review found `LootPickupRange_2x_P` overriding `GA_Loot_AutoPickup` / `R5Ability_Loot_AutoPickup` and exposing a hidden native `MagnetRadius` value of `800.0` for the 2x package. See `_analysis/windrose-third-party-radius-harvest-mods-review-2026-05-17.md`.
+
+2026-05-17 Workbench process update: this research now feeds `WR_MagneticLootRadius_v001`, a UE4SS runtime validation tool. Keep the first live test narrow: report the pickup ability/class-default target, then apply one controlled radius ladder. Do not re-enable `StaticFindObject`, broad nearby actor field scans, or recursive payload dumps unless a future lab plan explicitly accepts the risk.
+
 ## Rules Applied
 
 - Followed `windrose-chat-starter-guide`: this is research only, not implementation.
@@ -129,6 +133,14 @@ Scope: research-only pass on how loot flies toward the player, what appears to d
 4. Destroy a resource with known `R5SpawnLootSetup_*` values, such as tomato or a dig node.
    - Compare observed pop-out distance/arc with the exposed radius/extent and impulse values.
 5. If the reflection scout exposes candidate radius or speed fields, rerun with logging only before any tuning experiment.
+
+## UE4SS Logger Lessons To Carry Forward
+
+- Direct hook and report markers are the safest runtime evidence path for this target.
+- `R5PickupVisualComponent:MulticastSpawnVisualItems` is useful as pickup visual timing evidence, but it does not prove inventory yield or pickup radius by itself.
+- The auto-pickup target is `MagnetRadius` on `GA_Loot_AutoPickup` / `R5Ability_Loot_AutoPickup`; `CustomInteractDistance=400` remains prompt/manual interaction reach unless a separate test proves otherwise.
+- Runtime validation should record `pass-summary`, readable/changed/already counts, class-default matches, and visible distance observations separated with `magloot mark`.
+- Keep raw UE4SS logs and crash dumps local-only; promote only distilled markers, counts, target paths, and conclusions.
 
 ## Modding Implications
 

@@ -1,0 +1,60 @@
+# WR_MagneticLootRadius config
+#
+# The confirmed 2x pickup-range package exposed GA_Loot_AutoPickup / R5Ability_Loot_AutoPickup
+# MagnetRadius=800. This mod applies that same kind of value at runtime through UE4SS.
+
+LOG_LEVEL=info
+LOG_TO_FILE=true
+
+SAFE_MODE=true
+APPLY_ON_STARTUP=false
+STARTUP_REPORT_IN_SAFE_MODE=true
+REAPPLY_AFTER_EXPLICIT_APPLY=true
+APPLY_DELAY_MS=2500,8000,16000,30000
+
+# In-session test ladder. Use F9 or magloot next to step through these values
+# without restarting the game. The 400 entry is a vanilla-ish control because
+# the confirmed 2x package uses 800.
+TEST_RADII=400,600,800,1200,1600,2000
+TEST_APPLY_ON_STEP=true
+TEST_REPORT_AFTER_STEP=false
+
+PATCH_MAGNET_RADIUS=true
+MAGNET_RADIUS=800
+
+# Interaction distance is separate from the pickup magnet. Leave this off unless you are
+# specifically testing prompt/manual pickup reach.
+PATCH_INTERACTION_DISTANCE=false
+INTERACTION_DISTANCE=800
+
+ABILITY_CLASSES=GA_Loot_AutoPickup_C,R5Ability_Loot_AutoPickup
+ABILITY_OBJECT_NAME_FILTER=GA_Loot_AutoPickup,AutoPickup,R5Ability_Loot_AutoPickup
+INCLUDE_CLASS_DEFAULT_OBJECTS=true
+MAX_CLASS_SCAN_OBJECTS=6000
+
+# StaticFindObject is useful for a controlled fallback, but it has crashed other
+# runtime experiments, so it stays off unless you are deliberately testing it.
+ENABLE_STATIC_ABILITY_LOOKUP=false
+ABILITY_STATIC_OBJECT_PATHS=/Game/Gameplay/Character/Player/GameplayAbilities/Loot/GA_Loot_AutoPickup.Default__GA_Loot_AutoPickup_C,/Game/Gameplay/Character/Player/GameplayAbilities/Loot/GA_Loot_AutoPickup.GA_Loot_AutoPickup_C
+
+INTERACTION_CLASSES=R5InteractionTargetParams,R5InteractionTargetDataAsset,DataAsset
+INTERACTION_OBJECT_NAME_FILTER=DA_InteractionTarget_PickupResource,DA_InteractionTarget_WaterPickupResource
+
+REGISTER_ABILITY_HOOKS=true
+ABILITY_HOOKS=/Script/R5.R5Ability_Loot_AutoPickup:ActivateWhenInitialized,/Script/R5.R5Ability_Loot_AutoPickup:ActivateAbility
+ABILITY_HOOK_RETRY_DELAY_MS=10000,30000,60000
+
+ENABLE_CONSOLE_INTERFACE=true
+CONSOLE_COMMAND=magloot
+
+ENABLE_DASHBOARD_COMMAND_BRIDGE=true
+DASHBOARD_COMMAND_FILE=dashboard-command.txt
+DASHBOARD_ACK_FILE=dashboard-command-ack.txt
+DASHBOARD_COMMAND_POLL_MS=1000
+DASHBOARD_COMMAND_MAX_BYTES=4096
+
+APPLY_KEY=F8
+DISABLE_KEY=F7
+NEXT_TEST_KEY=F9
+REPORT_KEY=F10
+SAMPLE_LIMIT=16

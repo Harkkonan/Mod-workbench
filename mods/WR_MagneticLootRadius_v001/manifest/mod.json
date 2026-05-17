@@ -1,0 +1,166 @@
+{
+  "schemaVersion": "1.0",
+  "id": "WR_MagneticLootRadius_v001",
+  "displayName": "Magnetic Loot Radius",
+  "author": "Brian",
+  "version": "0.1.2",
+  "workbenchBuild": "v003-test-cockpit",
+  "modType": "ue4ss-lua",
+  "summary": "Runtime pickup-radius mod that writes MagnetRadius on GA_Loot_AutoPickup / R5Ability_Loot_AutoPickup, with class default object checks, safe first-boot controls, delayed hook retries, and an in-session test ladder for repeated radius trials.",
+  "game": "Windrose",
+  "gameVersionTested": "unknown-2026-05-17",
+  "releaseChannel": "lab",
+  "confidence": "candidate",
+  "createdUtc": "2026-05-17T00:00:00Z",
+  "updatedUtc": "2026-05-17T00:00:00Z",
+  "installTargets": [
+    "listen-host",
+    "ue4ss-runtime"
+  ],
+  "requiresAllPlayers": "unknown",
+  "serverSupport": "untested",
+  "loadOrder": {
+    "prefix": "330",
+    "hint": "runtime-gameplay-quality-of-life",
+    "mustLoadAfter": [],
+    "mustLoadBefore": []
+  },
+  "variants": {
+    "scope": "player auto-pickup loot magnet",
+    "defaultMagnetRadius": 800,
+    "consoleCommand": "magloot",
+    "hotkeys": "F8 apply, F7 disable writes, F9 next test radius, F10 report",
+    "dashboardCommandFile": "Scripts/dashboard-command.txt",
+    "dashboardAckFile": "Scripts/dashboard-command-ack.txt",
+    "interactionDistancePatch": "available but disabled by default",
+    "safeMode": "true by default; startup passes report only until explicit apply",
+    "classDefaultObjectScan": "enabled for Default__GA_Loot_AutoPickup_C",
+    "testRadii": "400,600,800,1200,1600,2000",
+    "testCommands": "magloot tests, next, prev, profile, test, session, mark",
+    "hookRetries": "10000,30000,60000 ms"
+  },
+  "runtimeMarkers": {
+    "version": "v003-test-cockpit",
+    "important": [
+      "v003-test-cockpit loaded",
+      "console-interface registered command=magloot",
+      "dashboard-bridge watching",
+      "ability-hook registered",
+      "startup apply skipped reason=safe-mode",
+      "ability-hooks begin",
+      "retries_scheduled",
+      "test-plan",
+      "test-session",
+      "test-step",
+      "test-mark",
+      "cdo-scan summary",
+      "pass-summary",
+      "sample magnet prop=MagnetRadius",
+      "magnet_readable=1",
+      "magnet_changed=1",
+      "magnet_already=1",
+      "disabled runtime writes"
+    ]
+  },
+  "files": [
+    {
+      "relativePath": "stage/ue4ss/WR_MagneticLootRadius/README.txt",
+      "installRole": "ue4ss-readme",
+      "targetFolder": "ue4ss/Mods/WR_MagneticLootRadius",
+      "sha256": "F091323F66BEB1E813AC48C68CE99196D11D1E152160B205DA2834B31D4A53EB",
+      "sizeBytes": 1990
+    },
+    {
+      "relativePath": "stage/ue4ss/WR_MagneticLootRadius/Scripts/main.lua",
+      "installRole": "ue4ss-lua-main",
+      "targetFolder": "ue4ss/Mods/WR_MagneticLootRadius/Scripts",
+      "sha256": "2431863288E87FAFE8D34D4AA4BD6BE3B12B4197C12AE040B491025CF09DBB35",
+      "sizeBytes": 55124
+    },
+    {
+      "relativePath": "stage/ue4ss/WR_MagneticLootRadius/Scripts/config.txt",
+      "installRole": "ue4ss-config",
+      "targetFolder": "ue4ss/Mods/WR_MagneticLootRadius/Scripts",
+      "sha256": "73C1270146DD7F2996A479DC6477C0DA2A8B3F75095A096FC676E253D68DACE6",
+      "sizeBytes": 2273
+    }
+  ],
+  "sourceAssets": [
+    {
+      "assetPath": "/Game/Gameplay/Character/Player/GameplayAbilities/Loot/GA_Loot_AutoPickup",
+      "class": "GA_Loot_AutoPickup_C / R5Ability_Loot_AutoPickup",
+      "changeSummary": "Runtime write of hidden native MagnetRadius, default 800."
+    },
+    {
+      "assetPath": "/Game/Gameplay/Interaction/Params/Resources/DA_InteractionTarget_PickupResource",
+      "class": "R5 interaction target params",
+      "changeSummary": "Optional runtime CustomInteractDistance test target; disabled by default."
+    },
+    {
+      "assetPath": "/Game/Gameplay/Interaction/Params/Resources/DA_InteractionTarget_WaterPickupResource",
+      "class": "R5 interaction target params",
+      "changeSummary": "Optional runtime CustomInteractDistance test target; disabled by default."
+    }
+  ],
+  "researchSources": [
+    {
+      "path": "_analysis/windrose-loot-movement-pickup-radius-research-2026-05-17.md",
+      "summary": "Confirmed the player uses GA_Loot_AutoPickup and separated auto-pickup from interaction distance."
+    },
+    {
+      "path": "_analysis/windrose-third-party-radius-harvest-mods-review-2026-05-17.md",
+      "summary": "Found the hidden MagnetRadius property and the 800 value in the public 2x pickup-range package."
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "UE4SS",
+      "required": true,
+      "notes": "Requires a working UE4SS Lua runtime in the Windrose install."
+    }
+  ],
+  "conflicts": [
+    {
+      "id": "another-ue4ss-mod-with-WR_MagneticLootRadius-folder",
+      "severity": "blocker",
+      "reason": "UE4SS mod folder names must be unique."
+    },
+    {
+      "id": "pak-mods-overriding-GA_Loot_AutoPickup",
+      "severity": "warning",
+      "reason": "A PAK override may set a different MagnetRadius before or after runtime patching, depending on load timing."
+    },
+    {
+      "id": "other-runtime-mods-changing-R5Ability_Loot_AutoPickup",
+      "severity": "warning",
+      "reason": "Multiple runtime mods writing MagnetRadius or pickup ability defaults may fight each other."
+    }
+  ],
+  "testSessions": [
+    {
+      "sessionId": "2026-05-17_WR_MagneticLootRadius_v001",
+      "summaryPath": "mods/WR_MagneticLootRadius_v001/sessions/2026-05-17_WR_MagneticLootRadius_v001/summary.md",
+      "result": "v003-installed-pending-game-restart-and-in-game-test"
+    }
+  ],
+  "knownRisks": [
+    "UE4SS may not expose hidden native MagnetRadius on every Windrose build; report mode is included to prove that in game.",
+    "Safe mode defaults to report-only startup behavior; use F8, F9, magloot apply, or magloot next once per run to write a runtime value.",
+    "The v003 test ladder changes only the in-memory runtime radius for this loaded game session; it is not a permanent game asset edit.",
+    "If the pickup ability object is loaded late, manual apply, F9 test steps, startup reports, and delayed ability-hook retries provide multiple chances to catch it after world load.",
+    "StaticFindObject ability lookup is available in config but disabled by default because another runtime experiment crashed after static lookup.",
+    "CustomInteractDistance is not the same system as auto-pickup magnet radius and remains disabled by default.",
+    "Dedicated-server and client-only multiplayer behavior has not been validated.",
+    "Windrose is Early Access; class names and reflected property names may change after updates."
+  ],
+  "uninstall": {
+    "strategy": "remove-listed-files",
+    "notes": "Remove WR_MagneticLootRadius from the UE4SS Mods folder and disable WR_MagneticLootRadius : 1 in mods.txt."
+  },
+  "links": {
+    "source": "",
+    "nexus": "",
+    "curseforge": "",
+    "github": ""
+  }
+}

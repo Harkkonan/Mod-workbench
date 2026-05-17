@@ -24,6 +24,8 @@ Online sources show a consistent pattern:
 
 - Do not make direct save editing part of the normal Windrose Mod Workbench release path.
 - Do not build item-duplication, silent item-grant, or hidden inventory mutation tools as normal mods.
+- Read-only Character Editor Agent commands such as `status`, `report`, `health`, `fleet`, `worlds`, `diff`, `preset-export`, `search-items`, and `catalog-summary` are allowed as evidence gathering. They do not remove the need for backups before any later write.
+- Agent `health` and `diff` are preferred preflight evidence before a save/inventory lab test because they record parse status, lock state, backups, diagnostics, and whether a proposed before/after export actually changed inventory, facts, or recipes.
 - If a lab tool touches saves or inventory, mark it `releaseChannel=lab` and `confidence=candidate` until proven safe.
 - Before any save/inventory mutation test:
   - close Windrose
@@ -34,6 +36,7 @@ Online sources show a consistent pattern:
 - Never normalize unknown inventory containers, bag sizes, slot counts, ship modules, item levels, or unknown item data to vanilla defaults.
 - Preserve unknown fields by default. If a tool cannot round-trip unchanged save data cleanly, it should refuse to write.
 - Do not re-enable Steam Cloud after a recovery unless the local save has been verified and the user understands that Steam conflict dialogs must choose local files to avoid restoring bad cloud state.
+- Do not commit Agent raw exports, preset JSON, save UUIDs, account paths, backup inventories, or copied save folders. Promote only distilled conclusions and target paths.
 
 ## Mod Design Consequence
 
@@ -41,6 +44,7 @@ Prefer safer routes:
 
 - pak/data overrides for recipes, CurveTables, loot tables, and balance changes
 - UE4SS read-only scouts for discovering runtime state
+- Character Editor Agent read-only reports for player/save/fleet evidence
 - UI-only changes for display experiments
 - Workbench install/session evidence rather than save edits
 

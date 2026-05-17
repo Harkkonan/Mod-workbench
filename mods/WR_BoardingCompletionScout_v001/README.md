@@ -17,6 +17,12 @@ Hotkeys:
 
 The mod does not change payouts, loot, inventory, quests, or corruption.
 
+Current evidence gate:
+
+- v004 should stay a narrow read-only hook logger.
+- Do not restore broad combat TextBlock scans, broad property dumps, or recursive field probing from earlier crash-prone builds.
+- If a hook fires during the armed window, log compact parameters and preserve the route as evidence for Whale; do not infer payout authority until a visible reward and Agent/Workbench evidence agree.
+
 ## v004 Reward Hooks
 
 v004 registers narrow `RegisterHook` calls at startup for 11 scenario end/event and inventory reward business rule candidates discovered by v003 F8:

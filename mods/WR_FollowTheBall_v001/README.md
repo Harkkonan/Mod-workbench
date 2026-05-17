@@ -79,6 +79,13 @@ Edit `stage/ue4ss/WR_FollowTheBall/Scripts/config.txt` before install if needed.
 8. Press `F7` or queue `ball disarm`.
 9. Queue `ball handoff`, then use Workbench `Copy + Prepare Analysis`.
 
+Current evidence gate:
+
+- Do not change code before the first explicit-target gameplay test.
+- Pass the first gate by proving `ball targets`, `ball target`, `target-set`, `ball report`, and `target-not-chosen` or `ARMED` markers behave as expected.
+- Keep movement blocked until an explicit target is chosen.
+- Keep actor fallback disabled by default. Do not broaden candidate scans until the real dropped-item actor class is proven.
+
 ## Safety
 
 - Startup movement is off.

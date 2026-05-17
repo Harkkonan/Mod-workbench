@@ -1,4 +1,4 @@
-# WR Boarding Completion Scout - v001
+# WR Boarding Completion Scout - v004
 #
 # Read-only scout for the Every ship is a Whale! investigation.
 # It does not change loot, currency, inventory, quests, or corruption.
@@ -7,7 +7,7 @@ LOG_LEVEL=info
 
 # Manual controls:
 # F9 arms a short capture window. Press it after boarding starts and before
-# the final crew quota kill.
+# the final crew quota kill. Reward hooks log detailed params during this window.
 # F10 takes one immediate snapshot.
 # F8 searches loaded classes/functions for boarding/reward candidates.
 ARM_KEY=F9
@@ -28,6 +28,17 @@ MAX_CLASS_HUNT_RESULTS=350
 # Crash-safe defaults. Enable only for a controlled idle test, not during combat.
 ENABLE_FIELD_PROBE=false
 ENABLE_TEXT_PROBE=false
+
+# v004 reward hooks. These register at startup and log boarding-hook lines
+# whenever they fire. During the armed F9 window, they also log safe param
+# summaries. Set to false to disable all reward hooks.
+ENABLE_REWARD_HOOKS=true
+MAX_HOOK_PARAMS=6
+
+# File logging. When enabled, the mod writes its own timestamped log file
+# next to main.lua (WR_BoardingCompletionScout.log). This captures everything
+# the mod does without needing to search UE4SS.log.
+ENABLE_FILE_LOG=true
 
 # Comma-separated class names to sample during each snapshot. Missing classes
 # are harmless and logged as unavailable.

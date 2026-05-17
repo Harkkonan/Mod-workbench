@@ -29,6 +29,15 @@ The future timed/corruption modes need fresh runtime scouting for world time, bo
 - `F11`: run inventory discovery if `F9` cannot find the Piastre slot.
 - Console/dashboard bridge: `whale cockpit`, `whale status`, `whale discover`, `whale ui`, `whale arm`, `whale disarm`, `whale route`, `whale handoff`.
 
+Bridge profile summary:
+
+- Workbench profile ID: `whale`
+- In-game console prefix: `whale`
+- Command file: `Scripts/dashboard-command.txt`
+- Ack file: `Scripts/dashboard-command-ack.txt`
+- Mobile-safe commands: help/ping/cockpit/goals/route/status/config/safe/session/mark/handoff plus read-only `whale ui` after hovering visible currency.
+- Desktop-only or in-game-only lab actions: `whale discover`, `whale arm`, `whale disarm`, and `whale poll`, because they can affect runtime discovery or the reward-grant window.
+
 ## Settings
 
 Edit `stage/ue4ss/WR_EveryShipIsAWhale/Scripts/config.txt` before install if needed:
@@ -49,13 +58,13 @@ Edit `stage/ue4ss/WR_EveryShipIsAWhale/Scripts/config.txt` before install if nee
 ## Install Target
 
 - Type: `ue4ss-lua`
-- Target: `R5/Binaries/Win64/ue4ss/Mods/WR_EveryShipIsAWhale`
+- Target: `ue4ss/Mods/WR_EveryShipIsAWhale` inside the Windrose install
 - First test target: host/listen-host
 - Client-only multiplayer behavior: not supported
 
 ## Test Flow
 
-1. Install this mod through the Workbench or copy the `files/ue4ss/WR_EveryShipIsAWhale` folder into the UE4SS `Mods` folder.
+1. Install this mod through the Workbench or copy the staged `stage/ue4ss/WR_EveryShipIsAWhale` folder into the UE4SS `Mods` folder.
 2. Start Windrose fresh as host.
 3. Confirm the log contains `v010-guarded-ui-currency-correlation loaded`.
 4. From the Workbench bridge, queue `whale cockpit`, then `whale discover`.
@@ -65,6 +74,14 @@ Edit `stage/ue4ss/WR_EveryShipIsAWhale/Scripts/config.txt` before install if nee
 8. Finish boarding and record the visible Piastre reward.
 9. Queue `whale status` and `whale handoff`.
 10. Check `WR_EveryShipIsAWhale.log` for `dashboard-bridge command-ack`, `REWARD-DETECTED`, and `grant-success`.
+
+Current evidence gate:
+
+- Do not change code before the v010 guarded UI-currency test.
+- First prove `whale ui` can correlate a hovered Piastre/Guinea tooltip to a stable slot badge without ambiguous matches.
+- Keep `ENABLE_DEEP_DISCOVERY=false` and `ENABLE_STATIC_PIASTRE_LOOKUP=false`.
+- Treat Character Editor Agent Piastre evidence as target mapping, not proof that a live grant is safe.
+- Do not arm or rely on reward grants until the log proves a real tracked Piastre slot, not just visible UI amount text.
 
 ## Compatibility
 

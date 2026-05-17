@@ -38,6 +38,7 @@ Current migrated active mods:
 - `mods/WR_EveryShipIsAWhale_v001/`
 - `mods/WR_FullFriendlyFire_v001/`
 - `mods/WR_FollowTheBall_v001/`
+- `mods/WR_MagneticLootRadius_v001/`
 
 ## Local-Only Material
 
@@ -45,12 +46,14 @@ Keep these outside Git and outside normal release packages:
 
 - extracted FModel exports
 - Character Editor binaries and save dumps
+- Character Editor Agent raw exports, preset JSON, save UUIDs, account paths, and backup inventories
 - UE4SS logs and crash dumps
 - packaged `.pak`, `.ucas`, `.utoc`, `.zip`, `.7z`, `.exe`, and `.dll` files
 - machine-specific `settings.json`
 - generated Workbench backups and package caches
 
 Use `settings.example.json` files as templates when configuring this machine.
+`dist/.gitkeep` files may be tracked only to preserve folder shape; actual packages in `dist/` stay local-only.
 
 ## Git Workflow
 

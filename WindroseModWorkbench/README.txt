@@ -44,7 +44,7 @@ Active dashboard features:
 - Create a latest-log handoff note for analysis after copying the game output log.
 - Load and search the copied log.
 - Send profile-routed console/dashboard bridge commands from the Logs page through file-backed command bridges, with one durable pending command per bridge profile and an acknowledgement file from the game runtime.
-- Current dashboard bridge profiles include Pirate Treasure Delusion (`ptd`), Every ship is a Whale (`whale`), Alpha Goat Project (`agp`), Follow the Ball (`ball`), and TradeNetwork Drowned Merchant Visual (`tn`).
+- Current dashboard bridge profiles include Pirate Treasure Delusion (profile `ptd`, command prefix `ptd`), Every ship is a Whale (profile `whale`, prefix `whale`), Alpha Goat Project (profile `alphagoat`, prefix `agp`), Follow the Ball (profile `followtheball`, prefix `ball`), Magnetic Loot Radius (profile `magneticloot`, prefix `magloot`), and TradeNetwork Drowned Merchant Visual (profile `tradenetwork`, prefix `tn`).
 - Show Mobile/LAN Companion connection details from the Logs page. The normal dashboard stays desktop-only; LAN mode serves a paired phone page that can refresh status, queue mobile-safe console bridge commands, clear pending bridge commands, and prepare the latest-log handoff.
 - Search the local FModel export tree from the Assets page.
 - Preview readable local asset JSON/TXT/MD exports in the browser dashboard.
@@ -57,6 +57,10 @@ Active dashboard features:
 Log-driven mod rule:
 - When a mod adds or changes UE4SS log markers, scout blocks, hotkey diagnostics, or version/load lines, update the dashboard `Copy + Prepare Analysis` handoff patterns before testing that mod.
 - After the in-game test, press `Copy + Prepare Analysis` and confirm the handoff file includes the lines Codex needs to review.
+- For UE4SS debugging/logger work, prefer direct hook evidence, capped class/name reports, and dedicated per-mod log files. If a broad scan, static lookup, or field dump crashes, document it as retired and keep it disabled by default.
+
+Character Editor Agent rule:
+- `C:\Users\Brian\OneDrive\Documents\Agent edit` is a local read-only evidence source for save, inventory, fleet, world-storage, and diff reports. Use distilled Agent conclusions in Workbench notes; keep raw Agent exports, presets, save IDs, account paths, and backups local-only.
 
 FModel asset-library rule:
 - The FModel export tree is local reference material only. Keep extracted game-owned content ignored by Git and out of shared mod packages.
@@ -65,5 +69,6 @@ FModel asset-library rule:
 - For large exports, use `Build Index` first. Review file counts, folder summaries, and recent paths before turning on JSON content search or previewing files.
 - Use `Save Results` after an expensive Asset search. The saved search can be loaded later from the Saved searches list; it is a snapshot, so rerun and resave it after new FModel exports.
 - Use `Create Dossier` when a mod needs "everything we know" for a target. The dossier is a local-only handoff under `_analysis\WindroseAssetLibrary\requests`; promote only conclusions, paths, evidence, and confidence into durable shared docs.
+- Do not paste raw Asset Library dossier bodies, extracted JSON exports, save IDs, account paths, screenshots, logs, or crash dumps into tracked docs. Promote only distilled conclusions and exact asset paths needed for future work.
 
 Retired WinForms-only ideas such as Companion capture sessions and export zips are preserved under `Retired\WinFormsWorkbench` until they are rebuilt for the browser dashboard. Browser-dashboard bridge profiles now exist for console command routing; old WinForms profile workflows remain retired.

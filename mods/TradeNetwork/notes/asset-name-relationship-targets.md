@@ -319,7 +319,7 @@ Runtime proof helper:
 
 ```text
 helperName: TradeNetworkDrownedMerchantVisual
-helperVersion: v004-mesh-direct-and-ui-scout
+helperVersion: v005-apply-crash-guard
 helperPath: source/ue4ss/TradeNetworkDrownedMerchantVisual
 consoleCommand: tn
 dashboardProfile: tradenetwork
@@ -337,12 +337,12 @@ disableKey: F7
 reservedSteamScreenshotKey: F12
 dedicatedLog: Scripts/TradeNetworkDrownedMerchantVisual.log
 startupMutation: false
-gameplayMutation: visual components only; v004 writes direct buyer Mesh/SkinnedAsset/material after composite params because Buyer_01 exposed the visible component as Mesh, not MeshComponent
+gameplayMutation: visual components only; v005 keeps direct buyer Mesh detection but applies mesh-first and leaves composite params, direct property writes, material override, render refresh, and rebuild methods disabled by default after the 08:32 apply crash
 inventoryMutation: false
 tradeUiMutation: false
 saveMutation: false
 portraitScoutMutation: false
-status: staged lab helper; no packaged pak override or v004 direct-Mesh gameplay proof recorded yet
+status: staged lab helper; no packaged pak override or v005 crash-guarded mesh-only gameplay proof recorded yet
 ```
 
 Visual proof pass/fail checklist:

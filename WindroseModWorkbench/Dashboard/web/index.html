@@ -16,6 +16,7 @@
       <button class="tab active" data-tab="mods">Mods</button>
       <button class="tab" data-tab="assets">Assets</button>
       <button class="tab" data-tab="logs">Logs</button>
+      <button class="tab" data-tab="debug">Debug</button>
       <button class="tab" data-tab="git">Git</button>
       <button class="tab" data-tab="settings">Settings</button>
     </nav>
@@ -331,6 +332,47 @@
       <p id="log-path" class="muted"></p>
       <pre id="log-handoff" class="text-view short">Use Copy + Prepare Analysis after running in-game tools to create a handoff note for review.</pre>
       <pre id="project-log" class="text-view tall">Copy or load the project log to view it here.</pre>
+    </section>
+
+    <section id="debug" class="tab-panel">
+      <div class="toolbar">
+        <label class="path-field">
+          <span>Gameplay command</span>
+          <input id="debug-test-command" type="text" spellcheck="false" placeholder="magloot cockpit">
+        </label>
+        <button id="start-gameplay-session" class="primary">Start Gameplay Session</button>
+        <button id="queue-bridge-smoke">Queue Ping Smoke</button>
+        <button id="refresh-debug-artifacts">Refresh Artifacts</button>
+        <button id="run-ue4ss-safety">Run Safety Check</button>
+        <button id="load-log-helper">Load Lua Helper</button>
+      </div>
+
+      <div class="grid two">
+        <section class="panel">
+          <h2>Gameplay Test Session</h2>
+          <dl id="gameplay-session-summary" class="details"></dl>
+          <pre id="gameplay-session-output" class="text-view short">Start a gameplay session to snapshot logs, bridge status, crash metadata, installed mods, and runtime safety checks into a session folder.</pre>
+        </section>
+
+        <section class="panel">
+          <h2>Debug Artifacts</h2>
+          <dl id="debug-artifact-summary" class="details"></dl>
+          <div id="debug-artifact-list" class="list"></div>
+        </section>
+      </div>
+
+      <div class="grid two lower">
+        <section class="panel">
+          <h2>Runtime Safety</h2>
+          <dl id="ue4ss-safety-summary" class="details"></dl>
+          <div id="ue4ss-safety-list" class="list"></div>
+        </section>
+
+        <section class="panel">
+          <h2>UE4SS Log Helper</h2>
+          <pre id="ue4ss-helper" class="text-view tall">Load the standard Lua helper scaffold for per-mod logging, bridge acknowledgements, guarded handlers, and test markers.</pre>
+        </section>
+      </div>
     </section>
 
     <section id="git" class="tab-panel">

@@ -4,14 +4,15 @@ TradeNetwork is a planned Windrose balance mod that makes natural resources, ani
 
 ## Classification
 
-- Current workspace target: `workbench-only`
+- Current workspace target: `workbench-only` economy planning plus one staged UE4SS visual lab helper
 - Installable now: lab visual helper only; economy package no
 - Package-ready now: no
+- Manifest meaning: `isInstallable=true` applies only to the staged `TradeNetworkDrownedMerchantVisual` lab helper; `packageReady=false` means there is no release-ready TradeNetwork economy mod.
 - Intended implementation type: `pak-override` for vendor/economy data; UE4SS lab proof for drowned booth visuals
 - Current channel: `lab`
 - Current confidence: `candidate`
 - Optional support tooling: `source/ue4ss/TradeNetworkScout` is a separate read-only UE4SS Lua scout for proving Trade Outpost/vendor/shop targets when static asset-library searches are incomplete.
-- Optional visual proof: `source/ue4ss/TradeNetworkDrownedMerchantVisual` is a separate manual UE4SS Lua helper for proving the drowned visual on player-built trader booth buyers. Current helper source version: `v004-mesh-direct-and-ui-scout`.
+- Optional visual proof: `source/ue4ss/TradeNetworkDrownedMerchantVisual` is a separate manual UE4SS Lua helper for proving the drowned visual on player-built trader booth buyers. Current helper source version: `v005-apply-crash-guard`.
 
 Vendor stock, item prices, and shop quantities should still start as cooked-data overrides because they are likely data assets, tables, recipes, or shop definitions. The drowned booth merchant visual is a separate lab proof because cooked Blueprint override tooling is not yet proven safe in this workspace.
 
@@ -86,7 +87,7 @@ Use `notes/currency-and-character-editor-targets.md` as the safety map for this 
 - Food booth: `BP_AnimatedActor_Buyer_02`
 - Animals booth: `BP_AnimatedActor_Buyer_01`
 
-It does not replace the booth child actor with `BP_Mob_Drowned_Naked`. That full drowned enemy Blueprint carries AI, combat, faction, death, movement, and loot behavior and is used only as visual donor evidence. The lab proof swaps the existing passive buyer visual components toward `SK_Drowned_Male_01`, `MI_Drowned_Male_Medium`, and the regular naked drowned composite params where loadable, then hides pirate weapon mesh components. v004 also fixes the live actor mesh lookup by checking the native `Mesh` property and adds a read-only trade UI portrait scout for the separate menu portrait path.
+It does not replace the booth child actor with `BP_Mob_Drowned_Naked`. That full drowned enemy Blueprint carries AI, combat, faction, death, movement, and loot behavior and is used only as visual donor evidence. The lab proof swaps the existing passive buyer visual components toward `SK_Drowned_Male_01` and hides pirate weapon mesh components. v005 keeps the v004 direct `Mesh` lookup, but crash-guards the apply path after the 08:32 `tn apply-animals` dump by applying mesh first and leaving composite params, material override, render refresh, and rebuild methods disabled by default.
 
 Visual proof hotkeys:
 
@@ -105,7 +106,7 @@ Console/dashboard bridge:
 - Dashboard acknowledgement file: `Scripts/dashboard-command-ack.txt`
 - Pending behavior: one command file at a time; the Workbench should refuse to overwrite a pending command until the game writes an acknowledgement or the pending command is deliberately cleared.
 - Command IDs: Workbench IDs look like `dashboard-YYYYMMDDHHMMSS-xxxxxx`; in-game command IDs look like `tn-HHMMSS-####`.
-- Recommended route: `tn cockpit`, `tn session drowned_booth_animals`, the matching `tn report-*`, `tn mark before_visual_apply`, the matching `tn apply-*`, optional matching `tn rebuild-*` if the visible body stays human, optional `tn portrait` while the trade screen is open if the menu portrait stays human, `tn restore`, `tn handoff`.
+- Recommended route: `tn cockpit`, `tn session drowned_booth_animals`, the matching `tn report-*`, `tn mark before_visual_apply`, the matching `tn apply-*`, verify the `mesh-step-begin/end` lines complete without a crash, optional `tn portrait` while the trade screen is open if the menu portrait stays human, `tn restore`, `tn handoff`. Do not enable rebuild/material/composite settings until the mesh-only pass is proven.
 
 Mobile/LAN-safe bridge commands are read-only or log-label actions:
 
@@ -118,7 +119,7 @@ Mobile/LAN-safe bridge commands are read-only or log-label actions:
 Desktop-only bridge commands can mutate live visual state or apply-state and should be run only from the PC dashboard or in-game console during a controlled lab test:
 
 - `tn apply`, `tn apply-resources`, `tn apply-food`, `tn apply-animals`, alias `tn f9`
-- `tn rebuild`, `tn rebuild-resources`, `tn rebuild-food`, `tn rebuild-animals`
+- `tn rebuild`, `tn rebuild-resources`, `tn rebuild-food`, `tn rebuild-animals`; these log a disabled skip unless explicitly re-enabled in config
 - `tn restore`, alias `tn f11`
 - `tn disable`, alias `tn f7`
 - `tn enable`
@@ -128,9 +129,18 @@ Safety defaults:
 
 - Startup mutation: off.
 - Animation class: passive buyer idle retained; `ABP_Drowned` is disabled by default.
+- Crash guard: composite params, material override, render refresh, and rebuild methods are disabled by default after the 08:32 v004 apply crash.
 - Gameplay mutation: visual components only; no booth Blueprint, craft handler, inventory, trade UI, stock, price, save, AI, faction, loot, or interaction target edits.
 - Trade UI portrait scout: read-only evidence only; no widget, trade data, inventory, save, or economy writes.
-- First run: test one placed booth at a time. Use the target-specific report/apply/rebuild command for the booth you are actually standing at.
+- First run: test one placed booth at a time. Use the target-specific report/apply command for the booth you are actually standing at and capture handoff before changing crash-guard settings.
+
+Current evidence gate:
+
+- Do not build the economy package yet.
+- Test the v005 drowned merchant visual helper before adding new visual code.
+- Keep the economy route in FModel/Agent/UE4SS evidence mode until one exact vendor stock, price/cost, purchase authority, and currency source path is proven.
+- Keep Agent currency evidence read-only; do not touch duplicate currency stacks, ship inventory, saves, or item counts as part of TradeNetwork.
+- Keep mobile-safe `tn` commands read-only/log-only. Apply, restore, rebuild, disable, and enable stay desktop-only lab actions.
 
 ## External Reference Lessons
 
@@ -193,6 +203,7 @@ Targeted export or inspection is needed for these exact assets before any staged
 
 - Install sessions and gameplay test sessions must be separate.
 - First gameplay proof should use a controlled private/local session.
+- For the v005 visual helper, record `tn cockpit`, a target-specific `tn report-*`, `tn mark before_visual_apply`, the matching `tn apply-*`, `mesh-step-begin/end`, crash/no-crash status, `tn restore`, and `tn handoff`.
 - Test at least one vendor expected to sell each resource group.
 - Record item names, quantities, prices, purchase success, crash status, and rollback result.
 - Record which currency item or wallet source was consumed, whether duplicate currency stacks changed, and whether ship inventory stayed unchanged.

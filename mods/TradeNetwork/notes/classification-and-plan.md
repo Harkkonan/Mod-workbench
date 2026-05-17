@@ -4,6 +4,8 @@ Date: 2026-05-16
 
 Latest strengthening pass: 2026-05-17
 
+Process update: Character Editor Agent evidence and UE4SS logger/debugging lessons are now part of the TradeNetwork gate. Agent outputs may prove currency/save/fleet facts, but they remain read-only mapping evidence. UE4SS helper work should prefer direct report/apply breadcrumbs and capped known-target scans over broad object/property discovery.
+
 ## Mod Classification
 
 Current planning target: `workbench-only`.
@@ -48,13 +50,13 @@ Current lab scout:
 Current lab visual proof:
 
 - `source/ue4ss/TradeNetworkDrownedMerchantVisual`
-- Version: `v004-mesh-direct-and-ui-scout`
-- Purpose: manual visual-only runtime proof plus `tn` console/dashboard bridge for making the three player-built trader booth buyers look like regular unarmored drowned enemies. v004 fixes the Animal Products screenshot failure by detecting the native `Mesh` component directly instead of relying only on `MeshComponent`/composite fields.
+- Version: `v005-apply-crash-guard`
+- Purpose: manual visual-only runtime proof plus `tn` console/dashboard bridge for making the three player-built trader booth buyers look like regular unarmored drowned enemies. v005 keeps the native `Mesh` component detection from v004 and crash-guards the apply path after the 08:32 `tn apply-animals` dump.
 - Scope: Resources booth `BP_AnimatedActor_Buyer_03`, Food booth `BP_AnimatedActor_Buyer_02`, Animals booth `BP_AnimatedActor_Buyer_01`.
 - Package status: staged lab UE4SS helper, not a cooked pak override and not publishable.
 - Log marker: `[TradeNetworkDrownedMerchantVisual]`.
 - Dedicated evidence log: `Scripts/TradeNetworkDrownedMerchantVisual.log` when installed under UE4SS.
-- Safety controls: startup apply off by default, `F8` log status, `F9` manual apply, `F10` report, `F11` restore current-run visual fields, `F7` disable further apply passes, `F12` reserved for Steam screenshots, read-only trade UI portrait scout, and allowlisted `tn` dashboard commands.
+- Safety controls: startup apply off by default, mesh-only first apply, composite params off by default, material override off by default, render refresh/rebuild methods off by default, `F8` log status, `F9` manual apply, `F10` report, `F11` restore current-run visual fields, `F7` disable further apply passes, `F12` reserved for Steam screenshots, read-only trade UI portrait scout, and allowlisted `tn` dashboard commands.
 - Bridge policy: Mobile/LAN is limited to read-only or log-label commands such as cockpit, status, assets, report, and portrait/UI scout. Visual mutation commands such as apply, rebuild, restore, disable, and enable are desktop-only lab actions.
 - Default animation choice: preserve passive buyer standing idle. `ABP_Drowned` is configured but disabled until a controlled test proves it does not require AI-side state.
 - Explicit non-target: do not use `BP_Mob_Drowned_Naked` as the booth child actor because that full mob class carries AI, combat, faction, death, movement, and loot behavior.
@@ -65,7 +67,7 @@ Decision:
 
 - Implement the requested plan as a staged lab UE4SS runtime proof first because this workspace does not yet contain a safe cooked Blueprint override build path.
 - Keep booth Blueprints, `ChildActor_GEN_VARIABLE`, craft handlers, interaction targets, inventory data, stock, prices, trade UI, and saves unchanged.
-- Mutate only live buyer visual components during the current run: direct `Mesh`/skinned asset fallback, drowned material slot, composite params where loadable, guarded composite rebuild/refresh candidates, and weapon mesh visibility.
+- Mutate only live buyer visual components during the current run. v005 default apply is mesh-first plus weapon visibility only; direct property writes, drowned material slot, composite params, render refresh, and rebuild/refresh candidates are disabled until the mesh-only crash guard passes.
 
 FModel evidence:
 
@@ -82,9 +84,9 @@ Test order:
 1. Install only `TradeNetworkDrownedMerchantVisual` as a lab UE4SS helper.
 2. Load or place one trader booth.
 3. Queue `tn cockpit`, then the matching `tn report-resources`, `tn report-food`, or `tn report-animals`; confirm the live buyer is `BP_AnimatedActor_Buyer_03`, `BP_AnimatedActor_Buyer_02`, or `BP_AnimatedActor_Buyer_01` and that the `Mesh` component is reported.
-4. Queue the matching `tn apply-*` command and confirm the booth shows a drowned visual with no aggro, target lock, health bar, combat audio, loot, blocking collision, or pathing behavior.
-5. If the world booth still shows a human, queue the matching `tn rebuild-*` command and capture the `refresh-method-*` evidence.
-6. Open trade and confirm stock/prices remain unchanged. If the trade-window portrait still shows the human/pirate, queue `tn portrait` while that screen is open to capture the read-only UI route.
+4. Queue the matching `tn apply-*` command and confirm the `mesh-step-begin/end` lines finish without a crash; if the booth shows a drowned visual, also confirm no aggro, target lock, health bar, combat audio, loot, blocking collision, or pathing behavior.
+5. If the world booth still shows a human, do not enable rebuild/material/composite settings yet; queue `tn handoff` and inspect the mesh-step breadcrumbs first.
+6. Open trade only after the world-booth apply is stable and confirm stock/prices remain unchanged. If the trade-window portrait still shows the human/pirate, queue `tn portrait` while that screen is open to capture the read-only UI route.
 7. Queue `tn restore` and confirm current-run visual restore.
 8. Repeat for Food, Animals, and Resources with the matching target-specific commands.
 9. Queue `tn handoff`, then use Workbench Logs > Copy + Prepare Analysis.
@@ -169,6 +171,7 @@ TradeNetwork design consequence:
 - Do not assume a single wallet. The first purchase proof must record whether the cost comes from Piastre, Guinea, another DID item, a wallet-like component, or a recipe cost field.
 - Do not normalize, merge, top up, or bulk-edit duplicate currency stacks.
 - Do not touch ship inventory unless the exact purchase route proves ship inventory is the source inventory.
+- Agent `health`/`diff` can be used before and after a controlled trade test to prove no unintended inventory/fact/recipe change, but raw Agent exports and presets stay local-only.
 
 Implementation consequence:
 
@@ -286,6 +289,7 @@ Stop conditions:
 - Do not change `LOAD_TARGET_ASSETS` or scan caps upward until the first run is reviewed.
 - Do not build staged files from scout output until the candidate fields and one tiny test row are reviewed.
 - If a warning, crash, or missing end marker appears, record the last marker and narrow or retire that scan before retrying.
+- If the v005 drowned visual apply path crashes or lacks an end marker, keep composite params, material override, render refresh, and rebuild disabled. Test only the mesh-first route until the session evidence says otherwise.
 
 ## Release Gate
 

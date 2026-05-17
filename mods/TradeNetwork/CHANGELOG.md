@@ -1,5 +1,17 @@
 # Changelog
 
+## v008-polish-scope-marker - 2026-05-17
+
+- Clarified that `isInstallable=true` currently applies only to the staged drowned-merchant visual lab helper.
+- Added an explicit manifest scope marker so the Workbench does not make the unfinished economy package look release-ready.
+
+## v007-apply-crash-guard - 2026-05-17
+
+- Updated `TradeNetworkDrownedMerchantVisual` to `v005-apply-crash-guard` after the 08:32 crash dump from `tn apply-animals`.
+- Changed apply order to mesh first and added `mesh-step-begin/end` breadcrumbs around the live mesh setter.
+- Disabled composite param writes, direct mesh property writes, material override, render refresh, and rebuild/native refresh methods by default.
+- Updated docs, manifest, and dashboard log handoff markers so the next test captures v005 crash-guard evidence.
+
 ## v006-mesh-direct-and-ui-scout - 2026-05-17
 
 - Updated `TradeNetworkDrownedMerchantVisual` to `v004-mesh-direct-and-ui-scout`.

@@ -14,6 +14,9 @@ const state = {
   assetBusy: false,
   consoleBridge: null,
   mobileInfo: null,
+  debugArtifacts: null,
+  ue4ssSafety: null,
+  gameplaySession: null,
   gitStatus: null
 };
 
@@ -378,8 +381,25 @@ async function copyLogAndPrepareAnalysis() {
   toast("Prepared log analysis handoff.");
 }
 
+function renderConsoleBridgeCommandOptions(data) {
+  const select = $("console-bridge-command");
+  if (!select || !data) return;
+  const selected = select.value;
+  const commands = data.allowedCommands || [];
+  const unique = [...new Set(commands)].sort((a, b) => a.localeCompare(b));
+  select.innerHTML = "";
+  for (const command of unique) {
+    const option = document.createElement("option");
+    option.value = command;
+    option.textContent = command;
+    select.append(option);
+  }
+  if (unique.includes(selected)) select.value = selected;
+}
+
 function renderConsoleBridge(data) {
   state.consoleBridge = data;
+  renderConsoleBridgeCommandOptions(data);
   const status = $("console-bridge-status");
   const output = $("console-bridge-output");
   if (!status || !output) return;
@@ -390,6 +410,8 @@ function renderConsoleBridge(data) {
   if (sendButton) sendButton.disabled = Boolean(pending);
   const fields = [
     ["Bridge", data.displayName || data.profile || ""],
+    ["Profile source", data.source || ""],
+    ["Manifest", data.manifestPath || ""],
     ["Runtime", data.installed ? `${data.installed.name} ${data.installed.version}` : "not installed"],
     ["Scripts", data.scriptsFolderExists ? "ready" : "missing"],
     ["Pending", pending ? `${pending.command || ""} ${pending.args || ""}`.trim() || pending.id || "present" : "none"],
@@ -809,6 +831,155 @@ function renderWorkspaceHealth(data) {
   }
 }
 
+function renderDebugArtifacts(data) {
+  state.debugArtifacts = data;
+  const summary = $("debug-artifact-summary");
+  const list = $("debug-artifact-list");
+  if (!summary || !list) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  const fields = [
+    ["Checked", data.checkedUtc || ""],
+    ["UE4SS", data.ue4ssPath || ""],
+    ["Items", data.counts?.items ?? 0],
+    ["Size", formatBytes(data.counts?.bytes || 0)]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    summary.append(dt, dd);
+  }
+  const categories = data.categories || [];
+  if (!categories.length) {
+    list.innerHTML = `<div class="row"><div class="row-main">No debug artifacts found.</div></div>`;
+    return;
+  }
+  for (const category of categories) {
+    list.append(row(category.name, `${category.items?.length || 0} item(s) | ${category.note || ""}`, ""));
+    for (const item of (category.items || []).slice(0, 30)) {
+      const size = item.fileCount !== undefined ? `${item.fileCount} files | ${formatBytes(item.sizeBytes || 0)}` : formatBytes(item.sizeBytes || 0);
+      const meta = [item.kind || "", size, item.updatedUtc || "", item.relativePath || item.path || ""].filter(Boolean).join(" | ");
+      list.append(row(item.name || item.relativePath || item.path, meta, ""));
+    }
+  }
+}
+
+async function loadDebugArtifacts() {
+  const data = await api("/api/debug/artifacts");
+  renderDebugArtifacts(data);
+  return data;
+}
+
+function renderUe4ssSafety(data) {
+  state.ue4ssSafety = data;
+  const summary = $("ue4ss-safety-summary");
+  const list = $("ue4ss-safety-list");
+  if (!summary || !list) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  const fields = [
+    ["Status", data.healthy ? "ready" : "needs attention"],
+    ["Scripts", data.scriptsChecked ?? 0],
+    ["Errors", data.counts?.errors ?? 0],
+    ["Warnings", data.counts?.warnings ?? 0],
+    ["Info", data.counts?.info ?? 0]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    summary.append(dt, dd);
+  }
+  const items = data.items || [];
+  if (!items.length) {
+    list.innerHTML = `<div class="row health ok"><div class="row-main">Runtime safety check passed.</div></div>`;
+    return;
+  }
+  for (const item of items) {
+    const meta = [item.mod || "", item.origin || "", item.path || ""].filter(Boolean).join(" | ");
+    list.append(row(item.level.toUpperCase(), meta ? `${item.message} | ${meta}` : item.message, "", `health ${item.level}`));
+  }
+}
+
+async function loadUe4ssSafety() {
+  const data = await api("/api/ue4ss/safety");
+  renderUe4ssSafety(data);
+  return data;
+}
+
+function renderGameplaySession(data) {
+  state.gameplaySession = data;
+  const summary = $("gameplay-session-summary");
+  const output = $("gameplay-session-output");
+  if (!summary || !output) return;
+  summary.innerHTML = "";
+  const fields = [
+    ["Session", data.sessionId || ""],
+    ["Profile", data.profile ? `${data.profile.displayName} (${data.profile.prefix})` : ""],
+    ["Access", data.accessMode?.mode === "lan-mobile" ? "desktop dashboard plus paired mobile subset" : "desktop-only dashboard"],
+    ["Queued", data.queued?.consoleLine || (data.queueError ? "blocked" : "no")],
+    ["Artifacts", data.copied?.length ?? 0],
+    ["Log lines", data.logSummary?.totalLines ?? 0],
+    ["Folder", data.path || ""]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    summary.append(dt, dd);
+  }
+  output.textContent = [
+    data.queueError ? `Queue issue: ${data.queueError}` : "",
+    data.commandError ? `Command note: ${data.commandError}` : "",
+    "Bridge command ladder:",
+    ...(data.commandPlan || []).map((command) => `  ${command}`),
+    "",
+    `Errors/warnings/crashes: ${data.logSummary?.errorsWarningsCrashes ?? 0}`,
+    `Bridge lines: ${data.logSummary?.bridgeLines ?? 0}`,
+    `Crash dump metadata records: ${data.crashDumps?.length ?? 0}`,
+    `Access mode: ${data.accessMode?.mode || "unknown"} (${data.accessMode?.allowedSurface || ""})`,
+    "",
+    "Session evidence folder:",
+    data.path || ""
+  ].filter((line) => line !== "").join("\n");
+}
+
+async function startGameplaySession() {
+  const command = $("debug-test-command")?.value.trim() || "";
+  const data = await api("/api/gameplay/session", { method: "POST", body: JSON.stringify({ command }) });
+  renderGameplaySession(data);
+  await Promise.allSettled([loadConsoleBridge(), loadDebugArtifacts()]);
+  toast("Gameplay test session created.");
+}
+
+async function queueBridgeSmoke() {
+  const command = $("debug-test-command")?.value.trim() || "";
+  const data = await api("/api/console/bridge/smoke", { method: "POST", body: JSON.stringify({ command }) });
+  renderConsoleBridge(data.bridge);
+  const output = $("gameplay-session-output");
+  if (output) {
+    output.textContent = [
+      `Smoke test: ${data.displayName}`,
+      `Result: ${data.passed ? "passed" : "needs attention"}`,
+      data.queued ? `Queued: ${data.queued.consoleLine}` : "No command queued.",
+      data.queueError ? `Queue issue: ${data.queueError}` : "",
+      "",
+      ...(data.checks || []).map((item) => `${item.level.toUpperCase()}: ${item.message}`)
+    ].filter((line) => line !== "").join("\n");
+  }
+  toast(data.queued ? "Bridge smoke ping queued." : "Bridge smoke check finished.");
+}
+
+async function loadLogHelper() {
+  const data = await api("/api/ue4ss/log-helper");
+  $("ue4ss-helper").textContent = data.text || "";
+  toast("Loaded UE4SS helper scaffold.");
+}
+
 function renderGitStatus(data) {
   state.gitStatus = data;
   const summary = $("git-status-summary");
@@ -989,6 +1160,9 @@ function wireEvents() {
       document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
       btn.classList.add("active");
       $(btn.dataset.tab).classList.add("active");
+      if (btn.dataset.tab === "debug" && (!state.debugArtifacts || !state.ue4ssSafety)) {
+        Promise.allSettled([loadDebugArtifacts(), loadUe4ssSafety()]).catch((e) => toast(e.message));
+      }
     });
   });
 
@@ -1022,8 +1196,16 @@ function wireEvents() {
   $("send-console-bridge").addEventListener("click", () => sendConsoleBridgeCommand().catch((e) => toast(e.message)));
   $("clear-console-bridge").addEventListener("click", () => clearConsoleBridgeCommand().catch((e) => toast(e.message)));
   $("refresh-mobile-info").addEventListener("click", () => loadMobileInfo().then(() => toast("Mobile companion refreshed.")).catch((e) => toast(e.message)));
+  $("refresh-debug-artifacts").addEventListener("click", () => loadDebugArtifacts().then(() => toast("Debug artifacts refreshed.")).catch((e) => toast(e.message)));
+  $("run-ue4ss-safety").addEventListener("click", () => loadUe4ssSafety().then((data) => toast(data.healthy ? "Runtime safety check passed." : "Runtime safety check needs attention.")).catch((e) => toast(e.message)));
+  $("start-gameplay-session").addEventListener("click", () => startGameplaySession().catch((e) => toast(e.message)));
+  $("queue-bridge-smoke").addEventListener("click", () => queueBridgeSmoke().catch((e) => toast(e.message)));
+  $("load-log-helper").addEventListener("click", () => loadLogHelper().catch((e) => toast(e.message)));
   $("console-bridge-custom").addEventListener("keydown", (event) => {
     if (event.key === "Enter") sendConsoleBridgeCommand().catch((e) => toast(e.message));
+  });
+  $("debug-test-command").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") startGameplaySession().catch((e) => toast(e.message));
   });
   $("refresh-assets").addEventListener("click", () => {
     withAssetBusy("Refreshing asset status", "Checking the local asset library folders.", async () => {

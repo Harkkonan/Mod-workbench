@@ -1,14 +1,16 @@
 # Full Friendly Fire config
 LOG_LEVEL=info
-APPLY_ON_STARTUP=true
+# Manual-first until a throwaway-world test proves the pass is useful and reversible.
+APPLY_ON_STARTUP=false
 APPLY_DELAY_MS=5000,15000,30000
 LOOP_ENABLED=false
 LOOP_INTERVAL_MS=10000
 APPLY_KEY=F7
-MAX_ACTORS_PER_PASS=900
+MAX_ACTORS_PER_PASS=300
 MAX_COMPONENTS_PER_ACTOR=48
 TARGET_CLASS_FILTER=character,crew,ship,boat,ketch,brig,frigate,cutter,building,build,wall,floor,roof,door,foundation,station,dockyard
 TARGET_CLASS_EXCLUDE=camera,controller,playerstate,gamestate,widget,ui,inventoryview
 COMPONENT_CLASS_FILTER=damageable,health,ship,building,foliage,primitive,mesh
 SETTING_OBJECT_CLASSES=GameMode,GameState,WorldSettings,GameSession
-HOOK_DAMAGE_EVENTS=true
+# Damage hooks stay off until the manual pass is proven safe in a throwaway world.
+HOOK_DAMAGE_EVENTS=false

@@ -3,7 +3,7 @@ TradeNetworkDrownedMerchantVisual
 
 Lab-only UE4SS visual proof for the TradeNetwork drowned merchant booth plan.
 
-Current source version: v004-mesh-direct-and-ui-scout.
+Current source version: v005-apply-crash-guard.
 
 Scope
 -----
@@ -19,12 +19,13 @@ It does not point the booth ChildActorClass at BP_Mob_Drowned_Naked and does not
 What It Changes At Runtime
 --------------------------
 
-On F9, the module attempts to change only visual components on the live buyer actors:
+On F9, the module attempts to change only visual components on the live buyer actors. v005 is crash-guarded after an 08:32 crash on `tn apply-animals`: apply runs mesh-first, leaves composite params disabled by default, and does not call native render refresh/rebuild methods unless config.txt is deliberately changed.
 
-- Mesh/MeshComponent SkeletalMesh/SkinnedAsset -> SK_Drowned_Male_01
-- Mesh material slot 2 -> MI_Drowned_Male_Medium
-- CompositeMeshComponent params -> regular naked drowned body/default/morph params where loadable
-- Composite refresh/rebuild candidates -> logged and tried with guarded no-arg calls
+- Mesh/MeshComponent SetSkeletalMesh -> SK_Drowned_Male_01
+- Mesh direct property writes -> disabled by default
+- Mesh material slot 2 -> disabled by default until mesh-only proves safe
+- CompositeMeshComponent params -> disabled by default after the crash
+- Composite refresh/rebuild candidates -> disabled by default after the crash
 - WeaponMesh_* components -> hidden
 
 By default it preserves the passive animated buyer idle and does not apply ABP_Drowned. ABP_Drowned can be enabled in config.txt only for a controlled test after the mesh proof is stable.
@@ -42,7 +43,7 @@ Hotkeys
 Console And Dashboard Bridge
 ----------------------------
 
-v004 registers the `tn` in-game console command and the same file-backed dashboard bridge pattern used by the Whale and Pirate Treasure Delusion mods. The Workbench dashboard profile is `tradenetwork`. The dashboard writes `Scripts/dashboard-command.txt`; the module polls it and writes `Scripts/dashboard-command-ack.txt`.
+v005 keeps the `tn` in-game console command and the same file-backed dashboard bridge pattern used by the Whale and Pirate Treasure Delusion mods. The Workbench dashboard profile is `tradenetwork`. The dashboard writes `Scripts/dashboard-command.txt`; the module polls it and writes `Scripts/dashboard-command-ack.txt`.
 
 Bridge behavior:
 
@@ -64,7 +65,7 @@ Mobile/LAN-safe commands are limited to read-only or log-label actions:
 Desktop-only commands can change live visuals or apply-state and should be run only from the PC dashboard or in-game console during a controlled lab test:
 
 - `tn apply`, `tn apply-resources`, `tn apply-food`, `tn apply-animals`, alias `tn f9`
-- `tn rebuild`, `tn rebuild-resources`, `tn rebuild-food`, `tn rebuild-animals`
+- `tn rebuild`, `tn rebuild-resources`, `tn rebuild-food`, `tn rebuild-animals`; these now log a disabled skip unless `TRY_COMPOSITE_REBUILD=true`
 - `tn restore`, alias `tn f11`
 - `tn disable`, alias `tn f7`
 - `tn enable`
@@ -79,6 +80,7 @@ Safety Defaults
 - The module is manual hotkey only unless APPLY_ON_STARTUP is changed.
 - It does not edit booth Blueprints, craft handlers, inventory data, trade UI, save data, prices, stock, factions, AI, loot, combat, or interaction targets.
 - `tn portrait` / `tn ui` is read-only and exists only to identify the separate trade-window portrait path shown while the menu is open.
+- Composite params, render refresh, material override, and rebuild methods are off by default because the 08:32 crash occurred immediately after the v004 apply-buyer step and before post-apply reporting.
 - Restore only covers objects touched in the current game run.
 - File logging writes Scripts/TradeNetworkDrownedMerchantVisual.log when installed under UE4SS.
 
@@ -94,7 +96,7 @@ Recommended First Run
 2. Queue `tn cockpit`, then the matching `tn report-resources`, `tn report-food`, or `tn report-animals`.
 3. Confirm the live buyer is BP_AnimatedActor_Buyer_03, BP_AnimatedActor_Buyer_02, or BP_AnimatedActor_Buyer_01 and that the Mesh component is reported.
 4. Queue the matching `tn apply-*` command and verify the booth visual changes to a drowned without aggro, combat audio, health bar, loot, pathing, or interaction breakage.
-5. If the booth body remains human, queue the matching `tn rebuild-*` command and capture the refresh-method lines.
-6. Open the trade UI and confirm stock/prices are unchanged. If the trade portrait is still human, queue `tn portrait` while that screen is open.
+5. If the booth body remains human, do not enable rebuild yet; queue `tn handoff` and use Workbench Logs > Copy + Prepare Analysis so the mesh-step breadcrumbs can be read first.
+6. Open the trade UI only after the world booth no longer crashes. Confirm stock/prices are unchanged. If the trade portrait is still human, queue `tn portrait` while that screen is open.
 7. Queue `tn restore` and verify the visual restores for the current run.
 8. Queue `tn handoff`, then use Workbench Logs > Copy + Prepare Analysis.

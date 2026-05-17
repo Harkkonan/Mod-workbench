@@ -565,13 +565,24 @@ Useful evidence sources:
 - Mappings/USMAP: best for class, struct, enum, function, and property names.
 - UE4SS logs: best for confirming loaded runtime objects, reflected properties, callable functions, and crash-safe access patterns.
 - Companion captures: best for live world actor classes, positions, POI/resource identity, and before/after state checks.
-- Save/profile data: best for player/world state clues, not usually authoritative for asset relationships.
+- Character Editor Agent reports: best for read-only player inventory, ship/fleet, completion, recipe, discovery, health, backup, and before/after diff evidence.
+- Save/profile data: best for player/world state clues, not usually authoritative for asset relationships. Raw save dumps and private IDs stay local-only.
 
 Safety rule:
 
 - Prefer path/name searches, class counts, and narrow known-field reads.
 - Avoid broad all-object property dumps or broad function calls unless the mod is explicitly an investigation tool and the crash risk is accepted.
 - If a discovery pass crashes, record the last log marker and retire or narrow that scan before continuing.
+
+UE4SS logger/debugging lessons from the Workbench clay, boarding, currency, and pickup-radius investigations:
+
+- Direct hook payloads are usually safer and more useful than nearby actor field dumps during active gameplay. Example pattern: hook a known function, log argument count/type/path, then only inspect one small hand-picked field list if the first pass stays stable.
+- Treat visual payload hooks as timing/route evidence unless another source proves amount or authority. For example, `R5PickupVisualComponent:MulticastSpawnVisualItems` can prove a pickup visual path without proving inventory yield.
+- Prefer staged known-class scanning over global class/function hunts. Global `FindObjects`, `FindAllOf("Class")`, or `ForEachUObject` passes must have class caps, result caps, exclusion filters, and a reason recorded in the session.
+- Keep `StaticFindObject` and similar direct lookup experiments disabled by default when a prior runtime experiment crashed on that route.
+- Broad property catalogs, recursive widget dumps, mining/combat-time nearby actor field scans, and inventory bridge snapshots stay retired until a future plan names the exact target, cap, risk, and rollback path.
+- If a scan fails because UE4SS returns wrapped userdata or unexpected `UObject` values, narrow and unwrap the exact value shape; do not respond by broadening the scan.
+- Dedicated per-mod logs are preferred for active scouts. The shared `UE4SS.log` is the fallback when the mod fails to load.
 
 ## Safety Rules
 
@@ -652,6 +663,8 @@ For UE4SS/runtime tools:
 - Check every object, property, function, widget, and array access before reading or writing it.
 - Treat `nil`, stale userdata, unloaded assets, and changed class names as normal Early Access conditions, not rare edge cases.
 - Log warnings in stable, searchable prefixes instead of crashing or silently skipping.
+- Log the loaded build/version and a dedicated file-log success/failure marker on startup.
+- Record retired unsafe scan shapes in the README, config, or latest session notes so later chats do not accidentally re-enable them.
 - Keep risky probes behind config flags or lab-only hotkeys.
 - Separate discovery scouts from gameplay-changing mods whenever possible.
 
@@ -697,6 +710,7 @@ Minimum pattern:
 - cooldowns or one-shot guards for repeated scans
 - no broad all-object, all-property, or recursive widget dumps in stable/scout builds
 - stable `begin`, `end`, `warning`, `skip`, and `error` log markers around risky blocks
+- stable `loaded`, `file-log enabled` or `file-log failed`, `disabled`, `handoff`, and version markers
 - last-marker logging before entering a risky block so a crash leaves evidence
 - crash-prone scan families retired, narrowed, or marked `lab`
 

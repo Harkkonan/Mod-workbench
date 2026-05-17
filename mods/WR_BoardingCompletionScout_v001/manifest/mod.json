@@ -31,6 +31,25 @@
     "hotkeys": "F9 arm + hook window, F10 snapshot, F8 class/function hunt",
     "mutation": "none"
   },
+  "runtimeMarkers": {
+    "version": "v004-reward-hook-scout",
+    "important": [
+      "v004-reward-hook-scout loaded",
+      "boarding-completion-scout armed",
+      "boarding-hook-window closed",
+      "boarding-reward-hooks summary",
+      "boarding-hook registered",
+      "boarding-hook fire",
+      "boarding-hook-param",
+      "boarding-snapshot begin",
+      "boarding-snapshot end",
+      "boarding-object",
+      "boarding-field",
+      "boarding-text",
+      "boarding-class-hunt begin",
+      "boarding-class-hunt end"
+    ]
+  },
   "files": [
     {
       "relativePath": "stage/ue4ss/WR_BoardingCompletionScout/README.txt",

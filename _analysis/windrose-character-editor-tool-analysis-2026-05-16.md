@@ -64,6 +64,45 @@ From the extracted `server.js`:
 
 Do not use `PUT` as a casual mapping shortcut. Use the UI for single-field edits until the exact write behavior is understood, and only after following the save-safety rules.
 
+## Character Editor Agent Workflow
+
+The `Agent edit` project at:
+
+```text
+C:\Users\Brian\OneDrive\Documents\Agent edit
+```
+
+wraps the Character Editor API as a read-only evidence collector for normal Workbench research. Treat this as a local support tool, not as a mod and not as a save editor.
+
+Useful read-only commands:
+
+- `status`: find the running Character Editor API and detected saves.
+- `collect`: export structured character, inventory, recipe, fact, and ship CSVs plus local raw JSON.
+- `report`: create summary CSVs for completion, missing recipes/papers, discoveries, quests, adventure state, fleet, and ship loadouts.
+- `health`: check save parse status, lock state, backup counts, game zip backups, and diagnostics.
+- `fleet`: summarize owned ships, modules, cargo slots, and slot compatibility candidates.
+- `worlds`: inventory world-save storage files. The Character Editor API does not decode world containers yet.
+- `diff`: compare two export folders and report inventory, fact, and recipe deltas.
+- `preset-export`: write reviewable preset JSON files. This is still an export/review action; it does not apply changes back to the save.
+- `search-items` and `catalog-summary`: use the bundled/local catalogs to find item and recipe targets without touching saves.
+- `asset-request`: create a local Workbench research dossier from Agent evidence and asset-library searches.
+
+Default Agent evidence rule:
+
+- `status`, `collect`, `report`, `health`, `fleet`, `worlds`, `diff`, `preset-export`, `search-items`, and `catalog-summary` are safe evidence commands when used read-only.
+- Raw JSON dumps, presets, save UUIDs, private account paths, backup lists, and copied save folders remain local-only.
+- Only distilled conclusions, item paths, JSON field names, counts, and validation outcomes belong in tracked Workbench docs.
+- No Character Editor write endpoint, preset apply, inventory injection, item normalization, or save mutation is part of the normal Workbench route without a separate lab plan.
+
+Latest Agent evidence from 2026-05-17:
+
+- The Agent reached the Character Editor API on port `9100`.
+- `health` reported three saves parseable with backups present and no held lock in the captured report.
+- `report` produced completion, missing recipe paper, discovery, quest, adventure, fleet, and ship-loadout summaries.
+- `diff` compared the selected export folders and reported zero inventory, fact, and recipe changes, proving the diff command can confirm no-change baselines.
+- `fleet` found three owned ships and exported ship slot/loadout compatibility evidence.
+- `worlds` confirmed world storage can be inventoried, but not decoded through the Character Editor API yet.
+
 ## Safe Target-Mapping Protocol
 
 Before any write:
@@ -191,4 +230,3 @@ Not a normal release route:
 - hidden currency changes.
 - direct save mutation without backup proof.
 - multiplayer-facing economy edits without host/player consent.
-

@@ -24,6 +24,7 @@ This index is for the clean `Mod workbench` workspace at:
 - `_analysis/windrose-chat-starter-guide.md`
   - Copy-paste starters and naming conventions for Workbench, mod, research, and test chats.
   - Use this to keep each chat focused and easy to find later, especially when a mod participates in the shared dashboard command bridge or Mobile/LAN test surface.
+  - Also records the current shared Character Editor Agent and UE4SS logger/debugging defaults that future chats should preserve.
 
 ## Community Standard Documents
 
@@ -80,13 +81,23 @@ This index is for the clean `Mod workbench` workspace at:
   - Research for boarding Piastre rewards, cooked loot-table attempts, and future runtime reward hooks.
 
 - `_analysis/windrose-character-editor-tool-analysis-2026-05-16.md`
-  - Notes on using the local Character Editor as a structured save-dump and target-mapping tool, with confirmed facts, unknowns, validation rules, and safe mapping protocol.
+  - Notes on using the local Character Editor and `Agent edit` project as structured read-only save, inventory, fleet, and diff evidence, with confirmed facts, unknowns, validation rules, and safe mapping protocol.
 
 - `_analysis/windrose-currency-target-catalog-2026-05-16.md`
   - Confirmed Piastre and Guinea inventory item paths, save surfaces, runtime reward leads, `9999` proof plan, and currency design route guidance.
 
 - `_analysis/windrose-loot-movement-pickup-radius-research-2026-05-17.md`
   - Research on player auto-pickup, interaction distance, drop components, and data-driven loot pop-out impulse/radius leads.
+
+- `_analysis/windrose-third-party-radius-harvest-mods-review-2026-05-17.md`
+  - Review of third-party pickup, ship-loot, bonfire, and harvest-radius mods, including temporary package inspection findings and FModel target paths.
+
+Local-only supporting evidence:
+
+- `C:\Users\Brian\OneDrive\Documents\Agent edit`
+  - Read-only Character Editor Agent project and generated exports. Use it for current evidence, but do not copy raw dumps, presets, save UUIDs, account paths, or backups into tracked docs.
+- `C:\Users\Brian\OneDrive\Documents\New project`
+  - Historical workspace. Pull forward only distilled lessons when needed, especially UE4SS logger/debugging lessons about direct hook payloads, capped class/function discovery, stale runtime installs, and retired broad scan shapes.
 
 - `_analysis/pirate-treasure-delusion-next-step-plan.md`
   - Current next-step plan for the Pirate Treasure Delusion scout line.

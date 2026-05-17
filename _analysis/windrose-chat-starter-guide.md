@@ -47,6 +47,14 @@ These are now part of the Workbench process, not just one mod's private notes:
 - Runtime safety findings are durable knowledge. When a scan path, static lookup,
   struct probe, loop, or mutation route crashes or is retired, write down what
   must remain disabled by default.
+- Character Editor Agent evidence is read-only by default. Use Agent `health`,
+  `report`, `fleet`, `worlds`, and `diff` for save/fleet mapping, but keep raw
+  dumps, presets, save IDs, account paths, and backups local-only.
+- UE4SS logger/debugging lessons from the historical `New project` journal still
+  matter: prefer direct hook payloads, capped class/name counts, dedicated file
+  logs, and explicit begin/end markers; keep broad property dumps, static lookup
+  experiments, and combat/mining-time broad scans retired unless a future plan
+  accepts that risk.
 - F12 is reserved for Steam screenshots. Do not use F12 for Workbench UE4SS
   hotkeys, kill switches, scout keys, fallback keys, or dashboard command
   aliases unless the user explicitly overrides this rule in that chat.
@@ -152,6 +160,10 @@ If this is a UE4SS runtime mod, also inspect and preserve:
 - the dashboard bridge profile and mobile-safe command subset
 - Workbench `Copy + Prepare Analysis` handoff patterns
 - runtime safety defaults, kill switches, loops, retired unsafe paths, and crash notes
+- Character Editor Agent evidence if the mod depends on save, inventory, fleet,
+  recipe, world-storage, or currency mapping
+- UE4SS logger lessons for this mod: direct hooks to preserve, broad scans to
+  avoid, dedicated log file names, and latest known crash markers
 - the F12 reservation for Steam screenshots; choose another key for new in-game
   hotkeys and keep README/config/manifest/dashboard aliases aligned
 
@@ -220,6 +232,11 @@ Please help me prepare the test, define what evidence to collect, review the res
 For bridge-enabled runtime mods, include console/dashboard evidence:
 
 - dashboard mode: desktop-only or Mobile/LAN
+- installed runtime folder matches staged/source files
+- expected version marker actually loaded in game
+- restart or no-restart reason for this pass
+- dedicated per-mod log path, if one exists
+- Agent evidence folder/report used, if the test depends on save/fleet data
 - bridge profile and console prefix
 - command queued and command ID
 - `dashboard-bridge watching`, `command-received`, and `command-ack`
@@ -227,6 +244,8 @@ For bridge-enabled runtime mods, include console/dashboard evidence:
 - `console-event`, `console-cockpit`, `console-route`, and `console-handoff`
 - whether mobile used only the mobile-safe subset
 - whether `Copy + Prepare Analysis` captured the important lines
+- crash/no-crash state and newest dump/log timestamp check
+- rollback or uninstall result
 ```
 
 ## Standard Publish Chat Starter
@@ -284,6 +303,12 @@ or untested scout as a finished stable gameplay mod.
   At minimum, syntax-check touched dashboard JavaScript before launch.
 - For runtime mods, verify `source/`, `stage/`, and the installed UE4SS mod
   folder agree before treating an in-game test as meaningful.
+- For tests using Character Editor Agent evidence, cite only the distilled report
+  folder and conclusions in tracked summaries; keep raw exports and presets
+  local-only.
+- For UE4SS logger/debugger work, prefer a narrow direct hook or report command
+  before any class/function hunt, and retire crash-prone scan shapes in the mod
+  README/config/session notes.
 - Treat F12 reservation as a preflight check, not only a release check.
 - A mod chat should stay inside one mod folder unless the user asks otherwise.
 - A research chat should produce durable notes and target catalogs, not packages.

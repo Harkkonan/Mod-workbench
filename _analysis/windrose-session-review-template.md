@@ -36,6 +36,8 @@ Location:
 
 Restarted before test:
 
+Restart/no-restart reason:
+
 Fresh install state:
 
 Backup or rollback available:
@@ -75,9 +77,15 @@ Installed `main.lua` matches staged/source:
 
 Installed `config.txt` matches staged/source:
 
+Installed README/config notes match staged/source:
+
 Expected version marker loaded from game log:
 
 Stale runtime folder/cache ruled out:
+
+Dedicated per-mod log path:
+
+Dedicated per-mod log startup marker:
 
 Workbench/profile used:
 
@@ -102,6 +110,12 @@ Ack status/result:
 Mobile command used:
 
 Mobile command was in mobile-safe subset:
+
+Character Editor Agent evidence used:
+
+Agent command/report folder:
+
+Agent evidence stayed read-only:
 
 Session type:
 
@@ -132,6 +146,10 @@ Unexpected warnings/errors/crashes:
 
 ```
 
+Newest crash dump/log timestamp checked:
+
+Retired unsafe scan shapes confirmed disabled:
+
 ## Handoff Coverage
 
 Expected version marker present:
@@ -139,6 +157,8 @@ Expected version marker present:
 Expected start marker present:
 
 Expected end marker present:
+
+Loaded version matched intended build:
 
 Workbench handoff captured the important lines:
 
@@ -157,6 +177,8 @@ Mobile/LAN pairing or desktop-only state recorded:
 
 Logs:
 
+Dedicated mod log:
+
 Screenshots:
 
 Companion captures:
@@ -166,6 +188,8 @@ Pak list/export:
 Manifest:
 
 Summary:
+
+Agent distilled evidence:
 
 ## Result
 

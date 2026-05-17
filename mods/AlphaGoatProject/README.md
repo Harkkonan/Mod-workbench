@@ -23,8 +23,9 @@ The dedicated-server candidate route should tune:
 
 ## Install Target
 
-- Current installable package: old lab runtime, `dist/AlphaGoatProject_v003.zip`
-- Current package status: not dedicated-server approved
+- Current Workbench-installable package: none
+- Local-only historical package: old v003 UE4SS runtime zips may exist under ignored `dist/`
+- Current package status: research only; not dedicated-server approved
 - Intended release type: `pak-iostore`
 - Dedicated server status: planned, not built, not tested
 
@@ -59,11 +60,18 @@ Aggression and attacks:
 5. Record whether existing goats, newly spawned goats, and respawned goats all use the new data.
 6. Keep the v003 runtime package out of dedicated-server proof sessions.
 
+Current evidence gate:
+
+- The next real implementation should be a cooked-data PAK/IoStore candidate, not another UE4SS runtime mutation pass.
+- Build one tiny strength or aggression change first; do not start with broad population/spawner distribution.
+- Keep the v003 UE4SS bridge as lab evidence only unless a future plan deliberately reopens that route.
+- Record source cooked paths, local install proof, dedicated-server status, and rollback before calling any AlphaGoat package server-ready.
+
 ## Safety
 
 There is no dedicated-server-approved AlphaGoat package yet. The research points to cooked assets that should load under the server's game content pipeline, which is the right direction for server support, but a PAK build still has to be created and tested.
 
-The v003 UE4SS runtime package should be kept as a local lab artifact only. Runtime mutation requires a runtime loader in the running process and is not proven here as a dedicated-server mod format.
+The v003 UE4SS runtime package should be kept as a local lab artifact only. Runtime mutation requires a runtime loader in the running process and is not proven here as a dedicated-server mod format. Its startup apply default is off so it requires an explicit manual action if a future lab plan deliberately reopens it.
 
 ## Uninstall
 

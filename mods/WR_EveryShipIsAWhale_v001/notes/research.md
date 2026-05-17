@@ -16,6 +16,14 @@ Current candidate:
 - Diagnostic: `F11` or `whale discover` scans inventory structure and logs Piastre slot candidates
 - Bridge: dashboard queues `whale cockpit`, `whale status`, `whale discover`, `whale arm`, `whale disarm`, `whale route`, and `whale handoff`
 
+Current evidence gate:
+
+- Test `v010-guarded-ui-currency-correlation` before changing code.
+- Keep `ENABLE_DEEP_DISCOVERY=false` and `ENABLE_STATIC_PIASTRE_LOOKUP=false`.
+- Use `whale ui` while Piastre or Guinea is hovered to prove a single guarded UI-to-slot candidate.
+- Treat Character Editor Agent data as mapping evidence only; it proves item paths, stack shape, and likely slots, not that a live runtime grant is safe.
+- Do not rely on `whale arm` until a real tracked Piastre slot is proven by runtime markers, not just visible TextBlock amount text.
+
 ## Cooked Pak Attempt
 
 Initial theory:

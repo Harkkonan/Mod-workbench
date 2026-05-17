@@ -1,5 +1,5 @@
 local MOD_NAME = "WR_BoardingCompletionScout"
-local MOD_VERSION = "v003-crash-safe-f9-snapshot"
+local MOD_VERSION = "v004-reward-hook-scout"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -18,6 +18,9 @@ local config = {
     MAX_CLASS_HUNT_RESULTS = "350",
     ENABLE_FIELD_PROBE = "false",
     ENABLE_TEXT_PROBE = "false",
+    ENABLE_REWARD_HOOKS = "true",
+    MAX_HOOK_PARAMS = "6",
+    ENABLE_FILE_LOG = "true",
     SCAN_CLASSES = "GA_PlayerControlledBoarding_C,R5PlayerControlledBoardingAbility,R5BoardingParams,R5BoardingChestParams,R5ScenarioComponent,R5ScenarioEventComponent,R5DefaultInventoryVM,R5BLInventoryView,R5BLPlayerView,R5DataKeeperForClientCoop,BP_AIShip_Ketch_BlackbeardLeader_C,BP_AIShip_Ketch_Blackbeard_C,BP_AIShip_Cutter_Blackbeard_C,BP_AIShip_Brig_BlackbeardLeader_C",
 }
 
@@ -31,6 +34,12 @@ local state = {
     window_id = 0,
     snapshots = 0,
     class_hunts = 0,
+    hook_calls = 0,
+    hook_errors = 0,
+    hooks_registered = 0,
+    hooks_failed = 0,
+    window_active = false,
+    window_end_time = 0,
 }
 
 local name_patterns = {
@@ -124,8 +133,26 @@ local function config_bool(key, fallback)
     return fallback
 end
 
+local log_file_handle = nil
+
+local function open_log_file()
+    if not config_bool("ENABLE_FILE_LOG", true) then return end
+    local log_path = script_dir() .. MOD_NAME .. ".log"
+    local handle, err = io.open(log_path, "a")
+    if handle then
+        log_file_handle = handle
+        handle:write(string.format("\n--- %s %s session started %s ---\n", MOD_NAME, MOD_VERSION, os.date("%Y-%m-%d %H:%M:%S")))
+        handle:flush()
+    end
+end
+
 local function log_info(message)
-    print(string.format("%s %s", LOG_PREFIX, message))
+    local line = string.format("%s %s", LOG_PREFIX, message)
+    print(line)
+    if log_file_handle then
+        log_file_handle:write(string.format("[%s] %s\n", os.date("%H:%M:%S"), message))
+        log_file_handle:flush()
+    end
 end
 
 local function safe_call(fn, ...)
@@ -419,6 +446,14 @@ local function snapshot(reason)
     log_info(string.format("boarding-snapshot end label=%s reports=%d", label, report.count))
 end
 
+local function get_time_ms()
+    local ok, val = safe_call(function()
+        return os.clock() * 1000
+    end)
+    if ok and val then return val end
+    return 0
+end
+
 local function schedule_snapshot(window_id, delay_ms)
     ExecuteWithDelay(delay_ms, function()
         if window_id ~= state.window_id then
@@ -431,11 +466,23 @@ end
 local function arm_window()
     state.window_id = state.window_id + 1
     local window_id = state.window_id
-    log_info(string.format("boarding-completion-scout armed window_id=%d seconds=%d", window_id, to_int(config.WINDOW_SECONDS, 45)))
+    local window_seconds = to_int(config.WINDOW_SECONDS, 45)
+    state.window_active = true
+    state.window_end_time = get_time_ms() + (window_seconds * 1000)
+    log_info(string.format("boarding-completion-scout armed window_id=%d seconds=%d hooks_registered=%d hook_calls_so_far=%d", window_id, window_seconds, state.hooks_registered, state.hook_calls))
 
     for _, delay_text in ipairs(split_csv(config.SNAPSHOT_DELAYS_MS)) do
         schedule_snapshot(window_id, to_int(delay_text, 0))
     end
+
+    -- Schedule window close + summary
+    ExecuteWithDelay(window_seconds * 1000, function()
+        if window_id ~= state.window_id then
+            return
+        end
+        state.window_active = false
+        log_info(string.format("boarding-hook-window closed window_id=%d hook_calls=%d hook_errors=%d", window_id, state.hook_calls, state.hook_errors))
+    end)
 end
 
 local function function_matches(class_name, func_name)
@@ -493,7 +540,122 @@ local function class_hunt()
     log_info(string.format("boarding-class-hunt end run=%d results=%d", state.class_hunts, result_count))
 end
 
+-- v004 reward hook candidates from v003 98 class hunt results.
+-- These are the strong scenario-end/event and inventory reward business rules.
+-- Each entry is { class_path, function_name } for RegisterHook.
+-- RegisterHook wants "/Script/ModuleName.ClassName:FunctionName" or just
+-- "ClassName:FunctionName" depending on UE4SS version; we try both forms.
+local reward_hook_candidates = {
+    { path = "/Script/R5.R5ScenarioEventComponent:CallEventByTag",        short = "R5ScenarioEventComponent:CallEventByTag" },
+    { path = "/Script/R5.R5ScenarioGraph:EndScenario",                    short = "R5ScenarioGraph:EndScenario" },
+    { path = "/Script/R5.R5ScenarioExecutor:OnScenarioEnd__DelegateSignature", short = "R5ScenarioExecutor:OnScenarioEnd__DelegateSignature" },
+    { path = "/Script/R5.R5ScenarioNode:OnEnd",                           short = "R5ScenarioNode:OnEnd" },
+    { path = "/Script/R5.R5ScenarioGraphNodeTask:EndTask",                short = "R5ScenarioGraphNodeTask:EndTask" },
+    { path = "/Script/R5.R5BLScenario_ChangeScenarioCrewHeadcountRule:ExecuteRule", short = "R5BLScenario_ChangeScenarioCrewHeadcountRule:ExecuteRule" },
+    { path = "/Script/R5.R5BLScenario_UpdateValueRule:ExecuteRule",       short = "R5BLScenario_UpdateValueRule:ExecuteRule" },
+    { path = "/Script/R5.R5BLInventory_ApplyRewardFromLootTableRule:ExecuteRule", short = "R5BLInventory_ApplyRewardFromLootTableRule:ExecuteRule" },
+    { path = "/Script/R5.R5BLInventory_AddItemsRule:ExecuteRule",         short = "R5BLInventory_AddItemsRule:ExecuteRule" },
+    { path = "/Script/R5.R5BLChest_AddPersonalRewardRule:ExecuteRule",    short = "R5BLChest_AddPersonalRewardRule:ExecuteRule" },
+    { path = "/Script/R5.R5BLChest_AddSharedRewardRule:ExecuteRule",      short = "R5BLChest_AddSharedRewardRule:ExecuteRule" },
+}
+
+local function is_window_active()
+    if not state.window_active then return false end
+    if get_time_ms() > state.window_end_time then
+        state.window_active = false
+        return false
+    end
+    return true
+end
+
+local function safe_param_summary(context, param, index)
+    local ok, summary = safe_call(function()
+        if param == nil then return "<nil>" end
+        local t = type(param)
+        if t == "number" or t == "boolean" or t == "string" then
+            return tostring(param)
+        end
+        if t == "userdata" or t == "table" then
+            local full = safe_full_name(param)
+            local cls = safe_class_name(param)
+            return string.format("class=%s name=%s", cls, full)
+        end
+        return string.format("type=%s", t)
+    end)
+    if ok and summary then return summary end
+    return "<param-error>"
+end
+
+local function on_reward_hook_fire(hook_label, context, ...)
+    state.hook_calls = state.hook_calls + 1
+
+    -- Always log the hook fire, but only log params during the armed window
+    local in_window = is_window_active()
+    local window_tag = in_window and "armed" or "passive"
+
+    log_info(string.format("boarding-hook fire hook=%s window=%s total_calls=%d context=%s",
+        hook_label, window_tag, state.hook_calls, safe_full_name(context)))
+
+    if not in_window then return end
+
+    -- Log safe param summaries during armed window only
+    local max_params = to_int(config.MAX_HOOK_PARAMS, 6)
+    local params = {...}
+    local param_count = math.min(#params, max_params)
+
+    for i = 1, param_count do
+        local ok, _ = safe_call(function()
+            local summary = safe_param_summary(context, params[i], i)
+            log_info(string.format("boarding-hook-param hook=%s index=%d summary=%s", hook_label, i, summary))
+        end)
+        if not ok then
+            state.hook_errors = state.hook_errors + 1
+            log_info(string.format("boarding-hook-param hook=%s index=%d error=unreadable", hook_label, i))
+        end
+    end
+end
+
+local function register_reward_hooks()
+    if not config_bool("ENABLE_REWARD_HOOKS", true) then
+        log_info("boarding-reward-hooks disabled by config")
+        return
+    end
+
+    for _, candidate in ipairs(reward_hook_candidates) do
+        local registered = false
+
+        -- Try full path first
+        local ok_full = safe_call(function()
+            RegisterHook(candidate.path, function(context, ...)
+                safe_call(on_reward_hook_fire, candidate.short, context, ...)
+            end)
+            registered = true
+        end)
+
+        -- Try short form if full path failed
+        if not registered then
+            local ok_short = safe_call(function()
+                RegisterHook(candidate.short, function(context, ...)
+                    safe_call(on_reward_hook_fire, candidate.short, context, ...)
+                end)
+                registered = true
+            end)
+        end
+
+        if registered then
+            state.hooks_registered = state.hooks_registered + 1
+            log_info(string.format("boarding-hook registered hook=%s", candidate.short))
+        else
+            state.hooks_failed = state.hooks_failed + 1
+            log_info(string.format("boarding-hook failed hook=%s", candidate.short))
+        end
+    end
+
+    log_info(string.format("boarding-reward-hooks summary registered=%d failed=%d", state.hooks_registered, state.hooks_failed))
+end
+
 load_config()
+open_log_file()
 
 local arm_key = key_lookup[string.upper(config.ARM_KEY or "F9")] or Key.F9
 local snapshot_key = key_lookup[string.upper(config.SNAPSHOT_KEY or "F10")] or Key.F10
@@ -517,4 +679,6 @@ RegisterKeyBind(class_hunt_key, function()
     end)
 end)
 
-log_info(MOD_VERSION .. " loaded. 99 arms crash-safe boarding capture; 910 snapshots now; 98 searches loaded boarding/reward classes. Field/text probes default off. Read-only scout.")
+register_reward_hooks()
+
+log_info(MOD_VERSION .. " loaded. 99 arms boarding capture + hook window; 910 snapshots now; 98 searches loaded boarding/reward classes. Reward hooks " .. (config_bool("ENABLE_REWARD_HOOKS", true) and "active" or "disabled") .. " (registered=" .. tostring(state.hooks_registered) .. " failed=" .. tostring(state.hooks_failed) .. "). Read-only scout.")

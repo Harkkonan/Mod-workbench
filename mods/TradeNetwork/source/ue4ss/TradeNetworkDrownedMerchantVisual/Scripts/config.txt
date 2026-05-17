@@ -6,7 +6,9 @@
 # F11 restores visuals changed during the current game run.
 # F7 disables further apply passes for the current game run.
 # F12 is intentionally unused and reserved for Steam screenshots by Workbench rules.
-# v004 adds direct buyer.Mesh detection plus a read-only trade UI portrait scout.
+# v005 guards the apply path after an 08:32 crash on tn apply-animals:
+# mesh first, no composite params, no render refresh, no material override,
+# and no rebuild/native refresh methods unless deliberately re-enabled.
 # The tn in-game console command and dashboard command bridge stay in sync with
 # the project hotkey and Mobile/LAN bridge rules.
 
@@ -56,9 +58,20 @@ CLEAR_WEAPON_MESHES=false
 
 LOG_AFTER_APPLY=true
 
-# After swapping composite params, try known no-arg refresh/rebuild method names
-# and log which ones exist. The direct Mesh swap still runs after this.
-TRY_COMPOSITE_REBUILD=true
+APPLY_DIRECT_MESH=true
+USE_NATIVE_MESH_SETTER=true
+
+# Keep direct property writes off by default. SetSkeletalMesh is the only mesh
+# write in the crash-guarded path unless this is explicitly enabled.
+DIRECT_MESH_PROPERTY_WRITE=false
+
+# Keep material/composite/refresh surfaces off by default until mesh-only is proven.
+APPLY_DROWNED_MATERIAL=false
+APPLY_COMPOSITE_PARAMS=false
+ALLOW_RENDER_REFRESH=false
+
+# Rebuild/refresh method calls caused the riskiest native surface. Leave off.
+TRY_COMPOSITE_REBUILD=false
 LOG_REBUILD_METHODS=true
 
 # Read-only UI/portrait scout limit per class while the trade screen is open.

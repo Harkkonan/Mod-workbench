@@ -63,6 +63,15 @@ profile queues them. The current in-game PTD bridge allowlist accepts `ping`,
 dashboard command list now includes `ptd currency`, `ptd piastre`, `ptd guinea`,
 the bounded scout commands, and `ptd session currency_dossier`.
 
+Bridge profile summary:
+
+- Workbench profile ID: `ptd`
+- In-game console prefix: `ptd`
+- Command file: `Scripts/dashboard-command.txt`
+- Ack file: `Scripts/dashboard-command-ack.txt`
+- Mobile-safe commands: status/cockpit/goals/research/currency/route/session/mark/handoff/config/safe plus bounded read-only scout reports.
+- Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd piastre`, `ptd guinea`, and the F4/F5/F6/F7/F8 scout equivalents when you are actively watching the game.
+
 Current testing focus: use the console as the main control surface. Start with
 `ptd cockpit`, label the run with `ptd session <short-test-name>`, use
 `ptd mark` before important in-game changes, then run the relevant scout
@@ -81,6 +90,12 @@ Workbench Logs > Copy + Prepare Analysis.
 7. For status/effect behavior, open Character Info and press `F7` once.
 8. For Piastre display behavior, run `ptd session slot_badge_piastre`, then `ptd piastre`, and hover Piastre during the watch window. Use `ptd hunt` only for the general Piastre/Guinea pass.
 9. Run `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
+
+Current evidence gate:
+
+- v0.51 does not need a code change before the next smoke test.
+- Pass when the Piastre or Guinea tooltip and the matching guarded inventory slot badge both show the treasure value, `ptd cockpit` reports `display_paints>0 icon_paints>0`, and the log still includes `no_inventory_writes=true`.
+- If the guarded badge path skips with `ambiguous`, `no-guarded-candidate`, or a similar marker, document the skip and do not broaden the scan until a new narrow UI target is chosen.
 
 ## Safety
 
@@ -116,6 +131,10 @@ rule that PTD remains display-only unless a separate throwaway-save proof is
 deliberately run. The Agent Edit read-only collection also enriched both coin
 items with `maxStackSize=9999`, so PTD's `9999` display target now matches the
 coin item data's own max-stack value.
+
+Character Editor Agent evidence is mapping evidence only for PTD. Raw Agent
+exports and presets stay local-only, and PTD must remain display-only until a
+separate throwaway-save lab plan explicitly approves save/inventory mutation.
 
 `v0.50-currency-target-dossier` is now runtime-confirmed for Piastre as a
 display-only route. The `piastre_hunt` run loaded v0.50, printed

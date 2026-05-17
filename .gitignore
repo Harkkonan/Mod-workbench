@@ -51,6 +51,7 @@ _analysis/*
 !_analysis/windrose-asset-request-tool-research-2026-05-16.md
 !_analysis/windrose-curseforge-may-18-contest-publishing-guide.md
 !_analysis/windrose-loot-movement-pickup-radius-research-2026-05-17.md
+!_analysis/windrose-third-party-radius-harvest-mods-review-2026-05-17.md
 !_analysis/pirate-treasure-delusion-next-step-plan.md
 !_analysis/mod-workbench-migration-plan-2026-05-16.md
 
@@ -113,8 +114,11 @@ _package*/
 windrosemod/
 MoreMineralResources*/
 
-# Generated distribution folders inside source trees.
-**/dist/
+# Generated distribution folders inside source trees. Keep only .gitkeep so the
+# expected mod layout survives checkout; packages inside dist remain ignored.
+**/dist/*
+!**/dist/
+!**/dist/.gitkeep
 **/build/
 **/bin/
 **/obj/
@@ -125,7 +129,6 @@ MoreMineralResources*/
 WindroseModWorkbench/Backups/
 WindroseModWorkbench/PackageCache/
 _analysis/WindroseModWorkbench/
-!_analysis/WindroseModWorkbench/latest-log-handoff.md
 _analysis/WindroseAssetLibrary/
 
 # Screenshots and bulky captured evidence stay local unless explicitly curated.

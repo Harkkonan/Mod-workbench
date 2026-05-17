@@ -30,6 +30,19 @@
     "mode": "full friendly fire",
     "implementation": "runtime damageability pass"
   },
+  "runtimeMarkers": {
+    "version": "v001-runtime-damageability-pass",
+    "important": [
+      "loaded v001-runtime-damageability-pass",
+      "pass-summary",
+      "damage hook",
+      "registered damage hook",
+      "startup pass failed",
+      "manual pass failed",
+      "loop pass failed",
+      "LoopAsync unavailable"
+    ]
+  },
   "files": [
     {
       "relativePath": "stage/ue4ss/WR_FullFriendlyFire/README.txt",
@@ -49,8 +62,8 @@
       "relativePath": "stage/ue4ss/WR_FullFriendlyFire/Scripts/config.txt",
       "installRole": "ue4ss-config",
       "targetFolder": "ue4ss/Mods/WR_FullFriendlyFire/Scripts",
-      "sha256": "A7B91EA765F75B712EE3B354C1E68976B7CA7E34046F170DB26188CC17BE7029",
-      "sizeBytes": 594
+      "sha256": "54A8AB4ECD9B8BEBE43608E2E71F20BBEA13713EF7B28B3CB902F798231E2FFA",
+      "sizeBytes": 765
     }
   ],
   "sourceAssets": [

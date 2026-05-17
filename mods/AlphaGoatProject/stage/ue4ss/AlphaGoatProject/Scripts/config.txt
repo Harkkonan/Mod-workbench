@@ -12,8 +12,8 @@ REPORT_KEY=F9
 CLASS_HUNT_KEY=F10
 CONSOLE_STATUS_KEY=F11
 
-# Startup applies delayed passes so goats/spawners that load after map start are covered.
-APPLY_ON_STARTUP=true
+# Manual-first: this old runtime lab artifact is not the active release route.
+APPLY_ON_STARTUP=false
 APPLY_DELAY_MS=5000,15000,30000
 LOOP_ENABLED=false
 LOOP_INTERVAL_MS=20000
