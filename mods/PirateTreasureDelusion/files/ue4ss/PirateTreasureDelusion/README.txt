@@ -1,0 +1,266 @@
+Pirate Treasure Delusion
+
+Current build:
+v0.51-guarded-slot-count-paint
+
+Purpose:
+This is a tiny, separate UE4SS mod for finding whether Windrose exposes
+inventory/currency display widgets in a way we can safely skin.
+
+Important safety rule:
+This build does not edit saves, inventory slots, item amounts, stack sizes,
+costs, prices, recipes, or currency values. It only tries to change selected
+visible UI text widgets for the current UI session after Piastre/Guinea text is
+detected.
+
+Fantasy:
+The pirate does not understand money as accounting. Gold and silver are simply
+treasure. Eventually, visible treasure counts should be able to show as something
+like the full stack size without changing the real amount. The planned in-game
+source is a future pirate head-slot item.
+
+Current hotkeys:
+F4 - Hover Piastre or Guinea, then press F4 to repaint the expanded tooltip
+     amount and guarded matching inventory slot badge as the configured
+     full-stack treasure number.
+F5 - Read-only marker-only equipment check. Use before and after equipping the
+     chosen head item. This should finish quickly.
+F6 - Read-only inventory/equipment screen scout. Open the inventory/equipment
+     screen first, then press F6 once.
+F7 - Read-only Character Info status/effects scout. Open the Character Info
+     stat/effects screen first, then press F7 once. This prints visible text
+     and status-effect-row lines for grouped effect rows. The deeper row-field,
+     buff-widget, and struct probes are disabled by default after a crash.
+F8 - Read-only backup equipment/effect class and function hunt. Use sparingly
+     only when we need the larger research scan.
+F9 - Print the current Pirate Treasure Delusion status summary to the UE4SS
+     console/log.
+F11 - No-console fallback. Writes the current testing goals to the UE4SS/file
+      logs when Windrose will not open a console.
+
+In-game console:
+Open the Windrose/UE console and type:
+
+ptd help
+
+Useful commands:
+ptd ping      - prove the console path is alive and log a command event
+ptd cockpit   - show loaded state, safety, evidence, and next commands
+ptd now       - alias for ptd cockpit
+ptd awesome   - alias for ptd cockpit
+ptd goals     - show goals for this loaded build and known loaded companions
+ptd research  - show static research targets behind tooltip/equipment/status routes
+ptd currency  - show promoted Piastre/Guinea item paths and safety gates
+ptd route     - show the recommended evidence route
+ptd session X - label this test run in log markers
+ptd mark X    - add a timestamped marker before or after an in-game action
+ptd handoff   - print compact status and Workbench handoff markers
+ptd status    - show current mod state, last scan, paint result, and log path
+ptd config    - show key safety/config toggles
+ptd safe      - show mutation/safety switches
+PTD command bridge allowlist: ping, status, cockpit, goals, research, currency,
+paint, equipment, panel, effects, classes, hunt, piastre, guinea, stop, route,
+session, mark, handoff, config, and safe.
+ptd paint     - same as F4; hover Piastre or Guinea first
+ptd hunt      - arm a short safe paint watch; hover Piastre or Guinea during it
+ptd piastre   - arm the same safe watch but only count Piastre tooltip roots
+ptd guinea    - arm the same safe watch but only count Guinea tooltip roots
+ptd stop      - stop the treasure hunt watch
+ptd equipment - same as F5
+ptd panel     - same as F6
+ptd effects   - safe shallow F7 status/effects scout
+ptd classes   - same as F8
+
+What v0.20 keeps from v0.13:
+1. Registers one hotkey, F4 by default.
+2. When pressed, scans TextBlock UI widgets only.
+3. Checks only live tooltip item-name text for Piastre or Guinea.
+4. Avoids the old broad context logging by default.
+5. Gives Piastre and Guinea text matches their own target budget.
+6. If Piastre/Guinea text is found in a live tooltip, tries to set that same
+   tooltip's sibling amount text widget to that coin's configured full-stack
+   display number.
+7. Repaints the same tooltip amount a few times over 600 ms in case the game
+   redraws the count immediately after F4.
+8. Replaces the old broad icon-count painter with a guarded slot badge painter
+   that only arms after a live matching tooltip is found and skips ambiguous
+   badge candidates.
+9. Optionally prints a tiny property-name catalog only if explicitly enabled in
+   Scripts\config.txt.
+
+What v0.51 includes:
+1. F5 is now a marker-only read-only equipment check after v0.20 froze during
+   deep equipment probing.
+2. It follows the local player to R5PlayerEquipment and prints only short
+   controller, pawn, equipment, and array summary markers.
+3. F6 reports equipment panel presence and custom slot/widget class counts after
+   v0.21 froze during widget text/candidate probing.
+4. F6 separately finds live WBP_PlayerEquipment_Panel_C objects and scans child
+   widgets whose full paths live under those equipment panel instances.
+5. F6 includes custom slot widgets such as WBP_InventorySlot_Default_C,
+   WBP_InventorySlot_Base_C, WBP_VirtualSlot_C, and WBP_Inventory_Item_C.
+6. F6 also prints a capped head/tail global sample plus the likely equipment
+   index window because the screenshot plus v0.25 class_total=56 suggests armor
+   starts around index 41.
+7. F7 is a bounded read-only Character Info effects/stat text scout for visible
+   statuses such as Hunger, Conquistador, and Bulwark.
+8. F7 groups name/description/count/duration text under the same parent
+   WBP_CharacterBuff_C or WBP_CharacterBuffDescription_C instance and prints
+   `status-effect-row` lines.
+9. F7 no longer inspects grouped row identity fields by default after a crash
+   during the deeper status/effects path.
+10. F7 no longer runs the focused buff-widget pass by default after a crash
+    during ST_CharacterBuff probing.
+11. F8 remains a read-only backup class/function hunt for equipment, head slot,
+   slot, and item names.
+12. F6 no longer runs the noisy broad UI/view-model scan after the panel scan.
+13. F5 no longer recursively walks the full 267-entry EquipmentSlotsView array
+   or prints nested focused-value/equipment-value blocks.
+14. F6 no longer reads widget text values or nested candidate fields.
+15. F7 disables the ST_CharacterBuff struct field probe by default.
+16. The old deep probes remain config-gated for lab-only work, not normal tests.
+17. File logging writes PirateTreasureDelusion.log next to main.lua using the
+    script directory path and prints a file-log enabled/failed startup marker.
+18. The `ptd` console interface exposes status/config plus the same bounded
+    F4-F8 actions through the in-game console.
+19. F9 prints a compact status summary to the UE4SS console/log.
+20. `ptd ping`, `ptd route`, `ptd session`, `ptd mark`, and `ptd handoff`
+    emit stable console-event/console-mark/console-handoff markers for
+    Workbench log review.
+21. `ptd goals` prints the current loaded build's testing goals and emits
+    console-goals markers so the Workbench handoff preserves why the run exists.
+22. `ptd goals` also reads the enabled UE4SS mod list and adds known Workbench
+    companion goals for loaded mods such as Every ship is a Whale, Boarding
+    Completion Scout, and TradeNetworkScout.
+23. F11 writes the same goal summary to the log as a no-console fallback.
+24. F10 is left free for UE4SS ConsoleEnablerMod to open the in-game console.
+25. `ptd effects` is shallow by default and should not touch struct fields.
+26. `ptd cockpit`, `ptd now`, `ptd awesome`, and `ptd next` print the loaded
+    build, enabled mod list, safety posture, last evidence, and the next best
+    in-game commands for the current run.
+27. `ptd handoff` now preserves `console-cockpit` lines for Workbench analysis.
+28. The cockpit safety line reports `effects_mode=shallow-safe` when the
+    crash-prone row-field, buff-widget, and struct effects probes are disabled.
+29. The dashboard can send allowlisted console commands through
+    Scripts\dashboard-command.txt. PTD polls that file, executes only the
+    allowlisted commands, and writes Scripts\dashboard-command-ack.txt.
+30. The dashboard bridge includes the bounded live UI scan/action commands
+    `paint`, `equipment`, `panel`, `effects`, and `classes`.
+31. The Workbench dashboard keeps one pending bridge command at a time. It will
+    not replace an unacknowledged command unless the user deliberately clears it.
+32. The Workbench Asset Research Request dossier confirmed the main inventory
+    tooltip target as WBP_Tooltip_Item_C with txt_ItemName and txt_Amount.
+33. F4 focus/paint filters now include WBP_Tooltip_Item, WBP_Currency_Item,
+    txt_ItemName, and txt_Amount so tooltip paint evidence follows the static
+    UI asset names more directly.
+34. `ptd research` prints the current local research dossier path plus the
+    static tooltip, currency, equipment, and status UI targets to the console
+    and log as `console-research` markers.
+35. The Workbench dashboard command list now includes `ptd paint`,
+    `ptd equipment`, `ptd panel`, `ptd effects`, `ptd classes`, and
+    `ptd session research_targets` as first-class choices.
+36. `ptd hunt` arms a short safe treasure watch that repeats the same guarded
+    display-paint scan while you hover Piastre or Guinea.
+37. `ptd stop` disarms the treasure watch. The watch logs `treasure-hunt`
+    armed/tick/disarmed markers and keeps all treasure changes UI-text only.
+38. `ptd piastre` arms the same watch with a Piastre-only tooltip-root filter,
+    so the next smoke pass cannot accidentally count a Guinea hover as a
+    Piastre pass.
+39. `ptd guinea` keeps a matching Guinea-only control command after the v0.48
+    Guinea proof.
+40. `ptd currency` prints the promoted currency target dossier: exact Piastre
+    and Guinea `itemParams`, the `count` quantity field, player/ship inventory
+    surfaces, recipe leads, and the no-mutation safety gate.
+41. `ptd handoff` now preserves `console-currency` lines so Workbench analysis
+    sees the strengthened currency context without needing raw save dumps.
+42. Agent Edit read-only collection enriched both Piastre and Guinea with
+    `maxStackSize=9999`, so the display paint value matches researched item
+    max-stack metadata.
+43. The v0.50 Piastre-focused watch is runtime-confirmed: the `piastre_hunt`
+    pass painted all 15 ticks, ended with `item=piastre target=4 roots=4
+    display_paints=4`, preserved `console-currency`, kept `icon_paints=0`,
+    and logged `no_inventory_writes=true`.
+44. v0.51 adds guarded slot badge painting. It reads the pre-paint tooltip
+    amount, looks for one visible inventory slot count with the same number,
+    paints that badge to 9999, and skips with an `ambiguous` marker if more
+    than one candidate matches.
+
+What v0.20 does not do:
+- No inventory mutation.
+- No stack-count mutation.
+- No save mutation.
+- No hooks.
+- No startup scanning.
+- No broad actor scan.
+- No inventory/save mutation; guarded slot badge display text only.
+
+Install:
+1. Copy this folder to:
+   Windrose\R5\Binaries\Win64\ue4ss\Mods\PirateTreasureDelusion
+
+2. Edit:
+   Windrose\R5\Binaries\Win64\ue4ss\Mods\mods.txt
+
+3. Add:
+   PirateTreasureDelusion : 1
+
+4. Start Windrose and load your world.
+
+5. Open inventory, trade, chest, or another screen where money/treasure counts
+   are visible.
+
+6. Put the pointer over Piastre or Guinea and press F4.
+
+7. Copy/export UE4SS.log and search for:
+   [PirateTreasureDelusion]
+
+Head equipment scout:
+1. Start Windrose and load your world.
+2. Press F5 before equipping the chosen head item.
+3. Equip the chosen head item.
+4. Press F5 again while it is equipped.
+5. Open the inventory/equipment screen and press F6 once.
+6. Open the Character Info status/stat screen and press F7 once.
+7. Update/copy UE4SS.log and search for:
+   head-trigger-candidate
+   focused equipment scout
+   equipment panel widget-tree scout
+   equipment-widget-global
+   status/effects ui scout
+   status-effect-ui-text
+   status-effect-row
+   status-row-field-scout skipped
+   status-buff-widget-scout skipped
+
+Optional:
+Press F8 once after loading the world if we need class/function names related
+to equipment or effects. F8 is read-only, but it can print a larger block than
+F5, F6, or F7.
+
+Stack-size display text:
+The visible number is controlled in Scripts\config.txt:
+
+PIASTRE_FULL_STACK_TEXT=9999
+GUINEA_FULL_STACK_TEXT=9999
+
+These are UI-only display numbers. The local WindrosePlus item catalog lists
+both Piastre and Guinea with `maxStackSize=9999`.
+
+Future activation idea:
+The current test is hotkey-driven. A future roleplay version should make the
+delusion conditional on a pirate-themed head-slot item, then only paint treasure
+counts while that equipment is worn.
+
+Removal:
+Remove or disable:
+
+PirateTreasureDelusion : 1
+
+or delete the PirateTreasureDelusion mod folder, then restart the game. Since
+this build only changes live UI text, it leaves no persistent changes behind.
+
+Expected result:
+If the visible tooltip amount widget and matching slot badge are detected, both
+should show the configured full-stack number until the UI refreshes or the game
+session ends. If the slot badge does not change, the log should show whether the
+guard found no candidate or skipped because multiple counters matched.

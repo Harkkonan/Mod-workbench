@@ -1,0 +1,79 @@
+# Every ship is a Whale! Changelog
+
+## 0.2.8 - 2026-05-17
+
+- Added `v010-guarded-ui-currency-correlation`.
+- Borrowed the Pirate Treasure Delusion v0.51 safety pattern for Whale's read-only UI scout: `whale ui` now looks for a hovered Piastre/Guinea tooltip, captures tooltip amount text, then reports matching slot amount badges.
+- The guarded UI pass skips instead of guessing when no target tooltip is visible, no tooltip amount is readable, no slot amount matches, or multiple slot candidates match.
+- This is still scout evidence only; `whale arm` remains blocked by policy until a real tracked Piastre slot is found.
+
+## 0.2.7 - 2026-05-17
+
+- Added `v009-character-editor-currency-map`.
+- Folded in Agent Edit / Character Editor currency evidence: Piastre key `DA_DID_Misc_CoinPiastre_T02`, slug `did_misc_coinpiastre_t02`, tag `ItemData.Misc.CoinPiastre.T02`, max stack `9999`, zero weight, and asset path `/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinPiastre_T02.DA_DID_Misc_CoinPiastre_T02`.
+- Updated runtime discovery to recognize lowercase `count`, nested `item.itemParams`, and exact Piastre identifiers from the editor export.
+- Strengthened slot scoring so player default inventory Piastre outranks player action-module and ship/chest Piastre copies.
+
+## 0.2.6 - 2026-05-17
+
+- Added `v008-ui-currency-scout`.
+- Added `whale ui`, a safe read-only TextBlock scout for visible Piastre/Guinea/currency widgets.
+- Added `whale discovery` as an alias for `whale discover`.
+- Updated dashboard allowlist and command dropdown for the UI currency scout.
+
+## 0.2.5 - 2026-05-17
+
+- Added `v007-no-static-lookup`.
+- Disabled StaticFindObject Piastre asset lookup by default after v006 crashed immediately after the first static lookup line during live `whale discover`.
+- Added `ENABLE_STATIC_PIASTRE_LOOKUP=false`.
+- Kept static lookup behind explicit opt-in markers for later isolated testing.
+
+## 0.2.4 - 2026-05-17
+
+- Added `v006-safe-discover`.
+- Changed `whale discover` to safe-shallow mode by default after an at-sea crash immediately after logging a ship pawn.
+- Skipped live Pawn and PlayerState property probes unless `ENABLE_DEEP_DISCOVERY=true`.
+- Limited default discovery and arm scans to safer inventory/view/state classes.
+- Added per-class begin/end markers so future crashes identify the exact scan boundary.
+
+## 0.2.3 - 2026-05-17
+
+- Added `v005-dashboard-console-bridge`.
+- Registered the `whale` in-game console command with cockpit, status, goals, route, session, mark, config, safe, discover, arm, disarm, poll, and handoff commands.
+- Added a Workbench dashboard command bridge using `dashboard-command.txt` and `dashboard-command-ack.txt`.
+- Updated the Workbench bridge panel so it can target Whale commands as well as Pirate Treasure Delusion commands.
+- Added Whale bridge markers to the log handoff profile.
+
+## 0.2.2 - 2026-05-16
+
+- Hardened the runtime candidate as `v004-runtime-inventory-scan-hardening`.
+- Removed stale active cooked-pak build artifacts from this mod folder: old pak build script, pak source spec, `stage/R5`, and `files/pak`.
+- Improved Piastre reference detection by checking reflected UObject names instead of only Lua `tostring`.
+- Deduplicated repeated views of the same Piastre slot.
+- Changed reward tracking to use one best player-looking Piastre slot rather than summing every matching inventory view.
+- Added a scan cap for inventory-like arrays.
+
+## 0.2.1 - 2026-05-16
+
+- Hardened the runtime candidate as `v003-runtime-game-thread-polling`.
+- Moved repeated Piastre polling onto the game thread before reading/writing live inventory UObjects.
+- Switched the armed boarding window timeout from CPU time to wall-clock time.
+- Updated README and research notes to reflect the current UE4SS runtime approach instead of the older cooked pak approach.
+
+## 0.2.0 - 2026-05-16
+
+- **Major approach change**: switched from cooked pak-override to UE4SS runtime mod.
+- Cooked loot table overrides (31 boarding tables + 3 RSS tables, all tested at 777 Piastre) were proven NOT to control the live boarding reward.
+- New approach: monitors player Piastre inventory count at runtime and grants bonus when a boarding reward is detected.
+- 10x multiplier (configurable via `config.txt`).
+- F9 arms/disarms the boarding bonus window (120s default).
+- F11 runs full inventory diagnostic for debugging.
+- Dedicated file logging (`WR_EveryShipIsAWhale.log`) with timestamps.
+- Host/listen-host only.
+
+## 0.1.0 - 2026-05-15
+
+- Created first lab/candidate cooked pak build under the public name `Every ship is a Whale!`.
+- Scales Piastre rows in 31 ship boarding loot tables by `3x`.
+- Leaves non-Piastre loot rows unchanged.
+- Documents future timed reward and corruption-window modes as hybrid runtime work.

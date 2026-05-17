@@ -1,0 +1,110 @@
+{
+  "schemaVersion": "1.0",
+  "id": "WR_FullFriendlyFire_v001",
+  "displayName": "Full Friendly Fire",
+  "author": "Brian",
+  "version": "0.1.0",
+  "workbenchBuild": "v001-runtime-damageability-pass",
+  "modType": "ue4ss-lua",
+  "summary": "Attempts to enable friendly-fire damage against friendly characters, ships, and buildings by applying runtime damageability and PVP-style flags.",
+  "game": "Windrose",
+  "gameVersionTested": "unknown-2026-05-16",
+  "releaseChannel": "lab",
+  "confidence": "candidate",
+  "createdUtc": "2026-05-16T00:00:00Z",
+  "updatedUtc": "2026-05-16T00:00:00Z",
+  "installTargets": [
+    "listen-host",
+    "ue4ss-runtime"
+  ],
+  "requiresAllPlayers": "unknown",
+  "serverSupport": "untested",
+  "loadOrder": {
+    "prefix": "100",
+    "hint": "runtime-gameplay-combat",
+    "mustLoadAfter": [],
+    "mustLoadBefore": []
+  },
+  "variants": {
+    "scope": "characters ships buildings",
+    "mode": "full friendly fire",
+    "implementation": "runtime damageability pass"
+  },
+  "files": [
+    {
+      "relativePath": "stage/ue4ss/WR_FullFriendlyFire/README.txt",
+      "installRole": "ue4ss-readme",
+      "targetFolder": "ue4ss/Mods/WR_FullFriendlyFire",
+      "sha256": "DB25A0964AD2D15803A7A520883F125D390637C63E8657C4C6DE8ABD152E6677",
+      "sizeBytes": 228
+    },
+    {
+      "relativePath": "stage/ue4ss/WR_FullFriendlyFire/Scripts/main.lua",
+      "installRole": "ue4ss-main-lua",
+      "targetFolder": "ue4ss/Mods/WR_FullFriendlyFire/Scripts",
+      "sha256": "C499651A488CD3C541167D517CEC2F0402B784449AF9B6A8FD79FFB0CD361CF8",
+      "sizeBytes": 15379
+    },
+    {
+      "relativePath": "stage/ue4ss/WR_FullFriendlyFire/Scripts/config.txt",
+      "installRole": "ue4ss-config",
+      "targetFolder": "ue4ss/Mods/WR_FullFriendlyFire/Scripts",
+      "sha256": "A7B91EA765F75B712EE3B354C1E68976B7CA7E34046F170DB26188CC17BE7029",
+      "sizeBytes": 594
+    }
+  ],
+  "sourceAssets": [
+    {
+      "assetPath": "/Script/Engine.Actor",
+      "class": "Actor",
+      "changeSummary": "Sets bCanBeDamaged and invulnerability-style flags on live character, ship, and building actors when exposed."
+    },
+    {
+      "assetPath": "/Script/R5.R5NoASCDamageableComponent",
+      "class": "R5NoASCDamageableComponent",
+      "changeSummary": "Enables damage-related flags on common Windrose damageable components when present."
+    },
+    {
+      "assetPath": "/Script/R5.R5SimpleFoliageDamageableComponent",
+      "class": "R5SimpleFoliageDamageableComponent",
+      "changeSummary": "Enables damage-related flags on common Windrose damageable components when present."
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "UE4SS",
+      "required": true,
+      "notes": "Requires a working UE4SS Lua runtime in the Windrose install."
+    }
+  ],
+  "conflicts": [
+    {
+      "id": "mods-changing-combat-damage-rules",
+      "severity": "warning",
+      "reason": "Other UE4SS mods that alter PVP, team checks, invulnerability, ship damage, or building damage may override or fight this runtime pass."
+    }
+  ],
+  "testSessions": [
+    {
+      "sessionId": "2026-05-16_WR_FullFriendlyFire_v001",
+      "summaryPath": "mods/WR_FullFriendlyFire_v001/sessions/2026-05-16_WR_FullFriendlyFire_v001/summary.md",
+      "result": "pending"
+    }
+  ],
+  "knownRisks": [
+    "This is a runtime candidate. It may not bypass deeper native team/faction checks if Windrose rejects friendly damage before normal damage handling.",
+    "Friendly damage may affect player bases, ships, crew, or quest-friendly actors in unexpected ways. Test on a backup world first.",
+    "Dedicated-server behavior has not been validated.",
+    "Windrose is Early Access; class names and reflected property names may change after updates."
+  ],
+  "uninstall": {
+    "strategy": "remove-listed-files",
+    "notes": "Remove WR_FullFriendlyFire from the UE4SS Mods folder and disable WR_FullFriendlyFire : 1 in mods.txt."
+  },
+  "links": {
+    "source": "",
+    "nexus": "",
+    "curseforge": "",
+    "github": ""
+  }
+}

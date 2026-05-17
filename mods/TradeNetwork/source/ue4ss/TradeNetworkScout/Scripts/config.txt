@@ -1,0 +1,28 @@
+# TradeNetworkScout lab-only read-only runtime discovery config.
+# v003 folds in Currency And Character Editor Targets research:
+# Piastre/Guinea item paths, buy recipe leads, inventory slot/count vocabulary,
+# and reward/loot/chest rule names for authority discovery.
+
+LOG_LEVEL=info
+ASSET_SCAN_KEY=F5
+TRADE_OBJECT_SCAN_KEY=F6
+AUTHORITY_SCAN_KEY=F7
+DISABLE_SCANS_KEY=F8
+
+SAFE_MODE=true
+SCANS_ENABLED=true
+ENABLE_FILE_LOG=true
+LOAD_TARGET_ASSETS=true
+MAX_PROPERTIES_PER_OBJECT=80
+MAX_FUNCTIONS_PER_OBJECT=120
+MAX_ARRAY_ENTRIES=8
+MAX_OBJECTS_PER_CLASS=24
+MAX_CLASS_HUNT_CLASSES=1200
+MAX_CLASS_HUNT_RESULTS=180
+MAX_VALUE_LENGTH=260
+
+TARGET_ASSETS=/R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01,/R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01,/R5BusinessRules/LootTables/ConsumableContainer/TradeGoods/DA_LT_TradeOutpost_ClayT01,/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_TradeContact_Resources,/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Resources,/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Resources,/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinPiastre_T02,/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinGuinea_T03,/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Piastre_Buy,/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Guinea_Buy,/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources,/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Food,/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Animals,/Game/UI/META/Crafting/Generic/DA_CraftParams_Trade,/Game/UI/META/Crafting/Generic/DA_CraftParams_Outpost,/Game/UI/System/HFSM/OverlayUI/Meta/Craft/BP_HFSM_Trade_Buy,/Game/UI/System/HFSM/OverlayUI/Meta/Craft/BP_HFSM_Trade_Outpost,/Game/UI/META/Crafting/Trade/WBP_CraftTrade_Buy_Screen,/Game/UI/META/Crafting/Trade/WBP_CraftTrade_Outpost_Screen,/Game/UI/META/Crafting/Trade/WBP_CraftTrade_RecipeList_Buy,/Game/UI/META/Crafting/Trade/WBP_CraftTrade_RecipeList_Outpost,/Game/Gameplay/Scenario/Player/RecipeOutpostProgression/SC_RecipeOutpostProgression_Giver,/Game/Gameplay/Scenario/Player/RecipeLootUnlock/SC_RecipeLootUnlock_Researcher
+TRADE_OBJECT_CLASSES=R5BLLootParams,R5BaseCraftUIParams,R5RecipeListVM,R5ItemGroupRecipeListVM,R5ItemGroupCraftVM,R5CraftQueueVM,R5InventoryComponent,R5CharacterInventoryComponent,R5InventoryItemVM,R5InventorySlotVM,R5InventoryViewModel,PlayerController,R5PlayerState,R5CraftingComponent,R5BusinessRulesComponent,R5RecipeComponent,R5MarketComponent,R5VendorComponent,R5BuildingItem,R5CraftHandlerComponent,R5DropItemsComponent,R5CommonInteractionTargetComponent,R5BLInventory_ApplyRewardFromLootTableRule,R5BLInventory_AddItemsRule,R5BLChest_AddPersonalRewardRule,R5BLChest_AddSharedRewardRule
+AUTHORITY_CLASS_FILTER=r5,trade,trader,outpost,vendor,shop,merchant,market,contract,permit,craft,recipe,inventory,item,itemparams,currency,wallet,coin,piastre,guinea,transaction,business,reward,loot,chest,rule,delivery,timer,container,crate,package,unlock,quest,scenario,event,progression,boss,flag,localization,building
+AUTHORITY_FUNCTION_FILTER=buy,purchase,trade,trader,outpost,vendor,shop,merchant,market,contract,permit,craft,recipe,inventory,item,itemparams,cost,price,currency,wallet,coin,piastre,guinea,transaction,server,authority,validate,can,consume,add,remove,grant,reward,loot,chest,deliver,delivery,restock,timer,open,receive,unlock,quest,scenario,event,progression,flag,list,listing
+PROPERTY_FILTER=buy,purchase,trade,trader,outpost,vendor,shop,merchant,market,contract,permit,craft,recipe,recipesarray,inventory,module,slot,item,itemparams,cost,price,value,currency,wallet,coin,piastre,guinea,stock,stack,quantity,amount,count,source,output,result,reward,loot,chest,rule,data,entry,resource,food,animal,clay,server,authority,validate,deliver,delivery,restock,timer,container,crate,package,open,receive,unlock,quest,scenario,event,progression,boss,flag,list,listing,localization,building,group

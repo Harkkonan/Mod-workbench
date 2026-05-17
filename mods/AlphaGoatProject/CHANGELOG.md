@@ -1,0 +1,33 @@
+# Changelog
+
+## 0.4.0 - 2026-05-17
+
+- Reclassified the active workspace away from the v003 runtime path and toward a dedicated-server-oriented `pak-iostore` cooked-data target.
+- Added the Workbench Asset Research Request dossier for goat spawner, attribute, aggression, and damage assets.
+- Recorded exact goat population, strength, aggression, state-tree, and melee damage candidates in `notes/research-tool-pak-targets.md`.
+- Marked `AlphaGoatProject_v003.zip` as a deprecated local lab artifact, not a dedicated-server release.
+- Updated the manifest source assets with research-backed cooked asset paths.
+
+## 0.3.0 - 2026-05-17
+
+- Added in-game console command registration with the `agp` prefix.
+- Added dashboard command bridge support matching the Whale/Workbench bridge pattern.
+- Added bridge commands for `agp cockpit`, `agp goals`, `agp route`, `agp status`, `agp report`, `agp apply`, `agp apex`, `agp hunt`, and `agp handoff`.
+- Added the stronger `apex` runtime profile for harsher goat health, damage, resistance, aggression, attack range, spawn count, and respawn tuning.
+- Added file logging, F11 bridge status logging, and Workbench handoff markers.
+- Updated the Workbench dashboard bridge profile and log handoff filters for Alpha Goat Project.
+
+## 0.2.0 - 2026-05-17
+
+- Updated the design using public information from Nexus mod 324: non-quest NPC population spawner focus, 120 minute vanilla respawn, 15/30/45 minute style respawn targets, and spawn-count variants.
+- Added aggression tuning for hostile/aggressive booleans, aggro/perception/chase ranges, and attack range fields.
+- Added component tuning for goat actors so health/damage/aggression fields can be found on attached components, not only the actor itself.
+- Added quest/recruit/AI_POI_ForQuest exclusions to avoid obvious quest-critical population targets.
+- Changed the staged package target to `AlphaGoatProject_v002.zip`.
+
+## 0.1.0 - 2026-05-17
+
+- Added v001 UE4SS Lua lab mod for runtime goat strength and spawn tuning.
+- Added configurable health, damage, resistance, speed, spawn-count, spawn-rate, and respawn-delay multipliers.
+- Added F8 apply, F9 report, and F10 class/function hunt controls.
+- Added standard Workbench layout, notes, stage files, and manifest.

@@ -1,0 +1,1145 @@
+const state = {
+  settings: null,
+  inspected: null,
+  preview: null,
+  sources: [],
+  projectLogText: "",
+  assetResults: [],
+  selectedAssetPath: "",
+  assetIndex: null,
+  savedSearches: [],
+  currentAssetSearch: null,
+  workspaceHealth: null,
+  assetRequest: null,
+  assetBusy: false,
+  consoleBridge: null,
+  mobileInfo: null,
+  gitStatus: null
+};
+
+const $ = (id) => document.getElementById(id);
+
+function toast(message) {
+  const el = $("toast");
+  el.textContent = message;
+  el.style.display = "block";
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { el.style.display = "none"; }, 4200);
+}
+
+function showProblem(message) {
+  toast(message);
+  alert(message);
+}
+
+function setAssetBusy(isBusy, title = "Working", detail = "Please wait...") {
+  state.assetBusy = isBusy;
+  const el = $("asset-work-status");
+  if (el) {
+    el.hidden = !isBusy;
+    $("asset-work-title").textContent = title;
+    $("asset-work-detail").textContent = detail;
+  }
+  const controls = [
+    "asset-search",
+    "asset-content-search",
+    "search-assets",
+    "build-asset-index",
+    "load-asset-index",
+    "refresh-assets",
+    "saved-search-select",
+    "save-asset-search",
+    "load-saved-search",
+    "refresh-saved-searches",
+    "asset-request-topic",
+    "asset-request-text",
+    "asset-request-terms",
+    "create-asset-request",
+    "asset-topic",
+    "read-asset",
+    "attach-asset"
+  ];
+  for (const id of controls) {
+    const control = $(id);
+    if (control) control.disabled = isBusy;
+  }
+}
+
+async function withAssetBusy(title, detail, work) {
+  if (state.assetBusy) {
+    toast("Asset tool is already working.");
+    return null;
+  }
+  setAssetBusy(true, title, detail);
+  try {
+    return await work();
+  } finally {
+    setAssetBusy(false);
+  }
+}
+
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    headers: { "Content-Type": "application/json" },
+    ...options
+  });
+  const data = await res.json();
+  if (!res.ok || data.ok === false) {
+    throw new Error(data.error || `Request failed: ${path}`);
+  }
+  return data;
+}
+
+function renderDetails(details) {
+  state.inspected = details;
+  renderHealth(details.health || []);
+  renderManifest(details.manifest);
+  const installButton = $("install-mod");
+  if (installButton) {
+    const isLua = details.kind === "ue4ss-lua" || details.kind === "UE4SS runtime mod";
+    installButton.textContent = isLua ? (isLuaChecker(details) ? "Install Lua Checker" : "Install Lua Runtime Mod") : "Install Selected";
+  }
+  const dl = $("package-details");
+  dl.innerHTML = "";
+  const fields = [
+    ["Name", details.name],
+    ["Type", details.kind],
+    ["Version", details.version],
+    ["Root", details.root],
+    ["Manifest", details.manifestPath || "generated preview only"],
+    ["Manifest source", details.manifestSource || ""],
+    ["Files", details.fileCount]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    dl.append(dt, dd);
+  }
+
+  const files = $("package-files");
+  files.innerHTML = "";
+  if (!details.pakFiles?.length && !details.readmes?.length) {
+    files.innerHTML = `<div class="row"><div class="row-main">No pak files or README/install notes found.</div></div>`;
+  }
+  for (const file of details.pakFiles || []) {
+    files.append(row(file.name, `${Math.round(file.length / 1024)} KB`, ""));
+  }
+  for (const file of details.readmes || []) {
+    files.append(row(file.name, file.fullName, ""));
+  }
+
+  const readmeSelect = $("readme-select");
+  readmeSelect.innerHTML = "";
+  for (const file of details.readmes || []) {
+    const opt = document.createElement("option");
+    opt.value = file.fullName;
+    opt.textContent = file.name;
+    readmeSelect.append(opt);
+  }
+  const defaultReadme = (details.readmes || []).find((file) => /^readme/i.test(file.name)) || details.readmes?.[0];
+  if (defaultReadme) {
+    readmeSelect.value = defaultReadme.fullName;
+    $("readme-text").textContent = defaultReadme.text || details.readmeText || "";
+  } else {
+    $("readme-text").textContent = "No README or install instruction file found in this package.";
+  }
+}
+
+function isLuaChecker(details) {
+  const manifest = details?.manifest || {};
+  const markerText = JSON.stringify([manifest.releaseChannel, manifest.summary, manifest.variants || {}]).toLowerCase();
+  return details?.kind === "ue4ss-lua" && /scout|checker|check|read-only|diagnostic/.test(markerText);
+}
+
+function renderHealth(items) {
+  const list = $("health-list");
+  list.innerHTML = "";
+  if (!items.length) {
+    list.innerHTML = `<div class="row"><div class="row-main">No health check has run yet.</div></div>`;
+    return;
+  }
+  for (const item of items) {
+    list.append(row(item.level.toUpperCase(), item.message, "", `health ${item.level}`));
+  }
+}
+
+function renderManifest(manifest) {
+  $("package-manifest").textContent = manifest ? JSON.stringify(manifest, null, 2) : "Inspect or preview a package to see its manifest.";
+}
+
+function renderPreview(preview) {
+  state.preview = preview;
+  renderDetails(preview.details);
+  const plan = $("install-plan");
+  plan.innerHTML = "";
+  const items = [...(preview.plan || [])];
+  if (preview.backups?.length) {
+    items.push(...preview.backups.map((backup) => ({ action: "backup-existing", to: backup.path, type: backup.type })));
+  }
+  if (!items.length) {
+    plan.innerHTML = `<div class="row"><div class="row-main">No install actions found.</div></div>`;
+    return;
+  }
+  for (const item of items) {
+    const title = item.action || "action";
+    const meta = [item.from ? `from ${item.from}` : "", item.to ? `to ${item.to}` : "", item.file || "", item.entry || "", item.reason || ""].filter(Boolean).join(" | ");
+    plan.append(row(title, meta, ""));
+  }
+}
+
+function row(title, meta, actionsHtml, extraClass = "") {
+  const el = document.createElement("div");
+  el.className = `row ${extraClass}`.trim();
+  el.innerHTML = `
+    <div class="row-main">
+      <div>${escapeHtml(title)}</div>
+      ${meta ? `<div class="row-meta">${escapeHtml(meta)}</div>` : ""}
+    </div>
+    ${actionsHtml ? `<div class="row-actions">${actionsHtml}</div>` : ""}
+  `;
+  return el;
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[ch]));
+}
+
+async function loadStatus() {
+  const data = await api("/api/status");
+  state.settings = data.settings;
+  $("project-path").textContent = data.projectDir;
+  renderPermissionWarning(data.permissions);
+  $("mod-path").value = state.settings.SelectedRuntimeModPath || "";
+  if ($("git-mod-path")) $("git-mod-path").value = state.settings.SelectedRuntimeModPath || "";
+  for (const [key, value] of Object.entries(state.settings)) {
+    const input = $(`setting-${key}`);
+    if (input) input.value = value ?? "";
+  }
+}
+
+function renderPermissionWarning(permissions) {
+  const banner = $("permission-warning");
+  const problems = [];
+  if (permissions?.ue4ssMods && !permissions.ue4ssMods.ok) problems.push(`UE4SS Mods is not writable: ${permissions.ue4ssMods.error}`);
+  if (permissions?.paksMods && !permissions.paksMods.ok) problems.push(`Pak ~mods is not writable: ${permissions.paksMods.error}`);
+  if (!problems.length) {
+    banner.hidden = true;
+    banner.textContent = "";
+    return;
+  }
+  banner.hidden = false;
+  banner.textContent = `${problems.join(" ")} Launch the dashboard as administrator to install or uninstall mods in the Windrose game folder.`;
+}
+
+async function loadSources() {
+  const data = await api("/api/mod/sources");
+  state.sources = data.sources || [];
+  renderSourceChoices();
+}
+
+function filteredSources() {
+  const filter = $("source-filter")?.value || "all";
+  if (filter === "lua") return state.sources.filter((source) => /lua|runtime/i.test(source.kind));
+  if (filter === "pak") return state.sources.filter((source) => /pak/i.test(source.kind));
+  return state.sources;
+}
+
+function renderSourceChoices() {
+  const sources = filteredSources();
+  const select = $("source-select");
+  const datalist = $("known-sources");
+  select.innerHTML = "";
+  datalist.innerHTML = "";
+  for (const source of sources) {
+    const option = document.createElement("option");
+    option.value = source.path;
+    option.textContent = `${source.name} (${source.kind})`;
+    select.append(option);
+
+    const dataOption = document.createElement("option");
+    dataOption.value = source.path;
+    dataOption.label = `${source.name} (${source.kind})`;
+    datalist.append(dataOption);
+  }
+  if (!sources.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "No matching sources";
+    select.append(option);
+  }
+}
+
+async function saveSettings() {
+  const next = { ...state.settings };
+  for (const key of ["WindroseInstallPath", "UE4SSPath", "UE4SSModsPath", "PaksModsPath", "UnrealPakPath", "IoStoreUtilitiesModulePath", "LastLogCopyPath", "CompanionEndpoint", "FModelExportsPath", "AssetResearchRoot"]) {
+    next[key] = $(`setting-${key}`).value;
+  }
+  const data = await api("/api/settings", { method: "POST", body: JSON.stringify(next) });
+  state.settings = data.settings;
+  toast("Settings saved.");
+  await refreshAll();
+}
+
+async function inspectMod() {
+  const path = $("mod-path").value.trim();
+  const details = await api("/api/mod/inspect", { method: "POST", body: JSON.stringify({ path }) });
+  renderDetails(details);
+  toast(`Inspected ${details.name}.`);
+}
+
+async function previewMod() {
+  const path = $("mod-path").value.trim();
+  const preview = await api("/api/mod/preview", { method: "POST", body: JSON.stringify({ path }) });
+  renderPreview(preview);
+  toast(preview.canInstall ? `Preview ready for ${preview.details.name}.` : `Preview found issues for ${preview.details.name}.`);
+}
+
+async function installMod() {
+  const path = $("mod-path").value.trim();
+  if (!state.preview || state.preview.details?.root !== state.inspected?.root) {
+    await previewMod();
+  }
+  const backup = $("backup-before-install").checked;
+  const data = await api("/api/mod/install", { method: "POST", body: JSON.stringify({ path, backup }) });
+  const backupText = data.backup?.path ? ` Backup: ${data.backup.path}` : "";
+  const sessionText = data.sessionPath ? ` Session: ${data.sessionPath}` : "";
+  const isPak = data.kind === "Pak mod package" || data.kind === "pak-override" || data.kind === "pak-iostore";
+  const isLua = data.kind === "ue4ss-lua" || data.kind === "UE4SS runtime mod";
+  toast((isPak ? "Pak package installed." : isLua ? "Lua checker installed." : "Runtime mod installed.") + backupText + sessionText);
+  await refreshAll();
+}
+
+async function refreshRuntime() {
+  const data = await api("/api/runtime/installed");
+  const list = $("runtime-list");
+  list.innerHTML = "";
+  if (!data.mods.length) {
+    list.innerHTML = `<div class="row"><div class="row-main">No runtime mods found.</div></div>`;
+    return;
+  }
+  for (const mod of data.mods) {
+    const status = (mod.modsTxt === "1" || mod.enabledTxt === "1") ? "enabled" :
+      (mod.modsTxt === "0" || mod.enabledTxt === "0") ? "disabled" : "unlisted";
+    const actions = `
+      <button data-disable="${escapeHtml(mod.name)}">Disable</button>
+      <button class="danger" data-uninstall="${escapeHtml(mod.name)}">Uninstall</button>
+    `;
+    const item = row(mod.name, `${status} | version ${mod.version} | folder ${mod.folderExists}`, actions);
+    list.append(item);
+  }
+}
+
+async function refreshPaks() {
+  const data = await api("/api/paks");
+  const list = $("pak-list");
+  list.innerHTML = "";
+  if (!data.paks.length) {
+    list.innerHTML = `<div class="row"><div class="row-main">No pak files found.</div></div>`;
+    return;
+  }
+  const families = new Map();
+  for (const pak of data.paks) {
+    const family = pak.family || pak.name.replace(/\.(pak|ucas|utoc)$/i, "");
+    if (!families.has(family)) families.set(family, []);
+    families.get(family).push(pak);
+  }
+  for (const [family, files] of families.entries()) {
+    const totalBytes = files.reduce((sum, file) => sum + (Number(file.length) || 0), 0);
+    const extensions = files.map((file) => file.extension || file.name.split(".").pop()).join(", ");
+    const details = `${files.length} file(s) | ${Math.round(totalBytes / 1024)} KB | ${extensions}`;
+    const actions = `<button class="danger" data-uninstall-pak="${escapeHtml(family)}">Uninstall</button>`;
+    list.append(row(family, details, actions));
+  }
+}
+
+async function copyLog() {
+  const data = await api("/api/log/copy", { method: "POST", body: "{}" });
+  toast(`Copied log to ${data.path}`);
+  await loadProjectLog();
+}
+
+async function copyLogAndPrepareAnalysis() {
+  await copyLog();
+  const handoff = await api("/api/log/handoff", { method: "POST", body: "{}" });
+  $("log-handoff").textContent = [
+    `Handoff file: ${handoff.path}`,
+    `Interesting lines found: ${handoff.interestingLineCount}`,
+    "",
+    ...(handoff.recentInterestingLines || [])
+  ].join("\n");
+  toast("Prepared log analysis handoff.");
+}
+
+function renderConsoleBridge(data) {
+  state.consoleBridge = data;
+  const status = $("console-bridge-status");
+  const output = $("console-bridge-output");
+  if (!status || !output) return;
+  status.innerHTML = "";
+  const pending = data.pending;
+  const ack = data.ack;
+  const sendButton = $("send-console-bridge");
+  if (sendButton) sendButton.disabled = Boolean(pending);
+  const fields = [
+    ["Bridge", data.displayName || data.profile || ""],
+    ["Runtime", data.installed ? `${data.installed.name} ${data.installed.version}` : "not installed"],
+    ["Scripts", data.scriptsFolderExists ? "ready" : "missing"],
+    ["Pending", pending ? `${pending.command || ""} ${pending.args || ""}`.trim() || pending.id || "present" : "none"],
+    ["Ack", ack ? `${ack.status || "unknown"} ${ack.command || ""}`.trim() : "none"],
+    ["Ack id", ack?.id || ""],
+    ["Command file", data.commandPath || ""],
+    ["Ack file", data.ackPath || ""]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    status.append(dt, dd);
+  }
+  const lines = [];
+  if (data.queued) {
+    lines.push(`Queued: ${data.queued.consoleLine}`);
+    lines.push(`Id: ${data.queued.id}`);
+    lines.push("");
+  }
+  if (pending) {
+    lines.push("Pending command:");
+    lines.push(`  ${pending.console_line || `${pending.command || ""} ${pending.args || ""}`.trim()}`);
+    lines.push(`  id=${pending.id || ""}`);
+    lines.push("  Wait for the game ack, or clear this pending command before sending another.");
+    lines.push("");
+  }
+  if (ack) {
+    lines.push("Last acknowledgement:");
+    lines.push(`  status=${ack.status || ""}`);
+    lines.push(`  command=${ack.command || ""}`);
+    lines.push(`  message=${ack.message || ""}`);
+    lines.push(`  last_result=${ack.last_result || ""}`);
+    if (ack.outputs?.length) {
+      lines.push("");
+      lines.push("Output:");
+      for (const line of ack.outputs) lines.push(`  ${line}`);
+    }
+  } else {
+    lines.push("No acknowledgement yet.");
+  }
+  output.textContent = lines.join("\n");
+}
+
+async function loadConsoleBridge() {
+  const data = await api("/api/console/bridge");
+  renderConsoleBridge(data);
+  return data;
+}
+
+async function sendConsoleBridgeCommand() {
+  const command = $("console-bridge-custom").value.trim() || $("console-bridge-command").value;
+  const data = await api("/api/console/bridge/queue", { method: "POST", body: JSON.stringify({ command }) });
+  $("console-bridge-custom").value = "";
+  renderConsoleBridge(data);
+  toast(`Queued ${data.queued?.consoleLine || command}.`);
+}
+
+async function clearConsoleBridgeCommand() {
+  const command = $("console-bridge-custom").value.trim() || $("console-bridge-command").value;
+  const data = await api("/api/console/bridge/clear", { method: "POST", body: JSON.stringify({ command }) });
+  renderConsoleBridge(data);
+  toast("Cleared pending bridge command.");
+}
+
+function renderMobileInfo(data) {
+  state.mobileInfo = data;
+  const status = $("mobile-info-status");
+  const output = $("mobile-info-output");
+  if (!status || !output) return;
+  status.innerHTML = "";
+  const fields = [
+    ["Mode", data.mode === "lan-mobile" ? "LAN/mobile" : "desktop only"],
+    ["Desktop", data.desktopUrl || ""],
+    ["Phone URL", data.mobileUrls?.[0] || "not exposed"],
+    ["Pairing PIN", data.pin || (data.pinRequired ? "available from the desktop dashboard" : "not required")]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    status.append(dt, dd);
+  }
+  const lines = [];
+  if (data.mobileUrls?.length) {
+    lines.push("Open on your phone:");
+    for (const url of data.mobileUrls) lines.push(`  ${url}`);
+    lines.push("");
+    lines.push(`Pairing PIN: ${data.pin || "refresh from the desktop dashboard"}`);
+  } else {
+    lines.push("The dashboard is only listening on this PC.");
+    lines.push("Use the LAN mobile launcher when you want phone access.");
+  }
+  lines.push("");
+  lines.push(data.allowedSurface || "");
+  output.textContent = lines.join("\n").trim();
+}
+
+async function loadMobileInfo() {
+  const data = await api("/api/mobile/info");
+  renderMobileInfo(data);
+  return data;
+}
+
+async function loadProjectLog() {
+  const data = await api("/api/log/project");
+  state.projectLogText = data.text || "";
+  $("log-path").textContent = data.path || "";
+  renderProjectLog();
+}
+
+async function loadAssetStatus() {
+  const data = await api("/api/assets/status");
+  const dl = $("asset-status");
+  if (!dl) return;
+  dl.innerHTML = "";
+  const fields = [
+    ["Exports", data.root],
+    ["Found", data.exists ? "yes" : "no"],
+    ["JSON", data.counts?.json ?? 0],
+    ["UAsset", data.counts?.uasset ?? 0],
+    ["Notes", data.researchRoot],
+    ["Policy", data.policy]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    dl.append(dt, dd);
+  }
+}
+
+async function buildAssetIndex() {
+  await withAssetBusy("Building asset index", "Scanning export metadata. This can take a bit for large FModel exports.", async () => {
+    toast("Building metadata-only asset index...");
+    const data = await api("/api/assets/index", { method: "POST", body: "{}" });
+    state.assetIndex = data;
+    renderAssetIndex(data);
+    toast(`Indexed ${data.summary?.totalFiles ?? 0} local asset file(s).`);
+  });
+}
+
+async function loadAssetIndex() {
+  await withAssetBusy("Loading asset index", "Reading the saved metadata index.", async () => {
+    const data = await api("/api/assets/index");
+    state.assetIndex = data;
+    renderAssetIndex(data);
+    toast(data.exists ? "Loaded asset index." : "No asset index found yet.");
+  });
+}
+
+function renderAssetIndex(data) {
+  const status = $("asset-index-status");
+  const folders = $("asset-folder-summary");
+  const recent = $("asset-recent-files");
+  if (!status || !folders || !recent) return;
+  status.innerHTML = "";
+  folders.innerHTML = "";
+  recent.innerHTML = "";
+  if (!data?.exists && !data?.summary) {
+    status.innerHTML = `<dt>Index</dt><dd>Not built yet</dd><dt>Path</dt><dd>${escapeHtml(data?.path || "")}</dd>`;
+    folders.innerHTML = `<div class="row"><div class="row-main">Build an index after FModel exports finish.</div></div>`;
+    recent.innerHTML = `<div class="row"><div class="row-main">No indexed files yet.</div></div>`;
+    return;
+  }
+  const summary = data.summary || {};
+  const fields = [
+    ["Generated", summary.generated],
+    ["Files", summary.totalFiles],
+    ["Size", formatBytes(summary.totalBytes || 0)],
+    ["Index", data.path || ""]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    status.append(dt, dd);
+  }
+  const folderItems = summary.folders || [];
+  if (!folderItems.length) {
+    folders.innerHTML = `<div class="row"><div class="row-main">No folder summary available.</div></div>`;
+  } else {
+    for (const item of folderItems.slice(0, 30)) {
+      folders.append(row(item.folder, `${item.files} files | ${item.json} JSON | ${formatBytes(item.bytes)}`, ""));
+    }
+  }
+  const recentFiles = data.recentFiles || [];
+  if (!recentFiles.length) {
+    recent.innerHTML = `<div class="row"><div class="row-main">Recent file list appears after loading a saved index.</div></div>`;
+  } else {
+    for (const file of recentFiles.slice(0, 40)) {
+      recent.append(row(file.relativePath, `${file.extension} | ${formatBytes(file.length)} | ${file.lastWriteTime}`, ""));
+    }
+  }
+}
+
+function formatBytes(value) {
+  const bytes = Number(value) || 0;
+  if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${bytes} B`;
+}
+
+async function searchAssets() {
+  await withAssetBusy("Searching assets", "Scanning the FModel asset library. Saved searches load faster next time.", async () => {
+    const query = $("asset-search").value.trim();
+    const includeContent = $("asset-content-search").checked;
+    const data = await api("/api/assets/search", { method: "POST", body: JSON.stringify({ query, includeContent, limit: 200 }) });
+    renderAssetSearchResults(data);
+    toast(`Found ${data.count} local asset match(es).`);
+  });
+}
+
+function renderAssetSearchResults(data) {
+  state.currentAssetSearch = {
+    query: data.query || $("asset-search").value.trim(),
+    includeContent: $("asset-content-search").checked,
+    count: data.count ?? (data.results || []).length,
+    results: data.results || []
+  };
+  state.assetResults = state.currentAssetSearch.results;
+  state.selectedAssetPath = "";
+  const list = $("asset-results");
+  list.innerHTML = "";
+  if (!state.assetResults.length) {
+    list.innerHTML = `<div class="row"><div class="row-main">No local asset matches found.</div></div>`;
+    return;
+  }
+  for (const asset of state.assetResults) {
+    const actions = `<button data-asset-path="${escapeHtml(asset.fullName)}">Select</button>`;
+    const meta = `${asset.matchedIn} | ${formatBytes(asset.length)}${asset.snippet ? ` | ${asset.snippet}` : ""}`;
+    list.append(row(asset.relativePath, meta, actions));
+  }
+}
+
+async function loadSavedSearches() {
+  const data = await api("/api/assets/searches");
+  renderSavedSearches(data.searches || []);
+}
+
+function renderSavedSearches(searches) {
+  state.savedSearches = searches;
+  const select = $("saved-search-select");
+  select.innerHTML = "";
+  if (!state.savedSearches.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "No saved searches yet";
+    select.append(option);
+    return;
+  }
+  for (const saved of state.savedSearches) {
+    const option = document.createElement("option");
+    option.value = saved.id;
+    const mode = saved.includeContent ? "content" : "path";
+    option.textContent = `${saved.query} (${mode}, ${saved.count})`;
+    select.append(option);
+  }
+}
+
+async function saveAssetSearch() {
+  await withAssetBusy("Saving search results", "Writing this result snapshot for quick reload.", async () => {
+    if (!state.currentAssetSearch || !state.currentAssetSearch.query) throw new Error("Run a search before saving results.");
+    const data = await api("/api/assets/searches/save", { method: "POST", body: JSON.stringify(state.currentAssetSearch) });
+    toast(`Saved search: ${data.search.query}`);
+    await loadSavedSearches();
+    $("saved-search-select").value = data.id;
+  });
+}
+
+async function loadSavedSearch() {
+  await withAssetBusy("Loading saved search", "Restoring cached results without rescanning the asset library.", async () => {
+    const id = $("saved-search-select").value;
+    if (!id) throw new Error("Select a saved search first.");
+    const data = await api("/api/assets/searches/load", { method: "POST", body: JSON.stringify({ id }) });
+    $("asset-search").value = data.query || "";
+    $("asset-content-search").checked = !!data.includeContent;
+    renderAssetSearchResults(data);
+    toast(`Loaded saved search: ${data.query}`);
+  });
+}
+
+async function createAssetRequest() {
+  await withAssetBusy("Creating research request", "Gathering asset paths, saved searches, notes, and recent log evidence.", async () => {
+    const topic = $("asset-request-topic").value.trim() || $("asset-topic").value.trim() || "general";
+    const request = $("asset-request-text").value.trim();
+    const terms = $("asset-request-terms").value.trim();
+    if (!request && !terms && !topic) throw new Error("Enter a request or search terms first.");
+    const data = await api("/api/assets/request", {
+      method: "POST",
+      body: JSON.stringify({
+        topic,
+        request,
+        terms,
+        includeContent: $("asset-content-search").checked,
+        perTermLimit: 40,
+        maxResults: 220
+      })
+    });
+    state.assetRequest = data;
+    renderAssetRequest(data);
+    if (data.assetResults?.length) {
+      renderAssetSearchResults({
+        query: data.terms.join(", "),
+        includeContent: data.includeContent,
+        count: data.assetResults.length,
+        results: data.assetResults
+      });
+    }
+    toast(`Research request created with ${data.resultCount || 0} asset match(es).`);
+    await loadStatusLog();
+  });
+}
+
+function renderAssetRequest(data) {
+  const summary = $("asset-request-summary");
+  const preview = $("asset-request-preview");
+  if (!summary || !preview) return;
+  summary.innerHTML = "";
+  const fields = [
+    ["Dossier", data.path || ""],
+    ["JSON", data.jsonPath || ""],
+    ["Terms", (data.terms || []).join(", ")],
+    ["Assets", data.resultCount ?? 0],
+    ["Notes", data.researchNotes?.length ?? 0],
+    ["Log lines", data.logEvidence?.lines?.length ?? 0]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    summary.append(dt, dd);
+  }
+  preview.textContent = data.markdown || "Create a request to build a local dossier.";
+}
+
+async function readSelectedAsset() {
+  await withAssetBusy("Opening asset preview", "Reading the selected JSON preview.", async () => {
+    if (!state.selectedAssetPath) throw new Error("Select an asset first.");
+    const data = await api("/api/assets/read", { method: "POST", body: JSON.stringify({ path: state.selectedAssetPath }) });
+    $("asset-preview").textContent = [
+      data.relativePath,
+      `${data.bytes} bytes${data.truncated ? " | preview truncated" : ""}`,
+      "",
+      data.text
+    ].join("\n");
+  });
+}
+
+async function attachSelectedAsset() {
+  await withAssetBusy("Attaching asset reference", "Saving a local reference note for the selected asset.", async () => {
+    if (!state.selectedAssetPath) throw new Error("Select an asset first.");
+    const topic = $("asset-topic").value.trim() || "general";
+    const data = await api("/api/assets/attach", { method: "POST", body: JSON.stringify({ path: state.selectedAssetPath, topic }) });
+    toast(`Attached reference to ${data.path}`);
+    await loadStatusLog();
+  });
+}
+
+function renderProjectLog() {
+  const term = $("log-search").value.trim();
+  let text = state.projectLogText || "";
+  if (term) {
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    text = escapeHtml(text).replace(new RegExp(escaped, "gi"), (m) => `<mark>${m}</mark>`);
+    $("project-log").innerHTML = text;
+  } else {
+    $("project-log").textContent = text || "Project log is empty or has not been copied yet.";
+  }
+}
+
+async function loadStatusLog() {
+  const data = await api("/api/status-log");
+  $("status-log").textContent = data.text || "";
+}
+
+async function loadWorkspaceHealth() {
+  const data = await api("/api/workspace/health");
+  state.workspaceHealth = data;
+  renderWorkspaceHealth(data);
+}
+
+function renderWorkspaceHealth(data) {
+  const summary = $("workspace-health-summary");
+  const list = $("workspace-health-list");
+  if (!summary || !list) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  const fields = [
+    ["Status", data.healthy ? "ready" : "needs attention"],
+    ["Checked", data.checkedUtc || ""],
+    ["Errors", data.counts?.errors ?? 0],
+    ["Warnings", data.counts?.warnings ?? 0],
+    ["Info", data.counts?.info ?? 0]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    summary.append(dt, dd);
+  }
+  const items = data.items || [];
+  if (!items.length) {
+    list.innerHTML = `<div class="row health ok"><div class="row-main">Workspace health check passed.</div></div>`;
+    return;
+  }
+  for (const item of items) {
+    const meta = [item.mod || "", item.path || ""].filter(Boolean).join(" | ");
+    list.append(row(item.level.toUpperCase(), meta ? `${item.message} | ${meta}` : item.message, "", `health ${item.level}`));
+  }
+}
+
+function renderGitStatus(data) {
+  state.gitStatus = data;
+  const summary = $("git-status-summary");
+  const safety = $("git-safety-list");
+  const files = $("git-file-list");
+  const output = $("git-output");
+  if (!summary || !safety || !files || !output) return;
+  summary.innerHTML = "";
+  safety.innerHTML = "";
+  files.innerHTML = "";
+  const origin = data.origin?.pushUrl || data.origin?.fetchUrl || "";
+  const fields = [
+    ["Git", data.git?.version || (data.git?.available ? "available" : "missing")],
+    ["Repository", data.isRepo ? "ready" : "not initialized"],
+    ["Root", data.repoRoot || data.projectDir || ""],
+    ["Branch", data.branch || ""],
+    ["Head", data.head || ""],
+    ["Origin", origin || "not set"],
+    ["User", data.user?.configured ? `${data.user.name} <${data.user.email}>` : "not configured"],
+    ["Staged", data.counts?.staged ?? 0],
+    ["Changed", data.counts?.total ?? 0]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    summary.append(dt, dd);
+  }
+  if ($("git-remote-url") && origin && !$("git-remote-url").value.trim()) $("git-remote-url").value = origin;
+
+  const editGuardOk = data.editGuard?.ok !== false;
+  const canCommit = Boolean(data.isRepo && (data.counts?.staged ?? 0) > 0 && data.safety?.ok && editGuardOk);
+  const canPush = Boolean(data.isRepo && origin);
+  for (const id of ["git-stage-mod", "git-stage-mod-workbench", "git-commit", "git-push", "git-save-remote", "git-run-guard"]) {
+    const button = $(id);
+    if (!button) continue;
+    if (id === "git-run-guard") button.disabled = false;
+    else if (id === "git-commit") button.disabled = !canCommit;
+    else if (id === "git-push") button.disabled = !canPush;
+    else button.disabled = !data.isRepo;
+  }
+  const initButton = $("init-git");
+  if (initButton) initButton.disabled = Boolean(data.isRepo);
+
+  const blocked = data.safety?.blocked || [];
+  const warnings = data.safety?.warnings || [];
+  const guardItems = data.editGuard?.items || [];
+  if (!blocked.length && !warnings.length && editGuardOk && !guardItems.length) {
+    safety.append(row("Ready", "No local-only staged files found.", "", "health ok"));
+  } else {
+    for (const item of blocked) safety.append(row("Blocked", `${item.path} | ${item.reason}`, "", "health error"));
+    for (const warning of warnings) safety.append(row("Info", warning, "", "health info"));
+    for (const item of guardItems) {
+      const where = [item.path || "", item.line ? `line ${item.line}` : ""].filter(Boolean).join(":");
+      safety.append(row(item.level === "error" ? "Guard Blocked" : "Guard", where ? `${item.message} | ${where}` : item.message, "", `health ${item.level}`));
+    }
+    if (editGuardOk && !guardItems.length) safety.append(row("Edit Guard", "No broad-edit damage patterns found.", "", "health ok"));
+  }
+
+  const entries = data.entries || [];
+  if (!entries.length) {
+    files.innerHTML = `<div class="row health ok"><div class="row-main">No changes.</div></div>`;
+  } else {
+    for (const entry of entries.slice(0, 240)) {
+      const actions = entry.staged ? `<button data-git-unstage="${escapeHtml(entry.path)}">Unstage</button>` : "";
+      const klass = entry.staged ? "health ok" : entry.untracked ? "health info" : "health warning";
+      files.append(row(entry.path, entry.code, actions, klass));
+    }
+  }
+
+  const lines = [];
+  if (!data.isRepo) {
+    lines.push("This workspace has no .git folder yet.");
+  } else {
+    lines.push(`Branch: ${data.branch || ""}`);
+    lines.push(`Staged files: ${data.counts?.staged ?? 0}`);
+    lines.push(`Changed files: ${data.counts?.total ?? 0}`);
+    if (data.editGuard) {
+      lines.push(`Edit guard: ${data.editGuard.ok ? "passed" : "blocked"} (${data.editGuard.counts?.errors ?? 0} errors, ${data.editGuard.counts?.warnings ?? 0} warnings)`);
+    }
+    if (data.stagedPaths?.length) {
+      lines.push("");
+      lines.push("Last staged paths:");
+      for (const item of data.stagedPaths) lines.push(`  ${item}`);
+    }
+    if (data.commitOutput) {
+      lines.push("");
+      lines.push(data.commitOutput);
+    }
+    if (data.pushOutput) {
+      lines.push("");
+      lines.push(data.pushOutput);
+    }
+  }
+  output.textContent = lines.join("\n");
+}
+
+async function loadGitStatus() {
+  const data = await api("/api/git/status");
+  renderGitStatus(data);
+  return data;
+}
+
+function gitRequestBody(includeWorkbench = false) {
+  return {
+    modPath: $("git-mod-path")?.value.trim() || $("mod-path")?.value.trim() || "",
+    includeRoot: true,
+    includeWorkbench,
+    includeStandards: includeWorkbench
+  };
+}
+
+async function initGit() {
+  const remoteUrl = $("git-remote-url")?.value.trim() || "";
+  const data = await api("/api/git/init", { method: "POST", body: JSON.stringify({ remoteUrl }) });
+  renderGitStatus(data);
+  toast("Git repository ready.");
+}
+
+async function stageGit(includeWorkbench = false) {
+  const data = await api("/api/git/stage", { method: "POST", body: JSON.stringify(gitRequestBody(includeWorkbench)) });
+  renderGitStatus(data);
+  toast(includeWorkbench ? "Staged mod, Workbench, and standards." : "Staged selected mod.");
+}
+
+async function commitGit() {
+  const message = $("git-commit-message").value.trim();
+  const data = await api("/api/git/commit", { method: "POST", body: JSON.stringify({ message }) });
+  renderGitStatus(data);
+  $("git-commit-message").value = "";
+  toast("Git commit created.");
+}
+
+async function saveGitRemote() {
+  const remoteUrl = $("git-remote-url").value.trim();
+  const data = await api("/api/git/remote", { method: "POST", body: JSON.stringify({ remoteUrl }) });
+  renderGitStatus(data);
+  toast("Git origin saved.");
+}
+
+async function pushGit() {
+  if (!confirm("Push the current branch to origin?")) return;
+  const data = await api("/api/git/push", { method: "POST", body: "{}" });
+  renderGitStatus(data);
+  toast("Git push finished.");
+}
+
+async function unstageGitPath(path) {
+  const data = await api("/api/git/unstage", { method: "POST", body: JSON.stringify({ path }) });
+  renderGitStatus(data);
+  toast(`Unstaged ${path}.`);
+}
+
+async function copyGitSummary() {
+  const data = state.gitStatus || await loadGitStatus();
+  const lines = [
+    `Repo: ${data.isRepo ? data.repoRoot : "not initialized"}`,
+    `Branch: ${data.branch || ""}`,
+    `Origin: ${data.origin?.pushUrl || data.origin?.fetchUrl || ""}`,
+    `Staged: ${data.counts?.staged ?? 0}`,
+    `Changed: ${data.counts?.total ?? 0}`,
+    "",
+    ...(data.entries || []).slice(0, 120).map((entry) => `${entry.code} ${entry.path}`)
+  ];
+  await navigator.clipboard.writeText(lines.join("\n"));
+  toast("Git summary copied.");
+}
+
+async function refreshAll() {
+  await Promise.all([refreshRuntime(), refreshPaks(), loadStatusLog(), loadSources(), loadAssetStatus(), loadSavedSearches(), loadWorkspaceHealth(), loadConsoleBridge(), loadMobileInfo(), loadGitStatus()]);
+}
+
+function wireEvents() {
+  document.querySelectorAll(".tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      $(btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  $("refresh-sources").addEventListener("click", () => loadSources().then(() => toast("Source list refreshed.")).catch((e) => toast(e.message)));
+  $("source-filter").addEventListener("change", renderSourceChoices);
+  $("use-source").addEventListener("click", () => {
+    $("mod-path").value = $("source-select").value;
+    if ($("mod-path").value) inspectMod().catch((e) => toast(e.message));
+  });
+  $("use-first-lua").addEventListener("click", () => {
+    const source = state.sources.find((item) => /lua|runtime/i.test(item.kind));
+    if (!source) {
+      toast("No Lua checker source found.");
+      return;
+    }
+    $("source-filter").value = "lua";
+    renderSourceChoices();
+    $("source-select").value = source.path;
+    $("mod-path").value = source.path;
+    inspectMod().catch((e) => toast(e.message));
+  });
+  $("inspect-mod").addEventListener("click", () => inspectMod().catch((e) => toast(e.message)));
+  $("preview-mod").addEventListener("click", () => previewMod().catch((e) => toast(e.message)));
+  $("install-mod").addEventListener("click", () => installMod().catch((e) => toast(e.message)));
+  $("refresh-runtime").addEventListener("click", () => refreshRuntime().catch((e) => toast(e.message)));
+  $("refresh-paks").addEventListener("click", () => refreshPaks().catch((e) => toast(e.message)));
+  $("copy-log").addEventListener("click", () => copyLog().catch((e) => toast(e.message)));
+  $("copy-log-analyze").addEventListener("click", () => copyLogAndPrepareAnalysis().catch((e) => toast(e.message)));
+  $("load-project-log").addEventListener("click", () => loadProjectLog().catch((e) => toast(e.message)));
+  $("refresh-console-bridge").addEventListener("click", () => loadConsoleBridge().then(() => toast("Console bridge refreshed.")).catch((e) => toast(e.message)));
+  $("send-console-bridge").addEventListener("click", () => sendConsoleBridgeCommand().catch((e) => toast(e.message)));
+  $("clear-console-bridge").addEventListener("click", () => clearConsoleBridgeCommand().catch((e) => toast(e.message)));
+  $("refresh-mobile-info").addEventListener("click", () => loadMobileInfo().then(() => toast("Mobile companion refreshed.")).catch((e) => toast(e.message)));
+  $("console-bridge-custom").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") sendConsoleBridgeCommand().catch((e) => toast(e.message));
+  });
+  $("refresh-assets").addEventListener("click", () => {
+    withAssetBusy("Refreshing asset status", "Checking the local asset library folders.", async () => {
+      await loadAssetStatus();
+      toast("Asset status refreshed.");
+    }).catch((e) => toast(e.message));
+  });
+  $("build-asset-index").addEventListener("click", () => buildAssetIndex().catch((e) => toast(e.message)));
+  $("load-asset-index").addEventListener("click", () => loadAssetIndex().catch((e) => toast(e.message)));
+  $("search-assets").addEventListener("click", () => searchAssets().catch((e) => toast(e.message)));
+  $("save-asset-search").addEventListener("click", () => saveAssetSearch().catch((e) => toast(e.message)));
+  $("load-saved-search").addEventListener("click", () => loadSavedSearch().catch((e) => toast(e.message)));
+  $("create-asset-request").addEventListener("click", () => createAssetRequest().catch((e) => toast(e.message)));
+  $("refresh-saved-searches").addEventListener("click", () => {
+    withAssetBusy("Refreshing saved searches", "Reading saved result snapshots.", async () => {
+      await loadSavedSearches();
+      toast("Saved searches refreshed.");
+    }).catch((e) => toast(e.message));
+  });
+  $("asset-search").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") searchAssets().catch((e) => toast(e.message));
+  });
+  $("read-asset").addEventListener("click", () => readSelectedAsset().catch((e) => toast(e.message)));
+  $("attach-asset").addEventListener("click", () => attachSelectedAsset().catch((e) => toast(e.message)));
+  $("save-settings").addEventListener("click", () => saveSettings().catch((e) => toast(e.message)));
+  $("validate-workspace").addEventListener("click", () => loadWorkspaceHealth().then((data) => toast(data.healthy ? "Workspace health passed." : "Workspace health needs attention.")).catch((e) => toast(e.message)));
+  $("refresh-git").addEventListener("click", () => loadGitStatus().then(() => toast("Git status refreshed.")).catch((e) => toast(e.message)));
+  $("git-run-guard").addEventListener("click", () => loadGitStatus().then((data) => toast(data.editGuard?.ok ? "Edit guard passed." : "Edit guard found problems.")).catch((e) => toast(e.message)));
+  $("init-git").addEventListener("click", () => initGit().catch((e) => showProblem(e.message)));
+  $("git-use-selected-mod").addEventListener("click", () => {
+    $("git-mod-path").value = $("mod-path").value.trim() || state.settings?.SelectedRuntimeModPath || "";
+    toast("Git mod path set.");
+  });
+  $("git-stage-mod").addEventListener("click", () => stageGit(false).catch((e) => showProblem(e.message)));
+  $("git-stage-mod-workbench").addEventListener("click", () => stageGit(true).catch((e) => showProblem(e.message)));
+  $("git-commit").addEventListener("click", () => commitGit().catch((e) => showProblem(e.message)));
+  $("git-save-remote").addEventListener("click", () => saveGitRemote().catch((e) => showProblem(e.message)));
+  $("git-push").addEventListener("click", () => pushGit().catch((e) => showProblem(e.message)));
+  $("git-copy-summary").addEventListener("click", () => copyGitSummary().catch((e) => toast(e.message)));
+  $("log-search").addEventListener("input", renderProjectLog);
+  $("readme-select").addEventListener("change", () => {
+    const selected = $("readme-select").value;
+    const readme = state.inspected?.readmes?.find((file) => file.fullName === selected);
+    if (readme?.text) {
+      $("readme-text").textContent = readme.text;
+    } else if (readme && state.inspected?.readmes?.[0]?.fullName === selected) {
+      $("readme-text").textContent = state.inspected.readmeText || "";
+    } else {
+      $("readme-text").textContent = `Selected note:\n${selected}\n\nUse the package path above if you need me to open this specific file for deeper review.`;
+    }
+  });
+
+  $("runtime-list").addEventListener("click", async (event) => {
+    try {
+      const disable = event.target.getAttribute("data-disable");
+      const uninstall = event.target.getAttribute("data-uninstall");
+      if (disable) {
+        await api("/api/runtime/disable", { method: "POST", body: JSON.stringify({ name: disable }) });
+        toast(`Disabled ${disable}.`);
+        await loadStatus();
+        await refreshRuntime();
+      }
+      if (uninstall) {
+        if (!confirm(`Uninstall ${uninstall} from UE4SS Mods?`)) return;
+        await api("/api/runtime/uninstall", { method: "POST", body: JSON.stringify({ name: uninstall }) });
+        toast(`Uninstalled ${uninstall}.`);
+        await loadStatus();
+        await refreshRuntime();
+      }
+    } catch (error) {
+      showProblem(error.message);
+    }
+  });
+
+  $("pak-list").addEventListener("click", async (event) => {
+    try {
+      const family = event.target.getAttribute("data-uninstall-pak");
+      if (!family) return;
+      if (!confirm(`Uninstall pak family ${family} from ~mods?`)) return;
+      const data = await api("/api/paks/uninstall", { method: "POST", body: JSON.stringify({ family }) });
+      toast(`Uninstalled ${family}. Removed ${data.removed?.length ?? 0} file(s).`);
+      await loadStatus();
+      await refreshPaks();
+    } catch (error) {
+      showProblem(error.message);
+    }
+  });
+
+  $("asset-results").addEventListener("click", async (event) => {
+    const selected = event.target.getAttribute("data-asset-path");
+    if (!selected) return;
+    state.selectedAssetPath = selected;
+    document.querySelectorAll("#asset-results .row").forEach((item) => item.classList.remove("selected"));
+    event.target.closest(".row")?.classList.add("selected");
+    toast(`Selected ${selected}`);
+    if (selected.toLowerCase().endsWith(".json")) {
+      readSelectedAsset().catch((e) => toast(e.message));
+    }
+  });
+
+  $("git-file-list").addEventListener("click", async (event) => {
+    const selected = event.target.getAttribute("data-git-unstage");
+    if (!selected) return;
+    unstageGitPath(selected).catch((e) => showProblem(e.message));
+  });
+}
+
+async function boot() {
+  wireEvents();
+  renderHealth([]);
+  renderManifest(null);
+  await loadStatus();
+  await refreshAll();
+  if ($("mod-path").value.trim()) {
+    inspectMod().catch(() => {});
+  }
+}
+
+boot().catch((error) => toast(error.message));

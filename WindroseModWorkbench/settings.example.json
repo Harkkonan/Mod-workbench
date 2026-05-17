@@ -1,0 +1,16 @@
+{
+  "WindroseInstallPath": "C:\\Path\\To\\Windrose",
+  "UE4SSPath": "C:\\Path\\To\\Windrose\\R5\\Binaries\\Win64\\ue4ss",
+  "UE4SSModsPath": "C:\\Path\\To\\Windrose\\R5\\Binaries\\Win64\\ue4ss\\Mods",
+  "PaksModsPath": "C:\\Path\\To\\Windrose\\R5\\Content\\Paks\\~mods",
+  "UnrealPakPath": "C:\\Program Files\\Epic Games\\UE_5.7\\Engine\\Binaries\\Win64\\UnrealPak.exe",
+  "IoStoreUtilitiesModulePath": "C:\\Program Files\\Epic Games\\UE_5.7\\Engine\\Binaries\\Win64\\UnrealPak-IoStoreUtilities.dll",
+  "SelectedPakPath": "",
+  "SelectedRuntimeModPath": "",
+  "LastLogCopyPath": "",
+  "CompanionEndpoint": "ws://127.0.0.1:47437/",
+  "FModelExportsPath": "C:\\Path\\To\\Private\\FModel\\Output\\Exports\\R5",
+  "AssetResearchRoot": "_analysis\\WindroseAssetLibrary",
+  "SessionsRoot": "_analysis\\WindroseModWorkbench\\sessions",
+  "CurrentSessionPath": ""
+}

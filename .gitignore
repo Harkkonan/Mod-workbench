@@ -1,0 +1,138 @@
+# Windrose workspace git policy
+#
+# This repository is intentionally whitelist-based. The workspace contains
+# extracted game assets, crash dumps, installers, generated archives, backups,
+# and tool binaries that should not be committed by accident.
+
+/*
+
+# Keep repository metadata and durable docs.
+!.gitignore
+!.gitattributes
+!README.md
+!WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md
+!.windsurf/
+!.windsurf/**
+!CodexModdingLessonsForRealBobs/
+!CodexModdingLessonsForRealBobs/**
+
+# Durable analysis notes. Add specific files here as they become canonical.
+!_analysis/
+_analysis/*
+!_analysis/DA_ResSpawner_CJ_Clay_Single.baseline.json
+!_analysis/save-profile-analysis.md
+!_analysis/save-world-identifiers.txt
+!_analysis/ue4ss-nearby-inspector-results.md
+!_analysis/windrose-asset-and-test-index.md
+!_analysis/windrose-community-mod-standard.md
+!_analysis/windrose-mod-manifest-schema.md
+!_analysis/windrose-mod-release-readiness-audit.md
+!_analysis/windrose-mod-release-workflow.md
+!_analysis/windrose-mod-workbench-doc-index.md
+!_analysis/windrose-modding-journal.md
+!_analysis/windrose-ongoing-project-list.md
+!_analysis/windrose-project-reflection.md
+!_analysis/windrose-release-gate-checklist.md
+!_analysis/windrose-retired-tool-salvage-notes.md
+!_analysis/windrose-retired-visual-runtime-knowledge.md
+!_analysis/windrose-session-review-template.md
+!_analysis/windrose-save-cloud-safety-notes.md
+!_analysis/windrose-tuner-pak-checker-guide.md
+!_analysis/windrose-workbench-implementation-backlog.md
+!_analysis/windrose-workbench-dashboard-commentary-brief.md
+!_analysis/windrose-workbench-timelapse-imagegen-brief.md
+!_analysis/windrose-ethical-modding-policy.md
+!_analysis/windrose-fmodel-asset-library-guide.md
+!_analysis/windrose-equipment-status-mod-research-2026-05-15.md
+!_analysis/windrose-every-ship-is-a-whale-research-2026-05-15.md
+!_analysis/windrose-character-editor-tool-analysis-2026-05-16.md
+!_analysis/windrose-currency-target-catalog-2026-05-16.md
+!_analysis/windrose-chat-starter-guide.md
+!_analysis/windrose-asset-request-tool-research-2026-05-16.md
+!_analysis/windrose-curseforge-may-18-contest-publishing-guide.md
+!_analysis/windrose-loot-movement-pickup-radius-research-2026-05-17.md
+!_analysis/pirate-treasure-delusion-next-step-plan.md
+!_analysis/mod-workbench-migration-plan-2026-05-16.md
+
+# Source/workbench folders we may want under version control.
+!WindroseModWorkbench/
+!WindroseModWorkbench/**
+!WindrosePakWorkbench/
+!WindrosePakWorkbench/**
+!WindroseTuner/
+!WindroseTuner/**
+!WindroseTunerConfigurator/
+!WindroseTunerConfigurator/**
+!WindroseTunerProbe/
+!WindroseTunerProbe/**
+!ClayTaxCollector/
+!ClayTaxCollector/**
+!PirateTreasureDelusion/
+!PirateTreasureDelusion/**
+!mods/
+!mods/**
+
+# Keep helper scripts at the workspace root.
+!*.ps1
+!*.cmd
+!**/settings.example.json
+
+# Never track generated packages, cooked assets, dumps, installers, or tool output.
+*.7z
+*.zip
+*.rar
+*.pak
+*.ucas
+*.utoc
+*.uasset
+*.uexp
+*.ubulk
+*.dmp
+*.exe
+*.dll
+*.pdb
+*.log
+*.tmp
+*.bak
+**/settings.json
+**/Install-*-Admin.ps1
+**/Run-Install-*-Admin.ps1
+**/Run-Install-*-Admin.cmd
+
+# Local/editor/tool folders.
+.vs/
+7-Zip/
+Backup/
+FMOD/
+FModel/
+Lua/
+Process Monitor/
+_reference/
+_package*/
+76561198013366814/
+windrosemod/
+MoreMineralResources*/
+
+# Generated distribution folders inside source trees.
+**/dist/
+**/build/
+**/bin/
+**/obj/
+**/node_modules/
+**/.vs/
+**/.idea/
+**/.vscode/
+WindroseModWorkbench/Backups/
+WindroseModWorkbench/PackageCache/
+_analysis/WindroseModWorkbench/
+!_analysis/WindroseModWorkbench/latest-log-handoff.md
+_analysis/WindroseAssetLibrary/
+
+# Screenshots and bulky captured evidence stay local unless explicitly curated.
+*.png
+*.jpg
+*.jpeg
+*.bmp
+*.webp
+_analysis/WindroseCompanion/
+_analysis/uploaded-mods/

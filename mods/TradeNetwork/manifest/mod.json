@@ -1,0 +1,653 @@
+{
+  "schemaVersion": "1.0",
+  "id": "TradeNetwork",
+  "displayName": "TradeNetwork",
+  "author": "Brian",
+  "version": "0.1.0",
+  "workbenchBuild": "v006-mesh-direct-and-ui-scout",
+  "modType": "hybrid",
+  "summary": "Planning workspace for making natural resources, animal products, and food purchasable from vendors, strengthened with currency/Character Editor target mapping plus a lab-only drowned trader booth visual proof and console/dashboard bridge.",
+  "game": "Windrose",
+  "gameVersionTested": "unknown-2026-05-16",
+  "releaseChannel": "lab",
+  "confidence": "candidate",
+  "createdUtc": "2026-05-16T00:00:00Z",
+  "updatedUtc": "2026-05-17T00:00:00Z",
+  "isInstallable": true,
+  "packageReady": false,
+  "planningInstallTarget": "ue4ss-runtime-lab-helper-and-workbench-only-economy-planning",
+  "installTargets": [
+    "workbench-only",
+    "ue4ss-runtime"
+  ],
+  "requiresAllPlayers": "unknown",
+  "serverSupport": "unknown",
+  "loadOrder": {
+    "prefix": "100",
+    "hint": "normal-gameplay-data",
+    "mustLoadAfter": [],
+    "mustLoadBefore": []
+  },
+  "variants": {
+    "scope": "vendor stock and price balance",
+    "resourceGroups": "natural resources, animal products, food",
+    "pricingModel": "congruent prices and quantities",
+    "implementationStatus": "planning-with-staged-lab-visual-helper-not-economy-package",
+    "intendedImplementationType": "pak-override for vendor/economy data; UE4SS runtime proof only for drowned booth visuals until cooked Blueprint override tooling is proven",
+    "firstBuildRule": "Replace one existing market/contract/trade row first; do not add new rows until save and uninstall behavior are proven.",
+    "targetRouteCandidates": "Trade Outpost/resource trader is the strongest current route; permit/base market, contract market, trade buy UI, and generic merchant remain comparison routes.",
+    "labScout": "source/ue4ss/TradeNetworkScout is read-only discovery tooling, not part of an installable gameplay package.",
+    "drownedMerchantVisual": "source/ue4ss/TradeNetworkDrownedMerchantVisual is a manual lab-only visual proof for Buyer_01/02/03 in player-built trader booths; it does not change vendor behavior. v004 detects the visible buyer Mesh directly, adds guarded rebuild refresh commands, keeps the Steam screenshot key free, and adds a read-only trade UI portrait scout while preserving the desktop-only versus Mobile/LAN-safe bridge split.",
+    "currencyCharacterEditorTargets": "Currency and Character Editor research confirms Piastre/Guinea as inventory stack items with item.itemParams and count on character/ship inventory slot surfaces. Use this as price/cost mapping evidence only; do not use save mutation as the TradeNetwork release route."
+  },
+  "files": [
+    {
+      "relativePath": "stage/ue4ss/TradeNetworkDrownedMerchantVisual/README.txt",
+      "installRole": "ue4ss-readme",
+      "targetFolder": "ue4ss/Mods/TradeNetworkDrownedMerchantVisual",
+      "sha256": "00D724D30A5D86FEEE25F2201F1118555AF568EE26A39034A293A15930907187",
+      "sizeBytes": 5569
+    },
+    {
+      "relativePath": "stage/ue4ss/TradeNetworkDrownedMerchantVisual/Scripts/main.lua",
+      "installRole": "ue4ss-lua-main",
+      "targetFolder": "ue4ss/Mods/TradeNetworkDrownedMerchantVisual/Scripts",
+      "sha256": "5E3669B5D440F4AE3A5916C6734257119BA067FEEAB3402A8CE40EB0689A7EB7",
+      "sizeBytes": 77954
+    },
+    {
+      "relativePath": "stage/ue4ss/TradeNetworkDrownedMerchantVisual/Scripts/config.txt",
+      "installRole": "ue4ss-config",
+      "targetFolder": "ue4ss/Mods/TradeNetworkDrownedMerchantVisual/Scripts",
+      "sha256": "30636596B08AB0DF8D10DE6EAB99D9EE57564CAA76B1D11D342CF5DD453E9D86",
+      "sizeBytes": 3333
+    }
+  ],
+  "sourceAssets": [
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/NPC/Merchant/Merchant_Generalist/BP_NPC_Merchant_Generalist",
+      "class": "BlueprintGeneratedClass",
+      "changeSummary": "Candidate vendor-family asset found during Discovery Pass 1. Used as relationship evidence only; not a planned override target yet.",
+      "confidence": "candidate",
+      "evidence": "FModel readable JSON export at Content/Gameplay/Character/AI/NPC/Merchant/Merchant_Generalist/BP_NPC_Merchant_Generalist.json"
+    },
+    {
+      "assetPath": "/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_TradeContact_Resources",
+      "class": "unknown-cache-only",
+      "changeSummary": "Candidate resource trade contact/stock entry source from ObjectInspectorAssetsCache. Individual readable export not present in current FModel export set.",
+      "confidence": "candidate",
+      "evidence": "ObjectInspectorAssetsCache PackageName match"
+    },
+    {
+      "assetPath": "/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinPiastre_T02",
+      "class": "unknown-save-confirmed-item-path",
+      "changeSummary": "Piastre currency item path. Character Editor research confirms Piastre appears as a normal inventory stack item through item.itemParams with integer slot count; use as cost/currency comparison evidence, not as a save-mutation target.",
+      "confidence": "runtime-confirmed-in-character-editor-dump",
+      "evidence": "_analysis/windrose-character-editor-tool-analysis-2026-05-16.md and _analysis/windrose-currency-target-catalog-2026-05-16.md"
+    },
+    {
+      "assetPath": "/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinGuinea_T03",
+      "class": "unknown-save-confirmed-item-path",
+      "changeSummary": "Guinea currency item path. Character Editor research confirms Guinea appears as a normal inventory stack item through item.itemParams with integer slot count; use as cost/currency comparison evidence, not as a save-mutation target.",
+      "confidence": "runtime-confirmed-in-character-editor-dump",
+      "evidence": "_analysis/windrose-character-editor-tool-analysis-2026-05-16.md and _analysis/windrose-currency-target-catalog-2026-05-16.md"
+    },
+    {
+      "assetPath": "/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Piastre_Buy",
+      "class": "unknown-character-editor-reference",
+      "changeSummary": "Piastre buy recipe/data lead observed in Character Editor research. Compare against Trade Outpost recipe candidates to locate price/cost/output fields.",
+      "confidence": "candidate",
+      "evidence": "_analysis/windrose-character-editor-tool-analysis-2026-05-16.md"
+    },
+    {
+      "assetPath": "/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Guinea_Buy",
+      "class": "unknown-character-editor-reference",
+      "changeSummary": "Guinea buy recipe/data lead observed in Character Editor research. Compare against Trade Outpost recipe candidates to locate price/cost/output fields.",
+      "confidence": "candidate",
+      "evidence": "_analysis/windrose-character-editor-tool-analysis-2026-05-16.md"
+    },
+    {
+      "assetPath": "/R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01",
+      "class": "unknown-cache-only",
+      "changeSummary": "Candidate purchasable clay trade-outpost item source from ObjectInspectorAssetsCache. Individual readable export not present in current FModel export set.",
+      "confidence": "candidate",
+      "evidence": "ObjectInspectorAssetsCache PackageName match"
+    },
+    {
+      "assetPath": "/R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01",
+      "class": "unknown-cache-only",
+      "changeSummary": "Candidate first tiny test target: clay trade-outpost purchase recipe/row for quantity tier 01. Needs readable export or runtime confirmation before build.",
+      "confidence": "candidate",
+      "evidence": "ObjectInspectorAssetsCache PackageName match"
+    },
+    {
+      "assetPath": "/R5BusinessRules/LootTables/ConsumableContainer/TradeGoods/DA_LT_TradeOutpost_ClayT01",
+      "class": "R5BLLootParams",
+      "changeSummary": "Candidate trade-outpost clay loot/stock output table. May bridge recipe entries to item output or quantity behavior, but fields are not readable in the current FModel export set.",
+      "confidence": "runtime-confirmed",
+      "evidence": "Prior Windrose journal runtime scout found this path under R5BLLootParams; asset/test index also records it as a comparator package path. Treat as path/class evidence only, not build proof."
+    },
+    {
+      "assetPath": "/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Resources",
+      "class": "unknown-cache-only",
+      "changeSummary": "Candidate resource trade outpost build/unlock recipe source. Individual readable export not present in current FModel export set.",
+      "confidence": "candidate",
+      "evidence": "Referenced by /Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources and present in ObjectInspectorAssetsCache"
+    },
+    {
+      "assetPath": "/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Resources",
+      "class": "unknown-cache-only",
+      "changeSummary": "Candidate items-creator source used by the resource trader building item. Individual readable export not present in current FModel export set.",
+      "confidence": "candidate",
+      "evidence": "Referenced by /Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources and present in ObjectInspectorAssetsCache"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources",
+      "class": "R5BuildingItem",
+      "changeSummary": "Resource trader building item. Links the resource trader class, optional items creator, trade-outpost build recipe, localized resource-trader text keys, and recipe lock.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export at Content/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources.json"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Food",
+      "class": "R5BuildingItem",
+      "changeSummary": "Food trader building item. Confirms Food is a parallel trade-outpost family with its own items creator and build recipe.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export at Content/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Food.json"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Animals",
+      "class": "R5BuildingItem",
+      "changeSummary": "Animal-product trader building item. Confirms Animals is a parallel trade-outpost family with its own items creator and build recipe.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export at Content/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Animals.json"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/NPC/Merchant/Merchant_Buyer/BP_AnimatedActor_Buyer_01",
+      "class": "BlueprintGeneratedClass",
+      "changeSummary": "Animals trader booth passive buyer visual actor. Runtime lab proof swaps only its visual components to drowned body data and hides weapon meshes; booth behavior remains unchanged.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export and reference search: referenced by BP_BuildingBlock_Employee_Trader_Animals plus asset cache only."
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/NPC/Merchant/Merchant_Buyer/BP_AnimatedActor_Buyer_02",
+      "class": "BlueprintGeneratedClass",
+      "changeSummary": "Food trader booth passive buyer visual actor. Runtime lab proof swaps only its visual components to drowned body data and hides weapon meshes; booth behavior remains unchanged.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export and reference search: referenced by BP_BuildingBlock_Employee_Trader_Food plus asset cache only."
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/NPC/Merchant/Merchant_Buyer/BP_AnimatedActor_Buyer_03",
+      "class": "BlueprintGeneratedClass",
+      "changeSummary": "Resources trader booth passive buyer visual actor and first proof target. Runtime lab proof swaps only its visual components to drowned body data and hides weapon meshes; booth behavior remains unchanged.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export and reference search: referenced by BP_BuildingBlock_Employee_Trader_Resources plus asset cache only."
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Drowned/BP_Mob_Drowned_Naked",
+      "class": "BlueprintGeneratedClass",
+      "changeSummary": "Visual donor evidence only. Do not use this full mob class as a trader booth ChildActorClass because it carries AI, combat, faction, death, movement, and loot behavior.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export contains SK_Drowned_Male_01, MI_Drowned_Male_Medium, ABP_Drowned, and regular naked drowned composite params."
+    },
+    {
+      "assetPath": "/Game/Character/Skeletal_Meshes/Human/Regular/Drowned/Meshes/SK_Drowned_Male_01",
+      "class": "SkeletalMesh",
+      "changeSummary": "Deterministic regular drowned mesh fallback for the booth buyer visual proof.",
+      "confidence": "linked",
+      "evidence": "Referenced by BP_Mob_Drowned_Naked CharacterMesh0 SkeletalMesh and SkinnedAsset fields in FModel export."
+    },
+    {
+      "assetPath": "/Game/Character/Skeletal_Meshes/Human/Regular/Drowned/Materials/MI_Drowned_Male_Medium",
+      "class": "MaterialInstanceConstant",
+      "changeSummary": "Deterministic regular drowned body material fallback for the booth buyer visual proof.",
+      "confidence": "linked",
+      "evidence": "Referenced by BP_Mob_Drowned_Naked CharacterMesh0 OverrideMaterials slot 2 in FModel export."
+    },
+    {
+      "assetPath": "/Game/Character/Animation_Blueprints/Human/Regular/Drowned/ABP_Drowned",
+      "class": "AnimBlueprintGeneratedClass",
+      "changeSummary": "Optional drowned animation class. Disabled by default in the lab proof so the passive standing buyer idle remains the first safe test.",
+      "confidence": "candidate",
+      "evidence": "Referenced by BP_Mob_Drowned_Naked CharacterMesh0 AnimClass in FModel export."
+    },
+    {
+      "assetPath": "/Game/Gameplay/Building/BuildingEmployees/BP_BuildingBlock_Employee_Trader_Resources",
+      "class": "BlueprintGeneratedClass",
+      "changeSummary": "Resource trader building actor. Contains craft/interact/drop/scenario components, making it a runtime probe target for opening the outpost trade UI.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export at Content/Gameplay/Building/BuildingEmployees/BP_BuildingBlock_Employee_Trader_Resources.json"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Building/BuildingEmployees/BP_BuildingBlock_Employee_Trader_Food",
+      "class": "BlueprintGeneratedClass",
+      "changeSummary": "Food trader building actor. Contains ChildActor_GEN_VARIABLE pointing at BP_AnimatedActor_Buyer_02 for the drowned visual proof scope.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export at Content/Gameplay/Building/BuildingEmployees/BP_BuildingBlock_Employee_Trader_Food.json"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Building/BuildingEmployees/BP_BuildingBlock_Employee_Trader_Animals",
+      "class": "BlueprintGeneratedClass",
+      "changeSummary": "Animals trader building actor. Contains ChildActor_GEN_VARIABLE pointing at BP_AnimatedActor_Buyer_01 for the drowned visual proof scope.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export at Content/Gameplay/Building/BuildingEmployees/BP_BuildingBlock_Employee_Trader_Animals.json"
+    },
+    {
+      "assetPath": "/Game/UI/META/Crafting/Generic/DA_CraftParams_Trade",
+      "class": "R5BaseCraftUIParams",
+      "changeSummary": "Trade UI/craft inventory routing evidence. Not a stock or price override target.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export; SourceInventoriesGroup=1 and OutputInventoriesGroup=1"
+    },
+    {
+      "assetPath": "/Game/UI/META/Crafting/Generic/DA_CraftParams_Outpost",
+      "class": "R5BaseCraftUIParams",
+      "changeSummary": "Outpost trade UI/craft inventory routing evidence. Not a stock or price override target.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export; SourceInventoriesGroup=3, OutputInventoriesGroup=2, and OutputInventoryParams points at DA_CraftOutput_IP"
+    },
+    {
+      "assetPath": "/Game/UI/System/HFSM/OverlayUI/Meta/Craft/BP_HFSM_Trade_Buy",
+      "class": "BlueprintGeneratedClass",
+      "changeSummary": "Candidate trade buy state/router evidence for market or contract purchase flow. Not a stock or price override target.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export links WBP_CraftTrade_Buy_Screen_C to DA_CraftParams_Trade."
+    },
+    {
+      "assetPath": "/Game/UI/System/HFSM/OverlayUI/Meta/Craft/BP_HFSM_Trade_Outpost",
+      "class": "BlueprintGeneratedClass",
+      "changeSummary": "Outpost trade state/router evidence. Links WBP_CraftTrade_Outpost_Screen_C to DA_CraftParams_Outpost.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export"
+    },
+    {
+      "assetPath": "/Game/UI/META/Crafting/Trade/WBP_CraftTrade_Buy_Screen",
+      "class": "WidgetBlueprintGeneratedClass",
+      "changeSummary": "Candidate buy-screen UI evidence for purchase route and view-model relationships.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export"
+    },
+    {
+      "assetPath": "/Game/UI/META/Crafting/Trade/WBP_CraftTrade_Outpost_Screen",
+      "class": "WidgetBlueprintGeneratedClass",
+      "changeSummary": "Outpost trade screen. Uses item-group recipe list, craft queue, selected recipe panel, and output inventory view models.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export"
+    },
+    {
+      "assetPath": "/Game/UI/META/Crafting/Trade/WBP_CraftTrade_RecipeList_Buy",
+      "class": "unknown-ui-candidate",
+      "changeSummary": "Candidate buy recipe-list UI evidence for visible market/contract rows and recipe list view-model relationships.",
+      "confidence": "candidate",
+      "evidence": "TradeNetwork relationship notes; requires readable export or runtime confirmation."
+    },
+    {
+      "assetPath": "/Game/UI/META/Crafting/Trade/WBP_CraftTrade_RecipeList_Outpost",
+      "class": "WidgetBlueprintGeneratedClass",
+      "changeSummary": "Outpost recipe-list UI evidence. Uses R5ItemGroupRecipeListVM and should expose visible outpost listing rows during runtime testing.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Scenario/Player/RecipeOutpostProgression/SC_RecipeOutpostProgression_Giver",
+      "class": "BlueprintGeneratedClass",
+      "changeSummary": "Outpost progression source. Lists T01/T02 TradeOutpost recipe arrays for resources, food, and animal products.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Scenario/Player/RecipeLootUnlock/SC_RecipeLootUnlock_Researcher",
+      "class": "BlueprintGeneratedClass",
+      "changeSummary": "Recipe loot unlock source. References trader quest params for TradeOutpost Resources, Food, and Animals.",
+      "confidence": "linked",
+      "evidence": "FModel readable JSON export"
+    }
+  ],
+  "researchDossiers": [
+    {
+      "id": "20260517-031620-TradeNetwork_vendor_markets",
+      "type": "workbench-asset-research-request",
+      "path": "_analysis/WindroseAssetLibrary/requests/20260517-031620-TradeNetwork_vendor_markets.md",
+      "jsonPath": "_analysis/WindroseAssetLibrary/requests/20260517-031620-TradeNetwork_vendor_markets.json",
+      "result": "historical-blocked-run",
+      "blockingIssue": "Configured FModel export root was missing during the request.",
+      "nextAction": "Superseded by 20260517-034424 after the Workbench FModel path was corrected."
+    },
+    {
+      "id": "20260517-034424-TradeNetwork_vendor_markets",
+      "type": "workbench-asset-research-request",
+      "path": "_analysis/WindroseAssetLibrary/requests/20260517-034424-TradeNetwork_vendor_markets.md",
+      "jsonPath": "_analysis/WindroseAssetLibrary/requests/20260517-034424-TradeNetwork_vendor_markets.json",
+      "result": "created-static-matches-after-fmodel-root-fix",
+      "summary": "Confirmed TradeOutpost, TradeContact, ClayT01, CraftTrade, DA_CraftParams_Trade, R5BLLootParams, contract, unlock, and vendor hits from the FModel export root at C:/Users/Brian/OneDrive/Documents/New project/FModel/Output/Exports/R5. Broad content terms such as package, stock, and recipe are noisy because Unreal JSON metadata repeats those words.",
+      "nextAction": "Use refined TradeOutpost/Trader/ClayT01/UI/scenario terms plus runtime TradeNetworkScout output to confirm exact price, quantity, output, authority, and rollback behavior."
+    },
+    {
+      "id": "20260517-035745-TradeNetwork_outpost_trader_route",
+      "type": "workbench-asset-research-request",
+      "path": "_analysis/WindroseAssetLibrary/requests/20260517-035745-TradeNetwork_outpost_trader_route.md",
+      "jsonPath": "_analysis/WindroseAssetLibrary/requests/20260517-035745-TradeNetwork_outpost_trader_route.json",
+      "result": "created-refined-static-route-dossier",
+      "summary": "Refined request after backend ranking fix. Top hits are the resource/food/animal trader building items, outpost trade state/screen/recipe-list UI, outpost craft params, recipe progression, recipe loot unlocks, BP_R5HUD route references, TradeContract icon, and ObjectInspector cache entries for the missing R5BusinessRules clay/stock/build assets.",
+      "nextAction": "Use these exact route assets for the next TradeNetworkScout run and inspect or re-export the R5BusinessRules assets before staging any package."
+    },
+    {
+      "id": "20260516-currency-character-editor-targets",
+      "type": "local-research-note",
+      "path": "_analysis/windrose-character-editor-tool-analysis-2026-05-16.md",
+      "result": "currency-save-surface-mapped",
+      "summary": "Character Editor research confirms Piastre and Guinea are represented as inventory stack items using item.itemParams plus slot count under character and ship inventory module/slot structures. It also records editor validation rules for unknown item paths, equipment stack counts, level/XP consistency, and private save handling.",
+      "nextAction": "Use the item paths and validation rules as TradeNetwork price/cost mapping evidence and release gates; do not use save mutation as a normal TradeNetwork route."
+    },
+    {
+      "id": "20260516-currency-target-catalog",
+      "type": "local-research-note",
+      "path": "_analysis/windrose-currency-target-catalog-2026-05-16.md",
+      "result": "currency-targets-cataloged",
+      "summary": "Catalog records Piastre and Guinea DID item paths, slot count surfaces, duplicate-stack risks, Character Editor save-mapping workflow, and reward/inventory rule vocabulary useful for runtime authority scouting.",
+      "nextAction": "Use the v003 TradeNetworkScout currency vocabulary and release gates to prove exact purchase cost fields, duplicate-stack behavior, ship-inventory behavior, and authority before building."
+    }
+  ],
+  "externalReferences": [
+    {
+      "id": "nexusmods-windrose-119",
+      "name": "Enhanced Merchant",
+      "author": "christianwidjaya",
+      "url": "https://www.nexusmods.com/windrose/mods/119",
+      "observedPublicVersion": "3",
+      "observedLastUpdated": "2026-05-11",
+      "use": "Behavior and risk inspiration only; do not copy files or implementation.",
+      "lessons": [
+        "Investigate permit/base market and contract market routes, not only generic merchant NPCs.",
+        "Prefer replacing one existing entry before adding new entries.",
+        "Track delivery timers, package/container outputs, progression gates, and merchant/localization conflicts."
+      ]
+    }
+  ],
+  "runtimeTargets": [
+    {
+      "id": "TradeNetworkScout",
+      "type": "ue4ss-lua-scout",
+      "version": "v003-currency-character-editor-targets",
+      "releaseChannel": "lab",
+      "installablePackage": false,
+      "path": "source/ue4ss/TradeNetworkScout",
+      "purpose": "Read-only runtime discovery for vendor/shop/recipe/price/quantity/currency relationships and authority signals, strengthened with Currency and Character Editor target vocabulary.",
+      "dedicatedLog": "Scripts/TradeNetworkScout.log",
+      "logPrefix": "[TradeNetworkScout]",
+      "hotkeys": [
+        {
+          "key": "F5",
+          "purpose": "Targeted asset scout for the clay trade-outpost candidate chain, Piastre/Guinea item paths, Piastre/Guinea buy recipe leads, resource/food/animal trader assets, outpost trade UI, and progression/unlock assets."
+        },
+        {
+          "key": "F6",
+          "purpose": "Loaded trade UI/object scout for buy, craft, list, market, contract, inventory, and vendor-like objects."
+        },
+        {
+          "key": "F7",
+          "purpose": "Bounded authority/function scout for buy, craft, vendor, market, contract, permit, delivery, reward, loot, chest, inventory slot/count, transaction, server, and authority names."
+        },
+        {
+          "key": "F8",
+          "purpose": "Disable further scans for the current run."
+        }
+      ],
+      "logMarkers": [
+        "session-start",
+        "loaded",
+        "begin asset-scout",
+        "end asset-scout",
+        "begin trade-object-scout",
+        "end trade-object-scout",
+        "begin authority-function-scout",
+        "end authority-function-scout",
+        "CoinPiastre",
+        "CoinGuinea",
+        "itemParams",
+        "count",
+        "warning",
+        "skip",
+        "disabled scans"
+      ],
+      "safety": {
+        "safeModeDefault": true,
+        "startupMutation": false,
+        "gameplayMutation": false,
+        "manualHotkeysOnly": true,
+        "killSwitch": "F8",
+        "fileLoggingDefault": true
+      }
+    },
+    {
+      "id": "TradeNetworkDrownedMerchantVisual",
+      "type": "ue4ss-lua-runtime-proof",
+      "version": "v004-mesh-direct-and-ui-scout",
+      "releaseChannel": "lab",
+      "installablePackage": false,
+      "path": "source/ue4ss/TradeNetworkDrownedMerchantVisual",
+      "purpose": "Manual visual-only runtime proof with tn console/dashboard bridge commands that swap the player-built Resources/Food/Animals trader booth buyer actors to the regular unarmored drowned mesh, write the direct Mesh/SkinnedAsset/material path after composite fields, hide pirate weapon meshes, and provide a read-only trade UI portrait scout without touching trade behavior.",
+      "dedicatedLog": "Scripts/TradeNetworkDrownedMerchantVisual.log",
+      "logPrefix": "[TradeNetworkDrownedMerchantVisual]",
+      "consoleCommand": "tn",
+      "dashboardBridge": {
+        "profileId": "tradenetwork",
+        "commandFile": "Scripts/dashboard-command.txt",
+        "ackFile": "Scripts/dashboard-command-ack.txt",
+        "commandMagic": "TRADENET-DASHBOARD-COMMAND v1",
+        "ackMagic": "TRADENET-DASHBOARD-ACK v1",
+        "pollMs": 1000,
+        "pendingBehavior": "One command file at a time; Workbench must refuse overwrite until acknowledged or deliberately cleared.",
+        "workbenchCommandIdFormat": "dashboard-YYYYMMDDHHMMSS-hex",
+        "runtimeCommandIdFormat": "tn-HHMMSS-####"
+      },
+      "hotkeys": [
+        {
+          "key": "F8",
+          "purpose": "Write a console-style status block to the log."
+        },
+        {
+          "key": "F9",
+          "purpose": "Apply the drowned visual pass to live BP_AnimatedActor_Buyer_01/02/03 booth actors."
+        },
+        {
+          "key": "F10",
+          "purpose": "Report live booth child actor, buyer mesh/composite/animation, weapon, and interaction component state."
+        },
+        {
+          "key": "F11",
+          "purpose": "Restore visual fields changed during the current run."
+        },
+        {
+          "key": "F7",
+          "purpose": "Disable further visual apply passes for the current run."
+        }
+      ],
+      "assetTargets": [
+        "/Game/Gameplay/Character/AI/NPC/Merchant/Merchant_Buyer/BP_AnimatedActor_Buyer_01",
+        "/Game/Gameplay/Character/AI/NPC/Merchant/Merchant_Buyer/BP_AnimatedActor_Buyer_02",
+        "/Game/Gameplay/Character/AI/NPC/Merchant/Merchant_Buyer/BP_AnimatedActor_Buyer_03",
+        "/Game/Character/Skeletal_Meshes/Human/Regular/Drowned/Meshes/SK_Drowned_Male_01",
+        "/Game/Character/Skeletal_Meshes/Human/Regular/Drowned/Materials/MI_Drowned_Male_Medium"
+      ],
+      "mobileSafeBridgeCommands": [
+        "tn help",
+        "tn ping",
+        "tn cockpit",
+        "tn now",
+        "tn next",
+        "tn status",
+        "tn goals",
+        "tn goal",
+        "tn todo",
+        "tn route",
+        "tn plan",
+        "tn session <short-test-name>",
+        "tn mark <label>",
+        "tn handoff",
+        "tn config",
+        "tn safe",
+        "tn safety",
+        "tn assets",
+        "tn report",
+        "tn report-resources",
+        "tn report-food",
+        "tn report-animals",
+        "tn portrait",
+        "tn ui"
+      ],
+      "desktopOnlyBridgeCommands": [
+        "tn scan",
+        "tn apply",
+        "tn f9",
+        "tn apply-resources",
+        "tn apply-food",
+        "tn apply-animals",
+        "tn rebuild",
+        "tn rebuild-resources",
+        "tn rebuild-food",
+        "tn rebuild-animals",
+        "tn restore",
+        "tn f11",
+        "tn disable",
+        "tn f7",
+        "tn enable"
+      ],
+      "bridgeCommands": [
+        "tn help",
+        "tn ping",
+        "tn cockpit",
+        "tn now",
+        "tn next",
+        "tn status",
+        "tn goals",
+        "tn goal",
+        "tn todo",
+        "tn route",
+        "tn plan",
+        "tn session drowned_booth_resources",
+        "tn mark before_resources_apply",
+        "tn report",
+        "tn report-resources",
+        "tn scan",
+        "tn apply",
+        "tn f9",
+        "tn apply-resources",
+        "tn report-food",
+        "tn apply-food",
+        "tn report-animals",
+        "tn apply-animals",
+        "tn rebuild",
+        "tn rebuild-resources",
+        "tn rebuild-food",
+        "tn rebuild-animals",
+        "tn portrait",
+        "tn ui",
+        "tn restore",
+        "tn f11",
+        "tn disable",
+        "tn f7",
+        "tn enable",
+        "tn assets",
+        "tn config",
+        "tn safe",
+        "tn safety",
+        "tn handoff"
+      ],
+      "safety": {
+        "startupMutation": false,
+        "gameplayMutation": "visual-components-only",
+        "inventoryMutation": false,
+        "tradeUiMutation": false,
+        "portraitScoutMutation": false,
+        "saveMutation": false,
+        "manualHotkeysOnly": true,
+        "killSwitch": "F7",
+        "restoreKey": "F11",
+        "mobileLanMutationCommandsAllowed": false,
+        "usesFullDrownedEnemyBlueprint": false,
+        "fileLoggingDefault": true
+      }
+    }
+  ],
+  "buildGate": {
+    "status": "blocked-pending-runtime-field-proof",
+    "doNotBuild": true,
+    "requiredBeforeBuild": [
+      "Confirm the Trade Outpost/resource trader is the player-facing surface, or document if permit/contract market is actually the surface.",
+      "Confirm one existing stock/list owning source and exact editable field.",
+      "Find one item price or trade-value source cooked path and field or row source.",
+      "Confirm whether purchase prices use Piastre, Guinea, another DID currency item, a wallet-like component, or a recipe cost field.",
+      "Confirm the exact cost item path, cost quantity field, source inventory group, and output inventory group for the first test purchase.",
+      "Confirm that TradeNetwork never assumes a single canonical currency wallet or merges duplicate currency stacks.",
+      "Confirm duplicate Piastre/Guinea stack consumption behavior without normalizing, merging, topping up, or editing currency stacks.",
+      "Confirm ship inventory remains unchanged unless the selected trade route explicitly proves ship inventory is the source inventory.",
+      "Confirm save/reload behavior from a controlled throwaway test while keeping raw save dumps, private save paths, character IDs, and screenshots out of tracked docs.",
+      "Determine whether the player-facing route is the Trade Outpost/resource trader route, permit/base market, contract market, generic merchant, or another trade UI path.",
+      "Confirm whether the first build can replace one existing row instead of adding a new market entry.",
+      "Identify any progression, boss, permit, recipe, discovery, delivery timer, package/container, or opened-output fields involved in the target.",
+      "Determine whether vendor purchase validation is host/server authoritative.",
+      "Inspect or re-export the exact trade-outpost recipe, item, items-creator, and loot-table assets so fields and classes are known before editing.",
+      "Confirm DA_RD_CID_TradeOutpost_ClayT01_01 is safe as the first tiny vendor/item test target."
+    ]
+  },
+  "dependencies": [],
+  "conflicts": [
+    {
+      "id": "mods-overriding-vendor-inventory-or-shop-price-data",
+      "severity": "warning",
+      "reason": "Only one pak override for the same vendor stock, recipe, item price, or shop data target will win at load time unless a compatibility patch merges the changes."
+    },
+    {
+      "id": "mods-overriding-market-contract-localization-or-building-data",
+      "severity": "warning",
+      "reason": "Public merchant-style mods show that market/contract listings may overlap with building-name, localization, recipe, package/container, or merchant-listing overrides."
+    },
+    {
+      "id": "mods-overriding-currency-items-or-buy-recipes",
+      "severity": "warning",
+      "reason": "Mods that override Piastre/Guinea item data, buy recipe data, wallet/currency behavior, or shared economy recipes may change cost display, validation, stack counts, or purchase authority."
+    },
+    {
+      "id": "mods-overriding-player-built-trader-booth-buyer-visuals",
+      "severity": "warning",
+      "reason": "A future cooked Blueprint visual override would conflict with other mods that override BP_AnimatedActor_Buyer_01, BP_AnimatedActor_Buyer_02, or BP_AnimatedActor_Buyer_03."
+    }
+  ],
+  "testSessions": [],
+  "knownRisks": [
+    "The staged UE4SS files are only the lab drowned-merchant visual helper; the TradeNetwork economy package is still not package-ready.",
+    "Do not build or publish economy files until sourceAssets contains build-approved cooked paths and one tiny vendor test target is selected.",
+    "Candidate cooked vendor, shop, item, price, recipe, and loot data paths have been found, but their fields and override relationships are not proven yet.",
+    "Windrose is Early Access; cooked data paths and vendor systems may change after updates.",
+    "Client/server authority for vendor stock and purchase prices is unverified.",
+    "Piastre and Guinea are confirmed as normal save-facing inventory stack items, and currency can exist in more than one location; TradeNetwork must not assume a single canonical wallet.",
+    "Duplicate currency stack consumption behavior is unknown; TradeNetwork must not merge, normalize, top up, or bulk-edit stacks during proof or release.",
+    "Ship inventory can contain currency-like stacks in Character Editor output; TradeNetwork must prove the purchase source before touching or relying on ship inventory.",
+    "Character Editor research is mapping evidence only. Do not call the editor API, commit raw save dumps, or use save mutation as the TradeNetwork release route.",
+    "Visible prices may be driven by Piastre/Guinea item paths, another currency item, a wallet-like component, recipe cost fields, or UI view models; the exact route is not proven.",
+    "The active FModel export root is an older project path outside this workspace; keep Workbench settings intact or research requests will lose static coverage.",
+    "Broad asset-request terms such as package, stock, and recipe are noisy against Unreal JSON metadata; prefer exact TradeOutpost, Trader, UI, and asset-name fragments.",
+    "Adding new market rows may leave save or uninstall behavior unproven; first proof should replace one existing row.",
+    "Progression gates, boss unlocks, permit requirements, delivery timers, and package/container outputs may be separate fields from stock and price.",
+    "Any runtime discovery needed for internal names must stay lab-only, read-only, bounded, and separately documented.",
+    "TradeNetworkScout is discovery source only and must not be copied into a release package.",
+    "TradeNetworkScout.log is evidence output only; do not package or publish it.",
+    "TradeNetworkDrownedMerchantVisual is a staged lab proof, not a cooked pak override or public release package.",
+    "TradeNetworkDrownedMerchantVisual v004 keeps the Steam screenshot key unbound; old logs mentioning that key are stale evidence from earlier installed runs and must not be treated as current controls.",
+    "The v003 Animal Products proof changed composite refs and hid weapons but missed the visible native Mesh property; v004 must be loaded after a game restart before judging the drowned world-booth body or trade-window portrait result.",
+    "TradeNetwork visual apply, rebuild, restore, disable, and enable bridge commands are desktop-only lab actions; Mobile/LAN is limited to report/status/log-label commands and the read-only portrait/UI scout.",
+    "The drowned visual proof changes only live visual components and must pass Resources, Food, Animals, trade interaction, save/reload, and removal tests before any cooked Blueprint override is attempted.",
+    "ABP_Drowned is disabled by default because it may depend on AI-side state; preserve the passive buyer idle until separately proven."
+  ],
+  "uninstall": {
+    "strategy": "remove-listed-files",
+    "notes": "For the current lab helper, remove the TradeNetworkDrownedMerchantVisual folder from the UE4SS Mods folder and remove or disable its entry from mods.txt/enabled.txt. Future economy packages must list every installed file here before testing."
+  },
+  "links": {
+    "source": "",
+    "nexus": "",
+    "curseforge": "",
+    "github": ""
+  }
+}

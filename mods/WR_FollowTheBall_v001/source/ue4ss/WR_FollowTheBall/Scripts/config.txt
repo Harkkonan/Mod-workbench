@@ -1,0 +1,87 @@
+# Follow the Ball - v001
+#
+# Runtime lab mod for pulling dropped item or pickup-looking actors toward a
+# manually set target. Safe default: no startup pull, actor fallback off.
+
+LOG_LEVEL=info
+ENABLE_FILE_LOG=true
+
+# Safe mode enforces conservative project-rule defaults: explicit target
+# required, broad actor fallbacks off, and lower scan/report caps.
+SAFE_MODE=true
+
+# Manual controls.
+# F12 is reserved for Steam screenshots by the Workbench project rules.
+SET_TARGET_KEY=F8
+ARM_KEY=F9
+REPORT_KEY=F10
+HUNT_KEY=F11
+KILL_KEY=F7
+
+# Targeting.
+# actor: target updates to the nearest matching visual actor. Current research
+# starts with Doctor Galen/GalenSkelton, JohnDoe if present, and boar actors.
+# In actor mode, "ball targets" only previews matches. Press F8 or run
+# "ball target" to choose one before F9/ball arm can pull anything.
+# marker: stand at the gather point, then press F8 or run "ball target".
+# player: target updates to the player each pull tick.
+TARGET_MODE=actor
+VISUAL_TARGET_CLASSES=BP_NPC_GalenSkelton_C,BP_NPC_JohnDoe_C,BP_NPC_QuestStatic_JohnDoe_C,BP_Mob_Boar_C,BP_Mob_Boar_Mega_C,BP_Mob_BoarMale_C,BP_Mob_BoarFemale_C,BP_Mob_Boar_Male_C,BP_Mob_Boar_Female_C,BP_NPC_Base_C,BP_R5AICharacter_Base_C,Actor
+VISUAL_TARGET_PATTERNS=galenskelton,npc_galen,galen,johndoe,john_doe,john doe,bp_mob_boar,bp_mob_boar_mega,boarmale,boarfemale,boarmega,boar
+VISUAL_TARGET_EXCLUDE_PATTERNS=widget,ui,text,tooltip,inventory,slot,camera,controller,state,component,spawner,spawnpoint,nest,patrol,audio,sound,water,ship,boat,loot,drop,item,pickup,resource,foliage
+VISUAL_TARGET_RADIUS=9000
+TARGET_REFRESH_MS=750
+MAX_TARGETS_PER_CLASS=80
+ENABLE_VISUAL_TARGET_FALLBACK=false
+REQUIRE_EXPLICIT_TARGET=true
+
+# Pull behavior.
+PULL_INTERVAL_MS=250
+PULL_RADIUS=2500
+ARRIVAL_RADIUS=80
+TARGET_Z_OFFSET=35
+PULL_STRENGTH_PER_SECOND=3.5
+MAX_STEP_PER_TICK=320
+MIN_STEP_PER_TICK=18
+TELEPORT_MOVES=true
+LOG_TICK_SUMMARY=true
+TICK_LOG_EVERY=8
+
+# Actor scan safety.
+# Leave actor fallback off until the true Windrose dropped-item class is known.
+ENABLE_ACTOR_FALLBACK=false
+MAX_OBJECTS_PER_CLASS=90
+MAX_ACTORS_PER_TICK=180
+MAX_REPORT_LINES=80
+MAX_CLASSES_PER_HUNT=20000
+MAX_HUNT_RESULTS=350
+
+# Candidate classes. Missing classes are harmless. Add the real class here
+# after F11/ball hunt or F10/ball report identifies it.
+SCAN_CLASSES=BP_DroppedItem_C,BP_DropItem_C,BP_ItemDrop_C,BP_ItemPickup_C,BP_Pickup_C,BP_LootPickup_C,BP_LootDrop_C,R5DroppedItemActor,R5ItemDropActor,R5PickupActor,R5LootActor,Actor
+
+# Name filters for the candidate actor scan. Goat horn research found:
+# /Game/TMP/ResourcesTEMP/Loot/SM_Loot_T02_GoatHorn_01
+# /R5BusinessRules/InventoryItems/DefaultItems/Resource/DA_DID_Resource_GoatHorn_T02
+INCLUDE_PATTERNS=goathorn,goat_horn,goat horn,sm_loot_t02_goathorn_01,da_did_resource_goathorn_t02,t_itemicon_loot_t02_goathorn_01,drop,dropped,pickup,pickupable,loot,item,bag,crate,resource,material,coin,piastre,guinea
+EXCLUDE_PATTERNS=widget,ui,text,tooltip,inventory,slot,player,character,pawn,ship,boat,npc,ai,mob,animal,camera,controller,state,component,spawner,quest,scenario,manager,audio,sound,water,wind
+CLASS_HUNT_PATTERNS=goathorn,goat_horn,goat horn,lootpickup,pickupresource,drop,dropped,pickup,pickupable,loot,item,bag,crate,resource,material,coin,piastre,guinea,collect,collectible
+
+# Console and Workbench dashboard bridge.
+# Commands:
+#   ball cockpit
+#   ball target
+#   ball targets
+#   ball report
+#   ball arm
+#   ball disarm
+#   ball hunt
+#   ball handoff
+ENABLE_CONSOLE_INTERFACE=true
+CONSOLE_COMMAND=ball
+CONSOLE_DEFAULT_SESSION=default
+ENABLE_DASHBOARD_COMMAND_BRIDGE=true
+DASHBOARD_COMMAND_FILE=dashboard-command.txt
+DASHBOARD_ACK_FILE=dashboard-command-ack.txt
+DASHBOARD_COMMAND_POLL_MS=1000
+DASHBOARD_COMMAND_MAX_BYTES=4096

@@ -1,0 +1,237 @@
+{
+  "schemaVersion": "1.0",
+  "id": "AlphaGoatProject",
+  "displayName": "Alpha Goat Project",
+  "author": "Brian",
+  "version": "0.4.0",
+  "workbenchBuild": "v004-research-tool-pak-targets",
+  "modType": "hybrid",
+  "intendedReleaseModType": "pak-iostore",
+  "summary": "Research-backed Alpha Goat Project workspace. The existing UE4SS package is a lab-only v003 bridge artifact; the dedicated-server target is now a PAK/IoStore cooked-data override for goat population, strength, aggression, and damage.",
+  "game": "Windrose",
+  "gameVersionTested": "unknown-2026-05-17",
+  "releaseChannel": "lab",
+  "confidence": "candidate",
+  "createdUtc": "2026-05-17T00:00:00Z",
+  "updatedUtc": "2026-05-17T00:00:00Z",
+  "isInstallable": false,
+  "packageReady": false,
+  "planningInstallTarget": "workbench-only",
+  "installTargets": [
+    "workbench-only"
+  ],
+  "requiresAllPlayers": "unknown",
+  "serverSupport": "dedicated-server-untested",
+  "loadOrder": {
+    "prefix": "120",
+    "hint": "runtime-gameplay-wildlife-balance",
+    "mustLoadAfter": [],
+    "mustLoadBefore": []
+  },
+  "variants": {
+    "scope": "goat actors and goat-related spawners",
+    "mode": "more plentiful stronger aggressive goats",
+    "implementation": "v003 runtime bridge retained as lab artifact only; v004 research-tool targets point to pak-iostore cooked-data overrides",
+    "dedicatedServerTarget": "pak-iostore installed on the dedicated server content path",
+    "researchDossier": "_analysis/WindroseAssetLibrary/requests/20260517-063143-AlphaGoatProject_goat_spawner_pak_targets.md",
+    "labRuntimeArtifact": "dist/AlphaGoatProject_v003.zip",
+    "labHotkeys": "F8 apply, F9 report, F10 class hunt, F11 bridge status",
+    "labConsoleCommand": "agp",
+    "labBridgeCommands": "agp cockpit, agp report, agp apply, agp apex, agp hunt, agp handoff"
+  },
+  "runtimeMarkers": {
+    "version": "v003-dashboard-console-bridge-apex-goats",
+    "important": [
+      "console-interface registered command=agp",
+      "dashboard-bridge watching",
+      "dashboard-bridge command-received",
+      "dashboard-bridge command-ack",
+      "field-change",
+      "apply-pass end",
+      "goat-candidate",
+      "goat-class-candidate",
+      "goat-class-func",
+      "goat-aggressive",
+      "goat-aggro-range",
+      "goat-respawn-target",
+      "apex-profile",
+      "console-handoff"
+    ]
+  },
+  "files": [],
+  "labArtifacts": [
+    {
+      "relativePath": "dist/AlphaGoatProject_v003.zip",
+      "role": "deprecated-ue4ss-runtime-lab-package",
+      "notes": "Useful only for local runtime bridge experiments. Do not use as the dedicated-server release."
+    }
+  ],
+  "sourceAssets": [
+    {
+      "assetPath": "/Game/IslandGenerator/FoliageCollection/FC_Spawners/FC_Spawners_Highland_H02",
+      "class": "R5FoliageCollection",
+      "changeSummary": "Primary goat population collection. Contains WolfPatrol, GoatF, and GoatPatrol foliage types for Highland H02 grass.",
+      "confidence": "linked",
+      "evidence": "_analysis/WindroseAssetLibrary/requests/20260517-063143-AlphaGoatProject_goat_spawner_pak_targets.md"
+    },
+    {
+      "assetPath": "/Game/IslandGenerator/FoliageTypes/FT_Spawners/FT_SP_GoatF",
+      "class": "R5FoliageType",
+      "changeSummary": "Female goat spawner foliage type. Current export shows Shadow 11000, CollisionRadius 1500, Distance.Min 1000, and flatness/extrusion placement radii.",
+      "confidence": "linked",
+      "evidence": "_analysis/WindroseAssetLibrary/requests/20260517-063143-AlphaGoatProject_goat_spawner_pak_targets.md"
+    },
+    {
+      "assetPath": "/Game/IslandGenerator/FoliageTypes/FT_Spawners/FT_SP_GoatPatrol",
+      "class": "R5FoliageType",
+      "changeSummary": "Goat patrol spawner foliage type. Current export shows Shadow 9200, CollisionRadius 1500, Distance.Min 1000, and flatness/extrusion placement radii.",
+      "confidence": "linked",
+      "evidence": "_analysis/WindroseAssetLibrary/requests/20260517-063143-AlphaGoatProject_goat_spawner_pak_targets.md"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/Player/Parameters/CT_CharactersAttributes",
+      "class": "CurveTable",
+      "changeSummary": "Goat strength rows live here, including GoatF/GoatM/GoatBig health, max health, armor, posture, defence power, and attack power.",
+      "confidence": "linked",
+      "evidence": "mods/AlphaGoatProject/notes/research-tool-pak-targets.md"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Goat/GoatF/Parameters/GE_Mob_GoatF_DefaultAttributes",
+      "class": "GameplayEffect",
+      "changeSummary": "Female goat default attributes point to GoatF_* rows in CT_CharactersAttributes.",
+      "confidence": "linked",
+      "evidence": "mods/AlphaGoatProject/notes/research-tool-pak-targets.md"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Goat/GoatM/Parametrs/GE_Mob_GoatM_DefaultAttributes",
+      "class": "GameplayEffect",
+      "changeSummary": "Male goat default attributes point to GoatM_* rows in CT_CharactersAttributes. Path spelling is Parametrs in the shipped assets.",
+      "confidence": "linked",
+      "evidence": "mods/AlphaGoatProject/notes/research-tool-pak-targets.md"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Goat/GoatMega/Parameters/GE_Mob_GoatMega_DefaultAttributes",
+      "class": "GameplayEffect",
+      "changeSummary": "Mega goat default attributes point to GoatBig_* rows in CT_CharactersAttributes.",
+      "confidence": "linked",
+      "evidence": "mods/AlphaGoatProject/notes/research-tool-pak-targets.md"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Goat/GoatF/Behavior/DA_Mob_GoatF_AIPawnParams",
+      "class": "R5AIPawnParams",
+      "changeSummary": "Female goat aggression radius, aggression speed, chase radius, spawn-zone radius, and attack detection data.",
+      "confidence": "linked",
+      "evidence": "mods/AlphaGoatProject/notes/research-tool-pak-targets.md"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Goat/GoatM/Behavior/Default/DA_Mob_GoatM_AIPawnParams",
+      "class": "R5AIPawnParams",
+      "changeSummary": "Male goat aggression radius, aggression speed, chase radius, spawn-zone radius, and attack detection data.",
+      "confidence": "linked",
+      "evidence": "mods/AlphaGoatProject/notes/research-tool-pak-targets.md"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Goat/GoatMega/Behavior/Default/DA_Mob_GoatMega_AIPawnParams",
+      "class": "R5AIPawnParams",
+      "changeSummary": "Mega goat aggression radius, aggression speed, chase radius, spawn-zone radius, and attack detection data.",
+      "confidence": "linked",
+      "evidence": "mods/AlphaGoatProject/notes/research-tool-pak-targets.md"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Goat/GoatF/Behavior/DA_Mob_GoatF_StateTreeParams",
+      "class": "R5AIStateTreeComponentParams",
+      "changeSummary": "Female goat state map. Aggressive state currently maps to ST_Mob_GoatF_Fear, so true female aggression requires behavior-state work.",
+      "confidence": "linked",
+      "evidence": "mods/AlphaGoatProject/notes/research-tool-pak-targets.md"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Goat/GoatM/Behavior/Default/DA_Mob_GoatM_StateTreeParams",
+      "class": "R5AIStateTreeComponentParams",
+      "changeSummary": "Male goat state map. Aggressive state maps to ST_Mob_GoatM_Aggressive.",
+      "confidence": "linked",
+      "evidence": "mods/AlphaGoatProject/notes/research-tool-pak-targets.md"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Goat/GoatMega/Behavior/Default/DA_Mob_GoatMega_StateTreeParams",
+      "class": "R5AIStateTreeComponentParams",
+      "changeSummary": "Mega goat state map. Aggressive state maps to ST_Mob_GoatMega_Aggressive.",
+      "confidence": "linked",
+      "evidence": "mods/AlphaGoatProject/notes/research-tool-pak-targets.md"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Goat/GoatM/Melee",
+      "class": "R5DamageGEParams",
+      "changeSummary": "Male goat melee damage params: L1/L2 DamageInterval 220 and Charge 275.",
+      "confidence": "linked",
+      "evidence": "mods/AlphaGoatProject/notes/research-tool-pak-targets.md"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Goat/GoatMega/Melee",
+      "class": "R5DamageGEParams",
+      "changeSummary": "Mega goat melee damage params: H1/L1/L2 DamageInterval 285 and Charge 355.",
+      "confidence": "linked",
+      "evidence": "mods/AlphaGoatProject/notes/research-tool-pak-targets.md"
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "UE4SS",
+      "required": false,
+      "notes": "Only required for the deprecated v003 lab runtime artifact. The intended dedicated-server PAK release should not depend on UE4SS."
+    }
+  ],
+  "conflicts": [
+    {
+      "id": "mods-changing-CT_CharactersAttributes",
+      "severity": "warning",
+      "reason": "Goat strength rows live in the shared character attributes curve table; another mod touching the same table can override or be overridden."
+    },
+    {
+      "id": "mods-changing-goat-ai-or-melee-data",
+      "severity": "warning",
+      "reason": "Goat AIPawn, StateTree, Agent, and melee damage assets are direct behavior targets."
+    },
+    {
+      "id": "mods-changing-IslandGenerator-spawner-collections",
+      "severity": "warning",
+      "reason": "Highland H02 spawner collections and goat foliage types control goat population placement."
+    }
+  ],
+  "testSessions": [
+    {
+      "sessionId": "2026-05-17_AlphaGoatProject_v001",
+      "summaryPath": "mods/AlphaGoatProject/sessions/2026-05-17_AlphaGoatProject_v001/summary.md",
+      "result": "superseded-by-v002"
+    },
+    {
+      "sessionId": "2026-05-17_AlphaGoatProject_v002",
+      "summaryPath": "mods/AlphaGoatProject/sessions/2026-05-17_AlphaGoatProject_v002/summary.md",
+      "result": "superseded-by-v003"
+    },
+    {
+      "sessionId": "2026-05-17_AlphaGoatProject_v003",
+      "summaryPath": "mods/AlphaGoatProject/sessions/2026-05-17_AlphaGoatProject_v003/summary.md",
+      "result": "superseded-by-v004-research-tool-pak-targets"
+    }
+  ],
+  "knownRisks": [
+    "The v003 UE4SS runtime artifact is not a dedicated-server release and is not known to work on dedicated servers.",
+    "The dedicated-server target is now pak-iostore cooked-data override work, but no PAK/IoStore build has been created or tested yet.",
+    "FModel JSON exports are research evidence, not directly installable game assets.",
+    "Changing IslandGenerator spawner collections or foliage placement constraints can affect world generation, spawn density, and save behavior.",
+    "Female goats currently map the aggressive state to fear behavior; making them truly attack may require state-tree or behavior remapping, not only numeric tuning.",
+    "Population tuning should be tested after strength/aggression changes because it has higher world and save risk.",
+    "Dedicated-server behavior must be validated with a server start, client join, goat behavior proof, respawn proof, and uninstall proof.",
+    "Windrose is Early Access; class names and reflected property names may change after updates."
+  ],
+  "uninstall": {
+    "strategy": "remove-listed-files",
+    "notes": "No v004 installable files exist yet. If the deprecated v003 lab runtime was installed, remove the UE4SS AlphaGoatProject mod folder and remove or disable AlphaGoatProject : 1 in mods.txt."
+  },
+  "links": {
+    "source": "",
+    "nexus": "Reference only, no file reuse: https://www.nexusmods.com/windrose/mods/324",
+    "curseforge": "",
+    "github": ""
+  }
+}

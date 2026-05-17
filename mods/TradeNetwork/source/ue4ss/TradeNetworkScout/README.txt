@@ -1,0 +1,63 @@
+TradeNetworkScout
+=================
+
+Lab-only UE4SS discovery helper for TradeNetwork.
+
+Current source version: v003-currency-character-editor-targets.
+
+This is not an installable TradeNetwork gameplay package. It is a read-only
+runtime scout for finding vendor/shop/recipe/price/quantity relationships and
+authority signals before any pak override is built.
+
+Manual hotkeys:
+
+- F5: targeted asset scout for the current clay trade-outpost candidate chain,
+  resource/food/animal trader assets, outpost trade UI, Piastre/Guinea currency
+  item and buy-recipe leads, and progression/unlock assets.
+- F6: trade UI/object scout for loaded buy/craft/list, market, contract,
+  inventory, and vendor-like objects.
+- F7: bounded authority/function scout for buy, craft, vendor, market,
+  contract, permit, delivery, unlock, inventory, and server-like function names.
+- F8: disable further scans for the current run.
+
+Expected evidence:
+
+- Exact class and object names for the targeted assets.
+- Readable property names that look like stock, price, cost, output, quantity,
+  item, recipe, loot, currency, or vendor relationships.
+- Function names that suggest whether vendor purchases are validated by server,
+  host, inventory, craft, or trade systems.
+- Market, contract, permit, delivery, timer, unlock, boss flag, package, crate,
+  container, localization, or building references that explain why existing
+  market entries should be replaced instead of adding unproven entries.
+- Trade Outpost/resource trader evidence, especially DA_BI_Employee_Trader_*,
+  DA_CraftParams_Outpost, BP_HFSM_Trade_Outpost, WBP_CraftTrade_Outpost_*,
+  RecipeOutpostProgression, and RecipeLootUnlock relationships.
+- Currency cost evidence, especially whether Piastre/Guinea appear as normal
+  inventory DID stack items, recipe costs, wallet/currency components, or trade
+  UI values.
+- Runtime authority vocabulary from the Character Editor research: `itemParams`,
+  slot `count`, inventory modules/slots, reward rules, loot rules, chest rules,
+  and server/authority validation names.
+
+Safety:
+
+- No gameplay values are changed.
+- No inventory/save mutation is attempted.
+- The Character Editor research is used only as target mapping vocabulary. This
+  scout does not call the editor API and does not read or write private saves.
+- No automatic scan runs on startup except the load marker.
+- Broad scans are capped and manual-hotkey only.
+- Safe mode is on by default and lowers the broadest scan caps.
+- Hotkey scan bodies use begin/end/warning/skip markers.
+- F8 is the kill switch if the runtime starts behaving oddly.
+- A dedicated `Scripts/TradeNetworkScout.log` is written when file logging is
+  enabled; use `UE4SS.log` as fallback if the scout fails before opening it.
+
+After a run:
+
+1. Copy `TradeNetworkScout.log` and the fresh UE4SS.log into the project evidence flow.
+2. Search for `[TradeNetworkScout]`, `begin`, `end`, `warning`, `skip`, and
+   `disabled scans`.
+3. Record findings in `mods/TradeNetwork/notes/asset-name-relationship-targets.md`.
+4. Keep TradeNetwork non-installable until one tiny build target is proven.

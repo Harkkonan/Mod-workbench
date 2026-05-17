@@ -1,0 +1,267 @@
+# Windrose Mod Release Workflow
+
+Last updated: 2026-05-17
+
+Purpose: provide a repeatable workflow for creating, testing, packaging, publishing, updating, and retiring Windrose mods in a community-standard way.
+
+## 1. Define The Mod
+
+Before creating folders or files, restate the request in plain language when the idea is new, ambiguous, risky, or release-shaped.
+
+Confirm:
+
+- the gameplay fantasy or player-facing goal
+- what the mod should change or observe
+- whether it sounds like a pak override, UE4SS runtime tool, tool-only workflow, or hybrid
+- what assumptions need proof
+- what the first safe test should be
+
+Create or confirm:
+
+- public display name
+- technical ID
+- mod type
+- install target
+- player/server requirement
+- intended behavior
+- source assets or runtime targets
+- known conflicts
+- rollback plan
+
+Example:
+
+```text
+Display name: More Clay - 10x Yield - 1h Respawn
+ID: WR_ResourceClay_Yield10_Respawn1h
+Type: pak-iostore
+Install target: listen-host/client
+Expected behavior: clay resource behavior changes in hosted sessions
+```
+
+## 2. Create A Workspace Folder
+
+Recommended structure:
+
+```text
+mods/
+  WR_ResourceClay_Yield10_Respawn1h/
+    manifest/
+      mod.json
+    source/
+    stage/
+    dist/
+    sessions/
+    notes/
+```
+
+Keep generated public packages in `dist/`.
+
+## 3. Make Or Import The Mod Files
+
+For pak mods:
+
+- keep pak basenames stable
+- preserve `_P` convention when used
+- keep `.pak`, `.ucas`, and `.utoc` together when the mod requires IoStore files
+- record source cooked asset paths in `mod.json`
+
+For UE4SS Lua mods:
+
+- use `Mods/<ModName>/Scripts/main.lua`
+- write `mods.txt` / `enabled.txt` as plain ASCII when the workbench controls them
+- include the mod ID in log output
+- keep F12 free for Steam screenshots; do not use it for hotkeys, fallback keys, kill switches, scout keys, or dashboard aliases unless the user explicitly overrides the reservation
+- keep risky mutation switches off by default
+- document and use the UE4SS crash protection pattern: guarded reads, protected calls where practical, capped scans, kill switches, and begin/end/warning markers
+
+## 4. Validate The Package
+
+Check:
+
+- archive has one top-level folder
+- no loose root mod files
+- `mod.json` exists
+- `README.md` exists
+- `CHANGELOG.md` exists
+- README lists every in-game control, hotkey, scout key, or toggle the mod exposes, including what each key searches for or changes
+- README lists every console/dashboard bridge command the mod exposes, including console prefix, dashboard profile, command risk level, and whether it is mobile-safe
+- install files are listed in `mod.json`
+- file hashes are recorded when possible
+- uninstall strategy is clear
+- conflicts are declared
+
+## 5. Install Into A Controlled Test
+
+Before installing:
+
+- create or update a backup
+- snapshot installed mods
+- record install target
+- record current game version or date
+
+For pak tests:
+
+- install into the expected `~mods` folder
+- remove unrelated test paks unless the session is explicitly a compatibility test
+- start the game fresh when testing cooked asset load behavior
+
+For UE4SS tests:
+
+- install/update the runtime tool
+- confirm the mod is enabled
+- confirm log output proves the expected version loaded
+- start with safe mode enabled (if the mod provides it), then graduate to normal mode after basic proof
+- avoid enabling loops/timers until the hotkey-driven scout path behaves safely
+- if the mod uses log-based scouts, hotkeys, verification markers, or support diagnostics, update the Workbench `Copy + Prepare Analysis` handoff patterns before testing
+- if the mod uses the dashboard command bridge, verify the console prefix, bridge profile, `dashboard-command.txt`, `dashboard-command-ack.txt`, full allowlist, and mobile-safe subset before testing
+- queue one safe dashboard command, verify the game writes an `ok` acknowledgement, confirm the dashboard refuses to overwrite a pending command, and clear pending only when deliberate
+- if using Mobile/LAN, record the LAN mode, paired PIN use, command sent, and that the command belongs to the mobile-safe subset
+- run `Copy + Prepare Analysis` after the in-game test and confirm the handoff file includes the mod's important markers
+
+## 6. Create A Test Session
+
+Use session language carefully:
+
+- Install session: proves files were copied, runtime mods were enabled, backups/snapshots were recorded, and installed files are known.
+- Gameplay test session: proves the game loaded the mod and the expected behavior, log markers, conflicts, crash result, or rollback result were observed.
+
+An install session is useful evidence, but it is not by itself gameplay proof.
+For bridge-enabled runtime mods, save or summarize the latest bridge ack details
+and command IDs in the gameplay session. Include whether the test used desktop
+dashboard commands, the Mobile/LAN companion, or both.
+
+Recommended folder:
+
+```text
+_analysis/WindroseModWorkbench/sessions/
+  2026-05-15_WR_ResourceClay_Yield10_Respawn1h_v001/
+```
+
+Recommended contents:
+
+```text
+session.json
+installed-mods.json
+ue4ss.log
+companion-events.jsonl
+companion-map.json
+summary.md
+screenshots/
+```
+
+## 7. Run The Test
+
+Minimum test questions:
+
+- Did the game load the expected files?
+- Did UE4SS or the checker confirm expected values?
+- Did gameplay match the expected behavior?
+- Did uninstall restore the previous state?
+- Did the mod interact badly with known popular mods?
+- Did the Workbench analysis handoff capture the new log markers that Codex needs to review?
+
+For resource mods, record:
+
+- location or world context
+- baseline count/yield if known
+- modded count/yield
+- single-hit behavior
+- multi-hit behavior
+- respawn timing if relevant
+
+## 8. Write The Summary
+
+`summary.md` should include:
+
+- mod ID and version
+- date
+- game version or test date
+- install target
+- files installed
+- in-game controls, hotkeys, scouts, or toggles tested
+- exact search targets and useful/missing result markers for each tested key
+- expected behavior
+- observed behavior
+- pass/fail
+- known risks
+- next action
+- whether `Copy + Prepare Analysis` was updated and verified for any new log markers
+
+Use plain language so it can be pasted into Nexus, CurseForge, GitHub, or a Discord support answer.
+
+## 9. Build The Release Archive
+
+Recommended public archive:
+
+```text
+WR_ResourceClay_Yield10_Respawn1h/
+  mod.json
+  README.md
+  CHANGELOG.md
+  files/
+    pak/
+      WR_ResourceClay_Yield10_Respawn1h_v001_P.pak
+      WR_ResourceClay_Yield10_Respawn1h_v001_P.ucas
+      WR_ResourceClay_Yield10_Respawn1h_v001_P.utoc
+```
+
+The workbench can also generate convenience installers, but the archive should remain understandable without them.
+
+Workspace versus archive manifest rule:
+
+- In the source workspace, the canonical editable manifest lives at `mods/<ModName>/manifest/mod.json`.
+- In a built/shareable archive, `mod.json` should live at the archive's top-level folder so players and mod managers can find it immediately.
+- A generated package folder under `dist/` may contain a copied top-level `mod.json`, but it should be treated as build output, not the editable source manifest.
+
+## 10. Publish
+
+Before publishing, confirm:
+
+- title and description match the mod's actual behavior
+- install instructions mention client/server target
+- conflicts are listed
+- tested game version/date is visible
+- Early Access update risk is visible
+- changelog is included
+- uninstall instructions are included
+
+## 11. Update
+
+For updates:
+
+- before changing an existing runtime/dashboard feature, scan for all current
+  references to the command, hotkey, profile ID, version marker, and log marker
+- increment public `version`
+- increment workbench build if files changed
+- copy updated source files to `stage/` so the dashboard installs the correct version
+- update `sha256` and `sizeBytes` in `mod.json` for every changed file
+- sync `manifest/mod.json` with the root `mod.json` so both match
+- keep old release archives
+- add changelog entry
+- rebuild the dist zip with the updated `mod.json`, `README.md`, `CHANGELOG.md`, and `stage/` contents
+- if the Workbench dashboard has cached an old extraction in `PackageCache/`, delete the stale cache folder before re-inspecting
+- run the Workbench edit guard before launch, staging, or commit
+- after dashboard code edits, run syntax checks for touched dashboard JavaScript:
+  `server.js`, `web/app.js`, and `web/mobile.js`
+- after runtime source/stage edits, reinstall the runtime mod and verify the
+  installed UE4SS `Scripts/main.lua` and `Scripts/config.txt`
+- confirm the latest `UE4SS.log` load marker reports the expected version/build,
+  not a stale installed copy
+- re-run validation (health check should show no errors)
+- re-run at least one smoke test
+- mark older versions as obsolete only after replacement is verified
+
+## 12. Retire
+
+Retire a mod when:
+
+- the game update breaks it and no fix is planned
+- a safer replacement exists
+- it was an experiment and should not be public
+
+Retirement notes should include:
+
+- reason
+- last known working game version or date
+- replacement mod if any
+- uninstall instructions

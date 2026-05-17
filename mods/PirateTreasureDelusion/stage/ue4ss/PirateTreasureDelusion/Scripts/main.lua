@@ -1,0 +1,3348 @@
+local MOD_NAME = "PirateTreasureDelusion"
+local MOD_VERSION = "v0.51-guarded-slot-count-paint"
+local LOG_PREFIX = "[" .. MOD_NAME .. "]"
+
+local config = {
+    LOG_LEVEL = "info",
+    SCAN_KEY = "F4",
+    SCAN_CLASSES = "TextBlock",
+    MAX_OBJECTS_PER_CLASS = "1100",
+    MAX_TOTAL_MATCHES = "80",
+    MAX_CONTEXT_MATCHES = "0",
+    MAX_TARGET_MATCHES = "80",
+    NAME_FILTER = "inventory,item,slot,stack,count,amount,currency,coin,guinea,piastre,gold,silver,treasure,money,price,cost,trade,vendor,shop,chest,storage,wallet",
+    FOCUS_PATH_FILTER = "inventory,tooltip_item,wbp_tooltip_item,wbp_currency_item,txt_itemname,txt_amount,inventory_item,itemname,itemamount,selecteditem,selectedamount,currency,coin,guinea,piastre,wallet,money,trade,vendor,shop,chest,storage",
+    EXCLUDE_PATH_FILTER = "mapmarker,scenariopoi,poi,minimap,navigation,compass,quest,notification,hitmark,comfortzone,debug,inputhint,shortcuts,keyname",
+    PRINT_PROPERTY_CATALOG = "false",
+    PRINT_TEXT_VALUES = "true",
+    REPORT_ALL_TEXT_WIDGETS = "false",
+    TARGET_TEXT_FILTER = "piastre,guinea",
+    TEXT_VALUE_FILTER = "coin,guinea,piastre,gold,silver,treasure,money,price,cost,buy,sell,trade,total,full",
+    CURRENCY_RESEARCH_DOSSIER = "_analysis/windrose-currency-target-catalog-2026-05-16.md",
+    CHARACTER_EDITOR_RESEARCH_DOSSIER = "_analysis/windrose-character-editor-tool-analysis-2026-05-16.md",
+    PIASTRE_ITEM_PARAMS = "/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinPiastre_T02.DA_DID_Misc_CoinPiastre_T02",
+    GUINEA_ITEM_PARAMS = "/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinGuinea_T03.DA_DID_Misc_CoinGuinea_T03",
+    PIASTRE_CONFIRMED_MAX_STACK = "9999",
+    GUINEA_CONFIRMED_MAX_STACK = "9999",
+    CURRENCY_AGENT_EXPORT_LABEL = "Agent Edit windrose-collection-20260517-005007 inventory.csv",
+    PIASTRE_RECIPE_LEAD = "/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Piastre_Buy.DA_RD_Piastre_Buy",
+    GUINEA_RECIPE_LEAD = "/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Guinea_Buy.DA_RD_Guinea_Buy",
+    ENABLE_DISPLAY_PAINT = "true",
+    DISPLAY_PAINT_TEXT = "9999",
+    PIASTRE_FULL_STACK_TEXT = "9999",
+    GUINEA_FULL_STACK_TEXT = "9999",
+    DISPLAY_PAINT_CLASSES = "TextBlock",
+    DISPLAY_PAINT_NAME_FILTER = "txt_amount",
+    DISPLAY_PAINT_PATH_FILTER = "wbp_tooltip_item,txt_amount",
+    MAX_DISPLAY_PAINTS = "8",
+    DISPLAY_PAINT_RETRY_MS = "0,75,150,300,600",
+    ENABLE_ICON_COUNT_PAINT = "true",
+    ICON_COUNT_PAINT_CLASSES = "TextBlock",
+    ICON_COUNT_NAME_FILTER = "itemamount,txt_itemamount,amount,count,quantity,stack,txt_amount,txt_count,text_amount,text_count",
+    ICON_COUNT_PATH_FILTER = "wbp_inventoryslot,inventoryslot,wbp_inventory_item,inventory_item,inventory,slot,item,backpack,storage,chest,grid,cell,container",
+    ICON_COUNT_EXCLUDE_PATH_FILTER = "tooltip,wbp_tooltip_item,price,cost,trade,vendor,recipe,craft,level,shortcut,keyname",
+    ICON_COUNT_REQUIRE_NAME_MATCH = "true",
+    ICON_COUNT_VALUE_MIN = "1",
+    ICON_COUNT_VALUE_MAX = "9999",
+    MAX_ICON_COUNT_PAINTS = "1",
+    ICON_COUNT_PAINT_RETRY_MS = "75,150,300",
+    MAX_PROPERTIES_PER_OBJECT = "12",
+    MAX_VALUE_LENGTH = "160",
+    INCLUDE_DEFAULTS = "false",
+    STATUS_SCAN_KEY = "F5",
+    EQUIPMENT_UI_SCAN_KEY = "F6",
+    STATUS_EFFECT_UI_KEY = "F7",
+    STATUS_CLASS_HUNT_KEY = "F8",
+    STATUS_SCAN_CLASSES = "R5PlayerEquipment,R5EquipmentComponent,R5DefaultInventoryVM,BP_InventoryEquipmentManager_SC_C,WBP_PlayerEquipment_Panel_C,BP_HFSM_InventoryAndEquipment_C,BP_LongEffectPanelMounter_SC_C,BP_AdditionalStatsScreenEffects_SC_C,WBP_LongEffectsPanel_C",
+    STATUS_OBJECT_FILTER = "head,hat,helmet,mask,equip,equipment,equipped,gear,wear,worn,slot,item,default,inventory,player,widget,panel,viewmodel,vm,longeffect,effect,status",
+    STATUS_PROPERTY_FILTER = "head,hat,helmet,mask,equip,equipment,equipped,gear,wear,worn,slot,item,itemdef,definition,displayname,name,default,inventory,player,widget,panel,viewmodel,vm,longeffect,effect,status",
+    STATUS_FUNCTION_FILTER = "add,apply,activate,equip,unequip,wear,worn,equipment,slot,head,item,has,get,set",
+    MAX_STATUS_OBJECTS_PER_CLASS = "12",
+    MAX_STATUS_OBJECT_REPORTS = "8",
+    MAX_STATUS_PROPERTIES_PER_OBJECT = "26",
+    MAX_STATUS_COMPONENTS = "28",
+    MAX_STATUS_CLASS_HUNT_CLASSES = "2000",
+    MAX_STATUS_CLASS_HUNT_RESULTS = "140",
+    STATUS_EFFECT_TEXT_CLASSES = "TextBlock",
+    STATUS_EFFECT_TEXT_FILTER = "hunger,conquistador,bulwark,effects,effect,status,buff,stat bonuses,damage resistance,health,defence,defense,attack,stamina,vitality,endurance,strength,agility,precision,mastery",
+    STATUS_EFFECT_PATH_FILTER = "effect,status,buff,stat,bonus,long,character,info,panel,screen",
+    MAX_STATUS_EFFECT_TEXT_OBJECTS = "1200",
+    MAX_STATUS_EFFECT_TEXT_REPORTS = "40",
+    MAX_STATUS_EFFECT_ROWS = "16",
+    STATUS_BUFF_WIDGET_CLASSES = "WBP_CharacterBuff_C,WBP_CharacterBuffDescription_C",
+    STATUS_BUFF_WIDGET_FILTER = "hunger,conquistador,bulwark,effect,status,buff,characterbuff,characterstats,damage resistance,health",
+    STATUS_BUFF_PROPERTY_FILTER = "effect,status,buff,gameplay,ge,data,asset,row,name,description,text,icon,image,brush,count,stack,source,owner,equipment,set,duration,time,level,amount,value,stat,resistance,health",
+    ENABLE_STATUS_ROW_FIELD_SCOUT = "false",
+    ENABLE_STATUS_BUFF_WIDGET_SCOUT = "false",
+    ENABLE_STATUS_STRUCT_PROBE = "false",
+    MAX_STATUS_BUFF_WIDGET_OBJECTS = "18",
+    MAX_STATUS_BUFF_WIDGET_REPORTS = "12",
+    MAX_STATUS_BUFF_WIDGET_PROPERTIES = "24",
+    STATUS_ROW_FIELD_NAMES = "StatusEffect,StatusEffectData,DataAsset,RowName,Row,ID",
+    STATUS_ROW_FIELD_NESTED_NAMES = "Name,DisplayName,Title,Description,RowName,Row,ID,Id,Data,DataAsset,Asset,Definition,Effect,StatusEffect,GameplayEffect,Buff,Set,SetBonus,Source,Owner,Equipment,Value,Amount,Duration,Count",
+    MAX_STATUS_ROW_OBJECTS = "8",
+    MAX_STATUS_ROW_FIELDS = "8",
+    MAX_STATUS_ROW_FIELD_PROPERTIES = "10",
+    EQUIPMENT_ENTRY_FILTER = "head,hat,helmet,mask,equip,slot,item,default,inventory,player,panel,widget,vm",
+    MAX_EQUIPMENT_SLOT_ENTRIES = "4",
+    MAX_EQUIPMENT_ITEM_ENTRIES = "4",
+    MAX_EQUIPMENT_ENTRY_PROPERTIES = "8",
+    MAX_UI_EQUIPMENT_OBJECTS_PER_CLASS = "8",
+    EQUIPMENT_PANEL_WIDGET_CLASSES = "WBP_InventorySlot_Default_C,WBP_InventorySlot_Base_C,WBP_VirtualSlot_C,WBP_Inventory_Item_C,WBP_PlayerEquipment_Panel_C",
+    EQUIPMENT_PANEL_WIDGET_FILTER = "head,helmet,hat,mask,slot,item,equip,equipment,gear,wear,worn,icon,name,text,txt,button,border,image,panel,inventoryslot,virtualslot",
+    MAX_EQUIPMENT_PANEL_OBJECTS = "3",
+    MAX_EQUIPMENT_PANEL_WIDGETS_PER_CLASS = "1600",
+    MAX_EQUIPMENT_PANEL_WIDGET_REPORTS = "20",
+    MAX_EQUIPMENT_GLOBAL_WIDGET_REPORTS = "80",
+    MAX_EQUIPMENT_GLOBAL_WIDGETS_PER_CLASS = "16",
+    MAX_EQUIPMENT_GLOBAL_WIDGETS_PER_CLASS_HEAD = "8",
+    MAX_EQUIPMENT_GLOBAL_WIDGETS_PER_CLASS_TAIL = "8",
+    EQUIPMENT_GLOBAL_WIDGET_INDEX_WINDOW = "37-50",
+    MAX_HEAD_TRIGGER_CANDIDATES = "20",
+    MAX_HEAD_TRIGGER_DEPTH = "1",
+    ENABLE_FILE_LOG = "true",
+    ENABLE_CONSOLE_INTERFACE = "true",
+    CONSOLE_COMMAND = "ptd",
+    CONSOLE_STATUS_KEY = "F9",
+    CONSOLE_GOALS_KEY = "F11",
+    CONSOLE_DEFAULT_SESSION = "default",
+    ENABLE_DASHBOARD_COMMAND_BRIDGE = "true",
+    DASHBOARD_COMMAND_FILE = "dashboard-command.txt",
+    DASHBOARD_ACK_FILE = "dashboard-command-ack.txt",
+    DASHBOARD_COMMAND_POLL_MS = "1000",
+    DASHBOARD_COMMAND_MAX_BYTES = "4096",
+    TREASURE_HUNT_TICKS = "15",
+    TREASURE_HUNT_INTERVAL_MS = "1000",
+    TREASURE_HUNT_STOP_AFTER_PAINT = "false",
+}
+
+local key_lookup = {
+    F1 = Key.F1, F2 = Key.F2, F3 = Key.F3, F4 = Key.F4,
+    F5 = Key.F5, F6 = Key.F6, F7 = Key.F7, F8 = Key.F8,
+    F9 = Key.F9, F10 = Key.F10, F11 = Key.F11,
+}
+
+local runtime_state = {
+    loaded_at = os.date("%Y-%m-%d %H:%M:%S"),
+    file_log_path = "",
+    file_log_status = "not-opened",
+    console_status = "not-registered",
+    console_sequence = 0,
+    session_label = "default",
+    last_command_id = "",
+    last_command = "",
+    last_mark = "",
+    last_action = "loaded",
+    last_result = "ready",
+    last_error = "",
+    last_scan_time = "",
+    last_target_matches = 0,
+    last_target_roots = 0,
+    last_target_item = "",
+    last_display_paints = 0,
+    last_icon_paints = 0,
+    last_equipment_status = "not-run",
+    last_equipment_source = "",
+    last_panel_reports = 0,
+    last_effect_reports = 0,
+    last_effect_rows = 0,
+    dashboard_bridge_status = "not-started",
+    dashboard_command_file = "",
+    dashboard_ack_file = "",
+    last_dashboard_command_id = "",
+    last_dashboard_command = "",
+    last_dashboard_result = "",
+    last_dashboard_poll_time = "",
+    treasure_hunt_armed = false,
+    treasure_hunt_remaining = 0,
+    treasure_hunt_successes = 0,
+    treasure_hunt_target = "any",
+    treasure_hunt_last = "not-armed",
+}
+
+local function script_dir()
+    local src = debug.getinfo(1, "S").source or ""
+    local path = src:sub(1, 1) == "@" and src:sub(2) or src
+    return path:match("^(.*[/\\])") or ""
+end
+
+local function trim(value)
+    return (value or ""):gsub("^%s+", ""):gsub("%s+$", "")
+end
+
+local function split_csv(value, lower)
+    local parts = {}
+    for part in tostring(value or ""):gmatch("([^,]+)") do
+        local item = trim(part)
+        if lower then item = item:lower() end
+        if item ~= "" then parts[#parts + 1] = item end
+    end
+    return parts
+end
+
+local function load_config()
+    local f = io.open(script_dir() .. "config.txt", "r")
+    if not f then return end
+    for line in f:lines() do
+        local key, value = line:gsub("#.*$", ""):match("^%s*([%w_]+)%s*=%s*(.-)%s*$")
+        value = trim(value)
+        if key and config[key] ~= nil and value ~= "" then
+            config[key] = value
+        end
+    end
+    f:close()
+
+    config.MAX_OBJECTS_PER_CLASS = tonumber(config.MAX_OBJECTS_PER_CLASS) or 120
+    config.MAX_TOTAL_MATCHES = tonumber(config.MAX_TOTAL_MATCHES) or 80
+    config.MAX_CONTEXT_MATCHES = tonumber(config.MAX_CONTEXT_MATCHES) or config.MAX_TOTAL_MATCHES
+    config.MAX_TARGET_MATCHES = tonumber(config.MAX_TARGET_MATCHES) or config.MAX_TOTAL_MATCHES
+    config.MAX_DISPLAY_PAINTS = tonumber(config.MAX_DISPLAY_PAINTS) or 12
+    config.MAX_ICON_COUNT_PAINTS = tonumber(config.MAX_ICON_COUNT_PAINTS) or 6
+    config.ICON_COUNT_VALUE_MIN = tonumber(config.ICON_COUNT_VALUE_MIN) or 2
+    config.ICON_COUNT_VALUE_MAX = tonumber(config.ICON_COUNT_VALUE_MAX) or 9998
+    config.MAX_PROPERTIES_PER_OBJECT = tonumber(config.MAX_PROPERTIES_PER_OBJECT) or 12
+    config.MAX_VALUE_LENGTH = tonumber(config.MAX_VALUE_LENGTH) or 160
+    config.SCAN_CLASS_LIST = split_csv(config.SCAN_CLASSES, false)
+    config.NAME_PATTERNS = split_csv(config.NAME_FILTER, true)
+    config.FOCUS_PATH_PATTERNS = split_csv(config.FOCUS_PATH_FILTER, true)
+    config.EXCLUDE_PATH_PATTERNS = split_csv(config.EXCLUDE_PATH_FILTER, true)
+    config.TARGET_TEXT_PATTERNS = split_csv(config.TARGET_TEXT_FILTER, true)
+    config.TEXT_VALUE_PATTERNS = split_csv(config.TEXT_VALUE_FILTER, true)
+    config.DISPLAY_PAINT_CLASS_LIST = split_csv(config.DISPLAY_PAINT_CLASSES, false)
+    config.DISPLAY_PAINT_NAME_PATTERNS = split_csv(config.DISPLAY_PAINT_NAME_FILTER, true)
+    config.DISPLAY_PAINT_PATH_PATTERNS = split_csv(config.DISPLAY_PAINT_PATH_FILTER, true)
+    config.DISPLAY_PAINT_RETRY_LIST = split_csv(config.DISPLAY_PAINT_RETRY_MS, false)
+    config.ICON_COUNT_PAINT_CLASS_LIST = split_csv(config.ICON_COUNT_PAINT_CLASSES, false)
+    config.ICON_COUNT_NAME_PATTERNS = split_csv(config.ICON_COUNT_NAME_FILTER, true)
+    config.ICON_COUNT_PATH_PATTERNS = split_csv(config.ICON_COUNT_PATH_FILTER, true)
+    config.ICON_COUNT_EXCLUDE_PATH_PATTERNS = split_csv(config.ICON_COUNT_EXCLUDE_PATH_FILTER, true)
+    config.ICON_COUNT_PAINT_RETRY_LIST = split_csv(config.ICON_COUNT_PAINT_RETRY_MS, false)
+    config.PRINT_PROPERTY_CATALOG = tostring(config.PRINT_PROPERTY_CATALOG):lower()
+    config.PRINT_TEXT_VALUES = tostring(config.PRINT_TEXT_VALUES):lower()
+    config.REPORT_ALL_TEXT_WIDGETS = tostring(config.REPORT_ALL_TEXT_WIDGETS):lower()
+    config.ENABLE_DISPLAY_PAINT = tostring(config.ENABLE_DISPLAY_PAINT):lower()
+    config.ENABLE_ICON_COUNT_PAINT = tostring(config.ENABLE_ICON_COUNT_PAINT):lower()
+    config.ICON_COUNT_REQUIRE_NAME_MATCH = tostring(config.ICON_COUNT_REQUIRE_NAME_MATCH):lower()
+    config.INCLUDE_DEFAULTS = tostring(config.INCLUDE_DEFAULTS):lower()
+    config.STATUS_SCAN_CLASS_LIST = split_csv(config.STATUS_SCAN_CLASSES, false)
+    config.STATUS_OBJECT_PATTERNS = split_csv(config.STATUS_OBJECT_FILTER, true)
+    config.STATUS_PROPERTY_PATTERNS = split_csv(config.STATUS_PROPERTY_FILTER, true)
+    config.STATUS_FUNCTION_PATTERNS = split_csv(config.STATUS_FUNCTION_FILTER, true)
+    config.MAX_STATUS_OBJECTS_PER_CLASS = tonumber(config.MAX_STATUS_OBJECTS_PER_CLASS) or 80
+    config.MAX_STATUS_OBJECT_REPORTS = tonumber(config.MAX_STATUS_OBJECT_REPORTS) or 32
+    config.MAX_STATUS_PROPERTIES_PER_OBJECT = tonumber(config.MAX_STATUS_PROPERTIES_PER_OBJECT) or 18
+    config.MAX_STATUS_COMPONENTS = tonumber(config.MAX_STATUS_COMPONENTS) or 28
+    config.MAX_STATUS_CLASS_HUNT_CLASSES = tonumber(config.MAX_STATUS_CLASS_HUNT_CLASSES) or 2000
+    config.MAX_STATUS_CLASS_HUNT_RESULTS = tonumber(config.MAX_STATUS_CLASS_HUNT_RESULTS) or 140
+    config.STATUS_EFFECT_TEXT_CLASS_LIST = split_csv(config.STATUS_EFFECT_TEXT_CLASSES, false)
+    config.STATUS_EFFECT_TEXT_PATTERNS = split_csv(config.STATUS_EFFECT_TEXT_FILTER, true)
+    config.STATUS_EFFECT_PATH_PATTERNS = split_csv(config.STATUS_EFFECT_PATH_FILTER, true)
+    config.MAX_STATUS_EFFECT_TEXT_OBJECTS = tonumber(config.MAX_STATUS_EFFECT_TEXT_OBJECTS) or 1200
+    config.MAX_STATUS_EFFECT_TEXT_REPORTS = tonumber(config.MAX_STATUS_EFFECT_TEXT_REPORTS) or 40
+    config.MAX_STATUS_EFFECT_ROWS = tonumber(config.MAX_STATUS_EFFECT_ROWS) or 16
+    config.STATUS_BUFF_WIDGET_CLASS_LIST = split_csv(config.STATUS_BUFF_WIDGET_CLASSES, false)
+    config.STATUS_BUFF_WIDGET_PATTERNS = split_csv(config.STATUS_BUFF_WIDGET_FILTER, true)
+    config.STATUS_BUFF_PROPERTY_PATTERNS = split_csv(config.STATUS_BUFF_PROPERTY_FILTER, true)
+    config.ENABLE_STATUS_ROW_FIELD_SCOUT = tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT or "false"):lower()
+    config.ENABLE_STATUS_BUFF_WIDGET_SCOUT = tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT or "false"):lower()
+    config.ENABLE_STATUS_STRUCT_PROBE = tostring(config.ENABLE_STATUS_STRUCT_PROBE or "false"):lower()
+    config.MAX_STATUS_BUFF_WIDGET_OBJECTS = tonumber(config.MAX_STATUS_BUFF_WIDGET_OBJECTS) or 18
+    config.MAX_STATUS_BUFF_WIDGET_REPORTS = tonumber(config.MAX_STATUS_BUFF_WIDGET_REPORTS) or 12
+    config.MAX_STATUS_BUFF_WIDGET_PROPERTIES = tonumber(config.MAX_STATUS_BUFF_WIDGET_PROPERTIES) or 24
+    config.STATUS_ROW_FIELD_NAME_LIST = split_csv(config.STATUS_ROW_FIELD_NAMES, false)
+    config.STATUS_ROW_FIELD_NESTED_NAME_LIST = split_csv(config.STATUS_ROW_FIELD_NESTED_NAMES, false)
+    config.MAX_STATUS_ROW_OBJECTS = tonumber(config.MAX_STATUS_ROW_OBJECTS) or 8
+    config.MAX_STATUS_ROW_FIELDS = tonumber(config.MAX_STATUS_ROW_FIELDS) or 8
+    config.MAX_STATUS_ROW_FIELD_PROPERTIES = tonumber(config.MAX_STATUS_ROW_FIELD_PROPERTIES) or 10
+    config.EQUIPMENT_ENTRY_PATTERNS = split_csv(config.EQUIPMENT_ENTRY_FILTER, true)
+    config.MAX_EQUIPMENT_SLOT_ENTRIES = tonumber(config.MAX_EQUIPMENT_SLOT_ENTRIES) or 90
+    config.MAX_EQUIPMENT_ITEM_ENTRIES = tonumber(config.MAX_EQUIPMENT_ITEM_ENTRIES) or 40
+    config.MAX_EQUIPMENT_ENTRY_PROPERTIES = tonumber(config.MAX_EQUIPMENT_ENTRY_PROPERTIES) or 14
+    config.MAX_UI_EQUIPMENT_OBJECTS_PER_CLASS = tonumber(config.MAX_UI_EQUIPMENT_OBJECTS_PER_CLASS) or 8
+    config.EQUIPMENT_PANEL_WIDGET_CLASS_LIST = split_csv(config.EQUIPMENT_PANEL_WIDGET_CLASSES, false)
+    config.EQUIPMENT_PANEL_WIDGET_PATTERNS = split_csv(config.EQUIPMENT_PANEL_WIDGET_FILTER, true)
+    config.MAX_EQUIPMENT_PANEL_OBJECTS = tonumber(config.MAX_EQUIPMENT_PANEL_OBJECTS) or 3
+    config.MAX_EQUIPMENT_PANEL_WIDGETS_PER_CLASS = tonumber(config.MAX_EQUIPMENT_PANEL_WIDGETS_PER_CLASS) or 3000
+    config.MAX_EQUIPMENT_PANEL_WIDGET_REPORTS = tonumber(config.MAX_EQUIPMENT_PANEL_WIDGET_REPORTS) or 120
+    config.MAX_EQUIPMENT_GLOBAL_WIDGET_REPORTS = tonumber(config.MAX_EQUIPMENT_GLOBAL_WIDGET_REPORTS) or 24
+    config.MAX_EQUIPMENT_GLOBAL_WIDGETS_PER_CLASS = tonumber(config.MAX_EQUIPMENT_GLOBAL_WIDGETS_PER_CLASS) or 8
+    config.MAX_EQUIPMENT_GLOBAL_WIDGETS_PER_CLASS_HEAD = tonumber(config.MAX_EQUIPMENT_GLOBAL_WIDGETS_PER_CLASS_HEAD) or 8
+    config.MAX_EQUIPMENT_GLOBAL_WIDGETS_PER_CLASS_TAIL = tonumber(config.MAX_EQUIPMENT_GLOBAL_WIDGETS_PER_CLASS_TAIL) or 8
+    config.EQUIPMENT_GLOBAL_WIDGET_INDEX_WINDOW_START, config.EQUIPMENT_GLOBAL_WIDGET_INDEX_WINDOW_END = tostring(config.EQUIPMENT_GLOBAL_WIDGET_INDEX_WINDOW or ""):match("^(%d+)%s*%-%s*(%d+)$")
+    config.EQUIPMENT_GLOBAL_WIDGET_INDEX_WINDOW_START = tonumber(config.EQUIPMENT_GLOBAL_WIDGET_INDEX_WINDOW_START) or 0
+    config.EQUIPMENT_GLOBAL_WIDGET_INDEX_WINDOW_END = tonumber(config.EQUIPMENT_GLOBAL_WIDGET_INDEX_WINDOW_END) or 0
+    config.MAX_HEAD_TRIGGER_CANDIDATES = tonumber(config.MAX_HEAD_TRIGGER_CANDIDATES) or 80
+    config.MAX_HEAD_TRIGGER_DEPTH = tonumber(config.MAX_HEAD_TRIGGER_DEPTH) or 2
+    config.ENABLE_FILE_LOG = tostring(config.ENABLE_FILE_LOG):lower()
+    config.ENABLE_CONSOLE_INTERFACE = tostring(config.ENABLE_CONSOLE_INTERFACE):lower()
+    config.CONSOLE_COMMAND = trim(config.CONSOLE_COMMAND or "ptd")
+    config.CONSOLE_STATUS_KEY = trim(config.CONSOLE_STATUS_KEY or "F9")
+    config.CONSOLE_GOALS_KEY = trim(config.CONSOLE_GOALS_KEY or "F11")
+    config.CONSOLE_DEFAULT_SESSION = trim(config.CONSOLE_DEFAULT_SESSION or "default")
+    config.ENABLE_DASHBOARD_COMMAND_BRIDGE = tostring(config.ENABLE_DASHBOARD_COMMAND_BRIDGE or "true"):lower()
+    config.DASHBOARD_COMMAND_FILE = trim(config.DASHBOARD_COMMAND_FILE or "dashboard-command.txt")
+    config.DASHBOARD_ACK_FILE = trim(config.DASHBOARD_ACK_FILE or "dashboard-command-ack.txt")
+    config.DASHBOARD_COMMAND_POLL_MS = tonumber(config.DASHBOARD_COMMAND_POLL_MS) or 1000
+    if config.DASHBOARD_COMMAND_POLL_MS < 250 then config.DASHBOARD_COMMAND_POLL_MS = 250 end
+    if config.DASHBOARD_COMMAND_POLL_MS > 10000 then config.DASHBOARD_COMMAND_POLL_MS = 10000 end
+    config.DASHBOARD_COMMAND_MAX_BYTES = tonumber(config.DASHBOARD_COMMAND_MAX_BYTES) or 4096
+    if config.DASHBOARD_COMMAND_MAX_BYTES < 256 then config.DASHBOARD_COMMAND_MAX_BYTES = 256 end
+    if config.DASHBOARD_COMMAND_MAX_BYTES > 65536 then config.DASHBOARD_COMMAND_MAX_BYTES = 65536 end
+    config.TREASURE_HUNT_TICKS = tonumber(config.TREASURE_HUNT_TICKS) or 15
+    if config.TREASURE_HUNT_TICKS < 1 then config.TREASURE_HUNT_TICKS = 1 end
+    if config.TREASURE_HUNT_TICKS > 60 then config.TREASURE_HUNT_TICKS = 60 end
+    config.TREASURE_HUNT_INTERVAL_MS = tonumber(config.TREASURE_HUNT_INTERVAL_MS) or 1000
+    if config.TREASURE_HUNT_INTERVAL_MS < 250 then config.TREASURE_HUNT_INTERVAL_MS = 250 end
+    if config.TREASURE_HUNT_INTERVAL_MS > 5000 then config.TREASURE_HUNT_INTERVAL_MS = 5000 end
+    config.TREASURE_HUNT_STOP_AFTER_PAINT = tostring(config.TREASURE_HUNT_STOP_AFTER_PAINT or "false"):lower()
+    runtime_state.session_label = config.CONSOLE_DEFAULT_SESSION ~= "" and config.CONSOLE_DEFAULT_SESSION or "default"
+end
+
+local log_file_handle = nil
+
+local function open_log_file()
+    if config.ENABLE_FILE_LOG ~= "true" then return end
+    local dir = script_dir()
+    local p = (dir ~= "" and (dir .. MOD_NAME .. ".log")) or (MOD_NAME .. ".log")
+    runtime_state.file_log_path = p
+    local h = io.open(p, "a")
+    if h then
+        log_file_handle = h
+        runtime_state.file_log_status = "enabled"
+        h:write(string.format("\n--- %s %s session %s ---\n", MOD_NAME, MOD_VERSION, os.date("%Y-%m-%d %H:%M:%S")))
+        h:flush()
+        print(LOG_PREFIX .. " file-log enabled path=" .. p)
+    else
+        runtime_state.file_log_status = "failed"
+        print(LOG_PREFIX .. " file-log failed path=" .. p)
+    end
+end
+
+local function log_info(message)
+    if config.LOG_LEVEL ~= "quiet" then
+        print(LOG_PREFIX .. " " .. message)
+    end
+    if log_file_handle then
+        log_file_handle:write(string.format("[%s] %s\n", os.date("%H:%M:%S"), message))
+        log_file_handle:flush()
+    end
+end
+
+local function safe_fname(obj)
+    if not obj then return nil end
+    local ok, value = pcall(function() return obj:GetFName():ToString() end)
+    if ok then return value end
+    return nil
+end
+
+local function safe_fullname(obj)
+    if not obj then return nil end
+    local ok, value = pcall(function() return obj:GetFullName() end)
+    if ok then return value end
+    return nil
+end
+
+local function safe_class_name(obj)
+    local ok, klass = pcall(function() return obj:GetClass() end)
+    if not ok or not klass then return "<no class>" end
+    return safe_fname(klass) or "<class>"
+end
+
+local function is_valid(obj)
+    if not obj then return false end
+    local ok, valid = pcall(function() return obj:IsValid() end)
+    return ok and valid
+end
+
+local function is_live_object(obj)
+    if not is_valid(obj) then return false end
+    if config.INCLUDE_DEFAULTS == "true" or config.INCLUDE_DEFAULTS == "1" then
+        return true
+    end
+    local name = safe_fullname(obj) or ""
+    return not name:find("Default__", 1, true)
+end
+
+local function matches_any(text, patterns)
+    local lower = tostring(text or ""):lower()
+    for _, pattern in ipairs(patterns or {}) do
+        if lower:find(pattern, 1, true) then return true end
+    end
+    return false
+end
+
+local function text_signature(text_values)
+    local parts = {}
+    for _, item in ipairs(text_values or {}) do
+        local text = trim(item.text or "")
+        if text ~= "" and text ~= "<userdata>" then
+            parts[#parts + 1] = text
+        end
+    end
+    return table.concat(parts, "|")
+end
+
+local function tooltip_root(fullname)
+    local root = tostring(fullname or ""):match("^(.-WBP_Tooltip_Item_C_%d+%.WidgetTree_%d+)")
+    return root
+end
+
+local function target_item_from_text(text)
+    local lower = tostring(text or ""):lower()
+    if lower:find("piastre", 1, true) then return "piastre" end
+    if lower:find("guinea", 1, true) then return "guinea" end
+    return "treasure"
+end
+
+local function normalized_treasure_target(target)
+    local lower = tostring(target or ""):lower()
+    if lower == "piastre" or lower == "piastres" then return "piastre" end
+    if lower == "guinea" or lower == "guineas" then return "guinea" end
+    return "any"
+end
+
+local function treasure_target_filter(target)
+    local normalized = normalized_treasure_target(target)
+    return normalized ~= "any" and normalized or ""
+end
+
+local function full_stack_text_for_item(item_name)
+    if item_name == "piastre" then
+        return tostring(config.PIASTRE_FULL_STACK_TEXT or config.DISPLAY_PAINT_TEXT or "9999")
+    end
+    if item_name == "guinea" then
+        return tostring(config.GUINEA_FULL_STACK_TEXT or config.DISPLAY_PAINT_TEXT or "9999")
+    end
+    return tostring(config.DISPLAY_PAINT_TEXT or "9999")
+end
+
+local function first_target_item(target_roots)
+    for _, entry in ipairs(target_roots or {}) do
+        if type(entry) == "table" and entry.item then
+            return entry.item
+        end
+    end
+    return "treasure"
+end
+
+local function is_target_name_candidate(fname, fullname)
+    local name = tostring(fname or ""):lower()
+    local full = tostring(fullname or ""):lower()
+    return name == "txt_itemname" and full:find("wbp_tooltip_item", 1, true) ~= nil
+end
+
+local function describe_value(value)
+    if value == nil then return "nil" end
+    local value_type = type(value)
+    if value_type == "string" or value_type == "number" or value_type == "boolean" then
+        return tostring(value)
+    end
+    if value_type ~= "userdata" and value_type ~= "table" then
+        return "<" .. value_type .. ">"
+    end
+
+    local ok_fullname, fullname = pcall(function() return value:GetFullName() end)
+    if ok_fullname and fullname then return fullname end
+
+    local ok_name, name = pcall(function() return value:ToString() end)
+    if ok_name and name then return tostring(name) end
+
+    local ok_num, num = pcall(function() return value:GetArrayNum() end)
+    if ok_num and num then return "Array[" .. tostring(num) .. "]" end
+
+    return "<" .. value_type .. ">"
+end
+
+local function safe_property(obj, prop_name)
+    if not obj then return nil, false end
+    local ok, value = pcall(function() return obj[prop_name] end)
+    if ok then return value, true end
+    return nil, false
+end
+
+local function safe_call(obj, method_name)
+    if not obj then return nil, false end
+    local method = nil
+    local ok_method = pcall(function() method = obj[method_name] end)
+    if not ok_method or not method then return nil, false end
+    local ok_value, value = pcall(function() return method(obj) end)
+    if ok_value then return value, true end
+    return nil, false
+end
+
+local function truncate(text, max_len)
+    text = tostring(text or "")
+    if #text <= max_len then return text end
+    return text:sub(1, math.max(1, max_len - 3)) .. "..."
+end
+
+local function bool_enabled(value)
+    local lower = tostring(value or ""):lower()
+    return lower == "true" or lower == "1" or lower == "yes" or lower == "on"
+end
+
+local function text_from_value(value)
+    if value == nil then return nil end
+    local value_type = type(value)
+    if value_type == "string" or value_type == "number" or value_type == "boolean" then
+        return tostring(value)
+    end
+
+    local ok_to_string, to_string = pcall(function() return value:ToString() end)
+    if ok_to_string and to_string ~= nil then return tostring(to_string) end
+
+    local ok_text, text = pcall(function() return value:GetText() end)
+    if ok_text and text ~= nil then return text_from_value(text) end
+
+    return describe_value(value)
+end
+
+local function is_text_widget(class_query, klass)
+    local text = (tostring(class_query or "") .. " " .. tostring(klass or "")):lower()
+    return text:find("text", 1, true) ~= nil
+end
+
+local function collect_text_values(obj)
+    local values = {}
+    local seen = {}
+
+    local function add(source, value)
+        local text = trim(text_from_value(value) or "")
+        if text == "" or seen[source .. "=" .. text] then return end
+        seen[source .. "=" .. text] = true
+        values[#values + 1] = { source = source, text = text }
+    end
+
+    for _, prop_name in ipairs({ "Text", "HintText", "ToolTipText", "AccessibleText", "DefaultText" }) do
+        local value, ok = safe_property(obj, prop_name)
+        if ok then add(prop_name, value) end
+    end
+
+    for _, method_name in ipairs({ "GetText", "GetHintText", "GetToolTipText", "GetAccessibleText" }) do
+        local value, ok = safe_call(obj, method_name)
+        if ok then add(method_name .. "()", value) end
+    end
+
+    return values
+end
+
+local function set_widget_text(obj, text)
+    if not obj then return false, "missing object" end
+
+    local ok_text, new_text = pcall(function()
+        return FText(tostring(text or ""))
+    end)
+    if not ok_text then return false, "FText failed: " .. tostring(new_text) end
+
+    local ok_set, err_set = pcall(function()
+        obj:SetText(new_text)
+    end)
+    if ok_set then return true, "SetText" end
+
+    local ok_prop, err_prop = pcall(function()
+        obj.Text = new_text
+    end)
+    if ok_prop then return true, "Text property" end
+
+    return false, tostring(err_set or err_prop or "unknown text set failure")
+end
+
+local function numeric_icon_count_text(text_values)
+    for _, item in ipairs(text_values or {}) do
+        local text = trim(item.text or "")
+        if text:match("^%d+$") then
+            local value = tonumber(text)
+            if value
+                and value >= config.ICON_COUNT_VALUE_MIN
+                and value <= config.ICON_COUNT_VALUE_MAX
+            then
+                return text, item.source
+            end
+        end
+    end
+    return nil, nil
+end
+
+local function numeric_text_in_range(text_values, minimum, maximum)
+    local low = tonumber(minimum) or 0
+    local high = tonumber(maximum) or 999999999
+    for _, item in ipairs(text_values or {}) do
+        local text = trim(item.text or "")
+        if text:match("^%d+$") then
+            local value = tonumber(text)
+            if value and value >= low and value <= high then
+                return text, item.source
+            end
+        end
+    end
+    return nil, nil
+end
+
+local function count_map_size(map)
+    local total = 0
+    for _ in pairs(map or {}) do
+        total = total + 1
+    end
+    return total
+end
+
+local function count_map_signature(map)
+    local values = {}
+    for key in pairs(map or {}) do
+        values[#values + 1] = tostring(key)
+    end
+    table.sort(values)
+    return table.concat(values, ",")
+end
+
+local function paint_display_amounts(target_roots)
+    if not bool_enabled(config.ENABLE_DISPLAY_PAINT) then
+        log_info("display-paint skipped reason=disabled")
+        return 0, {}
+    end
+
+    local total_painted = 0
+    local painted_objects = {}
+    local tooltip_amount_counts = {}
+    local roots = target_roots or {}
+    if #roots == 0 then
+        log_info("display-paint skipped reason=no-live-tooltip-root")
+        return 0, tooltip_amount_counts
+    end
+
+    for _, class_name in ipairs(config.DISPLAY_PAINT_CLASS_LIST or {}) do
+        if total_painted >= config.MAX_DISPLAY_PAINTS then break end
+
+        local ok_find, objects = pcall(FindAllOf, class_name)
+        if ok_find and objects then
+            for _, obj in ipairs(objects) do
+                if total_painted >= config.MAX_DISPLAY_PAINTS then break end
+                if is_live_object(obj) then
+                    local fname = safe_fname(obj) or ""
+                    local fullname = safe_fullname(obj) or ""
+                    local klass = safe_class_name(obj) or class_name
+                    local haystack = table.concat({ class_name, klass, fname, fullname }, " ")
+                    local name_match = matches_any(fname, config.DISPLAY_PAINT_NAME_PATTERNS)
+                    local path_match = matches_any(haystack, config.DISPLAY_PAINT_PATH_PATTERNS)
+                    local root_match = false
+                    local root_item = "treasure"
+                    for _, entry in ipairs(roots) do
+                        local root = type(entry) == "table" and entry.root or entry
+                        if root ~= "" and fullname:find(root, 1, true) == 1 then
+                            root_match = true
+                            root_item = type(entry) == "table" and entry.item or "treasure"
+                            break
+                        end
+                    end
+
+                    if name_match and path_match and root_match then
+                        local paint_text = full_stack_text_for_item(root_item)
+                        local text_values = collect_text_values(obj)
+                        local old_count = numeric_text_in_range(text_values, 1, 9999)
+                        if old_count and old_count ~= paint_text then
+                            tooltip_amount_counts[old_count] = true
+                        end
+                        local old_text = text_signature(text_values)
+                        local ok_paint, method_or_error = set_widget_text(obj, paint_text)
+                        total_painted = total_painted + 1
+                        if ok_paint then
+                            painted_objects[#painted_objects + 1] = { obj = obj, text = paint_text, item = root_item }
+                        end
+                        print(string.format(
+                            "%s       display-paint %02d result=%s method=%s item=%s class_query=%s class=%s name=%s old=%s new=%s full=%s",
+                            LOG_PREFIX,
+                            total_painted,
+                            ok_paint and "ok" or "failed",
+                            truncate(method_or_error, config.MAX_VALUE_LENGTH),
+                            root_item,
+                            class_name,
+                            klass,
+                            fname ~= "" and fname or "<name>",
+                            truncate(old_text ~= "" and old_text or "<no text>", config.MAX_VALUE_LENGTH),
+                            paint_text,
+                            fullname ~= "" and fullname or "<full>"
+                        ))
+                    end
+                end
+            end
+        else
+            log_info("display-paint class=" .. tostring(class_name) .. " unavailable")
+        end
+    end
+
+    log_info("display-paint complete painted=" .. tostring(total_painted))
+    runtime_state.last_display_paints = total_painted
+
+    for _, delay_text in ipairs(config.DISPLAY_PAINT_RETRY_LIST or {}) do
+        local delay_ms = tonumber(delay_text) or 0
+        if delay_ms > 0 and #painted_objects > 0 then
+            ExecuteWithDelay(delay_ms, function()
+                ExecuteInGameThread(function()
+                    local repainted = 0
+                    for _, entry in ipairs(painted_objects) do
+                        local obj = entry.obj
+                        local paint_text = entry.text
+                        if is_live_object(obj) then
+                            local ok_paint, method_or_error = set_widget_text(obj, paint_text)
+                            repainted = repainted + 1
+                            print(string.format(
+                                "%s       display-repaint delay_ms=%d result=%s method=%s item=%s name=%s now=%s",
+                                LOG_PREFIX,
+                                delay_ms,
+                                ok_paint and "ok" or "failed",
+                                truncate(method_or_error, config.MAX_VALUE_LENGTH),
+                                entry.item or "treasure",
+                                safe_fname(obj) or "<name>",
+                                truncate(text_signature(collect_text_values(obj)), config.MAX_VALUE_LENGTH)
+                            ))
+                        end
+                    end
+                    log_info("display-repaint complete delay_ms=" .. tostring(delay_ms) .. " count=" .. tostring(repainted))
+                end)
+            end)
+        end
+    end
+
+    return total_painted, tooltip_amount_counts
+end
+
+local function paint_icon_counts(target_roots, tooltip_amount_counts)
+    if not bool_enabled(config.ENABLE_ICON_COUNT_PAINT) then
+        log_info("icon-count-paint skipped reason=disabled")
+        return 0
+    end
+
+    if #(target_roots or {}) == 0 then
+        log_info("icon-count-paint skipped reason=no-live-tooltip-root")
+        return 0
+    end
+
+    local item_name = first_target_item(target_roots)
+    local paint_text = full_stack_text_for_item(item_name)
+    local total_painted = 0
+    local painted_objects = {}
+    local candidates = {}
+    local require_name_match = bool_enabled(config.ICON_COUNT_REQUIRE_NAME_MATCH)
+    local tooltip_count_size = count_map_size(tooltip_amount_counts)
+
+    for _, class_name in ipairs(config.ICON_COUNT_PAINT_CLASS_LIST or {}) do
+        local ok_find, objects = pcall(FindAllOf, class_name)
+        if ok_find and objects then
+            for _, obj in ipairs(objects) do
+                if is_live_object(obj) then
+                    local fname = safe_fname(obj) or ""
+                    local fullname = safe_fullname(obj) or ""
+                    local klass = safe_class_name(obj) or class_name
+                    local haystack = table.concat({ class_name, klass, fname, fullname }, " ")
+                    local path_match = matches_any(haystack, config.ICON_COUNT_PATH_PATTERNS)
+                    local name_match = matches_any(fname, config.ICON_COUNT_NAME_PATTERNS)
+                    local exclude_match = matches_any(haystack, config.ICON_COUNT_EXCLUDE_PATH_PATTERNS)
+
+                    if path_match and not exclude_match and (name_match or not require_name_match) then
+                        local text_values = collect_text_values(obj)
+                        local old_count, old_source = numeric_icon_count_text(text_values)
+                        if old_count then
+                            local tooltip_count_match = tooltip_count_size == 0
+                                or (tooltip_amount_counts and tooltip_amount_counts[old_count])
+                            if tooltip_count_match then
+                                candidates[#candidates + 1] = {
+                                    obj = obj,
+                                    old_count = old_count,
+                                    old_source = old_source,
+                                    old_text = text_signature(text_values),
+                                    item = item_name,
+                                    class_query = class_name,
+                                    klass = klass,
+                                    fname = fname,
+                                    fullname = fullname,
+                                    name_match = name_match,
+                                }
+                            end
+                        end
+                    end
+                end
+            end
+        else
+            log_info("icon-count-paint class=" .. tostring(class_name) .. " unavailable")
+        end
+    end
+
+    if #candidates == 0 then
+        local suffix = tooltip_count_size > 0
+            and (" tooltip_counts=" .. tostring(count_map_signature(tooltip_amount_counts)))
+            or " tooltip_counts=<none>"
+        log_info("icon-count-paint skipped reason=no-guarded-candidate" .. suffix)
+        runtime_state.last_icon_paints = 0
+        return 0
+    end
+
+    if #candidates > config.MAX_ICON_COUNT_PAINTS then
+        log_info("icon-count-paint skipped reason=ambiguous candidates="
+            .. tostring(#candidates)
+            .. " max=" .. tostring(config.MAX_ICON_COUNT_PAINTS)
+            .. " tooltip_counts=" .. tostring(count_map_signature(tooltip_amount_counts)))
+        runtime_state.last_icon_paints = 0
+        return 0
+    end
+
+    for _, candidate in ipairs(candidates) do
+        local ok_paint, method_or_error = set_widget_text(candidate.obj, paint_text)
+        total_painted = total_painted + 1
+        if ok_paint then
+            painted_objects[#painted_objects + 1] = { obj = candidate.obj, text = paint_text, item = item_name }
+        end
+        print(string.format(
+            "%s       icon-count-paint %02d result=%s method=%s item=%s old_count=%s old_source=%s tooltip_counts=%s name_match=%s class_query=%s class=%s name=%s old=%s new=%s full=%s",
+            LOG_PREFIX,
+            total_painted,
+            ok_paint and "ok" or "failed",
+            truncate(method_or_error, config.MAX_VALUE_LENGTH),
+            item_name,
+            candidate.old_count,
+            candidate.old_source or "<source>",
+            tostring(count_map_signature(tooltip_amount_counts)),
+            tostring(candidate.name_match),
+            candidate.class_query,
+            candidate.klass,
+            candidate.fname ~= "" and candidate.fname or "<name>",
+            truncate(candidate.old_text ~= "" and candidate.old_text or "<no text>", config.MAX_VALUE_LENGTH),
+            paint_text,
+            candidate.fullname ~= "" and candidate.fullname or "<full>"
+        ))
+    end
+
+    log_info("icon-count-paint complete painted=" .. tostring(total_painted))
+    runtime_state.last_icon_paints = total_painted
+
+    for _, delay_text in ipairs(config.ICON_COUNT_PAINT_RETRY_LIST or {}) do
+        local delay_ms = tonumber(delay_text) or 0
+        if delay_ms > 0 and #painted_objects > 0 then
+            ExecuteWithDelay(delay_ms, function()
+                ExecuteInGameThread(function()
+                    local repainted = 0
+                    for _, entry in ipairs(painted_objects) do
+                        local obj = entry.obj
+                        if is_live_object(obj) then
+                            local ok_paint, method_or_error = set_widget_text(obj, entry.text)
+                            repainted = repainted + 1
+                            print(string.format(
+                                "%s       icon-count-repaint delay_ms=%d result=%s method=%s item=%s name=%s now=%s",
+                                LOG_PREFIX,
+                                delay_ms,
+                                ok_paint and "ok" or "failed",
+                                truncate(method_or_error, config.MAX_VALUE_LENGTH),
+                                entry.item or "treasure",
+                                safe_fname(obj) or "<name>",
+                                truncate(text_signature(collect_text_values(obj)), config.MAX_VALUE_LENGTH)
+                            ))
+                        end
+                    end
+                    log_info("icon-count-repaint complete delay_ms=" .. tostring(delay_ms) .. " count=" .. tostring(repainted))
+                end)
+            end)
+        end
+    end
+
+    return total_painted
+end
+
+local function print_text_values(label, obj)
+    if not bool_enabled(config.PRINT_TEXT_VALUES) then return false end
+
+    local values = collect_text_values(obj)
+    local printed = false
+    for index, item in ipairs(values) do
+        printed = true
+        print(string.format(
+            "%s       ui-text %02d [%s] %s = %s",
+            LOG_PREFIX,
+            index,
+            label,
+            item.source,
+            truncate(item.text, config.MAX_VALUE_LENGTH)
+        ))
+    end
+
+    return printed
+end
+
+local function print_property_names(label, obj)
+    if config.PRINT_PROPERTY_CATALOG ~= "true" and config.PRINT_PROPERTY_CATALOG ~= "1" then
+        return
+    end
+
+    local ok_class, klass = pcall(function() return obj:GetClass() end)
+    if not ok_class or not klass then return end
+
+    local printed = 0
+    local current = klass
+    while current and printed < config.MAX_PROPERTIES_PER_OBJECT do
+        local current_name = safe_fname(current) or "<class>"
+        local ok_each = pcall(function()
+            current:ForEachProperty(function(prop)
+                if printed >= config.MAX_PROPERTIES_PER_OBJECT then return end
+                local prop_name = safe_fname(prop) or ""
+                if prop_name == "" then return end
+
+                local ok_value, raw_value = pcall(function() return obj[prop_name] end)
+                local value_text = ok_value and describe_value(raw_value) or "<read-error>"
+                printed = printed + 1
+                print(string.format(
+                    "%s       ui-property %02d [%s] %s.%s = %s",
+                    LOG_PREFIX,
+                    printed,
+                    label,
+                    current_name,
+                    prop_name,
+                    truncate(value_text, config.MAX_VALUE_LENGTH)
+                ))
+            end)
+        end)
+        if not ok_each then break end
+
+        local ok_super, super = pcall(function() return current:GetSuperStruct() end)
+        if not ok_super or not is_valid(super) then break end
+        current = super
+    end
+end
+
+local function add_unique_object(list, seen, obj)
+    if not is_live_object(obj) then return end
+    local key = safe_fullname(obj) or tostring(obj)
+    if key == "" or seen[key] then return end
+    seen[key] = true
+    list[#list + 1] = obj
+end
+
+local function find_local_controller()
+    local ok, controllers = pcall(FindAllOf, "PlayerController")
+    if ok and controllers then
+        for _, pc in ipairs(controllers) do
+            if is_live_object(pc) then
+                local is_local = false
+                pcall(function() is_local = pc:IsLocalPlayerController() end)
+                if is_local then return pc end
+            end
+        end
+    end
+    return nil
+end
+
+local function find_local_pawn()
+    local pc = find_local_controller()
+    if is_live_object(pc) then
+        local pawn = nil
+        pcall(function() pawn = pc.Pawn end)
+        if is_live_object(pawn) then return pawn end
+        pcall(function() pawn = pc:GetPawn() end)
+        if is_live_object(pawn) then return pawn end
+    end
+
+    local ok_pawns, pawns = pcall(FindAllOf, "Pawn")
+    if ok_pawns and pawns then
+        for _, pawn in ipairs(pawns) do
+            if is_live_object(pawn) then return pawn end
+        end
+    end
+    return nil
+end
+
+local function collect_components(owner)
+    local out = {}
+    local seen = {}
+    if not is_live_object(owner) then return out end
+
+    local function add(component)
+        if #out >= config.MAX_STATUS_COMPONENTS then return end
+        add_unique_object(out, seen, component)
+    end
+
+    local ok_components, components = pcall(function() return owner:GetComponents() end)
+    if ok_components and components then
+        local ok_num, num = pcall(function() return components:GetArrayNum() end)
+        if ok_num and num then
+            for i = 1, num do
+                local component = nil
+                pcall(function() component = components[i] end)
+                add(component)
+                if #out >= config.MAX_STATUS_COMPONENTS then break end
+            end
+        end
+    end
+
+    for _, prop_name in ipairs({
+        "EquipmentComponent", "CharacterEquipmentComponent", "EquippedItems",
+        "Equipment", "Head", "HeadSlot", "HeadItem", "Hat", "Helmet", "Mask",
+        "AbilitySystemComponent", "ASC", "StatusComponent", "StatusEffectComponent",
+        "BuffComponent", "GameplayEffectComponent", "AttributeComponent",
+        "InventoryComponent", "CharacterInventoryComponent",
+    }) do
+        local value = nil
+        pcall(function() value = owner[prop_name] end)
+        add(value)
+    end
+
+    return out
+end
+
+local function status_object_interesting(obj)
+    local haystack = table.concat({
+        safe_class_name(obj) or "",
+        safe_fname(obj) or "",
+        safe_fullname(obj) or "",
+    }, " ")
+    return matches_any(haystack, config.STATUS_OBJECT_PATTERNS)
+end
+
+local function print_status_properties(label, obj)
+    if not is_live_object(obj) then return 0 end
+    local ok_class, klass = pcall(function() return obj:GetClass() end)
+    if not ok_class or not klass then return 0 end
+
+    local printed = 0
+    local current = klass
+    while current and printed < config.MAX_STATUS_PROPERTIES_PER_OBJECT do
+        local current_name = safe_fname(current) or "<class>"
+        local ok_each = pcall(function()
+            current:ForEachProperty(function(prop)
+                if printed >= config.MAX_STATUS_PROPERTIES_PER_OBJECT then return end
+                local prop_name = safe_fname(prop) or ""
+                if prop_name == "" or not matches_any(prop_name, config.STATUS_PROPERTY_PATTERNS) then return end
+
+                local ok_value, raw_value = pcall(function() return obj[prop_name] end)
+                local value_text = ok_value and describe_value(raw_value) or "<read-error>"
+                printed = printed + 1
+                print(string.format(
+                    "%s       status-prop %02d [%s] %s.%s = %s",
+                    LOG_PREFIX,
+                    printed,
+                    label,
+                    current_name,
+                    prop_name,
+                    truncate(value_text, config.MAX_VALUE_LENGTH)
+                ))
+            end)
+        end)
+        if not ok_each then break end
+
+        local ok_super, super = pcall(function() return current:GetSuperStruct() end)
+        if not ok_super or not is_valid(super) then break end
+        current = super
+    end
+    return printed
+end
+
+local function print_status_object(label, obj)
+    print(string.format(
+        "%s       status-object [%s] class=%s name=%s",
+        LOG_PREFIX,
+        label,
+        safe_class_name(obj),
+        safe_fullname(obj) or "<unknown>"
+    ))
+    print_status_properties(label, obj)
+end
+
+local equipment_value_properties = {
+    "Equipment", "EquipmentComponent", "CharacterEquipmentComponent",
+    "DefaultEquipment", "EquipmentItems", "EquipmentSlotsView",
+    "Head", "HeadSlot", "HeadItem", "Hat", "Helmet", "Mask",
+    "Item", "ItemDef", "ItemDefinition", "ItemData", "ItemId", "ItemID",
+    "DisplayName", "Name", "Slot", "SlotName", "EquipmentSlot", "SlotType",
+    "EquippedItem", "EquippableItem", "Definition", "Data",
+    "PlayerEquipmentWidget", "InventoryWidget", "EquipmentWidget",
+    "DefaultInventoryVM", "InventoryVM", "ViewModel", "VM",
+    "LongEffectsPanel", "EffectsPanel", "StatusEffects", "Buffs",
+    "SelectedItem", "SelectedSlot", "HoveredItem", "HoveredSlot",
+}
+
+local head_equipment_properties = {
+    "Head", "HeadSlot", "HeadItem", "Hat", "Helmet", "Mask",
+    "Item", "ItemDef", "ItemDefinition", "EquippedItem", "EquippableItem",
+    "Slot", "SlotName", "EquipmentSlot", "SlotType", "DisplayName", "Name",
+}
+
+local head_trigger_properties = {
+    "Head", "HeadSlot", "HeadItem", "Hat", "Helmet", "Mask",
+    "Item", "ItemDef", "ItemDefinition", "ItemData", "InventoryItem",
+    "InventoryItemData", "InventoryItemUIData", "InventoryItemGppData",
+    "EquippedItem", "EquippableItem", "Definition", "Data", "RowName",
+    "ID", "Id", "ItemId", "ItemID", "ItemName", "DisplayName", "Name",
+    "Text", "Title", "Description", "Slot", "SlotName", "EquipmentSlot",
+    "SlotType", "Type", "Icon", "Texture", "Brush", "ViewModel", "VM",
+    "SlotVM", "ItemVM", "InventorySlotVM", "RootSlot", "SlotView",
+}
+
+local head_trigger_focus_properties = {
+    "Head", "HeadSlot", "HeadItem", "Hat", "Helmet", "Mask",
+    "Item", "ItemDef", "ItemDefinition", "ItemData", "InventoryItem",
+    "InventoryItemData", "InventoryItemUIData", "InventoryItemGppData",
+    "EquippedItem", "EquippableItem", "Definition", "Data", "Slot",
+    "SlotName", "EquipmentSlot", "SlotType", "ViewModel", "VM", "SlotVM",
+    "ItemVM", "InventorySlotVM", "RootSlot", "SlotView",
+}
+
+local function safe_array_num(value)
+    if value == nil then return nil end
+    local ok, num = pcall(function() return value:GetArrayNum() end)
+    if ok and num then return tonumber(num) end
+    return nil
+end
+
+local function safe_array_value(value, index)
+    local ok, item = pcall(function() return value[index] end)
+    if ok then return item, true end
+    return nil, false
+end
+
+local print_head_trigger_candidates
+
+local function print_named_values(label, obj, max_props)
+    if obj == nil then return 0 end
+    local printed = 0
+    local seen = {}
+    for _, prop_name in ipairs(equipment_value_properties) do
+        if printed >= max_props then break end
+        if not seen[prop_name] then
+            seen[prop_name] = true
+            local value, ok = safe_property(obj, prop_name)
+            if ok then
+                printed = printed + 1
+                print(string.format(
+                    "%s       equipment-value %02d [%s] %s = %s",
+                    LOG_PREFIX,
+                    printed,
+                    label,
+                    prop_name,
+                    truncate(describe_value(value), config.MAX_VALUE_LENGTH)
+                ))
+            end
+        end
+    end
+    return printed
+end
+
+local function describe_entry_details(entry)
+    local parts = {}
+    for _, prop_name in ipairs(equipment_value_properties) do
+        local value, ok = safe_property(entry, prop_name)
+        if ok then
+            parts[#parts + 1] = prop_name .. "=" .. truncate(describe_value(value), 60)
+        end
+        if #parts >= config.MAX_EQUIPMENT_ENTRY_PROPERTIES then break end
+    end
+    return table.concat(parts, "; ")
+end
+
+local function print_array_sample(label, value, max_entries)
+    local num = safe_array_num(value)
+    if not num then
+        print(string.format(
+            "%s       equipment-array [%s] unavailable value=%s",
+            LOG_PREFIX,
+            label,
+            truncate(describe_value(value), config.MAX_VALUE_LENGTH)
+        ))
+        return 0
+    end
+
+    print(string.format("%s       equipment-array [%s] count=%d", LOG_PREFIX, label, num))
+    local printed = 0
+    local first_index = 1
+    for i = first_index, num do
+        if printed >= max_entries then break end
+        local entry, ok = safe_array_value(value, i)
+        if ok then
+            local summary = describe_value(entry)
+            local details = describe_entry_details(entry)
+            local haystack = tostring(summary) .. " " .. tostring(details)
+            local interesting = details ~= "" or matches_any(haystack, config.EQUIPMENT_ENTRY_PATTERNS)
+            if interesting or printed < 12 then
+                printed = printed + 1
+                print(string.format(
+                    "%s       equipment-entry %02d [%s] index=%d value=%s details=%s",
+                    LOG_PREFIX,
+                    printed,
+                    label,
+                    i,
+                    truncate(summary, config.MAX_VALUE_LENGTH),
+                    details ~= "" and truncate(details, config.MAX_VALUE_LENGTH) or "<no named values>"
+                ))
+            end
+        end
+    end
+    return printed
+end
+
+local function print_focused_value(label, prop_name, value)
+    local value_text = describe_value(value)
+    print(string.format(
+        "%s       focused-value [%s] %s = %s",
+        LOG_PREFIX,
+        label,
+        prop_name,
+        truncate(value_text, config.MAX_VALUE_LENGTH)
+    ))
+
+    if is_live_object(value) then
+        print_status_object(label .. "." .. prop_name, value)
+        print_named_values(label .. "." .. prop_name, value, config.MAX_EQUIPMENT_ENTRY_PROPERTIES)
+    else
+        local detail_count = print_named_values(label .. "." .. prop_name, value, config.MAX_EQUIPMENT_ENTRY_PROPERTIES)
+        if detail_count == 0 and value_text == "<userdata>" then
+            log_info("focused-value opaque label=" .. tostring(label) .. " prop=" .. tostring(prop_name))
+        end
+    end
+end
+
+local function print_focused_head_values(label, obj)
+    if obj == nil then return end
+    for _, prop_name in ipairs(head_equipment_properties) do
+        local value, ok = safe_property(obj, prop_name)
+        if ok then
+            print_focused_value(label, prop_name, value)
+        end
+    end
+end
+
+local function candidate_object_key(value)
+    local described = describe_value(value)
+    if described and described ~= "<userdata>" and described ~= "<table>" then
+        return described
+    end
+    return tostring(value)
+end
+
+local function candidate_signal_text(value)
+    local text = trim(text_from_value(value) or "")
+    if text == "" or text == "nil" or text == "<userdata>" or text == "<table>" then
+        text = trim(describe_value(value) or "")
+    end
+    if text == "" or text == "nil" or text == "<userdata>" or text == "<table>" then
+        return nil
+    end
+    return text
+end
+
+print_head_trigger_candidates = function(label, root)
+    if root == nil then return 0 end
+
+    local printed = 0
+    local seen_objects = {}
+    local seen_lines = {}
+    local queue = { { path = label, value = root, depth = 0 } }
+
+    local function emit(path, prop_name, value)
+        if printed >= config.MAX_HEAD_TRIGGER_CANDIDATES then return end
+        local signal = candidate_signal_text(value)
+        if not signal then return end
+        local klass = safe_class_name(value) or type(value)
+        local fname = safe_fname(value) or ""
+        local full = safe_fullname(value) or signal
+        local key = tostring(path) .. "|" .. tostring(prop_name) .. "|" .. tostring(signal)
+        if seen_lines[key] then return end
+        seen_lines[key] = true
+        printed = printed + 1
+        print(string.format(
+            "%s       head-trigger-candidate %02d context=%s prop=%s class=%s name=%s value=%s full=%s",
+            LOG_PREFIX,
+            printed,
+            tostring(path),
+            tostring(prop_name),
+            tostring(klass),
+            fname ~= "" and fname or "<name>",
+            truncate(signal, config.MAX_VALUE_LENGTH),
+            truncate(full, config.MAX_VALUE_LENGTH)
+        ))
+    end
+
+    local cursor = 1
+    while cursor <= #queue and printed < config.MAX_HEAD_TRIGGER_CANDIDATES do
+        local current = queue[cursor]
+        cursor = cursor + 1
+        local value = current.value
+        if value ~= nil then
+            local object_key = candidate_object_key(value)
+            if not seen_objects[object_key] then
+                seen_objects[object_key] = true
+                if current.depth > 0 then
+                    emit(current.path, "<self>", value)
+                end
+
+                for _, prop_name in ipairs(head_trigger_properties) do
+                    if printed >= config.MAX_HEAD_TRIGGER_CANDIDATES then break end
+                    local prop_value, ok = safe_property(value, prop_name)
+                    if ok then
+                        local prop_path = tostring(current.path) .. "." .. tostring(prop_name)
+                        emit(current.path, prop_name, prop_value)
+                        if current.depth < config.MAX_HEAD_TRIGGER_DEPTH then
+                            for _, focus_prop in ipairs(head_trigger_focus_properties) do
+                                if prop_name == focus_prop then
+                                    queue[#queue + 1] = {
+                                        path = prop_path,
+                                        value = prop_value,
+                                        depth = current.depth + 1,
+                                    }
+                                    break
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    log_info("head-trigger-candidate-scout context=" .. tostring(label) .. " candidates=" .. tostring(printed))
+    return printed
+end
+
+local function collect_equipment_panels()
+    local panels = {}
+    local ok_find, objects = pcall(FindAllOf, "WBP_PlayerEquipment_Panel_C")
+    if not ok_find or not objects then
+        log_info("equipment-panel-widget-scout unavailable reason=no-player-equipment-panel")
+        return panels
+    end
+
+    for _, obj in ipairs(objects) do
+        if #panels >= config.MAX_EQUIPMENT_PANEL_OBJECTS then break end
+        if is_live_object(obj) then
+            local fullname = safe_fullname(obj) or ""
+            panels[#panels + 1] = {
+                obj = obj,
+                fullname = fullname,
+                name = safe_fname(obj) or "",
+            }
+        end
+    end
+    return panels
+end
+
+local function widget_under_panel(widget_fullname, panel)
+    local full = tostring(widget_fullname or "")
+    if full == "" or not panel then return false end
+    if panel.fullname ~= "" and full:find(panel.fullname, 1, true) then return true end
+    if panel.name ~= "" and full:find(panel.name, 1, true) then return true end
+    return false
+end
+
+local function should_report_global_widget(index, total)
+    local head = config.MAX_EQUIPMENT_GLOBAL_WIDGETS_PER_CLASS_HEAD or 8
+    local tail = config.MAX_EQUIPMENT_GLOBAL_WIDGETS_PER_CLASS_TAIL or 8
+    if index <= head then return true end
+    local window_start = config.EQUIPMENT_GLOBAL_WIDGET_INDEX_WINDOW_START or 0
+    local window_end = config.EQUIPMENT_GLOBAL_WIDGET_INDEX_WINDOW_END or 0
+    if window_start > 0 and window_end >= window_start and index >= window_start and index <= window_end then return true end
+    if index > math.max(head, total - tail) then return true end
+    return false
+end
+
+local function scan_equipment_panel_widgets()
+    local panels = collect_equipment_panels()
+    print(string.format("%s ==== equipment panel widget-tree scout begin panels=%d ====", LOG_PREFIX, #panels))
+    if #panels == 0 then
+        print(string.format("%s ==== equipment panel widget-tree scout end reports=0 ====", LOG_PREFIX))
+        return 0
+    end
+
+    for index, panel in ipairs(panels) do
+        print(string.format(
+            "%s       equipment-panel %02d class=%s name=%s full=%s",
+            LOG_PREFIX,
+            index,
+            safe_class_name(panel.obj) or "WBP_PlayerEquipment_Panel_C",
+            panel.name ~= "" and panel.name or "<panel>",
+            panel.fullname ~= "" and panel.fullname or "<full>"
+        ))
+    end
+
+    local total_reports = 0
+    local global_reports = 0
+    local seen = {}
+    local global_seen = {}
+    for _, class_name in ipairs(config.EQUIPMENT_PANEL_WIDGET_CLASS_LIST or {}) do
+        if total_reports >= config.MAX_EQUIPMENT_PANEL_WIDGET_REPORTS then break end
+        local ok_find, objects = pcall(FindAllOf, class_name)
+        local scanned = 0
+        local matched = 0
+        local global_matched = 0
+        local global_candidates = {}
+        if ok_find and objects then
+            for _, obj in ipairs(objects) do
+                scanned = scanned + 1
+                if scanned > config.MAX_EQUIPMENT_PANEL_WIDGETS_PER_CLASS then break end
+                if is_live_object(obj) then
+                    local fullname = safe_fullname(obj) or ""
+                    local fname = safe_fname(obj) or ""
+                    local klass = safe_class_name(obj) or class_name
+                    local haystack = table.concat({ class_name, klass, fname, fullname }, " ")
+                    local interesting = matches_any(haystack, config.EQUIPMENT_PANEL_WIDGET_PATTERNS)
+                    local key = tostring(class_name) .. "|" .. tostring(fullname)
+
+                    if interesting then
+                        local global_key = "global|" .. key
+                        if not global_seen[global_key] then
+                            global_seen[global_key] = true
+                            global_candidates[#global_candidates + 1] = {
+                                class_name = class_name,
+                                klass = klass,
+                                fname = fname,
+                                fullname = fullname,
+                            }
+                        end
+                    end
+
+                    local matched_panel = nil
+                    for _, panel in ipairs(panels) do
+                        if widget_under_panel(fullname, panel) then
+                            matched_panel = panel
+                            break
+                        end
+                    end
+                    if matched_panel then
+                        if interesting and not seen[key] then
+                            seen[key] = true
+                            matched = matched + 1
+                            if total_reports < config.MAX_EQUIPMENT_PANEL_WIDGET_REPORTS then
+                                total_reports = total_reports + 1
+                                print(string.format(
+                                    "%s       equipment-panel-widget %02d class_query=%s class=%s name=%s text=%s full=%s",
+                                    LOG_PREFIX,
+                                    total_reports,
+                                    class_name,
+                                    klass,
+                                    fname ~= "" and fname or "<name>",
+                                    "<not-read-v0.26>",
+                                    fullname ~= "" and fullname or "<full>"
+                                ))
+                            end
+                        end
+                    end
+                end
+            end
+        end
+
+        local class_reported = 0
+        for index, candidate in ipairs(global_candidates) do
+            if global_reports >= config.MAX_EQUIPMENT_GLOBAL_WIDGET_REPORTS then break end
+            if class_reported >= config.MAX_EQUIPMENT_GLOBAL_WIDGETS_PER_CLASS then break end
+            if should_report_global_widget(index, #global_candidates) then
+                global_reports = global_reports + 1
+                global_matched = global_matched + 1
+                class_reported = class_reported + 1
+                print(string.format(
+                    "%s       equipment-widget-global %02d class_index=%d class_total=%d index_window=%s class_query=%s class=%s name=%s text=%s full=%s",
+                    LOG_PREFIX,
+                    global_reports,
+                    index,
+                    #global_candidates,
+                    tostring(config.EQUIPMENT_GLOBAL_WIDGET_INDEX_WINDOW or "<none>"),
+                    candidate.class_name,
+                    candidate.klass,
+                    candidate.fname ~= "" and candidate.fname or "<name>",
+                    "<not-read-v0.26>",
+                    candidate.fullname ~= "" and candidate.fullname or "<full>"
+                ))
+            end
+        end
+        log_info(string.format("equipment-panel-widget-class class=%s scanned=%d panel_matched=%d global_matched=%d panel_reports=%d global_reports=%d", class_name, scanned, matched, global_matched, total_reports, global_reports))
+    end
+
+    print(string.format("%s ==== equipment panel widget-tree scout end panel_reports=%d global_reports=%d ====", LOG_PREFIX, total_reports, global_reports))
+    return total_reports
+end
+
+local function scan_equipment_ui_objects()
+    runtime_state.last_action = "equipment-panel"
+    runtime_state.last_result = "running"
+    print(string.format("%s ==== equipment ui/viewmodel scout begin ====", LOG_PREFIX))
+    local reports = scan_equipment_panel_widgets()
+    runtime_state.last_panel_reports = tonumber(reports) or 0
+    runtime_state.last_result = "panel_reports=" .. tostring(runtime_state.last_panel_reports)
+    runtime_state.last_scan_time = os.date("%H:%M:%S")
+    log_info("equipment-ui broad-viewmodel-scan skipped reason=v0.20-narrow-head-trigger-candidates")
+    print(string.format("%s ==== equipment ui/viewmodel scout end ====", LOG_PREFIX))
+end
+
+local function find_player_equipment()
+    local roots = {}
+    local seen = {}
+    add_unique_object(roots, seen, find_local_pawn())
+    add_unique_object(roots, seen, find_local_controller())
+
+    for _, root in ipairs(roots) do
+        for _, prop_name in ipairs({ "Equipment", "EquipmentComponent", "CharacterEquipmentComponent" }) do
+            local value, ok = safe_property(root, prop_name)
+            if ok and is_live_object(value) then
+                return value, prop_name, root
+            end
+        end
+        for _, component in ipairs(collect_components(root)) do
+            local class_name = safe_class_name(component)
+            if tostring(class_name):find("Equipment", 1, true) then
+                return component, "component:" .. tostring(class_name), root
+            end
+        end
+    end
+
+    local ok_find, objects = pcall(FindAllOf, "R5PlayerEquipment")
+    if ok_find and objects then
+        for _, obj in ipairs(objects) do
+            if is_live_object(obj) then
+                return obj, "FindAllOf:R5PlayerEquipment", nil
+            end
+        end
+    end
+
+    return nil, "not-found", nil
+end
+
+local function collect_status_roots()
+    local objects = {}
+    local seen = {}
+    local pc = find_local_controller()
+    local pawn = find_local_pawn()
+    local player_state = nil
+
+    add_unique_object(objects, seen, pc)
+    add_unique_object(objects, seen, pawn)
+
+    pcall(function()
+        if is_live_object(pawn) then player_state = pawn.PlayerState end
+    end)
+    if not is_live_object(player_state) then
+        pcall(function()
+            if is_live_object(pc) then player_state = pc.PlayerState end
+        end)
+    end
+    add_unique_object(objects, seen, player_state)
+
+    local root_count = #objects
+    for i = 1, root_count do
+        local root = objects[i]
+        for _, component in ipairs(collect_components(root)) do
+            add_unique_object(objects, seen, component)
+        end
+        for _, prop_name in ipairs({
+        "EquipmentComponent", "CharacterEquipmentComponent", "Equipment",
+        "EquippedItems", "Head", "HeadSlot", "HeadItem", "Hat", "Helmet", "Mask",
+        "AbilitySystemComponent", "ASC", "ActiveGameplayEffects", "GameplayEffects",
+            "StatusEffects", "ActiveStatusEffects", "Buffs", "ActiveBuffs",
+            "Modifiers", "Conditions", "Tags", "OwnedTags", "InventoryComponent",
+        }) do
+            local value = nil
+            pcall(function() value = root[prop_name] end)
+            add_unique_object(objects, seen, value)
+        end
+    end
+
+    return objects
+end
+
+local function scan_status_effects()
+    runtime_state.last_action = "focused-equipment"
+    runtime_state.last_result = "running"
+    log_info("focused-equipment-scout start version=" .. MOD_VERSION .. " purpose=head-slot-equipment-marker-only")
+    print(string.format("%s ==== focused equipment scout begin key=%s ====", LOG_PREFIX, tostring(config.STATUS_SCAN_KEY)))
+
+    local pawn = find_local_pawn()
+    local pc = find_local_controller()
+    if is_live_object(pc) then
+        print(string.format(
+            "%s       focused-marker [local-controller] class=%s name=%s",
+            LOG_PREFIX,
+            safe_class_name(pc),
+            safe_fullname(pc) or "<unknown>"
+        ))
+    else
+        log_info("focused-equipment local-controller missing")
+    end
+    if is_live_object(pawn) then
+        print(string.format(
+            "%s       focused-marker [local-pawn] class=%s name=%s",
+            LOG_PREFIX,
+            safe_class_name(pawn),
+            safe_fullname(pawn) or "<unknown>"
+        ))
+    else
+        log_info("focused-equipment local-pawn missing")
+    end
+
+    local equipment, source, owner = find_player_equipment()
+    if not is_live_object(equipment) then
+        log_info("focused-equipment no R5PlayerEquipment found source=" .. tostring(source))
+        print(string.format("%s ==== focused equipment scout end equipment=missing ====", LOG_PREFIX))
+        runtime_state.last_equipment_status = "missing"
+        runtime_state.last_equipment_source = tostring(source)
+        runtime_state.last_result = "equipment=missing"
+        runtime_state.last_scan_time = os.date("%H:%M:%S")
+        return
+    end
+
+    print(string.format(
+        "%s       focused-equipment source=%s owner=%s equipment=%s",
+        LOG_PREFIX,
+        tostring(source),
+        owner and (safe_fullname(owner) or "<owner>") or "<fallback>",
+        safe_fullname(equipment) or "<equipment>"
+    ))
+    print(string.format(
+        "%s       focused-marker [focused-equipment] source=%s class=%s name=%s",
+        LOG_PREFIX,
+        tostring(source),
+        safe_class_name(equipment),
+        safe_fullname(equipment) or "<unknown>"
+    ))
+    log_info("focused-equipment marker-only no-deep-values=true")
+
+    local equipment_items = nil
+    local equipment_slots_view = nil
+    pcall(function() equipment_items = equipment.EquipmentItems end)
+    pcall(function() equipment_slots_view = equipment.EquipmentSlotsView end)
+
+    print(string.format(
+        "%s       focused-marker [focused-equipment-arrays] EquipmentSlotsView=%s EquipmentItems=%s",
+        LOG_PREFIX,
+        truncate(describe_value(equipment_slots_view), config.MAX_VALUE_LENGTH),
+        truncate(describe_value(equipment_items), config.MAX_VALUE_LENGTH)
+    ))
+
+    print(string.format("%s ==== focused equipment scout end equipment=ok ====", LOG_PREFIX))
+    runtime_state.last_equipment_status = "ok"
+    runtime_state.last_equipment_source = tostring(source)
+    runtime_state.last_result = "equipment=ok source=" .. tostring(source)
+    runtime_state.last_scan_time = os.date("%H:%M:%S")
+end
+
+local function scan_status_classes()
+    runtime_state.last_action = "class-hunt"
+    runtime_state.last_result = "running"
+    log_info("equipment-status-class-hunt start version=" .. MOD_VERSION)
+    print(string.format("%s ==== equipment/status class/function hunt begin key=%s ====", LOG_PREFIX, tostring(config.STATUS_CLASS_HUNT_KEY)))
+
+    local ok_find, classes = pcall(FindObjects, config.MAX_STATUS_CLASS_HUNT_CLASSES, "Class", nil, nil, nil, false)
+    if not ok_find or not classes then
+        ok_find, classes = pcall(FindAllOf, "Class")
+    end
+    if not ok_find or not classes then
+        log_info("equipment-status-class-hunt unavailable reason=class-discovery-failed")
+        runtime_state.last_result = "class-discovery-failed"
+        runtime_state.last_scan_time = os.date("%H:%M:%S")
+        return
+    end
+
+    local scanned = 0
+    local printed = 0
+    for _, klass in ipairs(classes) do
+        if scanned >= config.MAX_STATUS_CLASS_HUNT_CLASSES or printed >= config.MAX_STATUS_CLASS_HUNT_RESULTS then break end
+        if is_valid(klass) then
+            scanned = scanned + 1
+            local class_name = safe_fname(klass) or ""
+            local class_full = safe_fullname(klass) or ""
+            local class_match = matches_any(class_name .. " " .. class_full, config.STATUS_OBJECT_PATTERNS)
+            if class_match then
+                printed = printed + 1
+                print(string.format(
+                    "%s       equipment-status-class %02d class=%s full=%s",
+                    LOG_PREFIX,
+                    printed,
+                    class_name ~= "" and class_name or "<class>",
+                    class_full ~= "" and class_full or "<unknown>"
+                ))
+            end
+
+            local ok_each = pcall(function()
+                klass:ForEachFunction(function(func)
+                    if printed >= config.MAX_STATUS_CLASS_HUNT_RESULTS then return end
+                    local func_name = safe_fname(func) or ""
+                    if func_name == "" or not matches_any(func_name, config.STATUS_FUNCTION_PATTERNS) then return end
+                    if not class_match and not matches_any(class_name .. " " .. class_full, config.STATUS_OBJECT_PATTERNS) then return end
+                    printed = printed + 1
+                    print(string.format(
+                        "%s       equipment-status-func %02d class=%s func=%s full=%s",
+                        LOG_PREFIX,
+                        printed,
+                        class_name ~= "" and class_name or "<class>",
+                        func_name,
+                        safe_fullname(func) or "<unknown>"
+                    ))
+                end)
+            end)
+            if not ok_each and class_match then
+                log_info("equipment-status-class-hunt function scan failed class=" .. tostring(class_name))
+            end
+        end
+    end
+
+    print(string.format("%s ==== equipment/status class/function hunt end printed=%d classes=%d ====", LOG_PREFIX, printed, scanned))
+    runtime_state.last_result = "printed=" .. tostring(printed) .. " classes=" .. tostring(scanned)
+    runtime_state.last_scan_time = os.date("%H:%M:%S")
+end
+
+local status_buff_named_properties = {
+    "Status", "StatusEffect", "StatusEffectData", "StatusData",
+    "Effect", "EffectData", "EffectDefinition", "EffectAsset",
+    "GameplayEffect", "GameplayEffectClass", "GameplayCue", "GE",
+    "Buff", "BuffData", "BuffDefinition", "BuffAsset",
+    "Data", "DataAsset", "Asset", "Definition", "ItemDef",
+    "RowName", "Row", "ID", "Id", "Name", "DisplayName",
+    "Title", "Description", "Text", "Tooltip", "ToolTipText",
+    "Icon", "IconBrush", "Image", "ImageBrush", "Brush", "Texture",
+    "Count", "Stack", "StackCount", "Stacks", "Level",
+    "Duration", "RemainingDuration", "Time", "Value", "Amount",
+    "Source", "SourceActor", "Owner", "OwningPlayer", "Character",
+    "Equipment", "SourceEquipment", "Set", "SetBonus",
+    "txt_Name", "txt_Description", "txt_Count", "txt_Duration",
+    "img_Icon", "IconWidget", "Image_Icon",
+}
+
+local function value_text_signature(value)
+    if is_live_object(value) then
+        local values = collect_text_values(value)
+        local signature = text_signature(values)
+        if signature ~= "" then return signature end
+    end
+    return describe_value(value)
+end
+
+local function print_status_buff_named_values(label, obj)
+    local printed = 0
+    local seen = {}
+    for _, prop_name in ipairs(status_buff_named_properties) do
+        if printed >= config.MAX_STATUS_BUFF_WIDGET_PROPERTIES then break end
+        if not seen[prop_name] then
+            seen[prop_name] = true
+            local value, ok = safe_property(obj, prop_name)
+            if ok and value ~= nil then
+                printed = printed + 1
+                print(string.format(
+                    "%s       status-buff-widget-value %02d [%s] %s = %s",
+                    LOG_PREFIX,
+                    printed,
+                    label,
+                    prop_name,
+                    truncate(value_text_signature(value), config.MAX_VALUE_LENGTH)
+                ))
+            end
+        end
+    end
+    return printed
+end
+
+local function print_status_buff_property_catalog(label, obj, already_printed)
+    if not is_live_object(obj) then return already_printed or 0 end
+    local ok_class, klass = pcall(function() return obj:GetClass() end)
+    if not ok_class or not klass then return already_printed or 0 end
+
+    local printed = already_printed or 0
+    local current = klass
+    while current and printed < config.MAX_STATUS_BUFF_WIDGET_PROPERTIES do
+        local current_name = safe_fname(current) or "<class>"
+        local ok_each = pcall(function()
+            current:ForEachProperty(function(prop)
+                if printed >= config.MAX_STATUS_BUFF_WIDGET_PROPERTIES then return end
+                local prop_name = safe_fname(prop) or ""
+                if prop_name == "" or not matches_any(prop_name, config.STATUS_BUFF_PROPERTY_PATTERNS) then return end
+
+                local value, ok_value = safe_property(obj, prop_name)
+                if ok_value and value ~= nil then
+                    printed = printed + 1
+                    print(string.format(
+                        "%s       status-buff-widget-prop %02d [%s] %s.%s = %s",
+                        LOG_PREFIX,
+                        printed,
+                        label,
+                        current_name,
+                        prop_name,
+                        truncate(value_text_signature(value), config.MAX_VALUE_LENGTH)
+                    ))
+                end
+            end)
+        end)
+        if not ok_each then break end
+
+        local ok_super, super = pcall(function() return current:GetSuperStruct() end)
+        if not ok_super or not is_valid(super) then break end
+        current = super
+    end
+    return printed
+end
+
+local function probe_struct_data(label, widget, struct_ref)
+    local struct_name = safe_fullname(struct_ref) or "<unknown-struct>"
+    print(string.format("%s       struct-probe begin [%s] struct=%s", LOG_PREFIX, label, struct_name))
+    log_info(string.format("struct-probe begin %s struct=%s", label, struct_name))
+
+    local field_count = 0
+
+    local ok_each = pcall(function()
+        struct_ref:ForEachProperty(function(prop)
+            if field_count >= 30 then return end
+            local prop_name = safe_fname(prop) or ""
+            if prop_name == "" then return end
+            field_count = field_count + 1
+
+            local w_val, w_ok = safe_property(widget, prop_name)
+            local w_desc = w_ok and w_val ~= nil and describe_value(w_val) or "<not-readable>"
+
+            local s_val, s_ok = safe_property(struct_ref, prop_name)
+            local s_desc = s_ok and s_val ~= nil and describe_value(s_val) or "<not-readable>"
+
+            print(string.format(
+                "%s       struct-field %02d [%s] %s widget=%s struct=%s",
+                LOG_PREFIX, field_count, label, prop_name,
+                truncate(w_desc, config.MAX_VALUE_LENGTH),
+                truncate(s_desc, config.MAX_VALUE_LENGTH)
+            ))
+        end)
+    end)
+
+    if not ok_each then
+        print(string.format("%s       struct-probe ForEachProperty failed [%s]", LOG_PREFIX, label))
+    end
+
+    local deep_names = {
+        "BuffName", "BuffDescription", "BuffIcon", "BuffDuration",
+        "EffectName", "EffectClass", "EffectAsset", "EffectDef",
+        "GameplayEffectClass", "GameplayEffectDef", "GameplayTag",
+        "StatusName", "StatusIcon", "StatusDuration", "StatusLevel",
+        "RowName", "DataTableRow", "TableRow", "ItemSlug",
+        "MaxStacks", "CurrentStacks", "StackCount", "Stacks",
+        "bIsDebuff", "bIsPassive", "bIsPermanent",
+        "SourceEquipment", "SourceItem", "SourceAbility",
+        "SetName", "SetBonus", "BonusDescription",
+    }
+    local deep_found = 0
+    for _, name in ipairs(deep_names) do
+        local w_val, w_ok = safe_property(widget, name)
+        if w_ok and w_val ~= nil then
+            local w_desc_ok, w_desc = pcall(describe_value, w_val)
+            if w_desc_ok then
+                deep_found = deep_found + 1
+                print(string.format(
+                    "%s       struct-deep-field [%s] widget.%s = %s",
+                    LOG_PREFIX, label, name, truncate(w_desc, config.MAX_VALUE_LENGTH)
+                ))
+            end
+        end
+        local s_val, s_ok = safe_property(struct_ref, name)
+        if s_ok and s_val ~= nil then
+            local s_desc_ok, s_desc = pcall(describe_value, s_val)
+            if s_desc_ok then
+                deep_found = deep_found + 1
+                print(string.format(
+                    "%s       struct-deep-field [%s] struct.%s = %s",
+                    LOG_PREFIX, label, name, truncate(s_desc, config.MAX_VALUE_LENGTH)
+                ))
+            end
+        end
+    end
+
+    local data_val, data_ok = safe_property(widget, "Data")
+    if data_ok and data_val ~= nil and type(data_val) == "userdata" then
+        local data_ok2 = pcall(function()
+            data_val:ForEachProperty(function(prop)
+                if field_count >= 40 then return end
+                local prop_name = safe_fname(prop) or ""
+                if prop_name == "" then return end
+                field_count = field_count + 1
+                local val, ok = safe_property(data_val, prop_name)
+                local desc = ok and val ~= nil and describe_value(val) or "<not-readable>"
+                print(string.format(
+                    "%s       struct-data-field %02d [%s] Data.%s = %s",
+                    LOG_PREFIX, field_count, label, prop_name,
+                    truncate(desc, config.MAX_VALUE_LENGTH)
+                ))
+            end)
+        end)
+        if not data_ok2 then
+            print(string.format("%s       struct-data-field ForEachProperty on Data value failed [%s]", LOG_PREFIX, label))
+        end
+    end
+
+    print(string.format("%s       struct-probe end [%s] fields=%d deep=%d", LOG_PREFIX, label, field_count, deep_found))
+    log_info(string.format("struct-probe end %s fields=%d deep=%d", label, field_count, deep_found))
+end
+
+local function scan_status_buff_widgets()
+    log_info("status-buff-widget-scout start version=" .. MOD_VERSION)
+    print(string.format("%s ==== status buff widget scout begin key=%s ====", LOG_PREFIX, tostring(config.STATUS_EFFECT_UI_KEY)))
+
+    local total_reports = 0
+    local seen = {}
+    for _, class_name in ipairs(config.STATUS_BUFF_WIDGET_CLASS_LIST or {}) do
+        if total_reports >= config.MAX_STATUS_BUFF_WIDGET_REPORTS then break end
+        local ok_find, objects = pcall(FindAllOf, class_name)
+        local scanned = 0
+        local matched = 0
+        if ok_find and objects then
+            for _, obj in ipairs(objects) do
+                if total_reports >= config.MAX_STATUS_BUFF_WIDGET_REPORTS then break end
+                scanned = scanned + 1
+                if scanned > config.MAX_STATUS_BUFF_WIDGET_OBJECTS then break end
+                if is_live_object(obj) then
+                    local fname = safe_fname(obj) or ""
+                    local fullname = safe_fullname(obj) or ""
+                    local klass = safe_class_name(obj) or class_name
+                    local haystack = table.concat({ class_name, klass, fname, fullname }, " "):lower()
+                    local path_match = matches_any(haystack, config.STATUS_BUFF_WIDGET_PATTERNS)
+                    local key = tostring(fname) .. "|" .. tostring(fullname)
+                    if path_match and not seen[key] then
+                        seen[key] = true
+                        matched = matched + 1
+                        total_reports = total_reports + 1
+                        local label = class_name .. "#" .. tostring(total_reports)
+                        print(string.format(
+                            "%s       status-buff-widget %02d class_query=%s class=%s name=%s full=%s",
+                            LOG_PREFIX,
+                            total_reports,
+                            class_name,
+                            klass,
+                            fname ~= "" and fname or "<name>",
+                            fullname ~= "" and fullname or "<full>"
+                        ))
+                        local printed = print_status_buff_named_values(label, obj)
+                        print_status_buff_property_catalog(label, obj, printed)
+                        local data_ref, data_ok = safe_property(obj, "Data")
+                        if bool_enabled(config.ENABLE_STATUS_STRUCT_PROBE) and data_ok and data_ref ~= nil and type(data_ref) == "userdata" then
+                            local probe_ok, probe_err = pcall(probe_struct_data, label, obj, data_ref)
+                            if not probe_ok then
+                                log_info("struct-probe failed " .. label .. ": " .. tostring(probe_err))
+                            end
+                        elseif data_ok and data_ref ~= nil then
+                            print(string.format("%s       struct-probe skipped [%s] reason=disabled-after-crash value=%s", LOG_PREFIX, label, truncate(describe_value(data_ref), config.MAX_VALUE_LENGTH)))
+                        end
+                    end
+                end
+            end
+        end
+        log_info(string.format("status-buff-widget-class class=%s scanned=%d matched=%d reports=%d", class_name, scanned, matched, total_reports))
+    end
+
+    print(string.format("%s ==== status buff widget scout end reports=%d ====", LOG_PREFIX, total_reports))
+end
+
+local function status_effect_row_key(fullname)
+    local text = tostring(fullname or "")
+    local root = text:match("(.+WBP_CharacterBuffDescription_C_%d+)%.WidgetTree")
+        or text:match("(.+WBP_CharacterBuff_C_%d+)%.WidgetTree")
+    if not root then return nil end
+
+    local class = root:match("(WBP_CharacterBuffDescription_C)_%d+$")
+        or root:match("(WBP_CharacterBuff_C)_%d+$")
+        or "<buff-widget>"
+    local instance = root:match("([^%.:]+)$") or root
+    return root, class, instance
+end
+
+local function ensure_status_effect_row(rows, order, key, class_name, instance_name, full_root)
+    if not rows[key] then
+        rows[key] = {
+            class_name = class_name,
+            instance_name = instance_name,
+            full_root = full_root,
+            name = "",
+            description = "",
+            count = "",
+            duration = "",
+            other = {},
+            seen = {},
+        }
+        order[#order + 1] = key
+    end
+    return rows[key]
+end
+
+local function add_status_effect_row_text(row, widget_name, text)
+    local clean = truncate(text_signature({ { source = "row", text = text } }), config.MAX_VALUE_LENGTH)
+    if clean == "" then return end
+    local lower = tostring(widget_name or ""):lower()
+    local seen_key = tostring(widget_name) .. "|" .. clean
+    if row.seen[seen_key] then return end
+    row.seen[seen_key] = true
+
+    if lower:find("name", 1, true) and row.name == "" then
+        row.name = clean
+    elseif lower:find("description", 1, true) and row.description == "" then
+        row.description = clean
+    elseif (lower:find("count", 1, true) or lower:find("stack", 1, true)) and row.count == "" then
+        row.count = clean
+    elseif lower:find("duration", 1, true) and row.duration == "" then
+        row.duration = clean
+    elseif #row.other < 6 then
+        row.other[#row.other + 1] = tostring(widget_name or "<text>") .. "=" .. clean
+    end
+end
+
+local function print_status_effect_rows(rows, order)
+    local printed = 0
+    print(string.format("%s ==== status effect row scout begin rows=%d ====", LOG_PREFIX, #order))
+    for _, key in ipairs(order) do
+        if printed >= config.MAX_STATUS_EFFECT_ROWS then break end
+        local row = rows[key]
+        if row then
+            printed = printed + 1
+            print(string.format(
+                "%s       status-effect-row %02d class=%s instance=%s name=%s description=%s count=%s duration=%s other=%s full=%s",
+                LOG_PREFIX,
+                printed,
+                row.class_name or "<class>",
+                row.instance_name or "<instance>",
+                row.name ~= "" and row.name or "<none>",
+                row.description ~= "" and row.description or "<none>",
+                row.count ~= "" and row.count or "<none>",
+                row.duration ~= "" and row.duration or "<none>",
+                #row.other > 0 and truncate(table.concat(row.other, " | "), config.MAX_VALUE_LENGTH) or "<none>",
+                row.full_root or key
+            ))
+        end
+    end
+    print(string.format("%s ==== status effect row scout end reports=%d ====", LOG_PREFIX, printed))
+end
+
+local function find_status_row_widget(row)
+    if not row or not row.full_root then return nil end
+    local instance_id = tostring(row.instance_name or row.full_root):match("(%d+)$")
+    if not instance_id then return nil end
+    for _, class_name in ipairs(config.STATUS_BUFF_WIDGET_CLASS_LIST or {}) do
+        local ok_find, objects = pcall(FindAllOf, class_name)
+        local scanned = 0
+        if ok_find and objects then
+            for _, obj in ipairs(objects) do
+                scanned = scanned + 1
+                if scanned > config.MAX_STATUS_ROW_OBJECTS then break end
+                if is_live_object(obj) then
+                    local fullname = safe_fullname(obj) or ""
+                    if fullname:find(instance_id, 1, true) then
+                        return obj
+                    end
+                end
+            end
+        end
+    end
+    return nil
+end
+
+local function print_status_row_nested_fields(row_index, field_name, value)
+    if type(value) ~= "userdata" and type(value) ~= "table" then return 0 end
+
+    local printed = 0
+    for _, nested_name in ipairs(config.STATUS_ROW_FIELD_NESTED_NAME_LIST or {}) do
+        if printed >= config.MAX_STATUS_ROW_FIELD_PROPERTIES then break end
+        local nested_value, ok = safe_property(value, nested_name)
+        if ok and nested_value ~= nil then
+            printed = printed + 1
+            print(string.format(
+                "%s       status-row-field-prop row=%02d field=%s.%s value=%s",
+                LOG_PREFIX,
+                row_index,
+                tostring(field_name),
+                tostring(nested_name),
+                truncate(value_text_signature(nested_value), config.MAX_VALUE_LENGTH)
+            ))
+        end
+    end
+    return printed
+end
+
+local function print_status_row_field_scout(rows, order)
+    local row_count = 0
+    print(string.format("%s ==== status row field scout begin rows=%d ====", LOG_PREFIX, #order))
+
+    for _, key in ipairs(order) do
+        if row_count >= config.MAX_STATUS_EFFECT_ROWS then break end
+        local row = rows[key]
+        if row then
+            row_count = row_count + 1
+            local obj = find_status_row_widget(row)
+            if obj then
+                print(string.format(
+                    "%s       status-row-object row=%02d class=%s instance=%s name=%s description=%s full=%s",
+                    LOG_PREFIX,
+                    row_count,
+                    row.class_name or "<class>",
+                    row.instance_name or "<instance>",
+                    row.name ~= "" and row.name or "<none>",
+                    row.description ~= "" and row.description or "<none>",
+                    row.full_root or key
+                ))
+
+                local field_count = 0
+                for _, field_name in ipairs(config.STATUS_ROW_FIELD_NAME_LIST or {}) do
+                    if field_count >= config.MAX_STATUS_ROW_FIELDS then break end
+                    local value, ok = safe_property(obj, field_name)
+                    if ok and value ~= nil then
+                        field_count = field_count + 1
+                        print(string.format(
+                            "%s       status-row-field row=%02d field=%s value=%s",
+                            LOG_PREFIX,
+                            row_count,
+                            tostring(field_name),
+                            truncate(value_text_signature(value), config.MAX_VALUE_LENGTH)
+                        ))
+                        print_status_row_nested_fields(row_count, field_name, value)
+                    end
+                end
+            else
+                print(string.format(
+                    "%s       status-row-object row=%02d class=%s instance=%s result=not-found full=%s",
+                    LOG_PREFIX,
+                    row_count,
+                    row.class_name or "<class>",
+                    row.instance_name or "<instance>",
+                    row.full_root or key
+                ))
+            end
+        end
+    end
+
+    print(string.format("%s ==== status row field scout end rows=%d ====", LOG_PREFIX, row_count))
+end
+
+local function scan_status_effect_ui()
+    runtime_state.last_action = "status-effects"
+    runtime_state.last_result = "running"
+    log_info("status-effect-ui-scout start version=" .. MOD_VERSION)
+    print(string.format("%s ==== status/effects ui scout begin key=%s ====", LOG_PREFIX, tostring(config.STATUS_EFFECT_UI_KEY)))
+
+    local total_reports = 0
+    local seen = {}
+    local rows = {}
+    local row_order = {}
+    for _, class_name in ipairs(config.STATUS_EFFECT_TEXT_CLASS_LIST or {}) do
+        if total_reports >= config.MAX_STATUS_EFFECT_TEXT_REPORTS then break end
+        local ok_find, objects = pcall(FindAllOf, class_name)
+        local scanned = 0
+        local matched = 0
+        if ok_find and objects then
+            for _, obj in ipairs(objects) do
+                if total_reports >= config.MAX_STATUS_EFFECT_TEXT_REPORTS then break end
+                scanned = scanned + 1
+                if scanned > config.MAX_STATUS_EFFECT_TEXT_OBJECTS then break end
+                if is_live_object(obj) then
+                    local fname = safe_fname(obj) or ""
+                    local fullname = safe_fullname(obj) or ""
+                    local klass = safe_class_name(obj) or class_name
+                    local values = collect_text_values(obj)
+                    local text = text_signature(values)
+                    local lower_text = text:lower()
+                    local path_haystack = table.concat({ class_name, klass, fname, fullname }, " "):lower()
+                    local text_match = matches_any(lower_text, config.STATUS_EFFECT_TEXT_PATTERNS)
+                    local path_match = matches_any(path_haystack, config.STATUS_EFFECT_PATH_PATTERNS)
+                    local key = tostring(fname) .. "|" .. tostring(fullname) .. "|" .. tostring(text)
+                    local row_key, row_class, row_instance = status_effect_row_key(fullname)
+                    if row_key then
+                        local row = ensure_status_effect_row(rows, row_order, row_key, row_class, row_instance, row_key)
+                        add_status_effect_row_text(row, fname, text)
+                    end
+                    if text_match and path_match and not seen[key] then
+                        seen[key] = true
+                        matched = matched + 1
+                        total_reports = total_reports + 1
+                        print(string.format(
+                            "%s       status-effect-ui-text %02d class_query=%s class=%s name=%s text=%s full=%s",
+                            LOG_PREFIX,
+                            total_reports,
+                            class_name,
+                            klass,
+                            fname ~= "" and fname or "<name>",
+                            truncate(text, config.MAX_VALUE_LENGTH),
+                            fullname ~= "" and fullname or "<full>"
+                        ))
+                    end
+                end
+            end
+        end
+        log_info(string.format("status-effect-ui-class class=%s scanned=%d matched=%d reports=%d", class_name, scanned, matched, total_reports))
+    end
+
+    print(string.format("%s ==== status/effects ui scout end reports=%d ====", LOG_PREFIX, total_reports))
+    runtime_state.last_effect_reports = total_reports
+    runtime_state.last_effect_rows = #row_order
+    runtime_state.last_result = "effect_reports=" .. tostring(total_reports) .. " rows=" .. tostring(#row_order)
+    runtime_state.last_scan_time = os.date("%H:%M:%S")
+    print_status_effect_rows(rows, row_order)
+    if bool_enabled(config.ENABLE_STATUS_ROW_FIELD_SCOUT) then
+        print_status_row_field_scout(rows, row_order)
+    else
+        print(string.format("%s status-row-field-scout skipped reason=disabled-after-crash", LOG_PREFIX))
+        log_info("status-row-field-scout skipped reason=disabled-after-crash")
+    end
+    if bool_enabled(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT) then
+        scan_status_buff_widgets()
+    else
+        print(string.format("%s status-buff-widget-scout skipped reason=disabled-after-crash", LOG_PREFIX))
+        log_info("status-buff-widget-scout skipped reason=disabled-after-crash")
+    end
+end
+
+local function scan_ui_candidates(expected_target)
+    local target_filter = treasure_target_filter(expected_target)
+    runtime_state.last_action = "tooltip-paint"
+    runtime_state.last_result = "running"
+    runtime_state.last_display_paints = 0
+    runtime_state.last_icon_paints = 0
+    log_info("ui scout start version=" .. MOD_VERSION)
+    log_info("ui scout mode=guarded-display-and-slot-paint target=" .. (target_filter ~= "" and target_filter or "any") .. " no_inventory_writes=true")
+
+    local total_matches = 0
+    local context_matches = 0
+    local target_matches = 0
+    local seen_context = {}
+    local target_roots = {}
+    local seen_target_roots = {}
+    for _, class_name in ipairs(config.SCAN_CLASS_LIST or {}) do
+        local ok_find, objects = pcall(FindAllOf, class_name)
+        if not ok_find or not objects then
+            log_info("ui-class class=" .. class_name .. " unavailable")
+        else
+            local scanned = 0
+            local matched = 0
+            for _, obj in ipairs(objects) do
+                scanned = scanned + 1
+                if scanned > config.MAX_OBJECTS_PER_CLASS then break end
+
+                if is_live_object(obj) then
+                    local fname = safe_fname(obj) or ""
+                    local fullname = safe_fullname(obj) or ""
+                    local klass = safe_class_name(obj) or class_name
+                    local haystack = table.concat({ class_name, klass, fname, fullname }, " ")
+                    local target_name_candidate = is_target_name_candidate(fname, fullname)
+                    local needs_context_text = config.MAX_CONTEXT_MATCHES > 0
+                    local should_collect_text = bool_enabled(config.PRINT_TEXT_VALUES) and (target_name_candidate or needs_context_text)
+                    local text_values = should_collect_text and collect_text_values(obj) or {}
+                    local text_haystack = ""
+                    for _, item in ipairs(text_values) do
+                        text_haystack = text_haystack .. " " .. tostring(item.text or "")
+                    end
+                    local name_match = matches_any(haystack, config.NAME_PATTERNS)
+                    local focus_match = matches_any(haystack, config.FOCUS_PATH_PATTERNS)
+                    local exclude_match = matches_any(haystack, config.EXCLUDE_PATH_PATTERNS)
+                    local target_text_match = target_name_candidate and matches_any(text_haystack, config.TARGET_TEXT_PATTERNS)
+                    local detected_target_item = target_text_match and target_item_from_text(text_haystack) or ""
+                    local target_filter_match = target_filter == "" or detected_target_item == target_filter
+                    local text_match = matches_any(text_haystack, config.TEXT_VALUE_PATTERNS)
+                    local report_text_widget = bool_enabled(config.REPORT_ALL_TEXT_WIDGETS)
+                        and is_text_widget(class_name, klass)
+                        and #text_values > 0
+                        and focus_match
+
+                    local context_key = tostring(fname) .. "|" .. text_signature(text_values)
+                    local context_duplicate = context_key ~= "|" and seen_context[context_key]
+                    local can_report_target = target_text_match and target_filter_match and target_matches < config.MAX_TARGET_MATCHES
+                    local can_report_context = context_matches < config.MAX_CONTEXT_MATCHES
+                        and not context_duplicate
+                        and ((text_match or name_match or report_text_widget) and focus_match and not exclude_match)
+                    local should_report = can_report_target or can_report_context
+
+                    if should_report then
+                        if can_report_target then
+                            target_matches = target_matches + 1
+                            local root = tooltip_root(fullname)
+                            if root and not seen_target_roots[root] then
+                                seen_target_roots[root] = true
+                                local item_name = detected_target_item ~= "" and detected_target_item or target_item_from_text(text_haystack)
+                                target_roots[#target_roots + 1] = { root = root, item = item_name }
+                                print(string.format(
+                                    "%s       target-tooltip-root %02d item=%s root=%s",
+                                    LOG_PREFIX,
+                                    #target_roots,
+                                    item_name,
+                                    root
+                                ))
+                            end
+                        else
+                            context_matches = context_matches + 1
+                            seen_context[context_key] = true
+                        end
+                        matched = matched + 1
+                        total_matches = total_matches + 1
+                        local reason = can_report_target and "target-text"
+                            or (text_match and "text")
+                            or (exclude_match and "text-over-excluded-path")
+                            or (focus_match and "focused-name" or "text-widget")
+                        print(string.format(
+                            "%s       ui-candidate %02d reason=%s class_query=%s class=%s name=%s full=%s",
+                            LOG_PREFIX,
+                            total_matches,
+                            reason,
+                            class_name,
+                            klass,
+                            fname ~= "" and fname or "<name>",
+                            fullname ~= "" and fullname or "<full>"
+                        ))
+                        local label = class_name .. ":" .. tostring(total_matches)
+                        for index, item in ipairs(text_values) do
+                            print(string.format(
+                                "%s       ui-text %02d [%s] %s = %s",
+                                LOG_PREFIX,
+                                index,
+                                label,
+                                item.source,
+                                truncate(item.text, config.MAX_VALUE_LENGTH)
+                            ))
+                        end
+                        print_property_names(label, obj)
+                    end
+                end
+            end
+            log_info(string.format("ui-class class=%s scanned=%d matched=%d context=%d target=%d", class_name, scanned, matched, context_matches, target_matches))
+        end
+    end
+
+    log_info("ui scout complete matches=" .. tostring(total_matches) .. " context=" .. tostring(context_matches) .. " target=" .. tostring(target_matches))
+    runtime_state.last_target_matches = target_matches
+    runtime_state.last_target_roots = #target_roots
+    runtime_state.last_target_item = #target_roots > 0 and first_target_item(target_roots) or target_filter
+    runtime_state.last_scan_time = os.date("%H:%M:%S")
+
+    if target_matches > 0 then
+        log_info("display-paint armed reason=target-text target=" .. tostring(target_matches) .. " roots=" .. tostring(#target_roots))
+        local _, tooltip_amount_counts = paint_display_amounts(target_roots)
+        log_info("icon-count-paint armed reason=target-text target=" .. tostring(target_matches) .. " roots=" .. tostring(#target_roots))
+        paint_icon_counts(target_roots, tooltip_amount_counts)
+        runtime_state.last_result = "item=" .. tostring(runtime_state.last_target_item ~= "" and runtime_state.last_target_item or "any")
+            .. " target=" .. tostring(target_matches)
+            .. " roots=" .. tostring(#target_roots)
+            .. " display_paints=" .. tostring(runtime_state.last_display_paints)
+            .. " icon_paints=" .. tostring(runtime_state.last_icon_paints)
+    else
+        log_info("display-paint skipped reason=no-target-text")
+        log_info("icon-count-paint skipped reason=no-target-text")
+        runtime_state.last_result = "no-target-tooltip item=" .. tostring(target_filter ~= "" and target_filter or "any")
+    end
+end
+
+local function status_lines()
+    return {
+        MOD_NAME .. " " .. MOD_VERSION,
+        "loaded_at=" .. tostring(runtime_state.loaded_at)
+            .. " file_log=" .. tostring(runtime_state.file_log_status)
+            .. " console=" .. tostring(runtime_state.console_status),
+        "session=" .. tostring(runtime_state.session_label)
+            .. " last_command_id=" .. tostring(runtime_state.last_command_id ~= "" and runtime_state.last_command_id or "<none>")
+            .. " last_command=" .. tostring(runtime_state.last_command ~= "" and runtime_state.last_command or "<none>")
+            .. " last_mark=" .. tostring(runtime_state.last_mark ~= "" and runtime_state.last_mark or "<none>"),
+        "keys F4=paint F5=equipment F6=panel F7=effects F8=classes "
+            .. tostring(config.CONSOLE_STATUS_KEY or "F9") .. "=status "
+            .. tostring(config.CONSOLE_GOALS_KEY or "F11") .. "=goals",
+        "last_action=" .. tostring(runtime_state.last_action)
+            .. " last_result=" .. tostring(runtime_state.last_result)
+            .. " at=" .. tostring(runtime_state.last_scan_time ~= "" and runtime_state.last_scan_time or "<none>"),
+        "tooltip target_matches=" .. tostring(runtime_state.last_target_matches)
+            .. " roots=" .. tostring(runtime_state.last_target_roots)
+            .. " item=" .. tostring(runtime_state.last_target_item ~= "" and runtime_state.last_target_item or "<none>")
+            .. " display_paints=" .. tostring(runtime_state.last_display_paints)
+            .. " icon_paints=" .. tostring(runtime_state.last_icon_paints),
+        "equipment=" .. tostring(runtime_state.last_equipment_status)
+            .. " source=" .. tostring(runtime_state.last_equipment_source ~= "" and runtime_state.last_equipment_source or "<none>")
+            .. " panel_reports=" .. tostring(runtime_state.last_panel_reports),
+        "effects reports=" .. tostring(runtime_state.last_effect_reports)
+            .. " rows=" .. tostring(runtime_state.last_effect_rows),
+        "dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status)
+            .. " last_id=" .. tostring(runtime_state.last_dashboard_command_id ~= "" and runtime_state.last_dashboard_command_id or "<none>")
+            .. " last_command=" .. tostring(runtime_state.last_dashboard_command ~= "" and runtime_state.last_dashboard_command or "<none>")
+            .. " last_result=" .. tostring(runtime_state.last_dashboard_result ~= "" and runtime_state.last_dashboard_result or "<none>"),
+        "treasure_hunt=" .. (runtime_state.treasure_hunt_armed and "armed" or "idle")
+            .. " remaining=" .. tostring(runtime_state.treasure_hunt_remaining)
+            .. " successes=" .. tostring(runtime_state.treasure_hunt_successes)
+            .. " last=" .. tostring(runtime_state.treasure_hunt_last),
+        "file_log_path=" .. tostring(runtime_state.file_log_path ~= "" and runtime_state.file_log_path or "<none>"),
+    }
+end
+
+local console_param
+
+local function console_log(output_device, message)
+    local line = tostring(message or "")
+    local ok = false
+    if output_device then
+        ok = pcall(function() output_device:Log(line) end)
+    end
+    if not ok then
+        print(LOG_PREFIX .. " console " .. line .. "\n")
+    end
+end
+
+local function console_token(value)
+    local text = tostring(value or "")
+    text = text:gsub("[%c\r\n\t]", " ")
+    text = trim(text)
+    if text == "" then return "<none>" end
+    return text:gsub("%s+", "_")
+end
+
+local function console_join_params(params, start_index)
+    local parts = {}
+    local index = start_index or 1
+    while true do
+        local value = console_param(params, index)
+        if value == "" then break end
+        parts[#parts + 1] = value
+        index = index + 1
+    end
+    return trim(table.concat(parts, " "))
+end
+
+local function read_enabled_runtime_mods()
+    local result = {}
+    local mods_path = script_dir() .. "..\\..\\mods.txt"
+    local f = io.open(mods_path, "r")
+    if not f then
+        mods_path = script_dir() .. "..\\..\\enabled.txt"
+        f = io.open(mods_path, "r")
+    end
+    if not f then return result end
+    for line in f:lines() do
+        local name, enabled = line:match("^%s*([%w_]+)%s*:%s*([01])")
+        if name and enabled == "1" then
+            result[name] = true
+        end
+    end
+    f:close()
+    return result
+end
+
+local function enabled_runtime_mod_names(enabled_mods)
+    local names = {}
+    for name, enabled in pairs(enabled_mods or {}) do
+        if enabled then names[#names + 1] = name end
+    end
+    table.sort(names)
+    return names
+end
+
+local function next_console_command_id()
+    runtime_state.console_sequence = runtime_state.console_sequence + 1
+    return os.date("%Y%m%d-%H%M%S") .. "-" .. tostring(runtime_state.console_sequence)
+end
+
+local function console_event(kind, fields)
+    local parts = {
+        "console-event",
+        "kind=" .. console_token(kind),
+        "session=" .. console_token(runtime_state.session_label),
+        "command_id=" .. console_token(runtime_state.last_command_id),
+    }
+    for key, value in pairs(fields or {}) do
+        parts[#parts + 1] = tostring(key) .. "=" .. console_token(value)
+    end
+    log_info(table.concat(parts, " "))
+end
+
+local function console_status(output_device)
+    for _, line in ipairs(status_lines()) do
+        console_log(output_device, line)
+    end
+    console_event("status", { result = runtime_state.last_result, action = runtime_state.last_action })
+end
+
+local function print_status_to_log()
+    for _, line in ipairs(status_lines()) do
+        log_info("console-status " .. line)
+    end
+end
+
+local treasure_hunt_busy = false
+
+local function treasure_hunt_line()
+    return "treasure_hunt=" .. (runtime_state.treasure_hunt_armed and "armed" or "idle")
+        .. " target=" .. tostring(runtime_state.treasure_hunt_target or "any")
+        .. " remaining=" .. tostring(runtime_state.treasure_hunt_remaining)
+        .. " interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS)
+        .. " successes=" .. tostring(runtime_state.treasure_hunt_successes)
+        .. " last=" .. tostring(runtime_state.treasure_hunt_last)
+end
+
+local function schedule_treasure_hunt_tick(delay_ms)
+    local delay = tonumber(delay_ms) or tonumber(config.TREASURE_HUNT_INTERVAL_MS) or 1000
+    local ok, err = pcall(function()
+        ExecuteWithDelay(delay, function()
+            local runner = function()
+                if not runtime_state.treasure_hunt_armed then return end
+                if treasure_hunt_busy then
+                    schedule_treasure_hunt_tick(config.TREASURE_HUNT_INTERVAL_MS)
+                    return
+                end
+                if tonumber(runtime_state.treasure_hunt_remaining or 0) <= 0 then
+                    runtime_state.treasure_hunt_armed = false
+                    runtime_state.treasure_hunt_last = "expired"
+                    log_info("treasure-hunt disarmed reason=expired target=" .. tostring(runtime_state.treasure_hunt_target or "any")
+                        .. " successes=" .. tostring(runtime_state.treasure_hunt_successes))
+                    return
+                end
+
+                treasure_hunt_busy = true
+                runtime_state.treasure_hunt_remaining = runtime_state.treasure_hunt_remaining - 1
+                local ok_scan, scan_err = pcall(scan_ui_candidates, runtime_state.treasure_hunt_target)
+                if ok_scan then
+                    local paints = tonumber(runtime_state.last_display_paints or 0) or 0
+                    if paints > 0 then
+                        runtime_state.treasure_hunt_successes = runtime_state.treasure_hunt_successes + 1
+                        runtime_state.treasure_hunt_last = "painted:" .. tostring(runtime_state.last_result)
+                        log_info("treasure-hunt tick result=painted remaining=" .. tostring(runtime_state.treasure_hunt_remaining)
+                            .. " target=" .. tostring(runtime_state.treasure_hunt_target or "any")
+                            .. " successes=" .. tostring(runtime_state.treasure_hunt_successes)
+                            .. " " .. tostring(runtime_state.last_result))
+                        if bool_enabled(config.TREASURE_HUNT_STOP_AFTER_PAINT) then
+                            runtime_state.treasure_hunt_armed = false
+                            runtime_state.treasure_hunt_last = "painted-stop:" .. tostring(runtime_state.last_result)
+                            log_info("treasure-hunt disarmed reason=painted target=" .. tostring(runtime_state.treasure_hunt_target or "any")
+                                .. " successes=" .. tostring(runtime_state.treasure_hunt_successes))
+                        end
+                    else
+                        runtime_state.treasure_hunt_last = tostring(runtime_state.last_result)
+                        log_info("treasure-hunt tick result=miss remaining=" .. tostring(runtime_state.treasure_hunt_remaining)
+                            .. " target=" .. tostring(runtime_state.treasure_hunt_target or "any")
+                            .. " last=" .. tostring(runtime_state.last_result))
+                    end
+                else
+                    runtime_state.treasure_hunt_last = "failed"
+                    runtime_state.last_error = tostring(scan_err)
+                    log_info("treasure-hunt tick failed error=" .. tostring(scan_err))
+                end
+                treasure_hunt_busy = false
+
+                if runtime_state.treasure_hunt_armed then
+                    if tonumber(runtime_state.treasure_hunt_remaining or 0) > 0 then
+                        schedule_treasure_hunt_tick(config.TREASURE_HUNT_INTERVAL_MS)
+                    else
+                        runtime_state.treasure_hunt_armed = false
+                        runtime_state.treasure_hunt_last = "expired"
+                        log_info("treasure-hunt disarmed reason=expired target=" .. tostring(runtime_state.treasure_hunt_target or "any")
+                            .. " successes=" .. tostring(runtime_state.treasure_hunt_successes))
+                    end
+                end
+            end
+            if type(ExecuteInGameThread) == "function" then
+                ExecuteInGameThread(runner)
+            else
+                runner()
+            end
+        end)
+    end)
+    if not ok then
+        runtime_state.treasure_hunt_armed = false
+        runtime_state.treasure_hunt_last = "schedule-failed"
+        log_info("treasure-hunt schedule-failed error=" .. tostring(err))
+    end
+end
+
+local function console_treasure_hunt(output_device, target)
+    local hunt_target = normalized_treasure_target(target)
+    runtime_state.treasure_hunt_armed = true
+    runtime_state.treasure_hunt_remaining = tonumber(config.TREASURE_HUNT_TICKS) or 15
+    runtime_state.treasure_hunt_successes = 0
+    runtime_state.treasure_hunt_target = hunt_target
+    runtime_state.treasure_hunt_last = "armed"
+    local hover_text = hunt_target == "any" and "Piastre or Guinea" or hunt_target
+    console_log(output_device, "treasure hunt armed: hover " .. hover_text .. "; ticks=" .. tostring(runtime_state.treasure_hunt_remaining)
+        .. " interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS))
+    log_info("treasure-hunt armed ticks=" .. tostring(runtime_state.treasure_hunt_remaining)
+        .. " target=" .. tostring(hunt_target)
+        .. " interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS)
+        .. " stop_after_paint=" .. tostring(config.TREASURE_HUNT_STOP_AFTER_PAINT))
+    console_event("treasure-hunt", { result = "armed", target = hunt_target, ticks = runtime_state.treasure_hunt_remaining })
+    schedule_treasure_hunt_tick(50)
+end
+
+local function console_treasure_stop(output_device)
+    runtime_state.treasure_hunt_armed = false
+    runtime_state.treasure_hunt_last = "stopped"
+    console_log(output_device, "treasure hunt stopped")
+    log_info("treasure-hunt disarmed reason=manual target=" .. tostring(runtime_state.treasure_hunt_target or "any")
+        .. " successes=" .. tostring(runtime_state.treasure_hunt_successes))
+    console_event("treasure-hunt", { result = "stopped", target = runtime_state.treasure_hunt_target, successes = runtime_state.treasure_hunt_successes })
+end
+
+function console_param(params, index)
+    local value = params and params[index] or nil
+    if value == nil then return "" end
+    if type(value) == "string" then return value end
+    local ok_get, got = pcall(function() return value:Get() end)
+    if ok_get and got ~= nil then return tostring(got) end
+    return tostring(value)
+end
+
+local function console_help(output_device)
+    console_log(output_device, "Pirate Treasure Delusion console")
+    console_log(output_device, "ptd help      - show commands")
+    console_log(output_device, "ptd ping      - prove the console command path is alive")
+    console_log(output_device, "ptd cockpit   - show loaded state, safety, evidence, and next commands")
+    console_log(output_device, "ptd now       - alias for ptd cockpit")
+    console_log(output_device, "ptd goals     - show the current testing goals for this loaded build")
+    console_log(output_device, "ptd research  - show static research targets behind tooltip/equipment/status routes")
+    console_log(output_device, "ptd currency  - show promoted Piastre/Guinea item paths and safety gates")
+    console_log(output_device, tostring(config.CONSOLE_GOALS_KEY or "F11") .. "          - no-console fallback; write goals to the log")
+    console_log(output_device, "ptd route     - show the recommended evidence route")
+    console_log(output_device, "ptd session X - label this test session in logs")
+    console_log(output_device, "ptd mark X    - write a timestamped marker into logs")
+    console_log(output_device, "ptd handoff   - print status plus Workbench handoff markers")
+    console_log(output_device, "ptd status    - show current mod state")
+    console_log(output_device, "ptd config    - show key safety settings")
+    console_log(output_device, "ptd safe      - show mutation/safety switches")
+    console_log(output_device, "ptd hunt      - arm a short safe treasure paint watch while you hover coins")
+    console_log(output_device, "ptd piastre   - arm the same watch but only count Piastre tooltip roots")
+    console_log(output_device, "ptd guinea    - arm the same watch but only count Guinea tooltip roots")
+    console_log(output_device, "ptd stop      - stop the treasure hunt watch")
+    console_log(output_device, "dashboard bridge accepts: ping/status/cockpit/goals/research/currency/hunt/piastre/guinea/stop/paint/equipment/panel/effects/classes/route/session/mark/handoff/config/safe")
+    console_log(output_device, "ptd paint     - same as F4, hover Piastre/Guinea first")
+    console_log(output_device, "ptd equipment - same as F5, focused equipment marker")
+    console_log(output_device, "ptd panel     - same as F6, equipment panel scout")
+    console_log(output_device, "ptd effects   - safe shallow Character Info effects scout")
+    console_log(output_device, "ptd classes   - same as F8, larger class/function hunt")
+end
+
+local function console_goal_lines()
+    local enabled_mods = read_enabled_runtime_mods()
+    local enabled_names = enabled_runtime_mod_names(enabled_mods)
+    local lines = {
+        "Current PTD testing goals for the loaded game:",
+        "Loaded build: " .. MOD_VERSION .. " session=" .. tostring(runtime_state.session_label),
+        "Enabled UE4SS mods: " .. (#enabled_names > 0 and table.concat(enabled_names, ", ") or "unavailable from mods.txt"),
+        "1. Prove the ptd console is alive and loggable with ptd ping, ptd goals, and ptd status.",
+        "2. Pick one head-slot test item and use ptd equipment before and after equipping it.",
+        "3. Open inventory/equipment and use ptd panel to capture the safest head/slot widget evidence.",
+        "4. If a status/effect trigger is relevant, open Character Info and use ptd effects once; v0.48 keeps this shallow after a struct-probe crash.",
+        "5. Hover Piastre or Guinea in inventory and use ptd paint to confirm tooltip txt_Amount plus the matching slot badge are UI-only.",
+        "6. Use ptd piastre to arm a Piastre-only watch, then hover Piastre during the watch window.",
+        "7. Use ptd hunt for the general Piastre/Guinea watch after the focused pass is proven.",
+        "8. Use ptd cockpit after each scout to see what is proven and what should happen next.",
+        "9. Use ptd currency when you need the save-facing item path and safety map behind the display-only route.",
+        "10. Use ptd research when you need the static UI/equipment/status targets behind the current route.",
+        "11. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
+        "Decision gate: only add automatic gating after logs show a stable readable trigger signal and tooltip paint still works.",
+    }
+    if enabled_mods.WR_EveryShipIsAWhale then
+        lines[#lines + 1] = "Loaded companion goal: Every ship is a Whale - as host, press F9 before the final boarding crew kill and look for ARMED, piastre-tracking, REWARD-DETECTED, and grant-success."
+    end
+    if enabled_mods.WR_BoardingCompletionScout then
+        lines[#lines + 1] = "Loaded companion goal: Boarding Completion Scout - use its F9/F10/F8 capture path to prove boarding completion timing and reward objects without mutation."
+    end
+    if enabled_mods.TradeNetworkScout then
+        lines[#lines + 1] = "Loaded companion goal: TradeNetworkScout - use F5/F6/F7 evidence to prove vendor, recipe, price, stock, quantity, and authority signals."
+    end
+    return lines
+end
+
+local function console_goals(output_device)
+    for _, line in ipairs(console_goal_lines()) do
+        console_log(output_device, line)
+        log_info("console-goals " .. line)
+    end
+    console_event("goals", { result = "printed", build = MOD_VERSION })
+end
+
+local function research_lines()
+    return {
+        "PTD research-backed targets:",
+        "Dossier: _analysis/WindroseAssetLibrary/requests/20260517-035004-Pirate_Treasure_Delusion_tooltip_equipment_status_research.md",
+        "Tooltip class: /Game/UI/META/Inventory/WBP_Tooltip_Item.WBP_Tooltip_Item_C",
+        "Tooltip text widgets: txt_ItemName and txt_Amount",
+        "Currency list widget: /Game/UI/META/Inventory/WBP_Currency_Item.WBP_Currency_Item_C, including txt_Amount and WBP_Tooltip_Item creation",
+        "Coin icon paths: T_ItemIcon_Loot_T02_CoinPiastre_01, T_ItemIcon_Loot_T02_CoinGuinea_01, T_ItemIcon_Loot_T03_CoinGuinea_01",
+        "Item data structs: ST_Inventory_Item_Data and ST_Inventory_RequiredItem_Data contain Amount and ItemName fields",
+        "Currency itemParams are promoted separately by ptd currency so UI tests do not imply save mutation approval",
+        "Equipment UI targets remain WBP_PlayerEquipment_Panel_C, WBP_InventorySlot_Default_C, WBP_InventorySlot_Base_C, WBP_VirtualSlot_C, and WBP_Inventory_Item_C",
+        "Status targets remain WBP_CharacterStats_ScreenBig_C, WBP_CharacterBuff_C, WBP_CharacterBuffDescription_C, and ST_CharacterBuff",
+        "Safe next proof: hover Piastre or Guinea, run ptd paint, then confirm target-tooltip-root, display-paint, and guarded icon-count-paint lines.",
+    }
+end
+
+local function currency_lines()
+    return {
+        "PTD currency target dossier:",
+        "Currency catalog: " .. tostring(config.CURRENCY_RESEARCH_DOSSIER),
+        "Character Editor research: " .. tostring(config.CHARACTER_EDITOR_RESEARCH_DOSSIER),
+        "Agent Edit export: " .. tostring(config.CURRENCY_AGENT_EXPORT_LABEL),
+        "Confirmed save-facing model: Piastre and Guinea are standard inventory stack items, not one proven wallet value.",
+        "Piastre itemParams: " .. tostring(config.PIASTRE_ITEM_PARAMS),
+        "Guinea itemParams: " .. tostring(config.GUINEA_ITEM_PARAMS),
+        "Agent Edit enrichment: Piastre maxStackSize=" .. tostring(config.PIASTRE_CONFIRMED_MAX_STACK)
+            .. " Guinea maxStackSize=" .. tostring(config.GUINEA_CONFIRMED_MAX_STACK),
+        "Meaning for PTD: 9999 is now the researched display target because it matches both coin items' enriched max stack size.",
+        "Observed save surfaces: character.inventory.modules[].slots[] and ships[].inventory.modules[].slots[]",
+        "Slot reference field: item.itemParams",
+        "Slot quantity field: count",
+        "PTD rule: display-only UI paint; no slot count writes, no stack normalization, no merge/top-up, no ship inventory touch.",
+        "9999 real-stack proof remains separate: throwaway local save, backup SaveProfiles, Steam Cloud off, one player slot only, reload/redump confirmation.",
+        "Economy recipe leads are research-only: " .. tostring(config.PIASTRE_RECIPE_LEAD) .. " and " .. tostring(config.GUINEA_RECIPE_LEAD),
+    }
+end
+
+local function console_research(output_device)
+    for _, line in ipairs(research_lines()) do
+        console_log(output_device, line)
+        log_info("console-research " .. line)
+    end
+    console_event("research", { result = "printed", build = MOD_VERSION })
+end
+
+local function console_currency(output_device)
+    for _, line in ipairs(currency_lines()) do
+        console_log(output_device, line)
+        log_info("console-currency " .. line)
+    end
+    console_event("currency", { result = "printed", build = MOD_VERSION })
+end
+
+local function print_goals_to_log()
+    print_status_to_log()
+    for _, line in ipairs(console_goal_lines()) do
+        log_info("console-goals " .. line)
+        log_info("console-goals-hotkey " .. line)
+    end
+    console_event("goals-hotkey", { result = "printed", build = MOD_VERSION })
+end
+
+local function append_cockpit_step(lines, state, text)
+    state.index = state.index + 1
+    lines[#lines + 1] = tostring(state.index) .. ". " .. text
+end
+
+local function cockpit_lines()
+    local enabled_mods = read_enabled_runtime_mods()
+    local enabled_names = enabled_runtime_mod_names(enabled_mods)
+    local row_fields_enabled = bool_enabled(config.ENABLE_STATUS_ROW_FIELD_SCOUT)
+    local buff_widgets_enabled = bool_enabled(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT)
+    local struct_probe_enabled = bool_enabled(config.ENABLE_STATUS_STRUCT_PROBE)
+    local effects_mode = (row_fields_enabled or buff_widgets_enabled or struct_probe_enabled)
+        and "lab-deep-probes-enabled"
+        or "shallow-safe"
+    local session = tostring(runtime_state.session_label or "")
+    local has_named_session = session ~= "" and session ~= "default"
+    local lines = {
+        "PTD test cockpit:",
+        "Build: " .. MOD_VERSION .. " session=" .. tostring(runtime_state.session_label),
+        "Loaded UE4SS mods: " .. (#enabled_names > 0 and table.concat(enabled_names, ", ") or "unavailable from mods.txt"),
+        "Safety: no inventory/save mutation; effects_mode=" .. effects_mode
+            .. " row_fields=" .. tostring(row_fields_enabled)
+            .. " buff_widgets=" .. tostring(buff_widgets_enabled)
+            .. " struct_probe=" .. tostring(struct_probe_enabled),
+        "Last: action=" .. tostring(runtime_state.last_action)
+            .. " result=" .. tostring(runtime_state.last_result)
+            .. " at=" .. tostring(runtime_state.last_scan_time ~= "" and runtime_state.last_scan_time or "<none>"),
+        "Evidence: equipment=" .. tostring(runtime_state.last_equipment_status)
+            .. " panel_reports=" .. tostring(runtime_state.last_panel_reports)
+            .. " effects_reports=" .. tostring(runtime_state.last_effect_reports)
+            .. " effects_rows=" .. tostring(runtime_state.last_effect_rows)
+            .. " tooltip_matches=" .. tostring(runtime_state.last_target_matches)
+            .. " display_paints=" .. tostring(runtime_state.last_display_paints)
+            .. " icon_paints=" .. tostring(runtime_state.last_icon_paints),
+        "Research route: WBP_Tooltip_Item_C txt_ItemName -> txt_Amount; run ptd research for static targets.",
+        "Dashboard bridge: " .. tostring(runtime_state.dashboard_bridge_status)
+            .. " last=" .. tostring(runtime_state.last_dashboard_command ~= "" and runtime_state.last_dashboard_command or "<none>")
+            .. " result=" .. tostring(runtime_state.last_dashboard_result ~= "" and runtime_state.last_dashboard_result or "<none>"),
+        "Treasure hunt: " .. treasure_hunt_line(),
+    }
+    if enabled_mods.WR_EveryShipIsAWhale then
+        lines[#lines + 1] = "Companion loaded: WR_EveryShipIsAWhale - keep its F9 boarding reward path in the run plan."
+    end
+    if enabled_mods.WR_BoardingCompletionScout then
+        lines[#lines + 1] = "Companion loaded: WR_BoardingCompletionScout - capture boarding completion timing when relevant."
+    end
+    if enabled_mods.TradeNetworkScout then
+        lines[#lines + 1] = "Companion loaded: TradeNetworkScout - capture vendor/recipe authority evidence when relevant."
+    end
+    lines[#lines + 1] = "Next best commands:"
+
+    local step = { index = 0 }
+    if runtime_state.last_command == "" or runtime_state.last_command == "help" then
+        append_cockpit_step(lines, step, "ptd ping")
+    end
+    if not has_named_session then
+        append_cockpit_step(lines, step, "ptd session <short-test-name>")
+    end
+    if runtime_state.last_equipment_status == "not-run" then
+        append_cockpit_step(lines, step, "ptd equipment before and after the chosen head-slot item is worn")
+    end
+    if tonumber(runtime_state.last_panel_reports or 0) <= 0 then
+        append_cockpit_step(lines, step, "open inventory/equipment, then ptd panel")
+    else
+        append_cockpit_step(lines, step, "ptd mark panel_ok")
+    end
+    if tonumber(runtime_state.last_effect_rows or 0) <= 0 and tonumber(runtime_state.last_effect_reports or 0) <= 0 then
+        append_cockpit_step(lines, step, "open Character Info effects, then ptd effects")
+    else
+        append_cockpit_step(lines, step, "ptd mark effects_ok")
+    end
+    if tonumber(runtime_state.last_target_matches or 0) <= 0 and tonumber(runtime_state.last_display_paints or 0) <= 0 then
+        append_cockpit_step(lines, step, "hover Piastre in WBP_Tooltip_Item, then ptd piastre")
+        if not runtime_state.treasure_hunt_armed then
+            append_cockpit_step(lines, step, "ptd hunt remains available for the general Piastre/Guinea watch")
+        end
+    else
+        append_cockpit_step(lines, step, "ptd mark tooltip_ok")
+    end
+    append_cockpit_step(lines, step, "ptd currency if the Piastre/Guinea item path or safety gate needs static context")
+    append_cockpit_step(lines, step, "ptd research if the tooltip/equipment target needs static context")
+    append_cockpit_step(lines, step, "ptd handoff, then Workbench Logs > Copy + Prepare Analysis")
+    return lines
+end
+
+local function console_cockpit(output_device)
+    for _, line in ipairs(cockpit_lines()) do
+        console_log(output_device, line)
+        log_info("console-cockpit " .. line)
+    end
+    console_event("cockpit", {
+        result = "printed",
+        build = MOD_VERSION,
+        equipment = runtime_state.last_equipment_status,
+        panel_reports = runtime_state.last_panel_reports,
+        effects_rows = runtime_state.last_effect_rows,
+        tooltip_matches = runtime_state.last_target_matches,
+    })
+end
+
+local function console_config(output_device)
+    console_log(output_device, "display_paint=" .. tostring(config.ENABLE_DISPLAY_PAINT)
+        .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT)
+        .. " file_log=" .. tostring(config.ENABLE_FILE_LOG))
+    console_log(output_device, "scan_classes=" .. tostring(config.SCAN_CLASSES)
+        .. " target_text=" .. tostring(config.TARGET_TEXT_FILTER))
+    console_log(output_device, "paint_text piastre=" .. tostring(config.PIASTRE_FULL_STACK_TEXT)
+        .. " guinea=" .. tostring(config.GUINEA_FULL_STACK_TEXT))
+    console_log(output_device, "console_command=" .. tostring(config.CONSOLE_COMMAND)
+        .. " status_key=" .. tostring(config.CONSOLE_STATUS_KEY))
+    console_log(output_device, "effects_row_fields=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT)
+        .. " effects_buff_widgets=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT)
+        .. " effects_struct_probe=" .. tostring(config.ENABLE_STATUS_STRUCT_PROBE))
+end
+
+local function console_safe(output_device)
+    console_log(output_device, "startup_scan=false inventory_mutation=false save_mutation=false")
+    console_log(output_device, "display_paint=" .. tostring(config.ENABLE_DISPLAY_PAINT)
+        .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT)
+        .. " bounded_scouts=true file_log=" .. tostring(config.ENABLE_FILE_LOG))
+    console_log(output_device, "effects_deep_probes=false row_fields=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT)
+        .. " buff_widgets=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT)
+        .. " struct_probe=" .. tostring(config.ENABLE_STATUS_STRUCT_PROBE))
+    console_event("safe", {
+        startup_scan = "false",
+        inventory_mutation = "false",
+        save_mutation = "false",
+        display_paint = config.ENABLE_DISPLAY_PAINT,
+        icon_count_paint = config.ENABLE_ICON_COUNT_PAINT,
+        effects_row_fields = config.ENABLE_STATUS_ROW_FIELD_SCOUT,
+        effects_buff_widgets = config.ENABLE_STATUS_BUFF_WIDGET_SCOUT,
+        effects_struct_probe = config.ENABLE_STATUS_STRUCT_PROBE,
+    })
+end
+
+local function console_route(output_device)
+    local lines = {
+        "Recommended PTD evidence route:",
+        "1. ptd ping",
+        "2. ptd cockpit",
+        "3. ptd goals",
+        "4. ptd session <short-test-name>",
+        "5. ptd status",
+        "6. ptd mark before_equipment",
+        "7. equip or change the test item/state",
+        "8. ptd equipment",
+        "9. open inventory/equipment and run: ptd panel",
+        "10. open Character Info effects and run: ptd effects",
+        "11. ptd research",
+        "12. ptd currency",
+        "13. hover Piastre/Guinea in WBP_Tooltip_Item and run: ptd paint",
+        "14. ptd piastre, then hover Piastre during the watch window",
+        "15. ptd cockpit",
+        "16. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
+    }
+    for _, line in ipairs(lines) do
+        console_log(output_device, line)
+        log_info("console-route " .. line)
+    end
+    console_event("route", { result = "printed" })
+end
+
+local function console_handoff(output_device)
+    console_log(output_device, "Workbench handoff markers emitted. Use Logs > Copy + Prepare Analysis.")
+    print_status_to_log()
+    for _, line in ipairs(cockpit_lines()) do
+        log_info("console-cockpit " .. line)
+    end
+    for _, line in ipairs(console_goal_lines()) do
+        log_info("console-goals " .. line)
+    end
+    for _, line in ipairs(research_lines()) do
+        log_info("console-research " .. line)
+    end
+    for _, line in ipairs(currency_lines()) do
+        log_info("console-currency " .. line)
+    end
+    log_info("console-handoff session=" .. console_token(runtime_state.session_label)
+        .. " last_command_id=" .. console_token(runtime_state.last_command_id)
+        .. " last_action=" .. console_token(runtime_state.last_action)
+        .. " last_result=" .. console_token(runtime_state.last_result)
+        .. " last_mark=" .. console_token(runtime_state.last_mark))
+    log_info("console-handoff focus=ptd_console route status equipment panel effects paint errors crashes")
+    console_event("handoff", { result = "ready" })
+end
+
+local function run_console_action(output_device, label, fn)
+    console_log(output_device, "running " .. label .. "...")
+    console_event("action-begin", { action = label })
+    local ok, err = pcall(fn)
+    if ok then
+        console_log(output_device, "done " .. label .. ": " .. tostring(runtime_state.last_result))
+        console_event("action-end", { action = label, result = runtime_state.last_result })
+        console_status(output_device)
+    else
+        runtime_state.last_action = label
+        runtime_state.last_result = "failed"
+        runtime_state.last_error = tostring(err)
+        console_log(output_device, "failed " .. label .. ": " .. tostring(err))
+        console_event("action-failed", { action = label, error = err })
+        log_info("console-action failed label=" .. tostring(label) .. " error=" .. tostring(err))
+    end
+end
+
+local function handle_console_command(full_command, params, output_device)
+    runtime_state.last_command_id = next_console_command_id()
+    local command = console_param(params, 1):lower()
+    local arg_start = 2
+    if command == tostring(config.CONSOLE_COMMAND or "ptd"):lower() then
+        command = console_param(params, 2):lower()
+        arg_start = 3
+    end
+    runtime_state.last_command = command ~= "" and command or "help"
+    console_event("command-begin", { command = runtime_state.last_command })
+    if command == "" or command == "help" or command == "?" then
+        console_help(output_device)
+        console_event("command-end", { command = "help", result = "printed" })
+    elseif command == "ping" then
+        console_log(output_device, "pong " .. MOD_NAME .. " " .. MOD_VERSION .. " session=" .. tostring(runtime_state.session_label))
+        console_event("command-end", { command = "ping", result = "pong" })
+    elseif command == "cockpit" or command == "now" or command == "awesome" or command == "next" then
+        console_cockpit(output_device)
+    elseif command == "goals" or command == "goal" or command == "todo" then
+        console_goals(output_device)
+    elseif command == "research" or command == "targets" or command == "evidence" then
+        console_research(output_device)
+    elseif command == "currency" or command == "currencies" or command == "coins" or command == "wallet" then
+        console_currency(output_device)
+    elseif command == "route" or command == "plan" then
+        console_route(output_device)
+    elseif command == "session" then
+        local label = console_join_params(params, arg_start)
+        runtime_state.session_label = label ~= "" and label or tostring(config.CONSOLE_DEFAULT_SESSION or "default")
+        console_log(output_device, "session=" .. tostring(runtime_state.session_label))
+        console_event("session", { label = runtime_state.session_label })
+    elseif command == "mark" then
+        local label = console_join_params(params, arg_start)
+        runtime_state.last_mark = label ~= "" and label or "mark"
+        console_log(output_device, "marked " .. tostring(runtime_state.last_mark))
+        log_info("console-mark session=" .. console_token(runtime_state.session_label)
+            .. " label=" .. console_token(runtime_state.last_mark)
+            .. " command_id=" .. console_token(runtime_state.last_command_id))
+        console_event("mark", { label = runtime_state.last_mark })
+    elseif command == "handoff" then
+        console_handoff(output_device)
+    elseif command == "status" then
+        console_status(output_device)
+    elseif command == "config" then
+        console_config(output_device)
+        console_event("config", { result = "printed" })
+    elseif command == "safe" or command == "safety" then
+        console_safe(output_device)
+    elseif command == "hunt" or command == "arm" or command == "watch" or command == "treasure" then
+        console_treasure_hunt(output_device, console_param(params, arg_start))
+    elseif command == "piastre" or command == "piastres" then
+        console_treasure_hunt(output_device, "piastre")
+    elseif command == "guinea" or command == "guineas" then
+        console_treasure_hunt(output_device, "guinea")
+    elseif command == "stop" or command == "disarm" or command == "cease" then
+        console_treasure_stop(output_device)
+    elseif command == "paint" or command == "f4" then
+        run_console_action(output_device, "tooltip-paint", scan_ui_candidates)
+    elseif command == "equipment" or command == "f5" then
+        run_console_action(output_device, "focused-equipment", scan_status_effects)
+    elseif command == "panel" or command == "f6" then
+        run_console_action(output_device, "equipment-panel", scan_equipment_ui_objects)
+    elseif command == "effects" or command == "f7" then
+        run_console_action(output_device, "status-effects", scan_status_effect_ui)
+    elseif command == "classes" or command == "f8" then
+        run_console_action(output_device, "class-hunt", scan_status_classes)
+    else
+        console_log(output_device, "unknown ptd command: " .. tostring(command))
+        console_event("unknown", { command = command })
+        console_help(output_device)
+    end
+    return true
+end
+
+local dashboard_bridge_busy = false
+
+local dashboard_allowed_commands = {
+    help = true,
+    ping = true,
+    cockpit = true,
+    now = true,
+    awesome = true,
+    next = true,
+    goals = true,
+    goal = true,
+    todo = true,
+    research = true,
+    targets = true,
+    evidence = true,
+    currency = true,
+    currencies = true,
+    coins = true,
+    wallet = true,
+    hunt = true,
+    piastre = true,
+    piastres = true,
+    guinea = true,
+    guineas = true,
+    arm = true,
+    watch = true,
+    treasure = true,
+    stop = true,
+    disarm = true,
+    cease = true,
+    paint = true,
+    f4 = true,
+    equipment = true,
+    f5 = true,
+    panel = true,
+    f6 = true,
+    effects = true,
+    f7 = true,
+    classes = true,
+    f8 = true,
+    route = true,
+    plan = true,
+    session = true,
+    mark = true,
+    handoff = true,
+    status = true,
+    config = true,
+    safe = true,
+    safety = true,
+}
+
+local dashboard_commands_with_args = {
+    session = true,
+    mark = true,
+    hunt = true,
+}
+
+local function dashboard_safe_file_name(value, fallback)
+    local text = trim(tostring(value or ""))
+    if text == "" then text = fallback end
+    text = text:gsub("[/\\:]+", "_")
+    text = text:gsub("[^%w%._%-]", "_")
+    if text == "" then text = fallback end
+    return text
+end
+
+local function dashboard_bridge_paths()
+    local dir = script_dir()
+    local command_file = dashboard_safe_file_name(config.DASHBOARD_COMMAND_FILE, "dashboard-command.txt")
+    local ack_file = dashboard_safe_file_name(config.DASHBOARD_ACK_FILE, "dashboard-command-ack.txt")
+    return dir .. command_file, dir .. ack_file
+end
+
+local function dashboard_field(value, max_len)
+    local text = tostring(value or ""):gsub("[%c\r\n\t]", " ")
+    text = trim(text):gsub("%s+", " ")
+    return truncate(text, max_len or 240)
+end
+
+local function read_dashboard_envelope(path)
+    local f = io.open(path, "r")
+    if not f then return nil end
+    local text = f:read("*a") or ""
+    f:close()
+    if text == "" then return { invalid = "empty-file" } end
+    if #text > config.DASHBOARD_COMMAND_MAX_BYTES then
+        return { invalid = "file-too-large", size = #text }
+    end
+    local data = { magic = false }
+    for line in text:gmatch("[^\r\n]+") do
+        local trimmed = trim(line)
+        if trimmed:match("^PTD%-DASHBOARD%-COMMAND%s+v1$") then
+            data.magic = true
+        else
+            local key, value = trimmed:match("^([%w_]+)=(.*)$")
+            if key then data[key] = value end
+        end
+    end
+    if not data.magic then data.invalid = "bad-magic" end
+    return data
+end
+
+local function write_dashboard_ack(command_id, status, command, message, output_lines)
+    local _, ack_path = dashboard_bridge_paths()
+    runtime_state.dashboard_ack_file = ack_path
+    local f = io.open(ack_path, "w")
+    if not f then
+        log_info("dashboard-bridge ack-failed id=" .. console_token(command_id) .. " status=" .. console_token(status))
+        return false
+    end
+    f:write("PTD-DASHBOARD-ACK v1\n")
+    f:write("id=" .. dashboard_field(command_id, 120) .. "\n")
+    f:write("processed_at=" .. os.date("%Y-%m-%d %H:%M:%S") .. "\n")
+    f:write("status=" .. dashboard_field(status, 80) .. "\n")
+    f:write("command=" .. dashboard_field(command, 120) .. "\n")
+    f:write("message=" .. dashboard_field(message, 240) .. "\n")
+    f:write("last_command_id=" .. dashboard_field(runtime_state.last_command_id, 120) .. "\n")
+    f:write("last_result=" .. dashboard_field(runtime_state.last_result, 240) .. "\n")
+    local count = math.min(#(output_lines or {}), 12)
+    f:write("output_count=" .. tostring(count) .. "\n")
+    for index = 1, count do
+        f:write("output_" .. tostring(index) .. "=" .. dashboard_field(output_lines[index], 240) .. "\n")
+    end
+    f:close()
+    return true
+end
+
+local function dashboard_output_device()
+    local device = { lines = {} }
+    function device:Log(line)
+        if #self.lines < 24 then
+            self.lines[#self.lines + 1] = tostring(line or "")
+        end
+    end
+    return device
+end
+
+local function split_dashboard_args(args)
+    local result = {}
+    for token in tostring(args or ""):gmatch("%S+") do
+        result[#result + 1] = token
+        if #result >= 8 then break end
+    end
+    return result
+end
+
+local function validate_dashboard_command(command, args)
+    local cmd = tostring(command or ""):lower()
+    cmd = trim(cmd)
+    if cmd == tostring(config.CONSOLE_COMMAND or "ptd"):lower() then
+        return false, "missing-subcommand"
+    end
+    if cmd == "" then return false, "missing-command" end
+    if not dashboard_allowed_commands[cmd] then return false, "command-not-allowed" end
+    local arg_text = tostring(args or "")
+    if arg_text:find("[\r\n\t]") then return false, "bad-args-control-character" end
+    if #arg_text > 120 then return false, "args-too-long" end
+    if arg_text ~= "" and not dashboard_commands_with_args[cmd] then
+        return false, "args-not-allowed-for-command"
+    end
+    if arg_text ~= "" and not arg_text:match("^[%w%s%._%-]+$") then
+        return false, "args-contain-unsupported-characters"
+    end
+    return true, cmd
+end
+
+local function process_dashboard_bridge_command()
+    local command_path = runtime_state.dashboard_command_file
+    if command_path == "" then
+        command_path, runtime_state.dashboard_ack_file = dashboard_bridge_paths()
+        runtime_state.dashboard_command_file = command_path
+    end
+    runtime_state.last_dashboard_poll_time = os.date("%H:%M:%S")
+
+    local envelope = read_dashboard_envelope(command_path)
+    if not envelope then return end
+
+    local command_id = dashboard_field(envelope.id, 120)
+    if command_id == "" then command_id = "missing-id" end
+    if command_id == runtime_state.last_dashboard_command_id then return end
+
+    local command = dashboard_field(envelope.command, 80):lower()
+    local args = dashboard_field(envelope.args, 120)
+    local display_command = trim("ptd " .. command .. (args ~= "" and (" " .. args) or ""))
+
+    if envelope.invalid then
+        runtime_state.last_dashboard_command_id = command_id
+        runtime_state.last_dashboard_command = display_command ~= "ptd" and display_command or "<invalid>"
+        runtime_state.last_dashboard_result = "rejected:" .. tostring(envelope.invalid)
+        log_info("dashboard-bridge command-rejected id=" .. console_token(command_id)
+            .. " reason=" .. console_token(envelope.invalid))
+        write_dashboard_ack(command_id, "rejected", runtime_state.last_dashboard_command, envelope.invalid, {})
+        pcall(function() os.remove(command_path) end)
+        return
+    end
+
+    local allowed, validation = validate_dashboard_command(command, args)
+    if not allowed then
+        runtime_state.last_dashboard_command_id = command_id
+        runtime_state.last_dashboard_command = display_command
+        runtime_state.last_dashboard_result = "rejected:" .. tostring(validation)
+        log_info("dashboard-bridge command-rejected id=" .. console_token(command_id)
+            .. " command=" .. console_token(display_command)
+            .. " reason=" .. console_token(validation))
+        write_dashboard_ack(command_id, "rejected", display_command, validation, {})
+        pcall(function() os.remove(command_path) end)
+        return
+    end
+
+    command = validation
+    local params = { command }
+    for _, token in ipairs(split_dashboard_args(args)) do
+        params[#params + 1] = token
+    end
+
+    runtime_state.last_dashboard_command_id = command_id
+    runtime_state.last_dashboard_command = display_command
+    runtime_state.last_dashboard_result = "running"
+    log_info("dashboard-bridge command-received id=" .. console_token(command_id)
+        .. " command=" .. console_token(display_command))
+
+    local output_device = dashboard_output_device()
+    local ok, err = pcall(function()
+        handle_console_command("dashboard:" .. tostring(command_id), params, output_device)
+    end)
+    if ok then
+        runtime_state.last_dashboard_result = "ok:" .. tostring(runtime_state.last_result)
+        log_info("dashboard-bridge command-ack id=" .. console_token(command_id)
+            .. " status=ok command=" .. console_token(display_command)
+            .. " result=" .. console_token(runtime_state.last_result))
+        write_dashboard_ack(command_id, "ok", display_command, runtime_state.last_result, output_device.lines)
+    else
+        runtime_state.last_dashboard_result = "failed:" .. tostring(err)
+        log_info("dashboard-bridge command-ack id=" .. console_token(command_id)
+            .. " status=failed command=" .. console_token(display_command)
+            .. " error=" .. console_token(err))
+        write_dashboard_ack(command_id, "failed", display_command, tostring(err), output_device.lines)
+    end
+    pcall(function() os.remove(command_path) end)
+end
+
+local function schedule_dashboard_bridge_poll(delay_ms)
+    if not bool_enabled(config.ENABLE_DASHBOARD_COMMAND_BRIDGE) then
+        runtime_state.dashboard_bridge_status = "disabled"
+        return
+    end
+    if type(ExecuteWithDelay) ~= "function" then
+        runtime_state.dashboard_bridge_status = "unavailable-no-delay"
+        log_info("dashboard-bridge unavailable reason=ExecuteWithDelay-missing")
+        return
+    end
+    local ok, err = pcall(function()
+        ExecuteWithDelay(delay_ms or config.DASHBOARD_COMMAND_POLL_MS, function()
+            if dashboard_bridge_busy then
+                schedule_dashboard_bridge_poll(config.DASHBOARD_COMMAND_POLL_MS)
+                return
+            end
+            dashboard_bridge_busy = true
+            local poll_ok, poll_err = pcall(process_dashboard_bridge_command)
+            if not poll_ok then
+                runtime_state.last_dashboard_result = "poll-failed:" .. tostring(poll_err)
+                log_info("dashboard-bridge poll-failed error=" .. tostring(poll_err))
+            end
+            dashboard_bridge_busy = false
+            schedule_dashboard_bridge_poll(config.DASHBOARD_COMMAND_POLL_MS)
+        end)
+    end)
+    if not ok then
+        runtime_state.dashboard_bridge_status = "failed"
+        log_info("dashboard-bridge schedule-failed error=" .. tostring(err))
+    end
+end
+
+local function start_dashboard_bridge()
+    if not bool_enabled(config.ENABLE_DASHBOARD_COMMAND_BRIDGE) then
+        runtime_state.dashboard_bridge_status = "disabled"
+        return
+    end
+    runtime_state.dashboard_command_file, runtime_state.dashboard_ack_file = dashboard_bridge_paths()
+    runtime_state.dashboard_bridge_status = "watching"
+    log_info("dashboard-bridge watching command_file=" .. runtime_state.dashboard_command_file
+        .. " ack_file=" .. runtime_state.dashboard_ack_file
+        .. " poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS)
+        .. " allowed=help,ping,cockpit,goals,research,currency,hunt,piastre,guinea,stop,paint,equipment,panel,effects,classes,route,session,mark,handoff,status,config,safe")
+    schedule_dashboard_bridge_poll(config.DASHBOARD_COMMAND_POLL_MS)
+end
+
+local function register_console_interface()
+    if not bool_enabled(config.ENABLE_CONSOLE_INTERFACE) then
+        runtime_state.console_status = "disabled"
+        return
+    end
+    if type(RegisterConsoleCommandHandler) ~= "function" then
+        runtime_state.console_status = "unavailable"
+        log_info("console-interface unavailable reason=RegisterConsoleCommandHandler-missing")
+        return
+    end
+    local command_name = config.CONSOLE_COMMAND ~= "" and config.CONSOLE_COMMAND or "ptd"
+    local ok, err = pcall(function()
+        RegisterConsoleCommandHandler(command_name, handle_console_command)
+    end)
+    if ok then
+        runtime_state.console_status = "registered:" .. command_name
+        log_info("console-interface registered command=" .. command_name)
+    else
+        runtime_state.console_status = "failed"
+        log_info("console-interface failed: " .. tostring(err))
+    end
+end
+
+load_config()
+open_log_file()
+register_console_interface()
+start_dashboard_bridge()
+
+local scan_key = key_lookup[string.upper(config.SCAN_KEY or "F4")] or Key.F4
+RegisterKeyBind(scan_key, function()
+    ExecuteInGameThread(function()
+        local ok, err = pcall(scan_ui_candidates)
+        if not ok then log_info("ui scout failed: " .. tostring(err)) end
+    end)
+end)
+
+local equipment_status_scan_key = key_lookup[string.upper(config.STATUS_SCAN_KEY or "F5")] or Key.F5
+RegisterKeyBind(equipment_status_scan_key, function()
+    ExecuteInGameThread(function()
+        local ok, err = pcall(scan_status_effects)
+        if not ok then log_info("focused equipment scout failed: " .. tostring(err)) end
+    end)
+end)
+
+local equipment_ui_scan_key = key_lookup[string.upper(config.EQUIPMENT_UI_SCAN_KEY or "F6")] or Key.F6
+RegisterKeyBind(equipment_ui_scan_key, function()
+    ExecuteInGameThread(function()
+        local ok, err = pcall(scan_equipment_ui_objects)
+        if not ok then log_info("equipment ui/viewmodel scout failed: " .. tostring(err)) end
+    end)
+end)
+
+local status_effect_ui_key = key_lookup[string.upper(config.STATUS_EFFECT_UI_KEY or "F7")] or Key.F7
+RegisterKeyBind(status_effect_ui_key, function()
+    ExecuteInGameThread(function()
+        local ok, err = pcall(scan_status_effect_ui)
+        if not ok then log_info("status/effects ui scout failed: " .. tostring(err)) end
+    end)
+end)
+
+local equipment_status_class_hunt_key = key_lookup[string.upper(config.STATUS_CLASS_HUNT_KEY or "F8")] or Key.F8
+RegisterKeyBind(equipment_status_class_hunt_key, function()
+    ExecuteInGameThread(function()
+        local ok, err = pcall(scan_status_classes)
+        if not ok then log_info("equipment/status class hunt failed: " .. tostring(err)) end
+    end)
+end)
+
+local console_status_key = key_lookup[string.upper(config.CONSOLE_STATUS_KEY or "F9")] or Key.F9
+RegisterKeyBind(console_status_key, function()
+    ExecuteInGameThread(function()
+        local ok, err = pcall(print_status_to_log)
+        if not ok then log_info("console status key failed: " .. tostring(err)) end
+    end)
+end)
+
+local console_goals_key = key_lookup[string.upper(config.CONSOLE_GOALS_KEY or "F11")] or Key.F11
+RegisterKeyBind(console_goals_key, function()
+    ExecuteInGameThread(function()
+        local ok, err = pcall(print_goals_to_log)
+        if not ok then log_info("console goals key failed: " .. tostring(err)) end
+    end)
+end)
+
+    log_info("loaded " .. MOD_VERSION .. " key=" .. tostring(config.SCAN_KEY) .. " equipment_status_key=" .. tostring(config.STATUS_SCAN_KEY) .. " equipment_ui_key=" .. tostring(config.EQUIPMENT_UI_SCAN_KEY) .. " status_effect_ui_key=" .. tostring(config.STATUS_EFFECT_UI_KEY) .. " equipment_class_key=" .. tostring(config.STATUS_CLASS_HUNT_KEY) .. " console_status_key=" .. tostring(config.CONSOLE_STATUS_KEY) .. " console_goals_key=" .. tostring(config.CONSOLE_GOALS_KEY) .. " console_command=" .. tostring(config.CONSOLE_COMMAND) .. " dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status) .. " dashboard_poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS) .. " treasure_hunt_ticks=" .. tostring(config.TREASURE_HUNT_TICKS) .. " treasure_hunt_interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS) .. " startup_scan=false inventory_mutation=false focused_equipment=true head_trigger_candidate=true equipment_panel_widget_tree=true status_effect_ui=true status_row_field_scout=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT) .. " status_buff_widget_scout=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT) .. " struct_field_probe=" .. tostring(config.ENABLE_STATUS_STRUCT_PROBE) .. " console_interface=true display_paint=" .. tostring(config.ENABLE_DISPLAY_PAINT) .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT) .. " file_log=" .. tostring(config.ENABLE_FILE_LOG))

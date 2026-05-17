@@ -1,0 +1,45 @@
+# WR Boarding Completion Scout - v004
+#
+# Read-only scout for the Every ship is a Whale! investigation.
+# It does not change loot, currency, inventory, quests, or corruption.
+
+LOG_LEVEL=info
+
+# Manual controls:
+# F9 arms a short capture window. Press it after boarding starts and before
+# the final crew quota kill. Reward hooks log detailed params during this window.
+# F10 takes one immediate snapshot.
+# F8 searches loaded classes/functions for boarding/reward candidates.
+ARM_KEY=F9
+SNAPSHOT_KEY=F10
+CLASS_HUNT_KEY=F8
+
+WINDOW_SECONDS=45
+SNAPSHOT_DELAYS_MS=0,3000,10000,25000
+
+MAX_OBJECTS_PER_CLASS=12
+MAX_REPORTS_PER_SNAPSHOT=80
+MAX_FIELDS_PER_OBJECT=28
+MAX_TEXTBLOCKS=300
+MAX_TEXT_REPORTS=20
+MAX_CLASS_HUNT_CLASSES=20000
+MAX_CLASS_HUNT_RESULTS=350
+
+# Crash-safe defaults. Enable only for a controlled idle test, not during combat.
+ENABLE_FIELD_PROBE=false
+ENABLE_TEXT_PROBE=false
+
+# v004 reward hooks. These register at startup and log boarding-hook lines
+# whenever they fire. During the armed F9 window, they also log safe param
+# summaries. Set to false to disable all reward hooks.
+ENABLE_REWARD_HOOKS=true
+MAX_HOOK_PARAMS=6
+
+# File logging. When enabled, the mod writes its own timestamped log file
+# next to main.lua (WR_BoardingCompletionScout.log). This captures everything
+# the mod does without needing to search UE4SS.log.
+ENABLE_FILE_LOG=true
+
+# Comma-separated class names to sample during each snapshot. Missing classes
+# are harmless and logged as unavailable.
+SCAN_CLASSES=GA_PlayerControlledBoarding_C,R5PlayerControlledBoardingAbility,R5BoardingParams,R5BoardingChestParams,R5ScenarioComponent,R5ScenarioEventComponent,R5DefaultInventoryVM,R5BLInventoryView,R5BLPlayerView,R5DataKeeperForClientCoop,BP_AIShip_Ketch_BlackbeardLeader_C,BP_AIShip_Ketch_Blackbeard_C,BP_AIShip_Cutter_Blackbeard_C,BP_AIShip_Brig_BlackbeardLeader_C

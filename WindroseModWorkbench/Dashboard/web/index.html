@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Windrose Mod Workbench</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Windrose Mod Workbench</h1>
+      <p id="project-path">Loading project...</p>
+    </div>
+    <nav class="tabs" aria-label="Workbench sections">
+      <button class="tab active" data-tab="mods">Mods</button>
+      <button class="tab" data-tab="assets">Assets</button>
+      <button class="tab" data-tab="logs">Logs</button>
+      <button class="tab" data-tab="git">Git</button>
+      <button class="tab" data-tab="settings">Settings</button>
+    </nav>
+  </header>
+
+  <main>
+    <div id="permission-warning" class="banner" hidden></div>
+
+    <section id="mods" class="tab-panel active">
+      <div class="toolbar">
+        <label class="path-field">
+          <span>Mod folder or .7z/.zip archive</span>
+          <input id="mod-path" type="text" spellcheck="false" list="known-sources">
+        </label>
+        <datalist id="known-sources"></datalist>
+        <label class="filter-field">
+          <span>Show</span>
+          <select id="source-filter" aria-label="Source filter">
+            <option value="all">All</option>
+            <option value="lua">Lua checkers</option>
+            <option value="pak">Pak packages</option>
+          </select>
+        </label>
+        <button id="refresh-sources">Scan Sources</button>
+        <button id="inspect-mod">Inspect</button>
+        <button id="preview-mod">Preview Install</button>
+        <button id="install-mod" class="primary">Install Selected</button>
+        <label class="check-field"><input id="backup-before-install" type="checkbox" checked> Backup</label>
+      </div>
+
+      <div class="grid two">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Known Sources</h2>
+            <select id="source-select" aria-label="Known mod source"></select>
+          </div>
+          <div class="row-actions">
+            <button id="use-source">Use Selected Source</button>
+            <button id="use-first-lua">Use First Lua Checker</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Health Check</h2>
+          <div id="health-list" class="list compact"></div>
+        </section>
+      </div>
+
+      <div class="grid two lower">
+        <section class="panel">
+          <h2>Package Details</h2>
+          <dl id="package-details" class="details"></dl>
+          <h3>Files</h3>
+          <div id="package-files" class="list compact"></div>
+        </section>
+
+        <section class="panel">
+          <h2>README / Install Notes</h2>
+          <select id="readme-select" aria-label="Readme file"></select>
+          <pre id="readme-text" class="text-view">Inspect a package to read its notes here.</pre>
+        </section>
+      </div>
+
+      <div class="grid two lower">
+        <section class="panel">
+          <h2>Install Preview</h2>
+          <div id="install-plan" class="list"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Manifest</h2>
+          <pre id="package-manifest" class="text-view short">Inspect or preview a package to see its manifest.</pre>
+        </section>
+      </div>
+
+      <div class="grid two lower">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Installed Runtime Mods</h2>
+            <button id="refresh-runtime">Refresh</button>
+          </div>
+          <div id="runtime-list" class="list"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Installed Pak Files</h2>
+            <button id="refresh-paks">Refresh</button>
+          </div>
+          <div id="pak-list" class="list"></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="assets" class="tab-panel">
+      <div class="toolbar">
+        <label class="path-field">
+          <span>Asset search</span>
+          <input id="asset-search" type="search" spellcheck="false" placeholder="Clay, Piastre, HeadSlot, LootTable">
+        </label>
+        <label class="check-field"><input id="asset-content-search" type="checkbox" checked> Search JSON contents</label>
+        <button id="search-assets" class="primary">Search Assets</button>
+        <button id="build-asset-index">Build Index</button>
+        <button id="load-asset-index">Load Index</button>
+        <button id="refresh-assets">Refresh Status</button>
+      </div>
+
+      <div class="toolbar secondary-toolbar">
+        <label class="path-field">
+          <span>Saved searches</span>
+          <select id="saved-search-select" aria-label="Saved asset search"></select>
+        </label>
+        <button id="save-asset-search">Save Results</button>
+        <button id="load-saved-search" class="primary">Load Saved</button>
+        <button id="refresh-saved-searches">Refresh Saved</button>
+      </div>
+
+      <div class="grid two lower">
+        <section class="panel">
+          <h2>Research Request</h2>
+          <label>
+            <span>Topic</span>
+            <input id="asset-request-topic" type="text" value="general" spellcheck="false">
+          </label>
+          <label>
+            <span>What does the mod need?</span>
+            <textarea id="asset-request-text" spellcheck="false" placeholder="Example: Find everything useful for a mod that changes boarding rewards or Piastre loot."></textarea>
+          </label>
+          <label>
+            <span>Extra terms</span>
+            <input id="asset-request-terms" type="text" spellcheck="false" placeholder="Piastre, LootTable, Reward, Boarding">
+          </label>
+          <div class="row-actions spaced">
+            <button id="create-asset-request" class="primary">Create Dossier</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Request Dossier</h2>
+          <dl id="asset-request-summary" class="details"></dl>
+          <pre id="asset-request-preview" class="text-view short">Create a request to gather asset paths, saved searches, notes, and recent log evidence into one local handoff.</pre>
+        </section>
+      </div>
+
+      <div id="asset-work-status" class="work-status" role="status" aria-live="polite" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <div>
+          <div id="asset-work-title">Working</div>
+          <div id="asset-work-detail">Please wait...</div>
+        </div>
+      </div>
+
+      <div class="grid two">
+        <section class="panel">
+          <h2>Local Asset Library</h2>
+          <dl id="asset-status" class="details"></dl>
+          <p class="note">Use this as a private reference index for owned local game exports. Keep game-owned content out of shared releases.</p>
+        </section>
+
+        <section class="panel">
+          <h2>Research Attachment</h2>
+          <label>
+            <span>Topic</span>
+            <input id="asset-topic" type="text" value="general" spellcheck="false">
+          </label>
+          <div class="row-actions spaced">
+            <button id="read-asset">Preview Selected</button>
+            <button id="attach-asset">Attach Reference</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="grid two lower">
+        <section class="panel">
+          <h2>Metadata Index</h2>
+          <dl id="asset-index-status" class="details"></dl>
+          <h3>Top Folders</h3>
+          <div id="asset-folder-summary" class="list compact"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Recent Exported Files</h2>
+          <div id="asset-recent-files" class="list compact"></div>
+        </section>
+      </div>
+
+      <div class="grid two lower">
+        <section class="panel">
+          <h2>Search Results</h2>
+          <div id="asset-results" class="list asset-results"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Asset Preview</h2>
+          <pre id="asset-preview" class="text-view tall">Search for an asset, select a JSON result, then preview it here.</pre>
+        </section>
+      </div>
+    </section>
+
+    <section id="logs" class="tab-panel">
+      <div class="toolbar">
+        <button id="copy-log" class="primary">Copy Latest Game Log</button>
+        <button id="copy-log-analyze">Copy + Prepare Analysis</button>
+        <button id="load-project-log">Load Project Log</button>
+        <label class="search-field">
+          <span>Search</span>
+          <input id="log-search" type="search">
+        </label>
+      </div>
+      <section class="panel console-bridge">
+        <div class="panel-head">
+          <h2>Game Console Bridge</h2>
+          <button id="refresh-console-bridge">Refresh</button>
+        </div>
+        <div class="toolbar secondary-toolbar">
+          <label class="filter-field">
+            <span>Command</span>
+            <select id="console-bridge-command" aria-label="Bridge command">
+              <option value="whale cockpit">whale cockpit</option>
+              <option value="whale ping">whale ping</option>
+              <option value="whale status">whale status</option>
+              <option value="whale goals">whale goals</option>
+              <option value="whale discover">whale discover</option>
+              <option value="whale ui">whale ui</option>
+              <option value="whale arm">whale arm</option>
+              <option value="whale disarm">whale disarm</option>
+              <option value="whale route">whale route</option>
+              <option value="whale handoff">whale handoff</option>
+              <option value="whale config">whale config</option>
+              <option value="whale safe">whale safe</option>
+              <option value="whale session boarding_v009">whale session boarding_v009</option>
+              <option value="whale mark before_reward">whale mark before_reward</option>
+              <option value="agp cockpit">agp cockpit</option>
+              <option value="agp ping">agp ping</option>
+              <option value="agp status">agp status</option>
+              <option value="agp goals">agp goals</option>
+              <option value="agp route">agp route</option>
+              <option value="agp report">agp report</option>
+              <option value="agp apply">agp apply</option>
+              <option value="agp apex">agp apex</option>
+              <option value="agp hunt">agp hunt</option>
+              <option value="agp loop-on">agp loop-on</option>
+              <option value="agp loop-off">agp loop-off</option>
+              <option value="agp handoff">agp handoff</option>
+              <option value="agp config">agp config</option>
+              <option value="agp safe">agp safe</option>
+              <option value="agp session goat_apex_v003">agp session goat_apex_v003</option>
+              <option value="agp mark before_apex">agp mark before_apex</option>
+              <option value="tn cockpit">tn cockpit</option>
+              <option value="tn ping">tn ping</option>
+              <option value="tn status">tn status</option>
+              <option value="tn goals">tn goals</option>
+              <option value="tn route">tn route</option>
+              <option value="tn report-resources">tn report-resources</option>
+              <option value="tn apply-resources">tn apply-resources</option>
+              <option value="tn report-food">tn report-food</option>
+              <option value="tn apply-food">tn apply-food</option>
+              <option value="tn report-animals">tn report-animals</option>
+              <option value="tn apply-animals">tn apply-animals</option>
+              <option value="tn restore">tn restore</option>
+              <option value="tn assets">tn assets</option>
+              <option value="tn handoff">tn handoff</option>
+              <option value="tn config">tn config</option>
+              <option value="tn safe">tn safe</option>
+              <option value="tn session drowned_booth_resources">tn session drowned_booth_resources</option>
+              <option value="tn mark before_resources_apply">tn mark before_resources_apply</option>
+              <option value="ptd cockpit">ptd cockpit</option>
+              <option value="ptd ping">ptd ping</option>
+              <option value="ptd status">ptd status</option>
+              <option value="ptd goals">ptd goals</option>
+              <option value="ptd research">ptd research</option>
+              <option value="ptd currency">ptd currency</option>
+              <option value="ptd hunt">ptd hunt</option>
+              <option value="ptd piastre">ptd piastre</option>
+              <option value="ptd guinea">ptd guinea</option>
+              <option value="ptd stop">ptd stop</option>
+              <option value="ptd paint">ptd paint</option>
+              <option value="ptd equipment">ptd equipment</option>
+              <option value="ptd panel">ptd panel</option>
+              <option value="ptd effects">ptd effects</option>
+              <option value="ptd classes">ptd classes</option>
+              <option value="ptd safe">ptd safe</option>
+              <option value="ptd route">ptd route</option>
+              <option value="ptd handoff">ptd handoff</option>
+              <option value="ptd config">ptd config</option>
+              <option value="ptd session slot_badge_piastre">ptd session slot_badge_piastre</option>
+              <option value="ptd session piastre_hunt">ptd session piastre_hunt</option>
+              <option value="ptd session currency_dossier">ptd session currency_dossier</option>
+              <option value="ptd session treasure_hunt">ptd session treasure_hunt</option>
+              <option value="ptd session research_targets">ptd session research_targets</option>
+              <option value="ptd session dashboard_smoke">ptd session dashboard_smoke</option>
+              <option value="ptd mark dashboard_mark">ptd mark dashboard_mark</option>
+            </select>
+          </label>
+          <label class="path-field">
+            <span>Custom safe command</span>
+            <input id="console-bridge-custom" type="text" spellcheck="false" placeholder="agp cockpit">
+          </label>
+          <button id="send-console-bridge" class="primary">Send</button>
+          <button id="clear-console-bridge">Clear Pending</button>
+        </div>
+        <dl id="console-bridge-status" class="details"></dl>
+        <pre id="console-bridge-output" class="text-view short">Bridge status will appear here.</pre>
+      </section>
+      <section class="panel mobile-companion">
+        <div class="panel-head">
+          <h2>Mobile/LAN Companion</h2>
+          <button id="refresh-mobile-info">Refresh</button>
+        </div>
+        <dl id="mobile-info-status" class="details"></dl>
+        <pre id="mobile-info-output" class="text-view short">Mobile companion status will appear here.</pre>
+      </section>
+      <p id="log-path" class="muted"></p>
+      <pre id="log-handoff" class="text-view short">Use Copy + Prepare Analysis after running in-game tools to create a handoff note for review.</pre>
+      <pre id="project-log" class="text-view tall">Copy or load the project log to view it here.</pre>
+    </section>
+
+    <section id="git" class="tab-panel">
+      <div class="toolbar">
+        <label class="path-field">
+          <span>Mod folder</span>
+          <input id="git-mod-path" type="text" spellcheck="false" list="known-sources">
+        </label>
+        <label class="path-field">
+          <span>Commit message</span>
+          <input id="git-commit-message" type="text" spellcheck="false" placeholder="Update Pirate Treasure Delusion bridge notes">
+        </label>
+        <button id="refresh-git">Refresh Git</button>
+        <button id="git-run-guard">Run Guard</button>
+        <button id="init-git" class="primary">Initialize Git</button>
+      </div>
+
+      <div class="toolbar secondary-toolbar">
+        <button id="git-use-selected-mod">Use Selected Mod</button>
+        <button id="git-stage-mod" class="primary">Stage Mod</button>
+        <button id="git-stage-mod-workbench">Stage Mod + Workbench</button>
+        <button id="git-commit" class="primary">Commit Staged</button>
+        <button id="git-push">Push</button>
+      </div>
+
+      <div class="grid two">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Repository</h2>
+            <button id="git-copy-summary">Copy Summary</button>
+          </div>
+          <dl id="git-status-summary" class="details"></dl>
+          <div class="toolbar secondary-toolbar">
+            <label class="path-field">
+              <span>Origin remote</span>
+              <input id="git-remote-url" type="text" spellcheck="false" placeholder="https://github.com/Harkkonan/repo-name.git">
+            </label>
+            <button id="git-save-remote">Save Origin</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Safety Gate</h2>
+          <div id="git-safety-list" class="list compact"></div>
+        </section>
+      </div>
+
+      <div class="grid two lower">
+        <section class="panel">
+          <h2>Changed Files</h2>
+          <div id="git-file-list" class="list git-file-list"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Git Output</h2>
+          <pre id="git-output" class="text-view short">Git status will appear here.</pre>
+        </section>
+      </div>
+    </section>
+
+    <section id="settings" class="tab-panel">
+      <div class="settings-grid">
+        <label><span>Windrose install</span><input id="setting-WindroseInstallPath" type="text"></label>
+        <label><span>UE4SS path</span><input id="setting-UE4SSPath" type="text"></label>
+        <label><span>UE4SS Mods</span><input id="setting-UE4SSModsPath" type="text"></label>
+        <label><span>Pak ~mods</span><input id="setting-PaksModsPath" type="text"></label>
+        <label><span>UnrealPak</span><input id="setting-UnrealPakPath" type="text"></label>
+        <label><span>IoStore module</span><input id="setting-IoStoreUtilitiesModulePath" type="text"></label>
+        <label><span>Project log copy</span><input id="setting-LastLogCopyPath" type="text"></label>
+        <label><span>Companion endpoint</span><input id="setting-CompanionEndpoint" type="text"></label>
+        <label><span>FModel exports</span><input id="setting-FModelExportsPath" type="text"></label>
+        <label><span>Asset research notes</span><input id="setting-AssetResearchRoot" type="text"></label>
+      </div>
+      <button id="save-settings" class="primary">Save Settings</button>
+      <div class="grid two lower">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Workspace Health</h2>
+            <button id="validate-workspace">Validate</button>
+          </div>
+          <dl id="workspace-health-summary" class="details"></dl>
+          <div id="workspace-health-list" class="list compact"></div>
+        </section>
+      </div>
+      <h2>Workbench Status Log</h2>
+      <pre id="status-log" class="text-view medium"></pre>
+    </section>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

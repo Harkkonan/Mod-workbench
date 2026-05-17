@@ -1,0 +1,104 @@
+# Windrose Mod Workbench Document Index
+
+Last updated: 2026-05-17
+
+Purpose: make the durable Windrose modding rules easy for future chats, tools, or collaborators to find without needing chat history.
+
+This index is for the clean `Mod workbench` workspace at:
+
+`C:\Users\Brian\OneDrive\Documents\Mod workbench`
+
+## Start Here
+
+- `README.md`
+  - Root overview for the clean workspace: what belongs here, what stays local-only, and which active mods migrated.
+
+- `WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md`
+  - Root-level strategic rewrite plan for the future Windrose Mod Workbench app.
+  - Defines the main app name, modules, profiles, sessions, exports, migration path, and primary goal of building a searchable asset/name relationship library.
+  - Treat this as historical/strategic when it conflicts with the active browser dashboard notes.
+
+- `WindroseModWorkbench/README.txt`
+  - Current source of truth for the active browser dashboard, bridge profiles, Mobile/LAN operation, runtime install/list behavior, and dashboard workflow.
+
+- `_analysis/windrose-chat-starter-guide.md`
+  - Copy-paste starters and naming conventions for Workbench, mod, research, and test chats.
+  - Use this to keep each chat focused and easy to find later, especially when a mod participates in the shared dashboard command bridge or Mobile/LAN test surface.
+
+## Community Standard Documents
+
+- `_analysis/windrose-community-mod-standard.md`
+  - Durable naming, packaging, install-target, compatibility, conflict, crash handling, logging, and publishing rules.
+  - Use this when designing new mods or workbench features.
+
+- `_analysis/windrose-mod-manifest-schema.md`
+  - Proposed `mod.json` schema for every generated or imported mod.
+  - Use this when building import/export, validation, install history, or release metadata.
+
+- `_analysis/windrose-mod-release-workflow.md`
+  - Step-by-step workflow for making, testing, packaging, publishing, updating, and retiring mods.
+  - Use this as the release checklist before sharing a mod with other players.
+
+- `_analysis/windrose-release-gate-checklist.md`
+  - Compact pre-publish checklist for identity, manifest, layout, safety, evidence, conflicts, and release channel.
+  - Use this before treating any package as shareable.
+
+- `_analysis/windrose-session-review-template.md`
+  - Standard session review shape for environment, installed mods, expected/observed result, handoff coverage, evidence, and rollback.
+  - Use this for generated or manual test summaries.
+
+- `_analysis/windrose-mod-release-readiness-audit.md`
+  - Current release-state table for each migrated `mods/` folder.
+  - Use this to tell whether a mod is active, lab-only, scout, stable, or historical before testing or publishing.
+
+- `_analysis/windrose-curseforge-may-18-contest-publishing-guide.md`
+  - Contest-specific publishing guide for the CurseForge Windrose modding contest ending May 18, 2026.
+  - Use this for contest facts, CurseForge Windrose upload rules, project-page prep, release blockers, and the dedicated `[Publish]` chat starter.
+
+- `_analysis/windrose-ethical-modding-policy.md`
+  - Local policy for consent, private testing, save safety, and respecting game-owned assets or other mod authors' work.
+  - Use this before deciding whether a tool, mod, or asset workflow belongs in the normal pipeline.
+
+- `_analysis/windrose-save-cloud-safety-notes.md`
+  - Workspace rules for Steam Cloud, save recovery, inventory mutation, backups, and save-editor risk.
+  - Use this before any save editing, inventory mutation, item injection, Character Editor, or recovery workflow.
+
+- `_analysis/windrose-fmodel-asset-library-guide.md`
+  - Rules for using local FModel exports as a private asset/path/property index without redistributing game-owned content.
+  - Use this when searching for internal names, building relationship records, or deciding whether to re-export targeted assets.
+
+- `_analysis/windrose-workbench-implementation-backlog.md`
+  - Prioritized implementation backlog for Workbench features and release validation.
+  - Use this to choose the next Workbench feature slice.
+
+## Active Research And Target Catalogs
+
+- `_analysis/windrose-equipment-status-mod-research-2026-05-15.md`
+  - Research notes for equipment, status effects, buffs, debuffs, CurveTables, and table targets.
+
+- `_analysis/windrose-every-ship-is-a-whale-research-2026-05-15.md`
+  - Research for boarding Piastre rewards, cooked loot-table attempts, and future runtime reward hooks.
+
+- `_analysis/windrose-character-editor-tool-analysis-2026-05-16.md`
+  - Notes on using the local Character Editor as a structured save-dump and target-mapping tool, with confirmed facts, unknowns, validation rules, and safe mapping protocol.
+
+- `_analysis/windrose-currency-target-catalog-2026-05-16.md`
+  - Confirmed Piastre and Guinea inventory item paths, save surfaces, runtime reward leads, `9999` proof plan, and currency design route guidance.
+
+- `_analysis/windrose-loot-movement-pickup-radius-research-2026-05-17.md`
+  - Research on player auto-pickup, interaction distance, drop components, and data-driven loot pop-out impulse/radius leads.
+
+- `_analysis/pirate-treasure-delusion-next-step-plan.md`
+  - Current next-step plan for the Pirate Treasure Delusion scout line.
+
+## Rule Of Thumb For Future Chats
+
+When starting Windrose modding work:
+
+1. Read the root README.
+2. Read this index.
+3. Read the chat starter guide when opening a new focused chat.
+4. Read the community standard.
+5. Read the ethical modding policy.
+6. Read the release workflow and release gate checklist.
+7. Read the relevant research note only for the specific mod idea.

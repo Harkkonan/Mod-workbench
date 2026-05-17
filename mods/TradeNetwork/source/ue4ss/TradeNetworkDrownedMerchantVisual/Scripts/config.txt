@@ -1,0 +1,73 @@
+# TradeNetworkDrownedMerchantVisual lab config
+#
+# Default behavior is manual and visual-only.
+# F9 applies the drowned visual pass to live Buyer_01/02/03 booth actors.
+# F10 reports booth child actors, buyer mesh/composite/animation, weapons, and interaction component state.
+# F11 restores visuals changed during the current game run.
+# F7 disables further apply passes for the current game run.
+# F12 is intentionally unused and reserved for Steam screenshots by Workbench rules.
+# v004 adds direct buyer.Mesh detection plus a read-only trade UI portrait scout.
+# The tn in-game console command and dashboard command bridge stay in sync with
+# the project hotkey and Mobile/LAN bridge rules.
+
+LOG_LEVEL=info
+ENABLE_FILE_LOG=true
+
+APPLY_KEY=F9
+REPORT_KEY=F10
+RESTORE_KEY=F11
+DISABLE_KEY=F7
+
+# Log-only no-console fallback for the status block.
+CONSOLE_STATUS_KEY=F8
+
+# In-game console interface. Open the UE/Windrose console and type:
+#   tn help
+#   tn cockpit
+#   tn report-resources
+#   tn apply-resources
+#   tn restore
+#   tn handoff
+ENABLE_CONSOLE_INTERFACE=true
+CONSOLE_COMMAND=tn
+CONSOLE_DEFAULT_SESSION=default
+
+# Dashboard-to-game command bridge. The Workbench dashboard writes one command
+# envelope to dashboard-command.txt; this module polls it, executes allowlisted
+# TradeNetwork visual test commands, then writes dashboard-command-ack.txt.
+ENABLE_DASHBOARD_COMMAND_BRIDGE=true
+DASHBOARD_COMMAND_FILE=dashboard-command.txt
+DASHBOARD_ACK_FILE=dashboard-command-ack.txt
+DASHBOARD_COMMAND_POLL_MS=1000
+DASHBOARD_COMMAND_MAX_BYTES=4096
+
+APPLY_ON_STARTUP=false
+STARTUP_DELAY_MS=10000
+MAX_OBJECTS_PER_CLASS=24
+
+# Keep the passive buyer idle by default. Set true only if ABP_Drowned proves safe without AI state.
+USE_DROWNED_ANIM_CLASS=false
+
+# FModel shows the drowned body material in OverrideMaterials slot 2.
+DROWNED_MATERIAL_SLOT=2
+
+# Hiding weapons is safer than clearing mesh references. Set true only for a dedicated test pass.
+CLEAR_WEAPON_MESHES=false
+
+LOG_AFTER_APPLY=true
+
+# After swapping composite params, try known no-arg refresh/rebuild method names
+# and log which ones exist. The direct Mesh swap still runs after this.
+TRY_COMPOSITE_REBUILD=true
+LOG_REBUILD_METHODS=true
+
+# Read-only UI/portrait scout limit per class while the trade screen is open.
+UI_SCOUT_MAX_OBJECTS=8
+
+DROWNED_MESH=/Game/Character/Skeletal_Meshes/Human/Regular/Drowned/Meshes/SK_Drowned_Male_01.SK_Drowned_Male_01
+DROWNED_MATERIAL=/Game/Character/Skeletal_Meshes/Human/Regular/Drowned/Materials/MI_Drowned_Male_Medium.MI_Drowned_Male_Medium
+DROWNED_ANIM_CLASS=/Game/Character/Animation_Blueprints/Human/Regular/Drowned/ABP_Drowned.ABP_Drowned_C
+DROWNED_COMPOSITE_DEFAULT=/Game/Gameplay/Character/AI/Mob/Drowned/CompositeMesh/DA_Mob_Regular_Drowned_Naked_CompositeMeshComponentParams.DA_Mob_Regular_Drowned_Naked_CompositeMeshComponentParams
+DROWNED_BODY_TYPES=/Game/Gameplay/Character/AI/Mob/Drowned/CompositeMesh/DA_Mob_Regular_Drowned_BodyTypesParams.DA_Mob_Regular_Drowned_BodyTypesParams
+DROWNED_MORPH=/Game/Gameplay/Character/AI/Mob/Drowned/CompositeMesh/DA_Mob_Regular_Drowned_Naked_MorphParams.DA_Mob_Regular_Drowned_Naked_MorphParams
+DROWNED_PRESET=/R5BusinessRules/Character/Customization/AI/Drowned/Preset/DA_Mob_Regular_Drowned_CompositeMeshComponentPresetParams.DA_Mob_Regular_Drowned_CompositeMeshComponentPresetParams

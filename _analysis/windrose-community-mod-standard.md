@@ -1,0 +1,801 @@
+# Windrose Community Mod Standard
+
+Last updated: 2026-05-17
+
+Purpose: define stable rules and workflows for Windrose mods so files made by Windrose Mod Workbench can be understood by other modders, server hosts, mod managers, and future chats.
+
+This standard complements `WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md`. The rewrite plan defines the app. This document defines how mods should be named, packaged, described, tested, installed, and released.
+
+## Core Principles
+
+- Prefer stable community nouns: mod, pak, profile, runtime tool, session, export, manifest, backup, install target.
+- Keep experiment names out of public-facing package identity unless the experiment becomes the actual mod.
+- Every mod should be understandable from its files, manifest, README, and release notes without needing chat history.
+- Every installed mod should be removable without guessing what it changed.
+- Every shared mod should record what game version, install target, and test workflow it was validated against.
+
+## Request Reflection Rule
+
+When the user describes a new mod idea, reports a crash, asks for a workflow change, or uses uncertain technical language, Codex should sometimes restate the request in plain language before acting.
+
+Use this especially when the next step could create files, change a manifest, install a mod, delete/retire work, interpret a crash, or turn a gameplay idea into technical mod architecture.
+
+The restatement should briefly include:
+
+- what the user appears to want
+- the likely gameplay purpose
+- what kind of mod or workflow this sounds like
+- any risky assumption being made
+- what Codex is about to change, investigate, or build
+
+Keep it lightweight. Do not turn every tiny command into paperwork. The purpose is to prevent terminology drift, accidental scope creep, and confidently building the wrong thing.
+
+Context for future chats:
+
+- The project owner is an experienced gamer and mod user, including heavy Skyrim load-order experience, but does not have formal computer science or Unreal modding training.
+- Prefer plain-language confirmation when translating player-facing ideas into pak overrides, UE4SS runtime tools, manifests, release states, or test sessions.
+- Treat the user's gameplay intuition as important evidence, then map it carefully to the technical system.
+
+## Mod Type Vocabulary
+
+Use one of these values in manifests, UI labels, filters, and package validation:
+
+- `pak-override`: cooked asset override distributed as `.pak`.
+- `pak-iostore`: cooked asset override distributed as `.pak`, `.ucas`, and `.utoc`.
+- `ue4ss-lua`: UE4SS Lua mod with `Scripts/main.lua`.
+- `ue4ss-cpp`: UE4SS native mod with `dlls/main.dll`.
+- `windroseplus-server-script`: server-side WindrosePlus script or configuration.
+- `tool-only`: external helper app that does not install game content.
+- `hybrid`: package containing more than one mod type.
+
+Avoid vague type names such as `tuner`, `checker`, `test thing`, or `misc` in public metadata.
+
+## Install Target Vocabulary
+
+Use one or more of these values:
+
+- `client`: player game install.
+- `listen-host`: player-hosted session from the normal game client.
+- `dedicated-server`: Windrose dedicated server install.
+- `ue4ss-runtime`: UE4SS `Mods` folder.
+- `workbench-only`: files used only by the workbench.
+
+The workbench should always show whether a mod must be installed by:
+
+- host only
+- all players
+- dedicated server only
+- client plus dedicated server
+- unknown or unverified
+
+## Runtime Hotkey Rules
+
+F12 is reserved for Steam screenshots across the Workbench. UE4SS runtime mods,
+dashboard bridge aliases, fallback keys, scout keys, and kill switches must not
+bind F12 unless the user explicitly asks to override the reservation.
+
+When a runtime mod exposes hotkeys:
+
+- Choose keys that do not conflict with Steam, UE4SS console access, or the
+  mod's existing controls.
+- Keep `Scripts/config.txt`, `Scripts/main.lua`, README controls, manifest
+  runtime markers, dashboard bridge allowlists, and Copy + Prepare Analysis
+  text in sync.
+- If an old build used F12, move the action to another key and leave historical
+  session notes intact as history rather than current instructions.
+
+## Public Naming Rules
+
+Use readable names that tell a player what the mod does:
+
+```text
+More Clay - 10x Yield - 1h Respawn
+Fast Crafting - 10x Output
+Longer Lanterns - 2x Duration
+```
+
+Use technical IDs that sort and diff well:
+
+```text
+WR_ResourceClay_Yield10_Respawn1h_v001
+WR_Crafting_Output10_Instant_v001
+WR_Lantern_Duration2_v001
+```
+
+Rules:
+
+- Use `WR_` for workbench-generated package IDs unless the author chooses a brand prefix.
+- Use PascalCase or clear alphanumeric tokens.
+- Avoid spaces in technical IDs and pak basenames.
+- Use lowercase file extensions.
+- Use `v001`, `v002`, etc. for workbench build iterations.
+- Use semantic release versions separately, for example `1.0.0`, when publishing.
+- Keep variants as metadata, not only filename text.
+
+## Pak Naming Rules
+
+Pak-style files should end in `_P` before the extension when following the common Unreal/Windrose convention:
+
+```text
+WR_ResourceClay_Yield10_Respawn1h_v001_P.pak
+WR_ResourceClay_Yield10_Respawn1h_v001_P.ucas
+WR_ResourceClay_Yield10_Respawn1h_v001_P.utoc
+```
+
+If a mod uses multiple pak groups, each group must be listed in `mod.json`.
+
+## Unreal Asset Naming Compatibility
+
+Use Unreal-style asset naming when creating, cataloging, or documenting Windrose asset targets.
+
+Adopted guidance from Epic's recommended Unreal asset naming conventions, with Allar/Gamemakin and ProjectRules used as supporting references:
+
+- Treat naming conventions as a practical search and maintenance tool.
+- Prefer identifiers made from ASCII letters, numbers, and underscores.
+- Avoid spaces, unicode, slashes, and punctuation in technical identifiers.
+- Prefer Epic-style asset names shaped as:
+
+```text
+AssetTypePrefix_AssetName_Descriptor_OptionalVariant
+```
+
+- Prefer recognizable Unreal prefixes when classifying asset names, such as `BP_`, `WBP_`, `AC_`, `BI_`, `DA_`, `DT_`, `CT_`, `E_`, `F_`, `GE_`, `GA_`, `M_`, `MI_`, `PM_`, `PHYS_`, `PPM_`, `T_`, `SK_`, `SKEL_`, `SM_`, `S_`, `FXE_`, `FXS_`, `FXF_`, `ABP_`, `AM_`, `AS_`, `BS_`, `LS_`, `MS_`, `MP_`, `MPR_`, `MO_`, `SNAP_`, and `RCP_`.
+- When the project creates an original cooked asset or original Unreal-side content, prefer the Epic-style pattern above.
+- When the project overrides an existing Windrose cooked asset, preserve the exact original cooked asset path and filename. Do not rename game-owned assets just to satisfy our style guide.
+- When Epic, Allar, ProjectRules, and the shipped game differ, use this priority:
+  1. exact shipped Windrose cooked path for overrides
+  2. Epic's official naming convention for original assets and catalog metadata
+  3. Allar/Gamemakin or ProjectRules conventions as supporting fallback
+
+For relationship-library records, split names into searchable parts when possible:
+
+```text
+assetPrefix:
+baseAssetName:
+descriptor:
+variant:
+suffix:
+originalCookedPath:
+windroseDisplayName:
+runtimeClass:
+confidence:
+```
+
+Examples:
+
+- `WBP_PlayerEquipment_Panel` should be searchable as widget/UI, equipment, player equipment, and `WBP_`.
+- `DA_Mineral_Clay_T01_Params` should be searchable as data asset, mineral, clay, tier 01, params, and `DA_`.
+- `GE_Wpn_Shared_Bleed_StatusEffect` should be searchable as gameplay effect, weapon, bleed, status effect, and `GE_`.
+- `SM_Table_Oak_A` should be searchable as static mesh, table, oak descriptor, variant A, and `SM_`.
+
+Rule of thumb:
+
+- Use Unreal naming style for our created/cataloged metadata.
+- Use exact Windrose names for actual override paths.
+- Store both in `mod.json`, session summaries, and Asset Library relationship records when they differ.
+
+## Archive Layout Rules
+
+Do not put loose mod files at the zip root.
+
+Preferred archive shape:
+
+```text
+WR_ResourceClay_Yield10_Respawn1h/
+  mod.json
+  README.md
+  CHANGELOG.md
+  files/
+    pak/
+      WR_ResourceClay_Yield10_Respawn1h_v001_P.pak
+      WR_ResourceClay_Yield10_Respawn1h_v001_P.ucas
+      WR_ResourceClay_Yield10_Respawn1h_v001_P.utoc
+```
+
+UE4SS Lua archive shape:
+
+```text
+WR_ClayRuntimeInspector/
+  mod.json
+  README.md
+  CHANGELOG.md
+  files/
+    ue4ss/
+      WR_ClayRuntimeInspector/
+        Scripts/
+          main.lua
+          config.txt
+```
+
+The workbench may generate installer scripts, but the mod archive itself should remain understandable without them.
+
+## Manifest Rule
+
+Every generated or imported mod should have a `mod.json` manifest.
+
+Manifest location depends on context:
+
+- Workspace source: `mods/<ModName>/manifest/mod.json` is the canonical editable manifest.
+- Built archive/package: `mod.json` should be copied to the package's top-level folder.
+- Generated `dist/` package folders may contain top-level `mod.json` copies, but those are build outputs and should not replace the workspace source manifest.
+
+The manifest is the source of truth for:
+
+- mod identity
+- version
+- author
+- mod type
+- install targets
+- files
+- dependencies
+- conflicts
+- source assets touched
+- game version tested
+- test sessions
+- uninstall rules
+- known risks
+
+See `_analysis/windrose-mod-manifest-schema.md`.
+
+## README Controls, Hotkeys, Console, And Dashboard Bridge Rule
+
+Every mod README should include an in-game controls, hotkeys, console, or dashboard bridge section when the mod exposes player actions, debug keys, scouts, toggles, runtime tools, or Workbench-routed commands.
+
+Minimum contents:
+
+- key or shortcut
+- function in plain language
+- exact search or scan target, such as object class, asset family, widget tree, inventory slot, loot table, recipe family, status effect, or runtime field
+- important terms, class names, field names, widget names, asset paths, or log prefixes the key is looking for
+- whether it changes gameplay, reads data only, or opens a diagnostic/scout
+- when to press it, such as main menu, loaded world, inventory screen open, after boarding, or after a crash
+- expected log marker or visible result, if any
+- what counts as a useful hit, miss, inconclusive result, or crash/unsafe result
+- risk level for the key, especially if it is lab-only or crash-prone
+- console prefix and command name when the action is callable from the in-game console
+- dashboard bridge command file and acknowledgement file when the action is callable from the Workbench
+- whether the command is desktop-only or allowed from the Mobile/LAN companion
+- pending-command behavior, ack/result markers, and command ID format
+
+For UE4SS mods, the README hotkey list should agree with:
+
+- `Scripts/config.txt`
+- `Scripts/main.lua`
+- `mod.json` `runtimeMarkers` or profile marker definitions
+- the Workbench dashboard bridge profile and mobile-safe subset
+- latest test session summary
+- Workbench `Copy + Prepare Analysis` handoff patterns
+
+## Workbench Mod Folder Layout
+
+All active mods should live under `mods/`. Root-level mod folders should be treated as temporary and moved into the standard layout.
+
+For UE4SS mods:
+
+```text
+mods/
+  PirateTreasureDelusion/
+    manifest/
+      mod.json
+    README.md
+    CHANGELOG.md
+    source/
+      ue4ss/
+        PirateTreasureDelusion/
+          README.txt
+          Scripts/
+            main.lua
+            config.txt
+    stage/
+      ue4ss/
+        PirateTreasureDelusion/
+          Scripts/
+            main.lua
+            config.txt
+    dist/
+    sessions/
+    notes/
+```
+
+For pak mods:
+
+```text
+mods/
+  WR_ResourceClay_Respawn60_v001/
+    manifest/
+      mod.json
+    README.md
+    CHANGELOG.md
+    source/
+    stage/
+      R5/
+        Content/
+          Paks/
+            ~mods/
+              WR_ResourceClay_Respawn60_v001_P.pak
+    dist/
+    sessions/
+    notes/
+```
+
+Folder meanings:
+
+- `source`: editable source files and working inputs.
+- `stage`: install-ready folder layout used for local testing.
+- `dist`: generated archives or release packages only.
+- `sessions`: test evidence tied to this mod.
+- `notes`: mod-specific research notes that are too narrow for the main journal.
+- `manifest`: machine-readable metadata such as `mod.json`.
+
+Rule:
+
+- Edit in `source`.
+- Assemble or copy to `stage` for installation tests.
+- Generate archives in `dist`.
+- Do not hand-edit `dist`.
+- Do not keep active mod folders at the workspace root.
+
+## Load Order Rules
+
+The workbench should detect and record load-order intent. Avoid using random `zzz` prefixes unless a compatibility patch truly needs to load late.
+
+Recommended ranges:
+
+```text
+000-099 frameworks and libraries
+100-299 balance/gameplay data
+300-499 quality-of-life and UI
+500-699 cosmetic/audio
+700-899 compatibility patches
+900-999 last-load emergency overrides
+```
+
+If a package depends on load order, explain it in `mod.json` and `README.md`.
+
+## Conflict Rules
+
+The workbench should warn when two mods:
+
+- contain the same pak basename
+- stage the same cooked asset path
+- edit the same known gameplay target
+- share a UE4SS mod folder name
+- both claim a last-load prefix
+- both modify the same install target with unknown compatibility
+
+Conflict severity:
+
+- `info`: overlap is probably harmless.
+- `warning`: overlap may make one mod override another.
+- `blocker`: installing both is likely broken or unsafe.
+
+## Backup And Rollback Rules
+
+Before installing or removing mods, the workbench should create or update:
+
+- `installed-mods.json`
+- `install-history.jsonl`
+- a backup of replaced files
+- a restore point description
+
+Rollback should not depend on remembering a chat conversation.
+
+## Testing Rules
+
+Every release candidate should have at least one test session folder.
+
+Session types:
+
+- Install session: records Workbench install actions, backups, enabled runtime mods, file hashes/sizes, and installed-file snapshots.
+- Gameplay test session: records an in-game run, expected and observed behavior, log markers, crash status, conflicts, confidence, and rollback/uninstall result.
+
+Install sessions are required evidence for install safety. Gameplay test sessions are required before a mod can be called working or stable.
+
+Recommended session contents:
+
+```text
+session.json
+installed-mods.json
+installed-files.json
+ue4ss.log
+companion-events.jsonl
+companion-map.json
+summary.md
+screenshots/
+```
+
+Minimum `summary.md` contents:
+
+- mod ID and version
+- game version or build date if known
+- install target
+- test world/session type
+- expected behavior
+- observed behavior
+- pass/fail result
+- known risks
+
+## Log Handoff Rules
+
+If a mod uses `UE4SS.log` as part of its test, scout, debug, verification, install, or support workflow, the Workbench log handoff must be kept current with that mod.
+
+Required when adding or changing mod log output:
+
+- Define stable log prefixes in the mod, such as `[ModId]` plus a version/load line.
+- Record the important hotkey or feature markers in the mod README and test session summary.
+- Update the Workbench `Copy + Prepare Analysis` handoff patterns and prompt text so it captures the new markers.
+- Include the mod version marker, success markers, skip markers, warning/error markers, and any new scout block names.
+- For bridge-enabled mods, include `dashboard-bridge watching`, `dashboard-bridge command-received`, `dashboard-bridge command-ack`, command IDs, session labels, ack status/result, and `console-handoff` output.
+- If the Mobile/LAN companion is used, record that the command came from the mobile-safe subset and that full desktop APIs remained local-only.
+- Test the button after an in-game run and confirm `_analysis/WindroseModWorkbench/latest-log-handoff.md` includes the lines needed for analysis.
+- Do not ship or commit a log-driven test mod if its key markers are invisible to the handoff workflow.
+
+Rule of thumb:
+
+- If Codex will be asked to analyze the log after pressing an in-game tool hotkey, the Workbench handoff must know the marker names before the test starts.
+
+## Per-Mod File Logging
+
+Scout mods and runtime tools should write their own dedicated log file alongside `main.lua`. This avoids searching the entire `UE4SS.log` for mod-specific output.
+
+Standard implementation:
+
+- Add `ENABLE_FILE_LOG=true` to `config.txt` (on by default for scouts, off for stable release mods).
+- Open the log file in append mode after `load_config()`:
+  ```lua
+  local log_path = script_dir() .. MOD_NAME .. ".log"
+  local handle = io.open(log_path, "a")
+  ```
+- Write a session header with mod name, version, and timestamp on startup.
+- Every `log_info` call writes to both `print()` (UE4SS.log) and the dedicated file with `[HH:MM:SS]` timestamps.
+- Flush after every write so evidence survives a crash.
+- The file lives at `Scripts/<ModName>.log` inside the installed mod folder.
+
+Rule of thumb:
+
+- If the mod uses hotkeys to capture data, it should have its own log file.
+- Stable release mods that only print a startup line do not need file logging.
+- The dedicated log file is the primary analysis source; `UE4SS.log` is the fallback when the mod fails to load.
+
+## Crash Handling Rules
+
+When a mod crashes Windrose, preserve enough evidence to debug without keeping large crash dumps in the repo by default.
+
+Future chat trigger:
+
+- If the user says "it crashed", "the game crashed", or similar during Windrose mod testing, treat that as a request to inspect the latest crash evidence.
+- First check the live UE4SS game folder for the newest `UE4SS.log` and newest `crash_*.dmp`.
+- Default game-folder crash evidence path:
+
+```text
+C:\Program Files (x86)\Steam\steamapps\common\Windrose\R5\Binaries\Win64\ue4ss
+```
+
+- Read or parse the newest `.dmp` for useful crash metadata when available: exception code, crashing module, address or module offset, dump timestamp, and whether the dump matches the newest log.
+- Compare the dump timestamp to the latest `UE4SS.log` timestamp before assuming they belong to the same crash.
+- Use the log as the primary mod-behavior evidence and the dump as supporting runtime evidence. A `.dmp` usually identifies the crashing module or access violation, but may not identify the exact Lua line without symbols or a debugger stack.
+
+Default rule:
+
+- Copy text evidence into the project.
+- Record crash dump filenames and paths.
+- Do not commit `.dmp` files.
+- Do not upload `.dmp` files publicly unless there is a specific debugging reason.
+
+Crash evidence to collect:
+
+```text
+session.json
+installed-mods.json
+ue4ss.log
+summary.md
+crash-notes.md
+```
+
+`crash-notes.md` should include:
+
+- date and local time
+- mod ID and version
+- game version or test date
+- install target
+- what the player was doing
+- hotkey pressed, if any
+- last visible result before crash
+- latest `UE4SS.log` path copied into the session
+- crash dump filename, timestamp, and original game-folder path
+- whether a new dump appeared or no new dump appeared
+
+Keep the actual `.dmp` file only when:
+
+- the crash is new and not understood
+- the dump is needed for debugger inspection
+- a tool author asks for it privately
+- the dump is tied to a release-blocking bug
+
+If a dump must be retained, keep it outside Git or in an ignored local crash folder such as:
+
+```text
+_local_crash_dumps/
+```
+
+Crash dump cleanup rule:
+
+- Once the journal/session notes record the important facts, old `.dmp` files can be deleted.
+- The repo should keep the explanation, not the bulky binary dump.
+
+## Game Name Discovery Rules
+
+When a mod needs to discover what something is called in Windrose, use a layered evidence workflow instead of guessing from the display name.
+
+Core idea:
+
+- The player-facing name, cooked asset path, Blueprint class, data asset, row name, runtime object name, UI widget name, and save/Companion name may all be different.
+- Do not assume the visible label is the authoritative mod target.
+- Build a small association map that links the names together before changing behavior.
+
+Preferred discovery order:
+
+1. Search local FModel exports for likely display text, item names, class names, and asset paths.
+2. Inspect readable JSON exports for references to related assets, data tables, row names, soft object paths, widget names, loot tables, recipes, equipment data, POIs, or spawners.
+3. Search mappings or USMAP output for class, struct, enum, function, and property names that match the topic.
+4. Use Companion captures when available to identify live world actor classes, IDs, kinds, and positions.
+5. Use UE4SS read-only probes to confirm which classes and objects are actually loaded at runtime.
+6. Only after static and runtime evidence agree, decide whether the target should be a pak override, UE4SS runtime mod, or both.
+
+For each discovered target, record the association in the mod notes or session summary:
+
+```text
+Visible name:
+Search terms used:
+Cooked asset path:
+Asset class:
+Runtime class:
+Runtime object path/name:
+Related data table or row:
+Related UI/widget path:
+Related loot/recipe/equipment/spawner/POI:
+Evidence source:
+Confidence:
+Next test:
+```
+
+Useful evidence sources:
+
+- FModel export tree: best for asset paths, cooked DataAssets, Blueprints, data tables, UI assets, and static relationships.
+- Mappings/USMAP: best for class, struct, enum, function, and property names.
+- UE4SS logs: best for confirming loaded runtime objects, reflected properties, callable functions, and crash-safe access patterns.
+- Companion captures: best for live world actor classes, positions, POI/resource identity, and before/after state checks.
+- Save/profile data: best for player/world state clues, not usually authoritative for asset relationships.
+
+Safety rule:
+
+- Prefer path/name searches, class counts, and narrow known-field reads.
+- Avoid broad all-object property dumps or broad function calls unless the mod is explicitly an investigation tool and the crash risk is accepted.
+- If a discovery pass crashes, record the last log marker and retire or narrow that scan before continuing.
+
+## Safety Rules
+
+- Default new runtime tools to read/check mode.
+- Keep mutation switches explicit and visible.
+- Avoid broad live-object mutation unless a narrow target has been proven.
+- Never make forced visual respawn or risky runtime pokes part of a default public profile.
+- For server or multiplayer use, clearly state whether the mod was tested as listen-host, dedicated-server, client-only, or unverified.
+
+## Save And Steam Cloud Safety Rules
+
+Save and inventory mutation are high-risk and should be treated separately from ordinary pak installs or read-only UE4SS scouts.
+
+Default rules:
+
+- Keep Steam Cloud disabled during save-editing, inventory-mutation, recovery, or risky lab testing.
+- Close Windrose before touching save files.
+- Back up the full `%localappdata%\R5\Saved\SaveProfiles` folder before any save/inventory mutation test.
+- Record Steam Cloud state and backup path in the session summary.
+- Prefer throwaway characters/worlds for risky inventory or save tests.
+- Do not re-enable Steam Cloud after recovery unless the verified local save is intentionally chosen over cloud state.
+
+Do not publish normal mods that rely on:
+
+- silent item grants
+- direct save editing
+- item duplication
+- hidden currency/progression edits
+- inventory/container rewriting without strong preservation and rollback proof
+
+If a lab tool must touch inventory or saves:
+
+- mark `releaseChannel` as `lab`
+- mark `confidence` as `candidate`
+- preserve unknown fields, bags, slots, ship modules, item levels, and item data by default
+- refuse to write if unchanged save data cannot be round-tripped cleanly
+- keep the game closed while writing
+- require a restore test before promotion
+
+See `_analysis/windrose-save-cloud-safety-notes.md`.
+
+## Runtime Robustness Rules
+
+## Workbench And Codex Edit Safety Rules
+
+Use this loop for Workbench, dashboard, and UE4SS runtime edits:
+
+```text
+preflight scan -> narrow patch -> syntax/guard check -> runtime install verification
+```
+
+- Before changing a command, hotkey, profile ID, log marker, or manifest marker,
+  scan README, manifest, config, Lua/JS source, dashboard bridge profiles, handoff
+  patterns, and active session notes for the current references.
+- Use narrow patches over broad rewrites.
+- Broad replacements require an explicit file allowlist, exact match pattern,
+  dry-run count, and reviewed diff.
+- Never normalize hotkeys, bridge command names, log markers, profile IDs, or
+  version strings globally unless every reference is checked afterward.
+- Any edit touching dashboard command routing must preserve console prefix,
+  dashboard profile ID, command allowlist, mobile-safe subset, ack file behavior,
+  and handoff markers.
+- After dashboard edits, run the Workbench edit guard and JavaScript syntax
+  checks before launching or committing.
+- After runtime source/stage edits, reinstall or copy the runtime mod deliberately
+  and verify the installed `Scripts/main.lua` and `Scripts/config.txt` match the
+  intended build.
+- If a mistake causes broad corruption, stop feature work, scan for known damage
+  patterns, repair only exact evidence-backed hits, then update the guard so the
+  mistake is harder to repeat.
+
+Use ProjectRules-style Unreal safety guidance in a Windrose modding form.
+
+For UE4SS/runtime tools:
+
+- Prefer event, hotkey, timer, or explicitly bounded passes over constant polling.
+- Avoid expensive work in repeated loops. If a scan must run repeatedly, cap object counts, cap output lines, and add cooldowns.
+- Check every object, property, function, widget, and array access before reading or writing it.
+- Treat `nil`, stale userdata, unloaded assets, and changed class names as normal Early Access conditions, not rare edge cases.
+- Log warnings in stable, searchable prefixes instead of crashing or silently skipping.
+- Keep risky probes behind config flags or lab-only hotkeys.
+- Separate discovery scouts from gameplay-changing mods whenever possible.
+
+For cooked/pak mods:
+
+- Package only necessary files.
+- Keep `.pak`, `.ucas`, and `.utoc` sidecars together.
+- Prefer data/CurveTable/asset overrides for gameplay tuning when runtime mutation is fragile.
+- Record which source assets are touched so conflicts can be detected before install.
+
+For Workbench tools:
+
+- Validate all paths and user input before file operations.
+- Refuse path traversal outside the project, game install, configured UE4SS folder, or configured pak folder.
+- Record file size and SHA-256 when practical.
+- Do not store secrets, tokens, or private account data in manifests or session summaries.
+- Keep local extracted game assets out of shared packages.
+
+## UE4SS Crash Protection Pattern
+
+Crash protection does not mean a mod can guarantee Windrose will never crash. It means risky runtime work is guarded, bounded, logged, and easy to disable.
+
+Every UE4SS runtime mod that scouts, reads live objects, touches UI widgets, changes gameplay values, or mutates runtime state should document and use a crash protection pattern.
+
+Required defaults (what "safe by default" means):
+
+- startup mutation: off (explicit user action required)
+- repeated loops/timers: off (manual hotkey first)
+- safe mode: on for first boot in any new environment (new game version, new mod list, new save, or first install)
+- kill switch: present and documented (instant disable of risky features without editing files)
+- discovery scope: narrow-by-default (single target class/name/path; no "scan everything" defaults)
+- logging: capped and rate-limited (no infinite spam; no per-tick prints)
+
+Minimum pattern:
+
+- read-only discovery before mutation
+- startup mutation off by default unless already proven safe
+- manual hotkeys for scouts and risky diagnostics
+- config kill switches for risky features
+- `nil`, stale userdata, unloaded asset, missing function, and missing field checks
+- protected-call wrappers around risky Lua reads/calls when practical
+- capped object scans, capped array reads, capped recursion depth, and capped output lines
+- cooldowns or one-shot guards for repeated scans
+- no broad all-object, all-property, or recursive widget dumps in stable/scout builds
+- stable `begin`, `end`, `warning`, `skip`, and `error` log markers around risky blocks
+- last-marker logging before entering a risky block so a crash leaves evidence
+- crash-prone scan families retired, narrowed, or marked `lab`
+
+Practical implementation guidance:
+
+- Safe mode should be a single config switch (for example `safeMode=true`) that forces conservative behavior:
+  - disables loops/timers and startup mutation
+  - reduces scan/output caps
+  - disables any "dump UI tree" / "dump all properties" style scouts
+- The kill switch should be usable while the game is running:
+  - a hotkey that disables risky features and prints a stable "disabled" marker
+  - and/or a config toggle that is read at startup (use both when practical)
+- Avoid "work every tick" logic. If repeated work is necessary, prefer:
+  - manual hotkey, or
+  - a cooldowned interval (seconds, not frames), with strict caps and early exits
+- If a scout is useful but crash-prone, keep it `lab` and require an explicit hotkey chord (not a normal gameplay key).
+
+Native/DLL escalation policy (UE4SS C++ mods):
+
+- Treat native/DLL mods as an escalation, not a default.
+- `ue4ss-cpp` should be `lab` unless it is widely proven, version-pinned, and has a clear rollback story.
+- Require explicit version checks (game build + UE4SS build) and fail closed (do nothing) on mismatch.
+- Keep hooks minimal, narrow, and reversible; avoid broad detours and spam logging.
+- If Lua can achieve the goal safely, prefer Lua.
+
+Recommended README entry:
+
+```text
+Crash protection:
+- startup mutation: off
+- safe mode default: on (first boot)
+- loops/timers: off (manual hotkey first)
+- risky features: config-gated
+- scouts: manual hotkeys only
+- kill switch hotkey:
+- scan caps:
+- recursion/depth caps:
+- protected calls:
+- expected begin/end markers:
+- known retired unsafe scan shapes:
+```
+
+Recommended Lua shape:
+
+```lua
+local function safe_call(label, fn)
+    print("[ModId] begin " .. label)
+    local ok, result = pcall(fn)
+    if not ok then
+        print("[ModId] warning " .. label .. " failed: " .. tostring(result))
+        return nil
+    end
+    print("[ModId] end " .. label)
+    return result
+end
+```
+
+## Publishing Rules
+
+Before publishing:
+
+- Validate archive layout.
+- Validate `mod.json`.
+- Generate README and changelog.
+- Confirm install and uninstall.
+- Record game version tested.
+- Record client/server install requirement.
+- Attach or retain a test session summary.
+- Make known conflicts visible.
+- Mark Early Access/update risk clearly.
+- Confirm runtime tools do not rely on unbounded polling or broad unsafe object scans.
+- Confirm Workbench-generated packages install only listed files.
+
+## Test Organization Rules
+
+Every serious mod line should have at least these test levels:
+
+- package validation: manifest, layout, sidecars, hashes, install targets
+- install smoke test: package installs and expected files appear
+- runtime/load proof: expected log version markers or pak evidence appears
+- behavior proof: the intended gameplay/UI/server behavior is observed
+- uninstall or rollback proof: listed files can be removed and prior state restored
+
+Record test confidence as:
+
+- `candidate`: found by search or built as an unproven package
+- `linked`: static references connect the target to related assets
+- `runtime-confirmed`: UE4SS, Companion, or in-game evidence confirmed the target
+- `mod-proven`: a mod or package changed the expected behavior in game
+
+Do not promote a mod to `stable` unless behavior proof and rollback proof exist for the intended install target.
+
+## Source References Used For This Standard
+
+- Epic Unreal Engine documentation: recommended asset naming convention and official asset-prefix list.
+- Allar/Gamemakin UE style guide: Unreal identifier, asset naming, and content-structure conventions.
+- ProjectRules Unreal Engine rules: project organization, component/runtime safety, validation, performance, packaging, security, testing, and debugging guidance.
+- CurseForge Windrose upload guide: archive shape and Windrose mod type upload expectations.
+- Nexus Windrose mod pages: current community package naming, install paths, variant naming, and manager features.
+- UE4SS documentation: Lua and C++ mod folder structure.
+- WindrosePlus GitHub: structured JSONL logging and server-side scripting patterns.
+- Local project notes: `windrose-modding-journal.md`, `windrose-asset-and-test-index.md`, and `uploaded-mods/mod-comparison-notes.md`.

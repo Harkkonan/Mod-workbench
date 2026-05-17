@@ -1,0 +1,216 @@
+# Pirate Treasure Delusion - UI/text scout config
+#
+# v0.51 keeps the visible Character Info effects text/row scan, but disables
+# the row-field scout, buff-widget scout, and ST_CharacterBuff struct probe by
+# default after a crash dump proved the struct probe can take down Windrose.
+# The in-game console remains a repeatable evidence workflow with session
+# labels, markers, loaded-mod goals, a test cockpit command, routes, handoff
+# markers, a dashboard command bridge, and an F11 no-console fallback that
+# avoids UE4SS ConsoleEnablerMod's F10 console key.
+# Core display paint (F4 -> 9999 stacks) remains active for the tooltip and
+# the guarded matching inventory slot badge.
+
+# Write a dedicated PirateTreasureDelusion.log next to main.lua
+ENABLE_FILE_LOG=true
+
+LOG_LEVEL=info
+SCAN_KEY=F4
+
+# In-game console interface. Open the UE/Windrose console and type:
+#   ptd help
+#   ptd ping
+#   ptd cockpit
+#   ptd now
+#   ptd goals
+#   ptd research
+#   ptd currency
+#   ptd route
+#   ptd session <short-test-name>
+#   ptd mark <label>
+#   ptd status
+#   ptd handoff
+#   ptd paint
+#   ptd equipment
+#   ptd panel
+#   ptd effects
+#   ptd classes
+#   ptd hunt
+#   ptd piastre
+#   ptd guinea
+#   ptd stop
+ENABLE_CONSOLE_INTERFACE=true
+CONSOLE_COMMAND=ptd
+CONSOLE_STATUS_KEY=F9
+CONSOLE_GOALS_KEY=F11
+CONSOLE_DEFAULT_SESSION=default
+
+# Dashboard-to-game command bridge. The dashboard writes one command envelope to
+# dashboard-command.txt; PTD polls it and executes only allowlisted console
+# commands, then writes dashboard-command-ack.txt. The accepted live UI actions
+# are the same bounded F4-F8 scouts plus the short treasure hunt watch.
+ENABLE_DASHBOARD_COMMAND_BRIDGE=true
+DASHBOARD_COMMAND_FILE=dashboard-command.txt
+DASHBOARD_ACK_FILE=dashboard-command-ack.txt
+DASHBOARD_COMMAND_POLL_MS=1000
+DASHBOARD_COMMAND_MAX_BYTES=4096
+
+# Treasure hunt watch. `ptd hunt` arms a short general window. `ptd piastre`
+# and `ptd guinea` arm the same safe watch but only count and paint matching
+# tooltip roots. It remains UI-only: the slot badge painter only runs after a
+# live matching tooltip is found and skips ambiguous badge candidates.
+TREASURE_HUNT_TICKS=15
+TREASURE_HUNT_INTERVAL_MS=1000
+TREASURE_HUNT_STOP_AFTER_PAINT=false
+
+# Keep this small. Press F4 only while an inventory/trade/chest UI is open.
+SCAN_CLASSES=TextBlock
+MAX_OBJECTS_PER_CLASS=1100
+MAX_TOTAL_MATCHES=80
+MAX_CONTEXT_MATCHES=0
+MAX_TARGET_MATCHES=80
+
+# Name filters are plain lowercase contains-matches.
+# These are intentionally narrow for treasure/inventory UI discovery.
+NAME_FILTER=inventory,item,slot,stack,count,amount,currency,coin,guinea,piastre,gold,silver,treasure,money,price,cost,trade,vendor,shop,chest,storage,wallet
+
+# v0.20 only reports target tooltip matches by default.
+# It still reports any text value that directly contains Piastre, Guinea, coin, gold, etc.
+FOCUS_PATH_FILTER=inventory,tooltip_item,wbp_tooltip_item,wbp_currency_item,txt_itemname,txt_amount,inventory_item,itemname,itemamount,selecteditem,selectedamount,currency,coin,guinea,piastre,wallet,money,trade,vendor,shop,chest,storage
+
+# These were filling the log with map/POI and shortcut entries.
+EXCLUDE_PATH_FILTER=mapmarker,scenariopoi,poi,minimap,navigation,compass,quest,notification,hitmark,comfortzone,debug,inputhint,shortcuts,keyname
+
+# Off by default. If enabled, prints property names and short value descriptions
+# for matched objects. Leave false for the first pass.
+PRINT_PROPERTY_CATALOG=false
+
+# On by default. This tries common UI text properties/methods and logs the
+# current visible-ish value.
+PRINT_TEXT_VALUES=true
+
+# Off by default after the first broad pass. The broad pass proved text reads
+# work, but it spent too many matches on unrelated HUD/debug widgets.
+REPORT_ALL_TEXT_WIDGETS=false
+TARGET_TEXT_FILTER=piastre,guinea
+TEXT_VALUE_FILTER=coin,guinea,piastre,gold,silver,treasure,money,price,cost,buy,sell,trade,total,full
+
+# Promoted local research facts. These are printed by `ptd currency` as target
+# evidence only. PTD does not write item counts, stack sizes, saves, or currency
+# slots.
+CURRENCY_RESEARCH_DOSSIER=_analysis/windrose-currency-target-catalog-2026-05-16.md
+CHARACTER_EDITOR_RESEARCH_DOSSIER=_analysis/windrose-character-editor-tool-analysis-2026-05-16.md
+PIASTRE_ITEM_PARAMS=/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinPiastre_T02.DA_DID_Misc_CoinPiastre_T02
+GUINEA_ITEM_PARAMS=/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinGuinea_T03.DA_DID_Misc_CoinGuinea_T03
+PIASTRE_CONFIRMED_MAX_STACK=9999
+GUINEA_CONFIRMED_MAX_STACK=9999
+CURRENCY_AGENT_EXPORT_LABEL=Agent Edit windrose-collection-20260517-005007 inventory.csv
+PIASTRE_RECIPE_LEAD=/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Piastre_Buy.DA_RD_Piastre_Buy
+GUINEA_RECIPE_LEAD=/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Guinea_Buy.DA_RD_Guinea_Buy
+
+# Guarded display painter. It only runs after live Piastre/Guinea tooltip text
+# is seen in the current UI scan. It only calls SetText on the sibling tooltip
+# amount widget in the same live tooltip instance.
+ENABLE_DISPLAY_PAINT=true
+DISPLAY_PAINT_TEXT=9999
+PIASTRE_FULL_STACK_TEXT=9999
+GUINEA_FULL_STACK_TEXT=9999
+DISPLAY_PAINT_CLASSES=TextBlock
+DISPLAY_PAINT_NAME_FILTER=txt_amount
+DISPLAY_PAINT_PATH_FILTER=wbp_tooltip_item,txt_amount
+MAX_DISPLAY_PAINTS=8
+DISPLAY_PAINT_RETRY_MS=0,75,150,300,600
+
+# Guarded inventory slot badge painter. It only runs after a live Piastre or
+# Guinea tooltip target is found, prefers a slot amount with the same pre-paint
+# tooltip number, and skips instead of guessing when multiple counters match.
+ENABLE_ICON_COUNT_PAINT=true
+ICON_COUNT_PAINT_CLASSES=TextBlock
+ICON_COUNT_NAME_FILTER=itemamount,txt_itemamount,amount,count,quantity,stack,txt_amount,txt_count,text_amount,text_count
+ICON_COUNT_PATH_FILTER=wbp_inventoryslot,inventoryslot,wbp_inventory_item,inventory_item,inventory,slot,item,backpack,storage,chest,grid,cell,container
+ICON_COUNT_EXCLUDE_PATH_FILTER=tooltip,wbp_tooltip_item,price,cost,trade,vendor,recipe,craft,level,shortcut,keyname
+ICON_COUNT_REQUIRE_NAME_MATCH=true
+ICON_COUNT_VALUE_MIN=1
+ICON_COUNT_VALUE_MAX=9999
+MAX_ICON_COUNT_PAINTS=1
+ICON_COUNT_PAINT_RETRY_MS=75,150,300
+
+MAX_PROPERTIES_PER_OBJECT=12
+MAX_VALUE_LENGTH=160
+
+# Ignore class default objects unless you deliberately want blueprint defaults.
+INCLUDE_DEFAULTS=false
+
+# Head equipment scout tools.
+# Test flow:
+# 1. Press F5 before equipping the chosen head item to confirm the mod responds.
+# 2. Equip the chosen head item.
+# 3. Press F5 again while it is equipped to confirm it still responds.
+# 4. Update UE4SS.log and search for "focused equipment scout".
+#
+# F6 scans live inventory/equipment panel widgets and custom slot widgets by
+# class/name/path only. It also prints a capped head/tail global slot-widget
+# sample plus the likely equipment window. The screenshot plus v0.25 total=56
+# suggests action slots are 1-8, backpack slots are 9-40, armor starts near 41,
+# accessories near 46, and ammo near 49.
+# It does not read widget text or nested candidate fields.
+# Open the inventory/equipment screen first, then press F6 once.
+#
+# F7 scans the Character Info effects/stat screen by visible UI text and groups
+# name/description/count/duration text by parent status-effect row. The deeper
+# row-field scout, buff-widget scout, and struct probe are disabled by default
+# after a crash during ST_CharacterBuff probing.
+# Open the Character Info screen first, then press F7 once.
+#
+# F8 searches loaded class/function names for equipment/head-slot words.
+# Use F8 sparingly; it is read-only, but it can print a larger block.
+STATUS_SCAN_KEY=F5
+EQUIPMENT_UI_SCAN_KEY=F6
+STATUS_EFFECT_UI_KEY=F7
+STATUS_CLASS_HUNT_KEY=F8
+STATUS_SCAN_CLASSES=R5PlayerEquipment,R5EquipmentComponent,R5DefaultInventoryVM,BP_InventoryEquipmentManager_SC_C,WBP_PlayerEquipment_Panel_C,BP_HFSM_InventoryAndEquipment_C,BP_LongEffectPanelMounter_SC_C,BP_AdditionalStatsScreenEffects_SC_C,WBP_LongEffectsPanel_C
+STATUS_OBJECT_FILTER=head,hat,helmet,mask,equip,equipment,equipped,gear,wear,worn,slot,item,default,inventory,player,widget,panel,viewmodel,vm,longeffect,effect,status
+STATUS_PROPERTY_FILTER=head,hat,helmet,mask,equip,equipment,equipped,gear,wear,worn,slot,item,itemdef,definition,displayname,name,default,inventory,player,widget,panel,viewmodel,vm,longeffect,effect,status
+STATUS_FUNCTION_FILTER=add,apply,activate,equip,unequip,wear,worn,equipment,slot,head,item,has,get,set
+MAX_STATUS_OBJECTS_PER_CLASS=12
+MAX_STATUS_OBJECT_REPORTS=8
+MAX_STATUS_PROPERTIES_PER_OBJECT=26
+MAX_STATUS_COMPONENTS=28
+MAX_STATUS_CLASS_HUNT_CLASSES=2000
+MAX_STATUS_CLASS_HUNT_RESULTS=140
+STATUS_EFFECT_TEXT_CLASSES=TextBlock
+STATUS_EFFECT_TEXT_FILTER=hunger,conquistador,bulwark,effects,effect,status,buff,stat bonuses,damage resistance,health,defence,defense,attack,stamina,vitality,endurance,strength,agility,precision,mastery
+STATUS_EFFECT_PATH_FILTER=effect,status,buff,stat,bonus,long,character,info,panel,screen
+MAX_STATUS_EFFECT_TEXT_OBJECTS=1200
+MAX_STATUS_EFFECT_TEXT_REPORTS=40
+MAX_STATUS_EFFECT_ROWS=16
+STATUS_BUFF_WIDGET_CLASSES=WBP_CharacterBuff_C,WBP_CharacterBuffDescription_C
+STATUS_BUFF_WIDGET_FILTER=hunger,conquistador,bulwark,effect,status,buff,characterbuff,characterstats,damage resistance,health
+STATUS_BUFF_PROPERTY_FILTER=effect,status,buff,gameplay,ge,data,asset,row,name,description,text,icon,image,brush,count,stack,source,owner,equipment,set,duration,time,level,amount,value,stat,resistance,health
+ENABLE_STATUS_ROW_FIELD_SCOUT=false
+ENABLE_STATUS_BUFF_WIDGET_SCOUT=false
+ENABLE_STATUS_STRUCT_PROBE=false
+MAX_STATUS_BUFF_WIDGET_OBJECTS=18
+MAX_STATUS_BUFF_WIDGET_REPORTS=12
+MAX_STATUS_BUFF_WIDGET_PROPERTIES=24
+STATUS_ROW_FIELD_NAMES=StatusEffect,StatusEffectData,DataAsset,RowName,Row,ID
+STATUS_ROW_FIELD_NESTED_NAMES=Name,DisplayName,Title,Description,RowName,Row,ID,Id,Data,DataAsset,Asset,Definition,Effect,StatusEffect,GameplayEffect,Buff,Set,SetBonus,Source,Owner,Equipment,Value,Amount,Duration,Count
+MAX_STATUS_ROW_OBJECTS=8
+MAX_STATUS_ROW_FIELDS=8
+MAX_STATUS_ROW_FIELD_PROPERTIES=10
+EQUIPMENT_ENTRY_FILTER=head,hat,helmet,mask,equip,slot,item,default,inventory,player,panel,widget,vm
+MAX_EQUIPMENT_SLOT_ENTRIES=4
+MAX_EQUIPMENT_ITEM_ENTRIES=4
+MAX_EQUIPMENT_ENTRY_PROPERTIES=8
+MAX_UI_EQUIPMENT_OBJECTS_PER_CLASS=8
+EQUIPMENT_PANEL_WIDGET_CLASSES=WBP_InventorySlot_Default_C,WBP_InventorySlot_Base_C,WBP_VirtualSlot_C,WBP_Inventory_Item_C,WBP_PlayerEquipment_Panel_C
+EQUIPMENT_PANEL_WIDGET_FILTER=head,helmet,hat,mask,slot,item,equip,equipment,gear,wear,worn,icon,name,text,txt,button,border,image,panel,inventoryslot,virtualslot
+MAX_EQUIPMENT_PANEL_OBJECTS=3
+MAX_EQUIPMENT_PANEL_WIDGETS_PER_CLASS=1600
+MAX_EQUIPMENT_PANEL_WIDGET_REPORTS=20
+MAX_EQUIPMENT_GLOBAL_WIDGET_REPORTS=80
+MAX_EQUIPMENT_GLOBAL_WIDGETS_PER_CLASS=16
+MAX_EQUIPMENT_GLOBAL_WIDGETS_PER_CLASS_HEAD=8
+MAX_EQUIPMENT_GLOBAL_WIDGETS_PER_CLASS_TAIL=8
+EQUIPMENT_GLOBAL_WIDGET_INDEX_WINDOW=37-50
+MAX_HEAD_TRIGGER_CANDIDATES=20
+MAX_HEAD_TRIGGER_DEPTH=1

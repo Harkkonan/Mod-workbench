@@ -1,0 +1,223 @@
+# Pirate Treasure Delusion
+
+Pirate Treasure Delusion is a UE4SS Lua runtime tool for Windrose.
+
+Current workbench build: `v0.51-guarded-slot-count-paint`
+
+## Purpose
+
+This tool makes Piastre and Guinea tooltips and their matching inventory slot badge display a full-stack treasure number for the current UI session only. It does not change real inventory counts, stack sizes, prices, saves, or item data.
+
+The planned trigger is a future pirate-themed head-slot item. The current build includes read-only equipment scouts so we can prove how Windrose exposes worn head gear before gating the treasure display behind it.
+
+## Install Target
+
+- Type: `ue4ss-lua`
+- Target: `ue4ss-runtime`
+- Tested install requirement: client-only local runtime tool, multiplayer requirement unverified
+- Current helper: `Run-Install-PirateTreasureDelusion-v0.51-Admin.ps1`
+
+## Hotkeys
+
+- `F4`: hover Piastre or Guinea and paint the expanded tooltip amount plus the matching inventory slot badge when the guard can identify it.
+- `F5`: read-only marker-only equipment check. This should finish quickly.
+- `F6`: read-only safe equipment panel/custom slot scout with a capped head/tail sample plus the likely equipment index window. Open the inventory/equipment screen first.
+- `F7`: safe shallow Character Info effects/stat text scout with grouped effect-row output. Open the stat screen first.
+- `F8`: read-only equipment/effect class and function hunt. Use sparingly.
+- `F9`: print the current Pirate Treasure Delusion status summary to the UE4SS console/log.
+- `F11`: no-console fallback; write the current testing goals to the UE4SS/file logs.
+
+## In-Game Console
+
+Open the Windrose/UE console and type `ptd help`.
+
+Useful commands:
+
+- `ptd ping`: prove the console path is alive and log a stable command event.
+- `ptd cockpit`: show loaded state, safety posture, evidence already captured, and the next best commands.
+- `ptd now`, `ptd awesome`, `ptd next`: aliases for `ptd cockpit`.
+- `ptd goals`: show the current testing goals for the build and known Workbench companion mods loaded in-game.
+- `ptd research`: show the current local research dossier path and the static tooltip, currency, equipment, and status UI targets behind the test route.
+- `ptd currency`: show promoted Piastre/Guinea `itemParams`, save-facing slot fields, recipe leads, and safety gates.
+- `ptd route`: print the recommended evidence route for this scout.
+- `ptd session <short-test-name>`: label the current test run in log markers.
+- `ptd mark <label>`: add a timestamped marker before or after an in-game action.
+- `ptd handoff`: print compact status and Workbench handoff markers after a test.
+- `ptd status`: show current mod state, last scan, tooltip paint result, equipment status, and log path.
+- `ptd paint`: same action as `F4`; hover Piastre or Guinea first.
+- `ptd hunt`: arm a short safe treasure paint watch, then hover Piastre or Guinea during the watch window.
+- `ptd piastre`: arm the same safe watch, but only count and paint Piastre tooltip roots.
+- `ptd guinea`: arm the same safe watch, but only count and paint Guinea tooltip roots.
+- `ptd stop`: stop the treasure hunt watch.
+- `ptd equipment`: same action as `F5`.
+- `ptd panel`: same action as `F6`.
+- `ptd effects`: safe shallow Character Info effects scout, same action as `F7`.
+- `ptd classes`: same action as `F8`.
+- `ptd config`: show the important safety/config toggles.
+
+The PTD command bridge can execute allowlisted commands once a Workbench bridge
+profile queues them. The current in-game PTD bridge allowlist accepts `ping`,
+`status`, `cockpit`, `goals`, `research`, `currency`, `hunt`, `piastre`,
+`guinea`, `stop`, `paint`, `equipment`, `panel`, `effects`, `classes`, `route`,
+`session`, `mark`, `handoff`, `config`, and `safe`. The shared Workbench
+dashboard command list now includes `ptd currency`, `ptd piastre`, `ptd guinea`,
+the bounded scout commands, and `ptd session currency_dossier`.
+
+Current testing focus: use the console as the main control surface. Start with
+`ptd cockpit`, label the run with `ptd session <short-test-name>`, use
+`ptd mark` before important in-game changes, then run the relevant scout
+command.
+Check `ptd cockpit` again after each scout. End with `ptd handoff`, then use
+Workbench Logs > Copy + Prepare Analysis.
+
+## Test Flow
+
+1. Install the current staged build and restart Windrose.
+2. Press `F5` before equipping the chosen head item.
+3. Equip the chosen head item.
+4. Press `F5` again while it is worn.
+5. Open the inventory/equipment screen and press `F6` once.
+6. Update `UE4SS.log` and search for `focused equipment scout`, `equipment panel widget-tree scout`, and `equipment-widget-global`.
+7. For status/effect behavior, open Character Info and press `F7` once.
+8. For Piastre display behavior, run `ptd session slot_badge_piastre`, then `ptd piastre`, and hover Piastre during the watch window. Use `ptd hunt` only for the general Piastre/Guinea pass.
+9. Run `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
+
+## Safety
+
+F5, F6, and F7 are read-only. F4 only changes live UI text widgets after a Piastre/Guinea tooltip is detected. The slot badge painter is guarded: it prefers a visible inventory-slot count with the same pre-paint tooltip number and skips instead of guessing when multiple counters match.
+
+The v0.51 build keeps F5 marker-only and keeps F6 from reading widget text or nested candidate fields. F7 stays shallow by default after a crash during `ST_CharacterBuff` struct probing: it keeps the bounded effects/stat UI text scout and `status-effect-row` grouping for name/description/count/duration text under the same parent buff widget, but disables row-field scouting, buff-widget scouting, and struct probing unless deliberately re-enabled in config for a lab pass. File logging writes `PirateTreasureDelusion.log` next to `main.lua` and prints a `file-log enabled` or `file-log failed` startup marker. The `ptd` console interface only calls the same bounded hotkey actions and reports summaries; it does not add inventory, save, or gameplay mutation. It emits stable `console-event`, `console-goals`, `console-cockpit`, `console-research`, `console-currency`, `console-mark`, `console-route`, `console-handoff`, `treasure-hunt`, and `dashboard-bridge` markers so Workbench log handoff can reconstruct the test sequence, current evidence, next actions, and the reason for the test. `ptd cockpit` reports `effects_mode=shallow-safe` when all crash-prone deep effects probes are disabled.
+
+The latest Workbench Asset Research Request dossier is local-only:
+`_analysis/WindroseAssetLibrary/requests/20260517-035004-Pirate_Treasure_Delusion_tooltip_equipment_status_research.md`.
+It confirms the primary static tooltip target as
+`/Game/UI/META/Inventory/WBP_Tooltip_Item.WBP_Tooltip_Item_C`, with
+`txt_ItemName` and `txt_Amount`. PTD v0.49 aligns its F4 focus and paint
+filters with those names, and `ptd research` prints the current static targets
+from inside the game.
+
+## Latest Finding
+
+`v0.48-treasure-hunt-watch` is runtime-confirmed. The in-game console/dashboard
+path accepted `ptd hunt`, ran a 15-tick watch while Guinea was hovered, painted
+all 15 ticks, and ended at `target=6`, `roots=6`, `display_paints=6`, and
+`icon_paints=0`. The log kept `no_inventory_writes=true`, so this remains a
+display-only treasure proof.
+
+`v0.49-piastre-hunt-focus` adds the Piastre-specific proof path. `ptd piastre`
+uses the same guarded display-only watch as `ptd hunt`, but filters the detected
+tooltip roots to Piastre before painting or counting a successful tick. `ptd
+guinea` keeps a matching control command for the already-proven Guinea path.
+
+`v0.50-currency-target-dossier` promotes the latest currency research into the
+mod. `ptd currency` now prints the exact Piastre and Guinea `itemParams`, the
+`count` quantity field, player/ship inventory surfaces, recipe leads, and the
+rule that PTD remains display-only unless a separate throwaway-save proof is
+deliberately run. The Agent Edit read-only collection also enriched both coin
+items with `maxStackSize=9999`, so PTD's `9999` display target now matches the
+coin item data's own max-stack value.
+
+`v0.50-currency-target-dossier` is now runtime-confirmed for Piastre as a
+display-only route. The `piastre_hunt` run loaded v0.50, printed
+`console-currency`, painted all 15 watch ticks, and ended with
+`item=piastre`, `target=4`, `roots=4`, `display_paints=4`, `icon_paints=0`, and
+`no_inventory_writes=true`.
+
+`v0.51-guarded-slot-count-paint` responds to the observed split between the
+tooltip illusion and the inventory-slot badge. It keeps the tooltip paint, then
+attempts one guarded badge paint only after a matching tooltip is live. Pass the
+runtime smoke test when the Piastre slot badge and tooltip both show `9999`,
+`ptd cockpit` reports `display_paints>0 icon_paints>0`, and
+`no_inventory_writes=true` remains in the log.
+
+`v0.27-status-effects-ui-scout` confirmed that the Character Info effects screen
+is readable through live UI text. Useful widget classes found so far:
+
+- `WBP_CharacterStats_ScreenBig_C`
+- `WBP_CharacterBuff_C`
+- `WBP_CharacterBuffDescription_C`
+
+Visible text captured from the current character included `Hunger`,
+`Conquistador:`, `Increases Damage resistance by 15%`, and `Bulwark`.
+
+`v0.28-status-buff-widget-scout` builds on that result without adding mutation.
+The goal is to discover which hidden object or data field sits behind those
+visible effect names.
+
+`v0.29-status-effect-row-scout` rethinks Conquistador set bonuses as tiered
+2-piece and 4-piece effects. The goal is to compare a row's visible label and
+description together, because the 2-piece `Increases Damage resistance by 15%`
+bonus and the 4-piece `Bulwark` bonus should not be inferred from a loose label
+alone.
+
+`v0.30-status-row-field-scout` built on the successful two-piece test. It keeps
+the visible row grouping and adds a read-only look behind the grouped rows at
+fields such as `StatusEffect`, `StatusEffectData`, `DataAsset`, `RowName`,
+`Row`, and `ID`.
+
+`v0.35-source-stage-log-sync` makes the workspace consistent again: the editable
+`source`, installable `stage`, and archive-shaped `files` copies now carry the
+same script/config/README, and the docs/manifest/install helpers point at the
+same current build.
+
+`v0.36-console-interface` adds the `ptd` in-game console interface and F9 status
+summary so the scout can be operated and inspected from inside Windrose instead
+of relying only on exported logs.
+
+`v0.37-console-workflow` turns the console into a reusable evidence workflow:
+`ptd ping`, `ptd route`, `ptd session`, `ptd mark`, and `ptd handoff` emit
+stable log markers for future Workbench analysis.
+
+`v0.38-console-goals` adds `ptd goals`, which prints the current loaded build,
+the testing objectives, and the decision gate before automatic equipment/status
+gating should be added.
+
+`v0.39-loaded-goals` makes `ptd goals` read the enabled UE4SS mod list and add
+known Workbench companion goals when mods such as Every ship is a Whale,
+Boarding Completion Scout, or TradeNetworkScout are loaded.
+
+`v0.40-no-console-hotkey` adds an `F10` fallback that writes the same goal
+summary to the log when Windrose will not open a console.
+
+`v0.41-console-enabler-compatible` moves the fallback to `F11` so UE4SS
+ConsoleEnablerMod can use `F10` to open the in-game console.
+
+`v0.42-effects-shallow-safe` disables the default deep status row/buff/struct
+probes after `ptd effects` crashed during `ST_CharacterBuff` probing on the
+Character Info status screen. Use the shallow `ptd effects` path for now.
+
+`v0.43-test-cockpit` adds `ptd cockpit` plus `ptd now`, `ptd awesome`, and
+`ptd next` aliases. The command summarizes the loaded build, enabled mods,
+safety settings, latest evidence counts, companion-mod context, and the next
+commands to run.
+
+`v0.44-cockpit-safety-truth` keeps the same cockpit workflow and fixes the
+cockpit safety line so it reports `effects_mode=shallow-safe` when row-field,
+buff-widget, and struct probes are all disabled.
+
+`v0.45-dashboard-bridge` adds a durable file-backed command bridge from the
+Workbench dashboard to the loaded PTD runtime. The bridge uses
+`dashboard-command.txt` for one pending command and `dashboard-command-ack.txt`
+for acknowledgement/output. The dashboard refuses to replace an unacknowledged
+pending command; refresh for the game acknowledgement or use Clear Pending when
+you deliberately want to discard the waiting command.
+
+`v0.47-dashboard-command-surface` fixes the dashboard command surface so the
+visible dropdown matches PTD's current workflow: `ptd paint`, the bounded
+F5-F8 scouts, and `ptd session research_targets` are available without typing a
+custom command.
+
+The v0.47 in-game Guinea smoke test passed: while hovering a Guinea inventory
+item/tooltip, `ptd paint` reported `target=2`, `roots=2`, and
+`display_paints=2`. The old icon-count path stayed disabled
+(`icon-count-paint skipped reason=disabled`), so the proof is still UI display
+text only rather than an inventory value write.
+
+`v0.48-treasure-hunt-watch` adds `ptd hunt`, a short watch window that repeats
+the same proven guarded display-paint scan while you hover Piastre or Guinea.
+Use `ptd stop` to cancel it. v0.51 replaces the old broad icon-count painter
+with a guarded slot badge painter that skips ambiguous matches.
+
+## Uninstall
+
+Remove the `PirateTreasureDelusion` folder from the UE4SS `Mods` folder and remove or disable `PirateTreasureDelusion : 1` from `mods.txt`.

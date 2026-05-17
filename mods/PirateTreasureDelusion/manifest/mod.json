@@ -1,0 +1,330 @@
+{
+  "schemaVersion": "1.0",
+  "id": "PirateTreasureDelusion",
+  "displayName": "Pirate Treasure Delusion",
+  "author": "Brian",
+  "version": "0.51.0",
+  "workbenchBuild": "v0.51-guarded-slot-count-paint",
+  "modType": "ue4ss-lua",
+  "summary": "Displays Piastre and Guinea tooltip amounts and guarded matching inventory slot badges as 9999 max stacks locally. v0.51 adds one-candidate slot badge paint after a live matching tooltip is found; it skips ambiguous badge candidates and keeps no_inventory_writes=true. v0.50 remains runtime-confirmed on Piastre tooltip display and v0.48 remains runtime-confirmed on Guinea.",
+  "game": "Windrose",
+  "gameVersionTested": "unknown-2026-05-15",
+  "releaseChannel": "scout",
+  "confidence": "candidate-guarded-slot-badge-display",
+  "createdUtc": "2026-05-14T00:00:00Z",
+  "updatedUtc": "2026-05-17T00:00:00Z",
+  "installTargets": [
+    "client",
+    "ue4ss-runtime"
+  ],
+  "requiresAllPlayers": "unknown",
+  "serverSupport": "client-only-tested",
+  "loadOrder": {
+    "prefix": "300",
+    "hint": "quality-of-life-ui-runtime",
+    "mustLoadAfter": [],
+    "mustLoadBefore": []
+  },
+  "variants": {
+    "runtimeTool": "tooltip-display-and-head-trigger-candidate-scout",
+    "triggerPlan": "future-pirate-head-slot-item",
+    "currencyTargets": "Piastre, Guinea"
+  },
+  "runtimeMarkers": {
+    "version": "v0.51-guarded-slot-count-paint",
+    "consoleCommand": "ptd",
+    "important": [
+      "console-interface registered",
+      "console-event",
+      "console-mark",
+      "console-route",
+      "console-handoff",
+      "console-status",
+      "console-cockpit",
+      "dashboard-bridge",
+      "dashboard-command",
+      "target-tooltip-root",
+      "display-paint",
+      "focused equipment scout",
+      "equipment panel widget-tree scout",
+      "status/effects ui scout",
+      "status-effect-row",
+      "status-row-field",
+      "status-buff-widget",
+      "console-goals",
+      "console-goals-hotkey",
+      "ConsoleEnablerMod",
+      "status-row-field-scout skipped",
+      "status-buff-widget-scout skipped",
+      "disabled-after-crash",
+      "console-research",
+      "WBP_Tooltip_Item",
+      "txt_ItemName",
+      "txt_Amount",
+      "WBP_Currency_Item",
+      "ptd paint",
+      "ptd equipment",
+      "ptd panel",
+      "ptd effects",
+      "ptd classes",
+      "ptd session research_targets",
+      "ptd hunt",
+      "ptd stop",
+      "treasure-hunt",
+      "treasure_hunt",
+      "icon-count-paint skipped",
+      "ptd piastre",
+      "ptd guinea",
+      "ptd hunt piastre",
+      "ptd hunt guinea",
+      "ptd session piastre_hunt",
+      "target=piastre",
+      "target=guinea",
+      "ptd currency",
+      "currencies",
+      "coins",
+      "wallet",
+      "console-currency",
+      "currency target dossier",
+      "Agent Edit windrose-collection-20260517-005007",
+      "maxStackSize=9999",
+      "DA_DID_Misc_CoinPiastre_T02",
+      "DA_DID_Misc_CoinGuinea_T03",
+      "item.itemParams",
+      "count",
+      "character.inventory.modules[].slots[]",
+      "ships[].inventory.modules[].slots[]",
+      "no stack normalization",
+      "no merge/top-up",
+      "no ship inventory touch",
+      "v0.51-guarded-slot-count-paint",
+      "slot_badge_piastre",
+      "icon-count-paint",
+      "icon-count-repaint",
+      "tooltip_counts",
+      "icon_paints",
+      "reason=ambiguous",
+      "reason=no-guarded-candidate",
+      "guarded slot badge",
+      "ptd session slot_badge_piastre",
+      "guarded-display-and-slot-paint",
+      "no_inventory_writes"
+    ]
+  },
+  "files": [
+    {
+      "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
+      "installRole": "ue4ss-readme",
+      "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
+      "sha256": "AE2F93EBC45CBB47D73CEBF050AA1FCC6F6DE02F1E77B48177E8123DBCA743C0",
+      "sizeBytes": 13246
+    },
+    {
+      "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
+      "installRole": "ue4ss-lua-main",
+      "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
+      "sha256": "87F04350B31F87AE6D55786C7873EA65602365EE2F0E581C28A0F98B5654D3FE",
+      "sizeBytes": 158438
+    },
+    {
+      "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/config.txt",
+      "installRole": "ue4ss-config",
+      "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
+      "sha256": "33EED0F1E58F08361B626C0930ACD15A4864C927FE5D7E7F91823D0F5FCFC1D9",
+      "sizeBytes": 11000
+    }
+  ],
+  "sourceAssets": [
+    {
+      "assetPath": "/Game/UI/META/Inventory/WBP_Tooltip_Item.WBP_Tooltip_Item_C",
+      "class": "WidgetBlueprintGeneratedClass",
+      "changeSummary": "Research-backed main inventory tooltip target; PTD uses this only as static relationship evidence for runtime UI-only tooltip paint tests.",
+      "confidence": "candidate",
+      "evidence": "_analysis/WindroseAssetLibrary/requests/20260517-035004-Pirate_Treasure_Delusion_tooltip_equipment_status_research.md"
+    },
+    {
+      "assetPath": "/Game/UI/META/Inventory/WBP_Currency_Item.WBP_Currency_Item_C",
+      "class": "WidgetBlueprintGeneratedClass",
+      "changeSummary": "Research-backed currency widget target that creates/casts to WBP_Tooltip_Item and exposes txt_Amount.",
+      "confidence": "candidate",
+      "evidence": "_analysis/WindroseAssetLibrary/requests/20260517-035004-Pirate_Treasure_Delusion_tooltip_equipment_status_research.md"
+    },
+    {
+      "assetPath": "/Game/UI/Meta/Inventory/Data/ST_Inventory_Item_Data",
+      "class": "UserDefinedStruct",
+      "changeSummary": "Static item data struct containing item name and amount fields; kept as evidence only, not mutated by PTD.",
+      "confidence": "candidate",
+      "evidence": "_analysis/WindroseAssetLibrary/requests/20260517-035004-Pirate_Treasure_Delusion_tooltip_equipment_status_research.md"
+    },
+    {
+      "assetPath": "/Game/UI/Character/Data/ST_CharacterBuff",
+      "class": "UserDefinedStruct",
+      "changeSummary": "Status/effects struct target remains local-only evidence; deep struct probing stays disabled by default after crash history.",
+      "confidence": "candidate",
+      "evidence": "_analysis/WindroseAssetLibrary/requests/20260517-035004-Pirate_Treasure_Delusion_tooltip_equipment_status_research.md"
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "UE4SS",
+      "required": true,
+      "notes": "Requires a working UE4SS Lua runtime in the Windrose install."
+    },
+    {
+      "id": "UE4SS ConsoleEnablerMod",
+      "required": false,
+      "notes": "Needed for the visible in-game console. PTD v0.51 keeps F11 as a log-only goals fallback if the visible console is unavailable; PTD commands include focused Piastre/Guinea treasure watches, guarded slot badge paint, and ptd currency for the research-backed target dossier."
+    }
+  ],
+  "conflicts": [
+    {
+      "id": "another-ue4ss-mod-with-PirateTreasureDelusion-folder",
+      "severity": "blocker",
+      "reason": "UE4SS mod folder names must be unique."
+    },
+    {
+      "id": "mods-that-mutate-same-live-tooltip-widgets",
+      "severity": "warning",
+      "reason": "Multiple runtime tools changing the same live tooltip TextBlock widgets may overwrite each other's display text."
+    }
+  ],
+  "testSessions": [
+    {
+      "sessionId": "2026-05-15_PirateTreasureDelusion_v0.26_f6_equipment_index_window",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-15_PirateTreasureDelusion_v0.26_f6_equipment_index_window/summary.md",
+      "result": "loaded-and-f6-completed"
+    },
+    {
+      "sessionId": "2026-05-15_PirateTreasureDelusion_v0.27_status_effects_ui_scout",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-15_PirateTreasureDelusion_v0.27_status_effects_ui_scout/summary.md",
+      "result": "loaded-and-f7-completed"
+    },
+    {
+      "sessionId": "2026-05-16_PirateTreasureDelusion_v0.28_status_buff_widget_scout",
+      "summaryPath": "",
+      "result": "pending-gameplay-test"
+    },
+    {
+      "sessionId": "2026-05-16_PirateTreasureDelusion_v0.29_status_effect_row_scout",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-16_PirateTreasureDelusion_v0.29_status_effect_row_scout/summary.md",
+      "result": "loaded-and-f7-completed"
+    },
+    {
+      "sessionId": "2026-05-16_PirateTreasureDelusion_v0.30_status_row_field_scout",
+      "summaryPath": "",
+      "result": "pending-gameplay-test"
+    },
+    {
+      "sessionId": "2026-05-16_PirateTreasureDelusion_v0.35_source_stage_log_sync",
+      "summaryPath": "",
+      "result": "pending-gameplay-test"
+    },
+    {
+      "sessionId": "2026-05-16_PirateTreasureDelusion_v0.36_console_interface",
+      "summaryPath": "",
+      "result": "pending-gameplay-test"
+    },
+    {
+      "sessionId": "2026-05-17_PirateTreasureDelusion_v0.37_console_workflow",
+      "summaryPath": "",
+      "result": "pending-console-smoke-test"
+    },
+    {
+      "sessionId": "2026-05-17_PirateTreasureDelusion_v0.38_console_goals",
+      "summaryPath": "",
+      "result": "pending-console-goals-smoke-test"
+    },
+    {
+      "sessionId": "2026-05-17_PirateTreasureDelusion_v0.39_loaded_goals",
+      "summaryPath": "",
+      "result": "pending-loaded-goals-smoke-test"
+    },
+    {
+      "sessionId": "2026-05-17_PirateTreasureDelusion_v0.40_no_console_hotkey",
+      "summaryPath": "",
+      "result": "pending-console-key-and-f10-smoke-test"
+    },
+    {
+      "sessionId": "2026-05-17_PirateTreasureDelusion_v0.41_console_enabler_compatible",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-17_PirateTreasureDelusion_v0.41_console_enabler_compatible/summary.md",
+      "result": "loaded-console-enabler-and-ptd-commands-completed"
+    },
+    {
+      "sessionId": "2026-05-17_PirateTreasureDelusion_v0.42_effects_crash_fix",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-17_PirateTreasureDelusion_v0.42_effects_crash_fix/summary.md",
+      "result": "loaded-shallow-effects-completed"
+    },
+    {
+      "sessionId": "2026-05-17_PirateTreasureDelusion_v0.43_test_cockpit",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-17_PirateTreasureDelusion_v0.43_test_cockpit/summary.md",
+      "result": "loaded-cockpit-smoke-completed"
+    },
+    {
+      "sessionId": "2026-05-17_PirateTreasureDelusion_v0.44_cockpit_safety_truth",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-17_PirateTreasureDelusion_v0.44_cockpit_safety_truth/summary.md",
+      "result": "patched-pending-cockpit-safety-smoke-test"
+    },
+    {
+      "sessionId": "2026-05-17_PirateTreasureDelusion_v0.45_dashboard_bridge",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-17_PirateTreasureDelusion_v0.45_dashboard_bridge/summary.md",
+      "result": "patched-pending-dashboard-bridge-smoke-test"
+    },
+    {
+      "sessionId": "2026-05-17_PirateTreasureDelusion_v0.46_research_targets",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-17_PirateTreasureDelusion_v0.46_research_targets/summary.md",
+      "result": "patched-pending-research-targets-smoke-test"
+    },
+    {
+      "sessionId": "2026-05-17_PirateTreasureDelusion_v0.47_dashboard_command_surface",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-17_PirateTreasureDelusion_v0.47_dashboard_command_surface/summary.md",
+      "result": "loaded-dashboard-guinea-paint-completed-display-only"
+    },
+    {
+      "sessionId": "2026-05-17_PirateTreasureDelusion_v0.48_treasure_hunt_watch",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-17_PirateTreasureDelusion_v0.48_treasure_hunt_watch/summary.md",
+      "result": "loaded-treasure-hunt-guinea-completed-display-only"
+    },
+    {
+      "sessionId": "2026-05-17_PirateTreasureDelusion_v0.49_piastre_hunt_focus",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-17_PirateTreasureDelusion_v0.49_piastre_hunt_focus/summary.md",
+      "result": "patched-pending-piastre-hunt-smoke-test"
+    },
+    {
+      "sessionId": "2026-05-17_PirateTreasureDelusion_v0.50_currency_target_dossier",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-17_PirateTreasureDelusion_v0.50_currency_target_dossier/summary.md",
+      "result": "loaded-piastre-hunt-currency-dossier-completed-display-only"
+    },
+    {
+      "sessionId": "2026-05-17_PirateTreasureDelusion_v0.51_guarded_slot_count_paint",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-17_PirateTreasureDelusion_v0.51_guarded_slot_count_paint/summary.md",
+      "result": "patched-pending-slot-badge-smoke-test"
+    }
+  ],
+  "knownRisks": [
+    "Windrose is Early Access; UI widget names and equipment runtime objects may change after game updates.",
+    "F5, F6, and F7 are scouts and may need another pass before the head-slot/status-buff trigger can be automated.",
+    "The ptd console workflow depends on UE4SS RegisterConsoleCommandHandler and the in-game console being available.",
+    "The v0.51 guarded slot badge painter is intentionally conservative: it paints at most one candidate after a live tooltip target and skips ambiguous matches, but still needs runtime smoke proof on Piastre.",
+    "The ptd goals command is a static Workbench testing guide; use latest log evidence and ptd cockpit state to decide whether goals have been completed.",
+    "The ptd goals command can only add companion goals for enabled UE4SS mod names it knows about; unknown loaded mods still need manual Workbench review.",
+    "The visible in-game command prompt requires UE4SS ConsoleEnablerMod plus shared UEHelpers to be installed/enabled, followed by a Windrose restart.",
+    "The F11 no-console fallback is a log-only hotkey and does not open a visible in-game command prompt.",
+    "Deep status row-field scouting, buff-widget scouting, and ST_CharacterBuff struct probing are disabled by default because v0.41 crashed during ptd effects on the Character Info status screen.",
+    "Research dossier output is local-only and must not be packaged or redistributed; PTD only promotes paths, conclusions, and confidence notes.",
+    "The dashboard command bridge accepts only explicitly allowlisted PTD workflow commands; live UI actions are still bounded to the existing F4-F8 scout paths and do not mutate inventory, saves, or item data.",
+    "The v0.47 Guinea hover test visually changed both the hovered inventory item/tooltip display text path and reported display_paints=2; no inventory value write was logged.",
+    "The v0.50 Piastre-focused hunt and currency dossier are runtime-confirmed for display-only Piastre tooltip painting; they do not prove safe save mutation or reload persistence.",
+    "The v0.50 currency dossier promotes Agent Edit metadata only; maxStackSize=9999 supports the display target but does not prove safe save mutation or reload persistence.",
+    "Raw Character Editor exports and save data stay local-only; PTD packages only distilled item paths, fields, confidence notes, and safety gates."
+  ],
+  "uninstall": {
+    "strategy": "remove-listed-files",
+    "notes": "Remove the UE4SS PirateTreasureDelusion mod folder and remove or disable PirateTreasureDelusion : 1 from mods.txt."
+  },
+  "links": {
+    "source": "",
+    "nexus": "",
+    "curseforge": "",
+    "github": ""
+  }
+}

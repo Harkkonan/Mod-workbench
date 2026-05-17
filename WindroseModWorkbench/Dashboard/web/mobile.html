@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Windrose Mobile Workbench</title>
+  <link rel="stylesheet" href="/mobile.css">
+</head>
+<body>
+  <header>
+    <h1>Windrose Mobile Workbench</h1>
+    <p id="mode">Connecting...</p>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Pairing</h2>
+        <button id="refresh">Refresh</button>
+      </div>
+      <label>
+        <span>PIN</span>
+        <input id="pin" inputmode="numeric" autocomplete="one-time-code" placeholder="Pairing PIN">
+      </label>
+      <div class="actions">
+        <button id="save-pin" class="primary">Save PIN</button>
+        <button id="forget-pin">Forget</button>
+      </div>
+      <dl id="mobile-details" class="details"></dl>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Console Bridge</h2>
+        <button id="refresh-bridge">Refresh</button>
+      </div>
+      <label>
+        <span>Mod</span>
+        <select id="profile"></select>
+      </label>
+      <label>
+        <span>Command</span>
+        <select id="command"></select>
+      </label>
+      <label>
+        <span>Custom mobile-safe command</span>
+        <input id="custom-command" spellcheck="false" placeholder="ptd cockpit">
+      </label>
+      <div class="actions">
+        <button id="send" class="primary">Send</button>
+        <button id="clear">Clear Pending</button>
+      </div>
+      <dl id="bridge-details" class="details"></dl>
+      <pre id="bridge-output">Bridge status will appear here.</pre>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Log Handoff</h2>
+      </div>
+      <button id="handoff">Prepare Analysis</button>
+      <pre id="handoff-output">No handoff prepared from this phone session.</pre>
+    </section>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/mobile.js"></script>
+</body>
+</html>

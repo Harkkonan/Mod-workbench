@@ -1,0 +1,112 @@
+# Windrose Workbench Implementation Backlog
+
+This backlog turns the critique recommendations into buildable Workbench features.
+
+## Priority 1: Manifest Enforcement
+
+- Add a manifest reader for `mod.json`.
+- Validate required fields before install.
+- Show mod type, install target, release channel, confidence, and known risks in the UI.
+- Warn when `releaseChannel` is `lab`.
+- Refuse release packaging when required files are missing.
+
+Status: first slice implemented in the dashboard package inspector and installer.
+
+## Priority 2: File And Sidecar Validation
+
+- Detect `.pak`, `.ucas`, and `.utoc` files with the same basename.
+- Warn when an IoStore package is missing a sidecar.
+- Record file size and SHA-256 in `mod.json`.
+- Uninstall only files listed in the manifest.
+
+Status: first slice implemented for preview/install validation and installed-file snapshots. Automatic manifest rewriting is still pending.
+
+## Priority 3: Conflict Detection
+
+- Compare pak basenames.
+- Compare staged cooked asset paths from `sourceAssets`.
+- Compare UE4SS mod folder names.
+- Compare load-order prefixes.
+- Show conflict severity from manifest metadata.
+
+## Priority 4: Session Summary Generation
+
+- Create session folders from the Workbench.
+- Generate `session.json`.
+- Generate `summary.md` from the session template.
+- Save installed mod snapshot.
+- Copy `UE4SS.log`.
+- Save Companion captures when available.
+- Record pass/fail/inconclusive/crash.
+
+Status: install actions now generate a basic session folder with `session.json`, `installed-files.json`, and `summary.md`. Full test-session flow is still pending.
+
+## Priority 5: Profile-Owned Log Markers
+
+- Add `runtimeMarkers` support from `mod.json` or profile JSON.
+- Let profiles define version, start, end, important, and error markers.
+- Let profiles define console prefix, bridge profile ID, command file, acknowledgement file, full command allowlist, and mobile-safe command subset.
+- Validate that script/config/README/manifest/dashboard profile details match before testing.
+- Add a handoff coverage check.
+- Include missing marker, bridge command, pending-command, acknowledgement, and mobile-safe warnings in the handoff file.
+
+Status: manual dashboard bridge profiles and mobile-safe subsets exist for the current shared console bridge. Automated cross-file validation is still pending.
+
+## Priority 6: Release Gate
+
+- Add a "Validate Release" action.
+- Check archive layout.
+- Check manifest fields.
+- Check README and CHANGELOG.
+- Check uninstall rules.
+- Check known risks.
+- Check test sessions.
+- Block stable release when confidence is below `mod-proven`.
+
+Status: workspace-health validation slice implemented in the dashboard Settings page. Full per-package release validation and stable-release blocking are still pending.
+
+## Priority 7: Asset Confidence Tracking
+
+- Add confidence to asset-library records.
+- Support values: `candidate`, `linked`, `runtime-confirmed`, and `mod-proven`.
+- Show confidence beside asset targets in the UI.
+- Require a linked session before promoting to `mod-proven`.
+
+Status: first request-oriented slice implemented. The Asset page can create local research dossiers with candidate relationship seeds, matching FModel paths/snippets, saved searches, tracked notes, local references, and recent UE4SS log evidence. Dedicated relationship-record editing and confidence promotion are still pending.
+
+## Priority 8: Runtime Safety Validation
+
+- Detect runtime tools that declare startup mutation, repeated scans, or broad object discovery.
+- Show warnings when a manifest marks inventory/save mutation or crash-prone scouts.
+- Require explicit `lab` release channel for risky probes.
+- Require bridge commands to declare risk level and mobile-safe status.
+- Warn when a risky or mutating bridge command is exposed through the Mobile/LAN companion.
+- Add checklist fields for scan caps, cooldowns, and stable log prefixes.
+- Add checklist fields for the UE4SS crash protection pattern: kill switches, protected calls, nil/missing-field checks, begin/end markers, and retired unsafe scan shapes.
+- Add checklist fields for "safe by default": safe mode present, loops off by default, startup mutation off by default.
+- Add a release validation warning when a runtime tool has risky features but no documented kill switch hotkey.
+- Include runtime safety warnings in release validation output.
+
+## Priority 9: Path And Input Hardening
+
+- Validate all dashboard paths against configured project/game roots.
+- Refuse path traversal and unsupported manifest target folders.
+- Keep extracted game assets, dumps, logs, and private local research ignored by Git.
+- Add a pre-commit/release check for accidental `.dmp`, `.pak`, `.ucas`, `.utoc`, `.uasset`, and extracted FModel files.
+
+## Priority 10: Retired Knowledge And Cleanup
+
+- Link retired folders to salvage notes before deletion.
+- Mark retired runtime tools as non-installable by default.
+- Keep stable checker/runtime tools separate from lab builds.
+- Keep old generated package snapshots out of release views.
+- Keep runtime backup folders out of the live UE4SS Mods list and move dated backup folders into Workbench backups instead of leaving them beside active runtime mods.
+
+## Priority 11: Git Snapshot Flow
+
+- Keep the dashboard Git tab aligned with the whitelist-style `.gitignore`.
+- Stage selected mods without forcing generated archives, paks, logs, dumps, private asset-library output, Workbench backups, or machine settings.
+- Keep push as an explicit action after a GitHub `origin` is deliberately configured.
+- Add future per-mod commit message suggestions from manifest ID, version, release channel, and latest session summary.
+
+Status: first slice implemented in the browser dashboard. It can initialize the clean workspace repo, stage a selected mod, stage mod plus Workbench/standards docs, safety-check staged files, commit, set origin, and push.

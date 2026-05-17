@@ -1,0 +1,253 @@
+# Windrose Mod Manifest Schema
+
+Last updated: 2026-05-15
+
+Purpose: define the proposed `mod.json` metadata file for every Windrose Mod Workbench generated or imported mod.
+
+The manifest should be plain JSON so external tools, mod managers, server hosts, and future chats can read it.
+
+## Required Fields
+
+```json
+{
+  "schemaVersion": "1.0",
+  "id": "WR_ResourceClay_Yield10_Respawn1h",
+  "displayName": "More Clay - 10x Yield - 1h Respawn",
+  "author": "Brian",
+  "version": "1.0.0",
+  "workbenchBuild": "v001",
+  "modType": "pak-iostore",
+  "summary": "Increases clay resource behavior for tested hosted sessions.",
+  "game": "Windrose",
+  "gameVersionTested": "unknown-2026-05-15",
+  "releaseChannel": "lab",
+  "confidence": "candidate",
+  "installTargets": ["listen-host", "client"],
+  "files": [],
+  "uninstall": {
+    "strategy": "remove-listed-files"
+  }
+}
+```
+
+## Recommended Full Example
+
+```json
+{
+  "schemaVersion": "1.0",
+  "id": "WR_ResourceClay_Yield10_Respawn1h",
+  "displayName": "More Clay - 10x Yield - 1h Respawn",
+  "author": "Brian",
+  "version": "1.0.0",
+  "workbenchBuild": "v001",
+  "modType": "pak-iostore",
+  "summary": "Increases clay resource behavior for tested hosted sessions.",
+  "game": "Windrose",
+  "gameVersionTested": "unknown-2026-05-15",
+  "releaseChannel": "lab",
+  "confidence": "candidate",
+  "createdUtc": "2026-05-15T00:00:00Z",
+  "updatedUtc": "2026-05-15T00:00:00Z",
+  "installTargets": ["listen-host", "client"],
+  "requiresAllPlayers": "unknown",
+  "serverSupport": "listen-host-tested",
+  "loadOrder": {
+    "prefix": "100",
+    "hint": "normal-gameplay-data",
+    "mustLoadAfter": [],
+    "mustLoadBefore": []
+  },
+  "variants": {
+    "resource": "clay",
+    "yieldMultiplier": "10x",
+    "respawn": "1h",
+    "scope": "resource-balance"
+  },
+  "files": [
+    {
+      "relativePath": "files/pak/WR_ResourceClay_Yield10_Respawn1h_v001_P.pak",
+      "installRole": "pak",
+      "targetFolder": "R5/Content/Paks/~mods",
+      "sha256": "",
+      "sizeBytes": null
+    },
+    {
+      "relativePath": "files/pak/WR_ResourceClay_Yield10_Respawn1h_v001_P.ucas",
+      "installRole": "ucas",
+      "targetFolder": "R5/Content/Paks/~mods",
+      "sha256": "",
+      "sizeBytes": null
+    },
+    {
+      "relativePath": "files/pak/WR_ResourceClay_Yield10_Respawn1h_v001_P.utoc",
+      "installRole": "utoc",
+      "targetFolder": "R5/Content/Paks/~mods",
+      "sha256": "",
+      "sizeBytes": null
+    }
+  ],
+  "sourceAssets": [
+    {
+      "assetPath": "/Game/Gameplay/Foliage/DigNodes/DA_ResSpawner_CJ_Clay_Single",
+      "class": "R5GameplaySpawnerParams",
+      "changeSummary": "Resource amount and/or respawn tuning."
+    }
+  ],
+  "dependencies": [],
+  "conflicts": [
+    {
+      "id": "any-mod-touching-same-clay-spawner",
+      "severity": "warning",
+      "reason": "Multiple mods changing the same resource spawner may override each other."
+    }
+  ],
+  "testSessions": [
+    {
+      "sessionId": "2026-05-15_WR_ResourceClay_Yield10_Respawn1h_v001",
+      "summaryPath": "_analysis/WindroseModWorkbench/sessions/2026-05-15_WR_ResourceClay_Yield10_Respawn1h_v001/summary.md",
+      "result": "pending"
+    }
+  ],
+  "knownRisks": [
+    "Windrose is Early Access; game updates may break cooked asset overrides.",
+    "Client/server parity has not been proven unless a dedicated test session is linked."
+  ],
+  "uninstall": {
+    "strategy": "remove-listed-files",
+    "notes": "Remove only files listed in this manifest unless the user explicitly chooses broader cleanup."
+  },
+  "links": {
+    "source": "",
+    "nexus": "",
+    "curseforge": "",
+    "github": ""
+  }
+}
+```
+
+## Field Rules
+
+`schemaVersion`
+
+- Required.
+- Starts at `1.0`.
+
+`id`
+
+- Required.
+- Stable technical identifier.
+- Use ASCII letters, numbers, and underscores.
+- Do not include spaces.
+
+`displayName`
+
+- Required.
+- Human-readable public name.
+
+`version`
+
+- Required.
+- Public release version.
+- Prefer semantic versioning such as `1.0.0`.
+
+`workbenchBuild`
+
+- Recommended.
+- Internal build number such as `v001`.
+
+`modType`
+
+- Required.
+- Must match `_analysis/windrose-community-mod-standard.md`.
+
+`releaseChannel`
+
+- Recommended for all manifests.
+- Required before sharing or publishing.
+- Values:
+  - `stable`: proven behavior, removable, documented, and safe for the intended audience.
+  - `scout`: read-only or diagnostic; not advertised as a working gameplay change.
+  - `lab`: private/local only; may be unproven, mutating, or crash-prone.
+
+`confidence`
+
+- Recommended for all manifests.
+- Required before sharing or publishing.
+- Values:
+  - `candidate`: found by search or built as an unproven package.
+  - `linked`: static references connect the target to related assets.
+  - `runtime-confirmed`: UE4SS, Companion, or in-game evidence confirmed the target.
+  - `mod-proven`: a mod or package changed the expected behavior in game.
+- Do not publish a `candidate` as a working gameplay mod.
+
+`installTargets`
+
+- Required.
+- Must use standard install target vocabulary.
+
+`requiresAllPlayers`
+
+- Recommended.
+- Values: `yes`, `no`, `unknown`.
+
+`serverSupport`
+
+- Recommended.
+- Values:
+  - `client-only-tested`
+  - `listen-host-tested`
+  - `dedicated-server-tested`
+  - `dedicated-server-untested`
+  - `unknown`
+
+`files`
+
+- Required.
+- Every installed file should be listed.
+- Each file should eventually include `sha256` and `sizeBytes`.
+- Each file entry must include a `targetFolder` value.
+  - For UE4SS runtime mods: use `ue4ss/Mods/ModName/Scripts` or `ue4ss/Mods/ModName` (canonical).
+    - The dashboard also accepts the legacy format `R5/Binaries/Win64/ue4ss/Mods/...` for compatibility, but will warn.
+  - For pak mods: use `R5/Content/Paks/~mods` (canonical).
+
+`sourceAssets`
+
+- Recommended for pak mods.
+- List cooked asset paths or runtime targets touched by the mod.
+
+`dependencies`
+
+- Optional but should exist as an empty array.
+
+`conflicts`
+
+- Optional but should exist as an empty array.
+
+`testSessions`
+
+- Recommended.
+- Link evidence folders made by the workbench.
+
+`knownRisks`
+
+- Recommended.
+- Use plain language. This is important for Early Access game updates.
+
+`uninstall`
+
+- Required.
+- Default strategy should be `remove-listed-files`.
+
+## Validation Checklist
+
+A manifest is valid when:
+
+- required fields are present
+- `id` contains no spaces
+- `modType` is one of the standard values
+- `installTargets` are standard values
+- every file listed exists in the package
+- pak-iostore mods include complete `.pak`, `.ucas`, `.utoc` groups when required
+- source assets are listed for cooked asset overrides
+- uninstall strategy is explicit
+- known game version or test date is recorded

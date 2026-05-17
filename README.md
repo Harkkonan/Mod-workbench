@@ -1,0 +1,87 @@
+# Mod Workbench
+
+This is the clean Windrose mod-making workspace. It tracks durable standards, Workbench source code, active mod workspaces, small structured research notes, and release/test documentation.
+
+It intentionally does not track extracted game assets, pak archives, crash dumps, installers, logs, screenshots, private save data, local settings, or generated packages.
+
+## Start Here
+
+Read these first when opening a new Codex chat or starting a new mod:
+
+- `WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md`
+- `_analysis/windrose-mod-workbench-doc-index.md`
+- `_analysis/windrose-chat-starter-guide.md`
+- `_analysis/windrose-community-mod-standard.md`
+- `_analysis/windrose-mod-manifest-schema.md`
+- `_analysis/windrose-mod-release-workflow.md`
+- `_analysis/windrose-release-gate-checklist.md`
+- `_analysis/windrose-session-review-template.md`
+- `_analysis/windrose-ethical-modding-policy.md`
+- `_analysis/windrose-save-cloud-safety-notes.md`
+- `_analysis/windrose-fmodel-asset-library-guide.md`
+- `_analysis/windrose-asset-request-tool-research-2026-05-16.md`
+- `_analysis/windrose-workbench-implementation-backlog.md`
+- `_analysis/windrose-mod-release-readiness-audit.md`
+
+## Active Work Areas
+
+- `WindroseModWorkbench/`: active browser dashboard source and Workbench docs.
+- `mods/`: active mod workspaces only.
+- `_analysis/`: durable standards, target catalogs, and distilled research.
+
+Current migrated active mods:
+
+- `mods/AlphaGoatProject/`
+- `mods/PirateTreasureDelusion/`
+- `mods/TradeNetwork/`
+- `mods/WR_BoardingCompletionScout_v001/`
+- `mods/WR_EveryShipIsAWhale_v001/`
+- `mods/WR_FullFriendlyFire_v001/`
+- `mods/WR_FollowTheBall_v001/`
+
+## Local-Only Material
+
+Keep these outside Git and outside normal release packages:
+
+- extracted FModel exports
+- Character Editor binaries and save dumps
+- UE4SS logs and crash dumps
+- packaged `.pak`, `.ucas`, `.utoc`, `.zip`, `.7z`, `.exe`, and `.dll` files
+- machine-specific `settings.json`
+- generated Workbench backups and package caches
+
+Use `settings.example.json` files as templates when configuring this machine.
+
+## Git Workflow
+
+The dashboard has a Git tab for the normal mod snapshot path. Use it to initialize the clean workspace repo, stage a selected mod, optionally stage Workbench and standards docs, review the safety gate, commit staged files, set an `origin`, and push when ready.
+
+The Git tab blocks local-only artifacts such as generated packages, logs, dumps, binaries, private asset-library output, Workbench backups, and machine settings before commit. It also runs the Workbench edit guard so broad-edit damage, dashboard syntax errors, F12 hotkey regressions, and stale runtime mod-list parsing stop the snapshot.
+
+Before launching or committing after a fast edit pass, run:
+
+```powershell
+node WindroseModWorkbench\Tools\workbench-edit-guard.js
+```
+
+Command-line equivalent:
+
+Check what changed:
+
+```powershell
+git status
+```
+
+Stage safe tracked changes:
+
+```powershell
+git add .
+```
+
+Commit a snapshot:
+
+```powershell
+git commit -m "Describe the change"
+```
+
+Do not commit generated packages, extracted game assets, private saves, logs, dumps, installers, or local settings.

@@ -1,0 +1,72 @@
+# Alpha Goat Project - v003
+#
+# Runtime lab mod for making goats stronger, more plentiful, and aggressive
+# when Windrose exposes matching goat actor, component, or spawner fields to UE4SS.
+
+LOG_LEVEL=info
+ENABLE_FILE_LOG=true
+
+# Manual controls.
+APPLY_KEY=F8
+REPORT_KEY=F9
+CLASS_HUNT_KEY=F10
+CONSOLE_STATUS_KEY=F11
+
+# Startup applies delayed passes so goats/spawners that load after map start are covered.
+APPLY_ON_STARTUP=true
+APPLY_DELAY_MS=5000,15000,30000
+LOOP_ENABLED=false
+LOOP_INTERVAL_MS=20000
+
+# Strength/aggression tuning. Only fields that already exist and read as numbers
+# are touched.
+HEALTH_MULTIPLIER=3.0
+DAMAGE_MULTIPLIER=2.0
+RESISTANCE_MULTIPLIER=1.5
+SPEED_MULTIPLIER=1.0
+AGGRO_RANGE_MULTIPLIER=2.0
+ATTACK_RANGE_MULTIPLIER=1.25
+
+# Plentifulness tuning, based on the public NPC respawn mod pattern:
+# vanilla non-quest NPC respawn is described as 120 minutes; common variants
+# use 15/30/45 minutes and either double min+max counts or keep min vanilla.
+# It does not force-spawn actors unless a safe reflected field already controls it.
+SPAWN_COUNT_MULTIPLIER=2.0
+SPAWN_RATE_MULTIPLIER=2.0
+RESPAWN_TARGET_MINUTES=15
+VANILLA_RESPAWN_MINUTES=120
+COUNT_MODE=2x
+
+# In-game console and dashboard bridge. Open the UE/Windrose console and type:
+#   agp help
+#   agp cockpit
+#   agp report
+#   agp apply
+#   agp apex
+#   agp handoff
+ENABLE_CONSOLE_INTERFACE=true
+CONSOLE_COMMAND=agp
+CONSOLE_DEFAULT_SESSION=default
+ENABLE_DASHBOARD_COMMAND_BRIDGE=true
+DASHBOARD_COMMAND_FILE=dashboard-command.txt
+DASHBOARD_ACK_FILE=dashboard-command-ack.txt
+DASHBOARD_COMMAND_POLL_MS=1000
+DASHBOARD_COMMAND_MAX_BYTES=4096
+
+# Caps keep runaway reflected values from becoming ridiculous during early tests.
+MAX_NUMERIC_VALUE=999999
+MAX_OBJECTS_PER_CLASS=120
+MAX_CLASSES_PER_HUNT=20000
+MAX_HUNT_RESULTS=400
+MAX_REPORT_LINES=120
+
+# Candidate classes to scan. Missing classes are harmless and logged as unavailable.
+SCAN_CLASSES=BP_Goat_C,BP_Animal_Goat_C,BP_Creature_Goat_C,BP_GoatCharacter_C,R5AnimalCharacter,R5CreatureCharacter,R5NPCCharacter,R5GameplaySpawner,R5GameplaySpawnerParams,Actor
+
+# Name filters decide whether a loaded object is goat-related.
+GOAT_PATTERNS=goat,capra
+SPAWNER_PATTERNS=spawn,spawner,herd,encounter,population,wildlife,animal
+
+# Exclusions avoid broad UI/game-state objects and quest-critical population
+# targets when using the Actor fallback.
+EXCLUDE_PATTERNS=widget,ui,camera,controller,playerstate,gamestate,inventory,tooltip,textblock,quest,recruit,ai_poi_forquest

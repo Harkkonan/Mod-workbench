@@ -1,0 +1,112 @@
+# Windrose Release Gate Checklist
+
+Use this before sharing a Windrose mod, runtime tool, or Workbench-generated package.
+
+## Identity
+
+- Public display name is clear.
+- Technical ID is stable and has no spaces.
+- `mod.json` exists.
+- `README.md` exists.
+- `CHANGELOG.md` exists.
+- README lists every in-game control, hotkey, scout key, or toggle, including the exact search/scan target and useful result markers.
+- README lists every console or dashboard bridge command, including the console prefix, dashboard profile, command risk level, and whether each command is mobile-safe.
+- Release channel is set: `stable`, `scout`, or `lab`.
+
+## Manifest
+
+- Required manifest fields are filled.
+- Every installed file is listed.
+- File hashes and sizes are recorded when practical.
+- Source assets or runtime targets are listed.
+- Known risks are written in plain language.
+- Uninstall strategy is `remove-listed-files` unless there is a specific reason otherwise.
+
+## Package Layout
+
+- Archive has one top-level folder.
+- No loose mod files live at zip root.
+- Pak files use the `_P` convention when appropriate.
+- `.pak`, `.ucas`, and `.utoc` sidecars stay together when required.
+- UE4SS Lua mods use `Mods/<ModName>/Scripts/main.lua`.
+- Generated archives live in `dist/`; hand-edited work stays in `source/`.
+
+## Safety
+
+- Ethical policy reviewed.
+- Save impact is documented.
+- Steam Cloud state is documented for any save/inventory test.
+- Full `SaveProfiles` backup exists before any save/inventory mutation.
+- Multiplayer impact is documented.
+- Install target is clear.
+- Runtime mutation, if any, is clearly labeled.
+- Risky switches default off.
+- Inventory/save mutation is absent or explicitly marked as lab-only.
+- Save/inventory tools preserve unknown fields, bags, slots, ship modules, item levels, and item data by default.
+- Runtime tools avoid unbounded polling, broad repeated scans, and unsafe object/property access.
+- Runtime tools log warnings with stable prefixes instead of silently failing.
+- Hotkey/scout behavior in README matches config, script, manifest markers, and session notes, including what each key searches for.
+- F12 is not bound as a runtime hotkey, fallback key, kill switch, scout key, or dashboard command alias; it stays free for Steam screenshots unless the user explicitly overrides that rule.
+- Workbench file operations are manifest-listed and path-validated.
+- Bridge-enabled mods document the full command allowlist, the mobile-safe subset, the command file, and the acknowledgement file.
+- Risky, mutating, crash-prone, or broad discovery bridge commands are desktop-only unless a release note explicitly justifies otherwise.
+- Mobile/LAN dashboard use stays paired and limited. Full install, settings, file browsing, and arbitrary command APIs remain local-only.
+
+## Developer Change Safety
+
+- Preflight scan completed for touched commands, hotkeys, profile IDs, log markers, manifest/runtime markers, and F12 reservation.
+- No broad replacement was used, or broad replacement had an explicit allowlist, dry-run count, and reviewed diff.
+- Workbench edit guard passes.
+- Dashboard JS syntax checks pass for touched dashboard files.
+- Runtime install verified after staging: installed files match staged/source version.
+- Game log confirms the expected mod version loaded after reinstall.
+- Git safety gate passes before commit.
+
+## Runtime Performance
+
+- Scan counts, output lines, and repeat intervals are capped.
+- Heavy discovery scouts are lab-only or manual hotkey only.
+- UE4SS crash protection pattern is documented for any runtime tool that scouts, reads live objects, touches UI widgets, changes gameplay values, or mutates state.
+- Risky runtime work has kill switches, protected calls where practical, `nil`/missing-field checks, and stable begin/end/warning markers.
+- Safe-by-default behavior is explicit: startup mutation is off, repeated loops are off, and a safe mode exists for first boot in new environments.
+- A kill switch hotkey exists for any risky runtime features and prints a stable "disabled" marker when used.
+- Gameplay-changing runtime passes are narrow and reversible where practical.
+- Pak packages include only necessary files.
+- IoStore sidecars are complete when used.
+
+## Test Evidence
+
+- Controlled install session exists.
+- Installed mod/file snapshot exists.
+- Gameplay test session exists before calling the mod working, stable, or publishable.
+- Expected version/start/end markers were found in logs when applicable.
+- Dashboard bridge status was tested when applicable: watching marker, command-received marker, command-ack marker, command ID, acknowledgement status, and acknowledgement result.
+- Pending-command overwrite and clear behavior were tested when applicable.
+- Copy + Prepare Analysis captured bridge markers, command IDs, session labels, mobile/LAN mode, and mobile-safe status when applicable.
+- Gameplay result was checked, not just package presence.
+- Result confidence is recorded: `candidate`, `linked`, `runtime-confirmed`, or `mod-proven`.
+- Uninstall or rollback was tested when practical.
+- Crash logs and dump metadata are recorded if the result is crash/unsafe.
+
+## Conflict Check
+
+- Same pak basename conflicts checked.
+- Same cooked asset path conflicts checked.
+- Same UE4SS mod folder conflicts checked.
+- Last-load prefix conflicts checked.
+- Known popular mod conflicts documented if relevant.
+
+## Publish Decision
+
+- `stable`: proven behavior, removable, documented, and safe for intended audience.
+- `scout`: read-only or diagnostic; not advertised as gameplay-changing.
+- `lab`: private/local only; may mutate state or carry crash risk.
+
+Do not publish a `candidate` as a working gameplay mod.
+
+## Git Snapshot
+
+- Dashboard Git safety gate passes before commit.
+- Staged files contain source, manifests, README, changelog, standards/session notes, and Workbench changes needed to understand the mod.
+- Staged files do not contain generated packages, paks, IoStore sidecars, logs, dumps, installers, private FModel output, local asset-library output, backups, screenshots, or machine-specific settings.
+- Push only after the intended GitHub `origin` is configured.

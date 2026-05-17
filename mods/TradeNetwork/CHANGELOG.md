@@ -1,0 +1,63 @@
+# Changelog
+
+## v006-mesh-direct-and-ui-scout - 2026-05-17
+
+- Updated `TradeNetworkDrownedMerchantVisual` to `v004-mesh-direct-and-ui-scout`.
+- Fixed the Animal Products proof path by detecting the visible native buyer `Mesh` component directly, then applying drowned mesh/skinned asset/material fields after composite params.
+- Added guarded `tn rebuild-*` refresh commands and read-only `tn portrait` / `tn ui` trade-window scout commands.
+- Updated manifest, notes, README, dashboard command allowlists, and Workbench log handoff markers for v004 direct-mesh evidence.
+- Re-staged and re-installed the helper, refreshed manifest hashes, and cleared a stale pending dashboard command before the next restart test.
+
+## v005-project-rules-compliance - 2026-05-17
+
+- Updated `TradeNetworkDrownedMerchantVisual` to `v003-project-rules-compliance`.
+- Staged the lab visual helper under `stage/ue4ss/TradeNetworkDrownedMerchantVisual` and listed those files in the manifest with hashes and sizes.
+- Kept `F12` free for Steam screenshots and standardized the visual helper disable key on `F7`.
+- Documented the `tradenetwork` dashboard bridge profile, command and acknowledgement files, pending-command behavior, command ID formats, and Mobile/LAN-safe command subset.
+- Marked visual mutation commands such as `tn apply-*`, `tn restore`, `tn disable`, and `tn enable` as desktop-only lab actions.
+- Updated Workbench log handoff markers so copied logs recognize the new TradeNetwork visual helper version.
+
+## v004-currency-character-editor-targets - 2026-05-17
+
+- Folded the Currency and Character Editor research into TradeNetwork as mapping evidence and release gates, not as a save-edit route.
+- Added Piastre and Guinea item targets plus Piastre/Guinea buy recipe leads to the manifest, docs, and `TradeNetworkScout` target set.
+- Updated `TradeNetworkScout` to v003 with `itemParams`, `count`, slot/module/stack, reward, loot, chest, Piastre, and Guinea vocabulary.
+- Added `notes/currency-and-character-editor-targets.md` with currency stack rules, Character Editor safety constraints, and the strengthened test gate.
+- Strengthened the build gate around exact cost item, cost quantity field, source inventory group, output inventory group, duplicate currency stacks, ship inventory, save/reload, and uninstall proof.
+- Documented that raw save dumps, private save paths, character IDs, and screenshots must stay out of tracked TradeNetwork docs.
+
+## v003-dashboard-console-bridge - 2026-05-17
+
+- Added the `tn` in-game console command to `TradeNetworkDrownedMerchantVisual`.
+- Added a Workbench dashboard bridge using `dashboard-command.txt` and `dashboard-command-ack.txt`.
+- Added targeted visual test commands for Resources, Food, and Animals booths: `tn report-*` and `tn apply-*`.
+- Added cockpit, goals, route, session, mark, status, assets, config, safe, restore, disable, enable, and handoff commands for repeatable test capture.
+- Updated Workbench dashboard bridge routing and log handoff markers for TradeNetwork visual tests.
+
+## v002-drowned-merchant-visual-proof - 2026-05-17
+
+- Added `TradeNetworkDrownedMerchantVisual`, a source-only lab UE4SS helper for proving drowned visuals on the three player-built trader booth buyer actors.
+- Scoped the visual pass to Resources `BP_AnimatedActor_Buyer_03`, Food `BP_AnimatedActor_Buyer_02`, and Animals `BP_AnimatedActor_Buyer_01`.
+- Kept the full drowned enemy Blueprint out of the booth child actor path; it is visual donor evidence only.
+- Added manual safety controls: `F9` apply, `F10` report, `F11` restore current-run visual fields, and `F7` disable further apply passes.
+- Defaulted the visual proof to preserve the passive buyer idle, with `ABP_Drowned` present in config but disabled until tested.
+- Updated the manifest, README, and asset relationship notes with drowned mesh/material/composite targets and the booth visual test plan.
+
+## v001-planning - 2026-05-16
+
+- Created the standard Windrose mod workspace for TradeNetwork.
+- Classified the first implementation route as `pak-override`.
+- Added a lab/candidate manifest with no installable files yet.
+- Added discovery, safety, and test planning notes before implementation.
+- Marked the current planning workspace as `workbench-only` and explicitly not installable.
+- Added a Discovery Pass 1 gate before any build work.
+- Added `TradeNetworkScout`, a source-only lab UE4SS helper for read-only runtime discovery of vendor, recipe, price, quantity, and authority signals.
+- Hardened `TradeNetworkScout` with safe-mode caps, guarded begin/end/warning markers, F8 scan disable, and a dedicated `TradeNetworkScout.log` evidence file.
+- Ran the Workbench Asset Research Request tool for TradeNetwork vendor markets and linked the local dossier.
+- Added Enhanced Merchant-inspired research lessons: permit/base market route, contract market route, replacement-row-first rule, delivery/package/progression checks, and merchant/localization conflict risk.
+- Expanded `TradeNetworkScout` search vocabulary and targets for market, contract, permit, delivery, unlock, package/container, localization, and trade buy UI evidence.
+- Corrected the Workbench FModel export path to `C:\Users\Brian\OneDrive\Documents\New project\FModel\Output\Exports\R5` and reran the TradeNetwork asset research request.
+- Reran a refined outpost-trader route request after the backend ranking fix and linked `_analysis/WindroseAssetLibrary/requests/20260517-035745-TradeNetwork_outpost_trader_route.md`.
+- Promoted the Trade Outpost/resource trader route as the strongest current target chain, with linked resource/food/animal trader building items, outpost trade UI, progression, and unlock assets.
+- Expanded `TradeNetworkScout` targets to include resource/food/animal trader assets, `DA_CraftParams_Outpost`, `BP_HFSM_Trade_Outpost`, outpost recipe-list UI, and recipe progression/unlock scenario assets.
+- Updated the Workbench asset request backend to search all request terms in one FModel tree walk, avoiding timeout-prone repeated full-library scans.

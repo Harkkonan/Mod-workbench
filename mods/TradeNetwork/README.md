@@ -1,0 +1,202 @@
+# TradeNetwork
+
+TradeNetwork is a planned Windrose balance mod that makes natural resources, animal products, and food purchasable from vendors at congruent prices and quantities.
+
+## Classification
+
+- Current workspace target: `workbench-only`
+- Installable now: lab visual helper only; economy package no
+- Package-ready now: no
+- Intended implementation type: `pak-override` for vendor/economy data; UE4SS lab proof for drowned booth visuals
+- Current channel: `lab`
+- Current confidence: `candidate`
+- Optional support tooling: `source/ue4ss/TradeNetworkScout` is a separate read-only UE4SS Lua scout for proving Trade Outpost/vendor/shop targets when static asset-library searches are incomplete.
+- Optional visual proof: `source/ue4ss/TradeNetworkDrownedMerchantVisual` is a separate manual UE4SS Lua helper for proving the drowned visual on player-built trader booth buyers. Current helper source version: `v004-mesh-direct-and-ui-scout`.
+
+Vendor stock, item prices, and shop quantities should still start as cooked-data overrides because they are likely data assets, tables, recipes, or shop definitions. The drowned booth merchant visual is a separate lab proof because cooked Blueprint override tooling is not yet proven safe in this workspace.
+
+## Package Status
+
+This workspace is planning/discovery plus staged lab tooling. It has no build-approved staged pak files and no publishable economy package. `manifest/mod.json` lists only the staged `TradeNetworkDrownedMerchantVisual` UE4SS lab helper so Workbench installs, backups, and removals can be tracked. `sourceAssets` may contain candidate paths as discovery evidence, but those economy paths are not approved for staging until their fields and relationships are proven.
+
+## Intended Design
+
+The mod should add broadly useful purchasable goods to appropriate vendors:
+
+- Natural resources
+- Animal products
+- Food
+
+Prices and stack quantities should be congruent across comparable item tiers. The first implementation pass should avoid direct inventory grants, save editing, item duplication, or hidden multiplayer changes.
+
+## Workspace Layout
+
+- `manifest/mod.json`: editable workspace manifest
+- `source/`: editable source inputs and future cooked-data work files
+- `stage/`: install-ready lab helper layout now; future economy build files only after gates pass
+- `dist/`: generated packages only
+- `sessions/`: install and gameplay test evidence
+- `notes/`: discovery notes, market-reference lessons, and asset/name relationship records
+
+Top-level `mod.json` belongs only inside built packages or generated package folders, not in this workspace root.
+
+## Lab Runtime Scout
+
+`source/ue4ss/TradeNetworkScout` is a separate lab-only UE4SS helper for Discovery Pass 1. It is read-only and manual-hotkey only. It is not a TradeNetwork gameplay package, not staged, and not publishable.
+
+Scout hotkeys:
+
+- `F5`: targeted asset scout for the clay trade-outpost candidate chain, Piastre/Guinea item paths, Piastre/Guinea buy recipe leads, resource/food/animal trader assets, outpost trade UI, and progression/unlock assets.
+- `F6`: loaded trade UI/object scout for market, contract, recipe, inventory slot/count, currency, and vendor-like objects.
+- `F7`: bounded authority/function scout for buy, craft, vendor, market, contract, permit, inventory, reward, loot, chest, delivery, unlock, and server-like names.
+- `F8`: disable further scans for the current run.
+
+Use it only to collect `TradeNetworkScout.log` and `UE4SS.log` evidence, then copy the findings back into `notes/asset-name-relationship-targets.md`.
+
+Scout crash protection:
+
+- Startup mutation: off; the scout only registers hotkeys and prints a load marker.
+- Gameplay mutation: absent; it does not grant items, change prices, write saves, or edit inventory.
+- Safe mode: on by default in `Scripts/config.txt`; it reduces scan caps for first-pass testing.
+- Loops/timers: off; all discovery scans are manual hotkey passes.
+- Kill switch: `F8` disables further scans and writes a `[TradeNetworkScout] disabled scans` marker.
+- Protected calls: hotkey scan bodies run behind guarded calls with `begin`, `end`, `warning`, and `skip` markers.
+- Dedicated evidence log: `Scripts/TradeNetworkScout.log`, with `UE4SS.log` as fallback if file logging fails.
+
+## Currency And Character Editor Targets
+
+The Currency and Character Editor research is now folded into TradeNetwork as mapping evidence only. It is not a save-edit implementation route.
+
+Confirmed currency targets:
+
+- Piastre: `/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinPiastre_T02`
+- Guinea: `/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinGuinea_T03`
+- Piastre buy lead: `/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Piastre_Buy`
+- Guinea buy lead: `/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Guinea_Buy`
+
+Character Editor output shows Piastre and Guinea as normal inventory stack items using `item.itemParams` and integer `count` fields under character and ship inventory module/slot structures. TradeNetwork must not assume there is one canonical wallet, must not merge or top up duplicate currency stacks, and must not touch ship inventory unless a specific purchase route proves it is the source inventory.
+
+Use `notes/currency-and-character-editor-targets.md` as the safety map for this pass. Raw save dumps, private save paths, character IDs, and screenshots stay out of tracked TradeNetwork docs.
+
+## Drowned Merchant Booth Visual Lab
+
+`source/ue4ss/TradeNetworkDrownedMerchantVisual` implements the drowned merchant booth visual proof. Its install-ready lab copy is staged at `stage/ue4ss/TradeNetworkDrownedMerchantVisual`. It targets only the player-built trader booth buyer actors:
+
+- Resources booth: `BP_AnimatedActor_Buyer_03`
+- Food booth: `BP_AnimatedActor_Buyer_02`
+- Animals booth: `BP_AnimatedActor_Buyer_01`
+
+It does not replace the booth child actor with `BP_Mob_Drowned_Naked`. That full drowned enemy Blueprint carries AI, combat, faction, death, movement, and loot behavior and is used only as visual donor evidence. The lab proof swaps the existing passive buyer visual components toward `SK_Drowned_Male_01`, `MI_Drowned_Male_Medium`, and the regular naked drowned composite params where loadable, then hides pirate weapon mesh components. v004 also fixes the live actor mesh lookup by checking the native `Mesh` property and adds a read-only trade UI portrait scout for the separate menu portrait path.
+
+Visual proof hotkeys:
+
+- `F7`: disable further visual apply passes for the current run.
+- `F8`: write a console-style status block to the log.
+- `F9`: apply the drowned visual pass to live booth buyer actors.
+- `F10`: report live booth child actor, mesh, composite, animation, weapon, and interaction component state.
+- `F11`: restore visual fields changed during the current run.
+- `F12`: intentionally unused; reserved for Steam screenshots by current Workbench rules.
+
+Console/dashboard bridge:
+
+- In-game console command: `tn`
+- Workbench desktop bridge profile: `tradenetwork`
+- Dashboard command file: `Scripts/dashboard-command.txt`
+- Dashboard acknowledgement file: `Scripts/dashboard-command-ack.txt`
+- Pending behavior: one command file at a time; the Workbench should refuse to overwrite a pending command until the game writes an acknowledgement or the pending command is deliberately cleared.
+- Command IDs: Workbench IDs look like `dashboard-YYYYMMDDHHMMSS-xxxxxx`; in-game command IDs look like `tn-HHMMSS-####`.
+- Recommended route: `tn cockpit`, `tn session drowned_booth_animals`, the matching `tn report-*`, `tn mark before_visual_apply`, the matching `tn apply-*`, optional matching `tn rebuild-*` if the visible body stays human, optional `tn portrait` while the trade screen is open if the menu portrait stays human, `tn restore`, `tn handoff`.
+
+Mobile/LAN-safe bridge commands are read-only or log-label actions:
+
+- `tn help`, `tn ping`, `tn cockpit`, `tn status`, `tn goals`, `tn goal`, `tn todo`
+- `tn route`, `tn plan`, `tn config`, `tn safe`, `tn safety`, `tn assets`
+- `tn session <short-test-name>`, `tn mark <label>`, `tn handoff`
+- `tn report`, `tn report-resources`, `tn report-food`, `tn report-animals`
+- `tn portrait`, alias `tn ui`, while the trade window is open; read-only scout only
+
+Desktop-only bridge commands can mutate live visual state or apply-state and should be run only from the PC dashboard or in-game console during a controlled lab test:
+
+- `tn apply`, `tn apply-resources`, `tn apply-food`, `tn apply-animals`, alias `tn f9`
+- `tn rebuild`, `tn rebuild-resources`, `tn rebuild-food`, `tn rebuild-animals`
+- `tn restore`, alias `tn f11`
+- `tn disable`, alias `tn f7`
+- `tn enable`
+- `tn scan` is a read-only report alias, but keep it desktop-only and prefer target-specific reports.
+
+Safety defaults:
+
+- Startup mutation: off.
+- Animation class: passive buyer idle retained; `ABP_Drowned` is disabled by default.
+- Gameplay mutation: visual components only; no booth Blueprint, craft handler, inventory, trade UI, stock, price, save, AI, faction, loot, or interaction target edits.
+- Trade UI portrait scout: read-only evidence only; no widget, trade data, inventory, save, or economy writes.
+- First run: test one placed booth at a time. Use the target-specific report/apply/rebuild command for the booth you are actually standing at.
+
+## External Reference Lessons
+
+Public Nexus reference: [Enhanced Merchant](https://www.nexusmods.com/windrose/mods/119), by christianwidjaya. Observed public page state on 2026-05-17: version 3, last updated 2026-05-11.
+
+Use this only as behavior and risk inspiration, not as source material. The relevant lessons are:
+
+- The likely player-facing surface is the permit-based base market or contract merchant, not only wandering NPC merchants.
+- A save-safer first build should replace one existing market/contract entry instead of adding a new entry until removal behavior is proven.
+- Package/container-style goods may be a useful pattern for bundles, but the opened-result item and quantity must be proven separately.
+- Progression flags matter. Boss-gated materials, recipe visibility, and unlock state need controlled tests before broad item lists.
+- Unopened package/container stacks may behave differently after update or uninstall, so testing must record both unopened and opened states.
+- Merchant-listing mods can conflict with other merchant, building-name/localization, recipe, or loot-table overrides.
+
+## Discovery Plan
+
+1. Search the Asset Library for vendor, shop, trade, price, stock, item, resource, animal product, and food terms.
+2. Use the corrected Workbench FModel export root at `C:\Users\Brian\OneDrive\Documents\New project\FModel\Output\Exports\R5`.
+3. Run the Workbench Asset Research Request tool for `TradeNetwork vendor markets`; current refined route dossier is `_analysis/WindroseAssetLibrary/requests/20260517-035745-TradeNetwork_outpost_trader_route.md`.
+4. Record candidate cooked paths and related internal names in `notes/asset-name-relationship-targets.md`.
+5. Link static evidence before editing: vendor definition, stock table, item data, price data, recipe row, market/contract/outpost entry, unlock flag, delivery timer, or shop UI reference.
+6. If static evidence is incomplete, use the lab-only read-only scout with bounded object/class searches and stable log markers.
+7. Prove whether the first purchase consumes Piastre, Guinea, another DID item, a wallet-like component, or a recipe cost field.
+8. Build only after exact Windrose cooked override paths are known and one tiny replacement target is selected.
+
+## Discovery Pass 1
+
+Before implementation, prove the smallest useful slice:
+
+- Find one exact vendor or trade surface. Current strongest route: Trade Outpost/resource trader, not the generic merchant alone.
+- Linked static outpost route: `/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources`, `/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Food`, `/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Animals`, `/Game/UI/System/HFSM/OverlayUI/Meta/Craft/BP_HFSM_Trade_Outpost`, `/Game/UI/META/Crafting/Generic/DA_CraftParams_Outpost`, and `/Game/UI/META/Crafting/Trade/WBP_CraftTrade_Outpost_Screen`.
+- Find one existing vendor stock list. Current candidate chain: `/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_TradeContact_Resources`, trade-outpost recipes under `/R5BusinessRules/Recipes/Economy/HandymanNew/`, candidate items creator `/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Resources`, and candidate loot/stock output table `/R5BusinessRules/LootTables/ConsumableContainer/TradeGoods/DA_LT_TradeOutpost_ClayT01`.
+- Find one item price or trade-value source. Current tiny candidate: `/R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01`.
+- Map the exact purchase cost source: cost item path, cost quantity field, source inventory group, output inventory group, and whether Piastre/Guinea are used directly.
+- Map progression and unlocks. Current linked sources: `/Game/Gameplay/Scenario/Player/RecipeOutpostProgression/SC_RecipeOutpostProgression_Giver` and `/Game/Gameplay/Scenario/Player/RecipeLootUnlock/SC_RecipeLootUnlock_Researcher`.
+- Determine whether vendor purchase validation is host/server authoritative. Current status: unresolved from static exports; needs runtime or controlled host/client evidence.
+
+Do not build until the trade-outpost item, recipe, items-creator, build-recipe, loot-table, and currency/cost fields are readable or runtime-confirmed, purchase authority is known, duplicate currency stack behavior is understood, ship inventory remains untouched unless explicitly proven as the source, and the first test changes one tiny vendor target.
+
+## Next Discovery Slice
+
+Targeted export or inspection is needed for these exact assets before any staged files are created:
+
+- `/R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01`
+- `/R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01`
+- `/R5BusinessRules/LootTables/ConsumableContainer/TradeGoods/DA_LT_TradeOutpost_ClayT01`
+- `/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_TradeContact_Resources`
+- `/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Resources`
+- `/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Resources`
+- `/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Food`
+- `/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Food`
+- `/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Animals`
+- `/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Animals`
+- `/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinPiastre_T02`
+- `/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinGuinea_T03`
+- `/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Piastre_Buy`
+- `/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Guinea_Buy`
+
+## Test Plan
+
+- Install sessions and gameplay test sessions must be separate.
+- First gameplay proof should use a controlled private/local session.
+- Test at least one vendor expected to sell each resource group.
+- Record item names, quantities, prices, purchase success, crash status, and rollback result.
+- Record which currency item or wallet source was consumed, whether duplicate currency stacks changed, and whether ship inventory stayed unchanged.
+
+## Uninstall
+
+For the current lab visual helper, remove the `TradeNetworkDrownedMerchantVisual` folder from the UE4SS Mods folder and remove or disable its entry from `mods.txt`/`enabled.txt`. Future economy builds must uninstall by removing only files listed in `manifest/mod.json`.

@@ -1,0 +1,166 @@
+{
+  "schemaVersion": "1.0",
+  "id": "WR_FollowTheBall_v001",
+  "displayName": "Follow the Ball",
+  "author": "Brian",
+  "version": "0.1.0",
+  "workbenchBuild": "v001-goathorn-visual-target-lab",
+  "modType": "ue4ss-lua",
+  "summary": "Lab UE4SS runtime mod that pulls dropped-item or pickup-looking actors, tuned for player-dropped goat horn loot, toward an explicitly chosen visual actor target while armed.",
+  "game": "Windrose",
+  "gameVersionTested": "unknown-2026-05-17",
+  "releaseChannel": "lab",
+  "confidence": "candidate",
+  "createdUtc": "2026-05-17T00:00:00Z",
+  "updatedUtc": "2026-05-17T00:00:00Z",
+  "installTargets": [
+    "listen-host",
+    "ue4ss-runtime"
+  ],
+  "requiresAllPlayers": "unknown",
+  "serverSupport": "untested",
+  "loadOrder": {
+    "prefix": "320",
+    "hint": "runtime-gameplay-quality-of-life",
+    "mustLoadAfter": [],
+    "mustLoadBefore": []
+  },
+  "variants": {
+    "scope": "player-dropped goat horn loot first, with dropped-item or pickup-looking runtime actor discovery",
+    "targetMode": "visual actor target by default; ball targets previews matches, then F8 or ball target must choose Galen/GalenSkelton, JohnDoe guesses, or boar actor classes before arming; marker and player modes remain available",
+    "hotkeys": "F8 target/refresh, F9 arm/disarm, F10 report, F11 class hunt, F7 kill switch",
+    "consoleCommand": "ball",
+    "bridgeCommands": "ball cockpit, ball target, ball targets, ball report, ball arm, ball disarm, ball hunt, ball handoff",
+    "dashboardProfile": "followtheball",
+    "dashboardCommandFile": "Scripts/dashboard-command.txt",
+    "dashboardAckFile": "Scripts/dashboard-command-ack.txt",
+    "mobileSafeCommands": "help,ping,cockpit,goals,route,status,config,safe,target,targets,report,handoff,session,mark",
+    "desktopOnlyCommands": "arm,disarm,pull,hunt,mode",
+    "f12Policy": "F12 intentionally unused; reserved for Steam screenshots."
+  },
+  "runtimeMarkers": {
+    "version": "v001-goathorn-visual-target-lab",
+    "important": [
+      "console-interface registered command=ball",
+      "dashboard-bridge watching",
+      "safe-mode applied",
+      "visual-target-report begin",
+      "visual-target-selected",
+      "target-set",
+      "target-not-chosen",
+      "candidate-report begin",
+      "candidate class=",
+      "ARMED",
+      "pull-tick",
+      "DISARMED",
+      "class-hunt",
+      "console-handoff focus=follow_the_ball"
+    ]
+  },
+  "files": [
+    {
+      "relativePath": "stage/ue4ss/WR_FollowTheBall/README.txt",
+      "installRole": "ue4ss-readme",
+      "targetFolder": "ue4ss/Mods/WR_FollowTheBall",
+      "sha256": "03B502A58767F49487C7DDB4CFE388EBC6D66A3A1179C2B711EF92F624EA9FB2",
+      "sizeBytes": 1459
+    },
+    {
+      "relativePath": "stage/ue4ss/WR_FollowTheBall/Scripts/main.lua",
+      "installRole": "ue4ss-lua-main",
+      "targetFolder": "ue4ss/Mods/WR_FollowTheBall/Scripts",
+      "sha256": "C6315AAC3A92577C37B34748DF254853AFD660A85074FECBA3AC18A7DF0D0155",
+      "sizeBytes": 60050
+    },
+    {
+      "relativePath": "stage/ue4ss/WR_FollowTheBall/Scripts/config.txt",
+      "installRole": "ue4ss-config",
+      "targetFolder": "ue4ss/Mods/WR_FollowTheBall/Scripts",
+      "sha256": "0F93C67E2635057D4452C137D988419D767F3B6436AEC71BBD4067362A4CE5E2",
+      "sizeBytes": 3763
+    }
+  ],
+  "sourceAssets": [
+    {
+      "assetPath": "/Game/TMP/ResourcesTEMP/Loot/SM_Loot_T02_GoatHorn_01",
+      "class": "StaticMesh",
+      "changeSummary": "Research target for the visible goat horn loot mesh used by the player-dropped test item."
+    },
+    {
+      "assetPath": "/R5BusinessRules/InventoryItems/DefaultItems/Resource/DA_DID_Resource_GoatHorn_T02",
+      "class": "R5 business rules item data",
+      "changeSummary": "Research target for the goat horn inventory item data referenced by config name filters."
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/NPC/GalenSkelton/BP_NPC_GalenSkelton",
+      "class": "BP_NPC_GalenSkelton_C",
+      "changeSummary": "Visual actor target lead for Doctor Galen."
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Boar/BP_Mob_Boar",
+      "class": "BP_Mob_Boar_C",
+      "changeSummary": "Visual actor target lead for normal boars."
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/BoarMega/BP_Mob_Boar_Mega",
+      "class": "BP_Mob_Boar_Mega_C",
+      "changeSummary": "Visual actor target lead for mega boars."
+    },
+    {
+      "assetPath": "runtime/dropped-item-or-pickup-actors",
+      "class": "UE4SS-Lua",
+      "changeSummary": "Scans configured dropped-item and pickup-like runtime actor classes, reports candidates, and moves matching actors toward the selected target while armed."
+    },
+    {
+      "assetPath": "/Script/Engine.Actor",
+      "class": "Actor",
+      "changeSummary": "Optional fallback scan only; disabled by default until the real Windrose dropped-item and visual-target classes are proven."
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "UE4SS",
+      "required": true,
+      "notes": "Requires a working UE4SS Lua runtime in the Windrose install."
+    }
+  ],
+  "conflicts": [
+    {
+      "id": "another-ue4ss-mod-with-WR_FollowTheBall-folder",
+      "severity": "blocker",
+      "reason": "UE4SS mod folder names must be unique."
+    },
+    {
+      "id": "other-runtime-mods-moving-dropped-items-or-pickups",
+      "severity": "warning",
+      "reason": "Multiple mods moving the same runtime item actors may fight each other or snap positions."
+    }
+  ],
+  "testSessions": [
+    {
+      "sessionId": "2026-05-17_WR_FollowTheBall_v001",
+      "summaryPath": "mods/WR_FollowTheBall_v001/sessions/2026-05-17_WR_FollowTheBall_v001/summary.md",
+      "result": "prepared-pending-in-game-test"
+    }
+  ],
+  "knownRisks": [
+    "The exact Windrose player-dropped inventory item actor class is not proven yet.",
+    "The goat horn item may appear through a generic dropped-item actor whose runtime name does not expose GoatHorn until tested in game.",
+    "JohnDoe actor class is unresolved from exports; only bark/audio assets were found, so runtime testing must prove whether a visual actor exists and how it is named.",
+    "Movement depends on whether Windrose exposes location movement functions for item actors through UE4SS.",
+    "Server authority or physics may snap moved items back or ignore runtime movement.",
+    "Actor fallbacks are intentionally disabled by default because broad actor scans can touch the wrong object.",
+    "Dedicated-server and client-only multiplayer behavior has not been validated.",
+    "Windrose is Early Access; class names and movement behavior may change after updates."
+  ],
+  "uninstall": {
+    "strategy": "remove-listed-files",
+    "notes": "Remove the UE4SS WR_FollowTheBall mod folder and remove or disable WR_FollowTheBall : 1 in mods.txt."
+  },
+  "links": {
+    "source": "",
+    "nexus": "",
+    "curseforge": "",
+    "github": ""
+  }
+}

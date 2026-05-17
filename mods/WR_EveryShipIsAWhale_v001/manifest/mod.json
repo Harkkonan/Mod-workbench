@@ -1,0 +1,145 @@
+{
+  "schemaVersion": "1.0",
+  "id": "WR_EveryShipIsAWhale_v001",
+  "displayName": "Every ship is a Whale!",
+  "author": "Brian",
+  "version": "0.2.8",
+  "workbenchBuild": "v010-guarded-ui-currency-correlation",
+  "modType": "ue4ss-lua",
+  "summary": "Host-side UE4SS mod that multiplies Piastre earned from boarding by 10x. Monitors one best player/default-looking Piastre inventory slot at runtime, exposes the whale console/dashboard bridge, keeps unsafe discovery paths disabled by default, uses Character Editor currency identifiers, and adds a PTD-inspired guarded read-only UI currency correlation scout.",
+  "game": "Windrose",
+  "gameVersionTested": "unknown-2026-05-15",
+  "releaseChannel": "lab",
+  "confidence": "candidate",
+  "createdUtc": "2026-05-15T00:00:00Z",
+  "updatedUtc": "2026-05-17T00:00:00Z",
+  "installTargets": [
+    "listen-host"
+  ],
+  "requiresAllPlayers": "unknown",
+  "serverSupport": "untested",
+  "loadOrder": {
+    "prefix": "100",
+    "hint": "normal-gameplay-data",
+    "mustLoadAfter": [],
+    "mustLoadBefore": []
+  },
+  "variants": {
+    "rewardMode": "runtimeInventoryMonitor",
+    "piastreMultiplier": "10x",
+    "scope": "runtime boarding reward detection via safe-shallow inventory polling, Character Editor Piastre identifiers, dashboard console bridge testing, and guarded read-only UI currency correlation",
+    "futureModes": "timeWindowMultiplier, timeWindowCorruption, timeWindowPotionCorruption"
+  },
+  "files": [
+    {
+      "relativePath": "stage/ue4ss/WR_EveryShipIsAWhale/Scripts/main.lua",
+      "installRole": "ue4ss-script",
+      "targetFolder": "ue4ss/Mods/WR_EveryShipIsAWhale/Scripts",
+      "sha256": "EEF62CA07E433747E602D3FBC5A83C48D91AC4671F0A2FF2037A9A7457AD162D",
+      "sizeBytes": 74402
+    },
+    {
+      "relativePath": "stage/ue4ss/WR_EveryShipIsAWhale/Scripts/config.txt",
+      "installRole": "ue4ss-config",
+      "targetFolder": "ue4ss/Mods/WR_EveryShipIsAWhale/Scripts",
+      "sha256": "08D1324F5C78A4DF8793FC3776980D5BC7862D9C469CEF45A950C1A22C03816C",
+      "sizeBytes": 3725
+    },
+    {
+      "relativePath": "stage/ue4ss/WR_EveryShipIsAWhale/README.txt",
+      "installRole": "ue4ss-readme",
+      "targetFolder": "ue4ss/Mods/WR_EveryShipIsAWhale",
+      "sha256": "837FFD1E8DB9AD92577164913798BBAD6588C1C143737F51F8F59CBFD85605B9",
+      "sizeBytes": 4969
+    }
+  ],
+  "sourceAssets": [
+    {
+      "assetPath": "runtime/inventory-monitor",
+      "class": "UE4SS-Lua",
+      "changeSummary": "Uses Character Editor Piastre identifiers and nested save-shape hints while keeping unsafe discovery/static lookup disabled by default."
+    },
+    {
+      "assetPath": "runtime/guarded-ui-currency-correlation",
+      "class": "UE4SS-Lua",
+      "changeSummary": "Borrowed the PTD v0.51 guarded tooltip-to-slot amount correlation pattern for read-only Whale UI scouting."
+    }
+  ],
+  "dependencies": [],
+  "conflicts": [
+    {
+      "id": "other-piastre-multiplier-mods",
+      "severity": "warning",
+      "reason": "Multiple mods granting bonus Piastre on the same boarding event will stack. Disable one if rewards are too high."
+    }
+  ],
+  "testSessions": [
+    {
+      "sessionId": "2026-05-17_WR_EveryShipIsAWhale_v010_guarded_ui_currency_correlation",
+      "summaryPath": "mods/WR_EveryShipIsAWhale_v001/sessions/2026-05-17_WR_EveryShipIsAWhale_v010_guarded_ui_currency_correlation/summary.md",
+      "result": "prepared-pending-in-game-test"
+    },
+    {
+      "sessionId": "2026-05-17_WR_EveryShipIsAWhale_v009_character_editor_currency_map",
+      "summaryPath": "mods/WR_EveryShipIsAWhale_v001/sessions/2026-05-17_WR_EveryShipIsAWhale_v009_character_editor_currency_map/summary.md",
+      "result": "prepared-pending-in-game-test"
+    },
+    {
+      "sessionId": "2026-05-17_WR_EveryShipIsAWhale_v008_ui_currency_scout",
+      "summaryPath": "mods/WR_EveryShipIsAWhale_v001/sessions/2026-05-17_WR_EveryShipIsAWhale_v008_ui_currency_scout/summary.md",
+      "result": "prepared-pending-in-game-test"
+    },
+    {
+      "sessionId": "2026-05-17_WR_EveryShipIsAWhale_v007_no_static_lookup",
+      "summaryPath": "mods/WR_EveryShipIsAWhale_v001/sessions/2026-05-17_WR_EveryShipIsAWhale_v007_no_static_lookup/summary.md",
+      "result": "prepared-pending-in-game-test"
+    },
+    {
+      "sessionId": "2026-05-17_WR_EveryShipIsAWhale_v006_safe_discover",
+      "summaryPath": "mods/WR_EveryShipIsAWhale_v001/sessions/2026-05-17_WR_EveryShipIsAWhale_v006_safe_discover/summary.md",
+      "result": "prepared-pending-in-game-test"
+    },
+    {
+      "sessionId": "2026-05-17_WR_EveryShipIsAWhale_v005_dashboard_console_bridge",
+      "summaryPath": "mods/WR_EveryShipIsAWhale_v001/sessions/2026-05-17_WR_EveryShipIsAWhale_v005_dashboard_console_bridge/summary.md",
+      "result": "prepared-pending-in-game-test"
+    },
+    {
+      "sessionId": "2026-05-16_WR_EveryShipIsAWhale_v004_runtime_prep",
+      "summaryPath": "mods/WR_EveryShipIsAWhale_v001/sessions/2026-05-16_WR_EveryShipIsAWhale_v004_runtime_prep/summary.md",
+      "result": "prepared-pending-in-game-test"
+    },
+    {
+      "sessionId": "2026-05-16_WR_EveryShipIsAWhale_v003_runtime_prep",
+      "summaryPath": "mods/WR_EveryShipIsAWhale_v001/sessions/2026-05-16_WR_EveryShipIsAWhale_v003_runtime_prep/summary.md",
+      "result": "superseded-by-v004"
+    },
+    {
+      "sessionId": "2026-05-15_WR_EveryShipIsAWhale_v001",
+      "summaryPath": "mods/WR_EveryShipIsAWhale_v001/sessions/2026-05-15_WR_EveryShipIsAWhale_v001/summary.md",
+      "result": "built-pending-in-game-test"
+    }
+  ],
+  "knownRisks": [
+    "Windrose is Early Access; inventory UObject structure may change after updates.",
+    "Host/listen-host only. Does not work as client-only.",
+    "Any Piastre increase while armed triggers the bonus, not just boarding rewards.",
+    "Inventory property names are discovered by probing; may need iteration if game structure differs from expected patterns.",
+    "10x multiplier is intentionally high for proof-of-concept testing.",
+    "Dashboard bridge arm/discover commands should only be queued intentionally during a controlled host-side test.",
+    "Deep discovery is disabled by default after a ship-pawn property probe crashed while piloting at sea.",
+    "Static Piastre lookup is disabled by default after StaticFindObject crashed during live discover output.",
+    "Character Editor evidence shows multiple Piastre stacks can exist; runtime tracking must prefer player/default inventory and avoid ship/action copies.",
+    "Guarded UI currency correlation is read-only evidence; matching a visible amount widget does not prove a writable runtime Piastre slot."
+  ],
+  "uninstall": {
+    "strategy": "remove-listed-files",
+    "notes": "Remove WR_EveryShipIsAWhale folder from R5/Binaries/Win64/ue4ss/Mods/ and remove its entry from mods.txt."
+  },
+  "links": {
+    "source": "",
+    "nexus": "",
+    "curseforge": "",
+    "github": ""
+  }
+}

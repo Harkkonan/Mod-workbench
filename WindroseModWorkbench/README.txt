@@ -1,0 +1,69 @@
+Windrose Mod Workbench
+
+This is the rewrite target described in WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md.
+
+Active app:
+- The browser dashboard is now the only active Workbench.
+- The old PowerShell WinForms launcher, `App`, `Modules`, `Profiles`, and `Exports` folders were retired to `Retired\WinFormsWorkbench` for reference only.
+
+Browser dashboard:
+- Double-click `Launch Windrose Mod Workbench Dashboard.cmd`.
+- Open `http://127.0.0.1:8788/` if the browser does not open automatically.
+- Dashboard launchers run the Workbench edit guard before starting the server.
+  If the guard blocks launch, fix the reported file before continuing.
+- The browser page is only the dashboard. Local file work is handled by the local backend so it can still copy UE4SS logs, inspect mod packages, install runtime mods, and copy pak files.
+- Use `Launch Windrose Mod Workbench Dashboard as Admin.cmd` when installing, disabling, or uninstalling mods inside `C:\Program Files (x86)\Steam\steamapps\common\Windrose`. The admin launcher opens `http://127.0.0.1:8789/` so it does not collide with a regular dashboard already running on port `8788`.
+- Use `Launch Windrose Mod Workbench Dashboard Mobile LAN.cmd` when you want phone access on the same Wi-Fi. It opens the desktop dashboard on port `8790`, prints a phone URL and pairing PIN, and exposes only the paired mobile page plus limited mobile bridge/status endpoints to the LAN.
+- Use `Scan Sources` to list packages found under the project `mods` folder and nearby archives.
+- Use the source filter on the Mods page to focus the list on Lua checkers or pak packages.
+- Use `Preview Install` before installing to see the exact copy/enable actions and any existing files that will be backed up.
+- Use the Git tab when a mod is ready to snapshot. It can initialize the clean workspace repo, stage the selected mod, optionally include Workbench and standards docs, block local-only artifacts before commit, set a GitHub origin, commit staged files, and push deliberately.
+
+Dashboard developer safety:
+- After dashboard JavaScript edits, run the Workbench edit guard or Settings
+  health check before launching.
+- If bridge profiles or mobile-safe commands change, verify the desktop
+  dashboard and Mobile/LAN command lists still agree.
+- Launch success is not enough after syntax-sensitive edits; the guard, runtime
+  mod list, and bridge status should all agree.
+
+Active dashboard features:
+- Validate workspace health from the Settings page, including standard mod folders, manifest readability, manifest-listed files, duplicate root/workspace manifests, settings template drift, and accidental generated/local-only files.
+- Save Windrose, UE4SS, Pak, project log, and Companion endpoint paths.
+- Save UnrealPak and the UnrealPak IoStore utilities module path for future pak/IoStore build tests.
+- List installed Pak files.
+- Install, enable, disable, list, and uninstall UE4SS runtime mods such as PirateTreasureDelusion.
+- Label read-only/scout UE4SS Lua tools as Lua checkers and mutating Lua tools as Lua runtime mods in the source picker.
+- Show installed runtime mod versions in the installed mods list and install log.
+- Keep dated runtime backup folders and shared helper folders out of the Installed Runtime Mods list; runtime backups belong under Workbench backups, not beside active UE4SS mods.
+- Select a mod folder or `.7z`/`.zip` archive, inspect package details, and read README/install notes inside the Workbench before installing.
+- Show a package manifest, basic health check, and dry-run install plan before installing.
+- Back up existing runtime mod folders, UE4SS mod list files, or overwritten pak files before install when Backup is checked.
+- Install inspected UE4SS runtime mods or pak packages from the Mods page.
+- Copy the latest game output log from UE4SS into the project so it can be analyzed after in-game tool runs.
+- Create a latest-log handoff note for analysis after copying the game output log.
+- Load and search the copied log.
+- Send profile-routed console/dashboard bridge commands from the Logs page through file-backed command bridges, with one durable pending command per bridge profile and an acknowledgement file from the game runtime.
+- Current dashboard bridge profiles include Pirate Treasure Delusion (`ptd`), Every ship is a Whale (`whale`), Alpha Goat Project (`agp`), Follow the Ball (`ball`), and TradeNetwork Drowned Merchant Visual (`tn`).
+- Show Mobile/LAN Companion connection details from the Logs page. The normal dashboard stays desktop-only; LAN mode serves a paired phone page that can refresh status, queue mobile-safe console bridge commands, clear pending bridge commands, and prepare the latest-log handoff.
+- Search the local FModel export tree from the Assets page.
+- Preview readable local asset JSON/TXT/MD exports in the browser dashboard.
+- Attach selected local asset paths to ignored research notes under `_analysis\WindroseAssetLibrary`.
+- Build a metadata-only Asset index for large FModel exports before opening individual JSON files.
+- Save Asset search result snapshots and reload them later without rescanning the full FModel export tree.
+- Create Asset research request dossiers from a mod question, gathering matching FModel paths, saved searches, local reference notes, tracked mod/research notes, recent UE4SS log evidence, and candidate relationship seeds.
+- Initialize and manage the clean workspace Git repo from the Git tab, with a safety gate that refuses generated packages, logs, dumps, binaries, backups, local asset-library output, and machine settings before commit.
+
+Log-driven mod rule:
+- When a mod adds or changes UE4SS log markers, scout blocks, hotkey diagnostics, or version/load lines, update the dashboard `Copy + Prepare Analysis` handoff patterns before testing that mod.
+- After the in-game test, press `Copy + Prepare Analysis` and confirm the handoff file includes the lines Codex needs to review.
+
+FModel asset-library rule:
+- The FModel export tree is local reference material only. Keep extracted game-owned content ignored by Git and out of shared mod packages.
+- Use the Asset page to find asset paths and property evidence, then pair those findings with UE4SS logs or in-game tests.
+- Use `Attach Reference` for asset paths worth remembering. It writes local-only notes instead of copying bulk game assets into tracked docs.
+- For large exports, use `Build Index` first. Review file counts, folder summaries, and recent paths before turning on JSON content search or previewing files.
+- Use `Save Results` after an expensive Asset search. The saved search can be loaded later from the Saved searches list; it is a snapshot, so rerun and resave it after new FModel exports.
+- Use `Create Dossier` when a mod needs "everything we know" for a target. The dossier is a local-only handoff under `_analysis\WindroseAssetLibrary\requests`; promote only conclusions, paths, evidence, and confidence into durable shared docs.
+
+Retired WinForms-only ideas such as Companion capture sessions and export zips are preserved under `Retired\WinFormsWorkbench` until they are rebuilt for the browser dashboard. Browser-dashboard bridge profiles now exist for console command routing; old WinForms profile workflows remain retired.
