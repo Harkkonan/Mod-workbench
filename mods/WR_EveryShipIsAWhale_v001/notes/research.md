@@ -61,6 +61,13 @@ Conclusion:
 
 The live boarding-completion reward appears to come from a runtime scenario/business-rule path, not directly from the cooked tables patched by the first package.
 
+Stage 5 cooked-pak review:
+
+- Current ignored files stay local evidence: `build.ps1`, `source/every-ship-is-a-whale-overrides.json`, and `stage/R5`.
+- `stage/R5` is generated/extracted cooked-data output and must not be tracked.
+- The override spec can inform a future clean lab spec, but the current ignored file should not be force-added.
+- Full decision record: `mods/WR_EveryShipIsAWhale_v001/notes/cooked-pak-experiment-review-2026-05-17.md`.
+
 ## Runtime Evidence
 
 The Boarding Completion Scout line found the most relevant runtime neighborhood:

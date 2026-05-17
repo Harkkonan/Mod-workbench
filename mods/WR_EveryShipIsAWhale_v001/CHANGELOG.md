@@ -1,5 +1,11 @@
 # Every ship is a Whale! Changelog
 
+## Stage 5 cooked-pak review - 2026-05-17
+
+- Decided the current cooked-pak experiment stays ignored as local evidence.
+- Kept `build.ps1`, `source/every-ship-is-a-whale-overrides.json`, and `stage/R5` out of Git.
+- Added a tracked decision note explaining that safe source can be extracted later only as a fresh reviewed spec, not by promoting generated/extracted files.
+
 ## 0.2.8 - 2026-05-17
 
 - Added `v010-guarded-ui-currency-correlation`.

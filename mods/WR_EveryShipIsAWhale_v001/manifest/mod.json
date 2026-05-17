@@ -28,7 +28,20 @@
     "rewardMode": "runtimeInventoryMonitor",
     "piastreMultiplier": "10x",
     "scope": "runtime boarding reward detection via safe-shallow inventory polling, Character Editor Piastre identifiers, dashboard console bridge testing, and guarded read-only UI currency correlation",
-    "futureModes": "timeWindowMultiplier, timeWindowCorruption, timeWindowPotionCorruption"
+    "futureModes": "timeWindowMultiplier, timeWindowCorruption, timeWindowPotionCorruption",
+    "cookedPakExperimentDecision": "keep-current-cooked-pak-files-ignored-local-evidence"
+  },
+  "reviewDecisions": {
+    "cookedPakExperiment20260517": {
+      "decision": "keep-ignored-local-evidence",
+      "decisionPath": "mods/WR_EveryShipIsAWhale_v001/notes/cooked-pak-experiment-review-2026-05-17.md",
+      "ignoredPaths": [
+        "mods/WR_EveryShipIsAWhale_v001/build.ps1",
+        "mods/WR_EveryShipIsAWhale_v001/source/every-ship-is-a-whale-overrides.json",
+        "mods/WR_EveryShipIsAWhale_v001/stage/R5"
+      ],
+      "safeFuturePath": "Create a fresh tracked lab spec from reviewed conclusions only; do not promote the current ignored build script, spec, generated stage tree, or pak output."
+    }
   },
   "runtimeMarkers": {
     "version": "v010-guarded-ui-currency-correlation",
@@ -157,7 +170,8 @@
     "Deep discovery is disabled by default after a ship-pawn property probe crashed while piloting at sea.",
     "Static Piastre lookup is disabled by default after StaticFindObject crashed during live discover output.",
     "Character Editor evidence shows multiple Piastre stacks can exist; runtime tracking must prefer player/default inventory and avoid ship/action copies.",
-    "Guarded UI currency correlation is read-only evidence; matching a visible amount widget does not prove a writable runtime Piastre slot."
+    "Guarded UI currency correlation is read-only evidence; matching a visible amount widget does not prove a writable runtime Piastre slot.",
+    "The old cooked-pak experiment remains ignored local evidence. Its stage/R5 tree is generated/extracted cooked-data output and must not be tracked."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",

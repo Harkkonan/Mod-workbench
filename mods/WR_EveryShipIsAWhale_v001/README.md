@@ -83,6 +83,18 @@ Current evidence gate:
 - Treat Character Editor Agent Piastre evidence as target mapping, not proof that a live grant is safe.
 - Do not arm or rely on reward grants until the log proves a real tracked Piastre slot, not just visible UI amount text.
 
+## Cooked-Pak Experiment Decision
+
+Stage 5 review keeps the old cooked-pak experiment as ignored local evidence.
+Do not force-add `build.ps1`, `source/every-ship-is-a-whale-overrides.json`, or
+`stage/R5`. The staged `R5` tree contains generated/extracted loot-table JSON
+and is unsafe to track. A safe tracked cooked-data lab spec may be created later
+only from reviewed conclusions, not by promoting the current ignored files.
+
+Decision record:
+
+- `notes/cooked-pak-experiment-review-2026-05-17.md`
+
 ## Compatibility
 
 This can stack with other mods that grant Piastre or change inventory values. Disable one mod if rewards become larger than intended.
