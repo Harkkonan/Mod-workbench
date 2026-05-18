@@ -1,7 +1,7 @@
 Pirate Treasure Delusion
 
 Current build:
-v0.51-guarded-slot-count-paint
+v0.53-currency-lore-framework
 
 Purpose:
 This is a tiny, separate UE4SS mod for finding whether Windrose exposes
@@ -13,6 +13,21 @@ costs, prices, recipes, or currency values. It only tries to change selected
 visible UI text widgets for the current UI session after Piastre/Guinea text is
 detected.
 
+Currency lore:
+CurrencyLoreTooltipFramework controls the lore text. Global settings live in
+Scripts\Config\CurrencyLoreTooltip\settings.json. Active theme packs live in
+Scripts\Config\CurrencyLoreTooltip\themes. Add/edit short messages there; the
+Lua only chooses from configured pools. If settings or theme files are missing,
+invalid, or empty, the tooltip falls back to the original visible amount.
+
+Drowned Merchant integration:
+This build does not depend on TradeNetwork or any market mod being loaded. If a
+Drowned Merchant market provider exists, it can write
+Scripts\CurrencyLoreMarketState.txt with key=value lines such as state=active,
+offeringName=Black Salt Ledger, and timeRemaining=4m. Market messages take
+priority only while that state is present or a configured market window is
+active.
+
 Fantasy:
 The pirate does not understand money as accounting. Gold and silver are simply
 treasure. Eventually, visible treasure counts should be able to show as something
@@ -21,8 +36,8 @@ source is a future pirate head-slot item.
 
 Current hotkeys:
 F4 - Hover Piastre or Guinea, then press F4 to repaint the expanded tooltip
-     amount and guarded matching inventory slot badge as the configured
-     full-stack treasure number.
+     amount with a lore message. The old guarded matching inventory slot badge
+     painter remains disabled after the v0.51 Piastre crash.
 F5 - Read-only marker-only equipment check. Use before and after equipping the
      chosen head item. This should finish quickly.
 F6 - Read-only inventory/equipment screen scout. Open the inventory/equipment
@@ -56,7 +71,7 @@ ptd session X - label this test run in log markers
 ptd mark X    - add a timestamped marker before or after an in-game action
 ptd handoff   - print compact status and Workbench handoff markers
 ptd status    - show current mod state, last scan, paint result, and log path
-ptd config    - show key safety/config toggles
+ptd config    - show key safety/config toggles plus currency lore status
 ptd safe      - show mutation/safety switches
 PTD command bridge allowlist: ping, status, cockpit, goals, research, currency,
 paint, equipment, panel, effects, classes, hunt, piastre, guinea, stop, route,
@@ -78,8 +93,8 @@ What v0.20 keeps from v0.13:
 4. Avoids the old broad context logging by default.
 5. Gives Piastre and Guinea text matches their own target budget.
 6. If Piastre/Guinea text is found in a live tooltip, tries to set that same
-   tooltip's sibling amount text widget to that coin's configured full-stack
-   display number.
+   tooltip's sibling amount text widget to the configured lore tooltip string,
+   or the old full-stack display number when lore is disabled.
 7. Repaints the same tooltip amount a few times over 600 ms in case the game
    redraws the count immediately after F4.
 8. Replaces the old broad icon-count painter with a guarded slot badge painter
@@ -88,7 +103,7 @@ What v0.20 keeps from v0.13:
 9. Optionally prints a tiny property-name catalog only if explicitly enabled in
    Scripts\config.txt.
 
-What v0.51 includes:
+What v0.53 includes:
 1. F5 is now a marker-only read-only equipment check after v0.20 froze during
    deep equipment probing.
 2. It follows the local player to R5PlayerEquipment and prints only short
@@ -183,7 +198,13 @@ What v0.51 includes:
 44. v0.51 adds guarded slot badge painting. It reads the pre-paint tooltip
     amount, looks for one visible inventory slot count with the same number,
     paints that badge to 9999, and skips with an `ambiguous` marker if more
-    than one candidate matches.
+    than one candidate matches. After the first Piastre smoke crash, this path
+    remains disabled by default.
+45. v0.53 upgrades the tooltip paint into CurrencyLoreTooltipFramework. It
+    loads settings plus theme packs from Config\CurrencyLoreTooltip, supports
+    message objects, weights, cooldowns, market/timing conditions, placeholders,
+    activeThemeIds, and the Harbor Ledger community example. The old
+    CurrencyLoreTooltipMessages.json file remains a legacy fallback.
 
 What v0.20 does not do:
 - No inventory mutation.
@@ -192,7 +213,8 @@ What v0.20 does not do:
 - No hooks.
 - No startup scanning.
 - No broad actor scan.
-- No inventory/save mutation; guarded slot badge display text only.
+- No inventory/save mutation; guarded slot badge display text stays disabled by
+  default after the v0.51 Piastre crash.
 
 Install:
 1. Copy this folder to:

@@ -23,6 +23,7 @@ const MOBILE_JSON_BODY_LIMIT_BYTES = 16 * 1024;
 const dashboardDir = __dirname;
 const rootDir = path.dirname(dashboardDir);
 const projectDir = path.dirname(rootDir);
+const archivedOneDriveWorkspaceDir = path.join(os.homedir(), "OneDrive", "Documents", "Mod workbench");
 const webDir = path.join(dashboardDir, "web");
 const settingsPath = path.join(rootDir, "settings.json");
 const statusLogPath = path.join(rootDir, "status.log");
@@ -399,9 +400,12 @@ function expandArchiveToCache(archivePath) {
 
 function resolvePackageRoot(inputPath) {
   if (!inputPath || !inputPath.trim()) throw new Error("Enter a mod folder or archive path first.");
-  if (!fs.existsSync(inputPath)) throw new Error(`Mod source not found: ${inputPath}`);
-  let root = inputPath;
+  const resolvedInput = path.resolve(inputPath.trim());
+  assertNotArchivedWorkspaceSource(resolvedInput);
+  if (!fs.existsSync(resolvedInput)) throw new Error(`Mod source not found: ${resolvedInput}`);
+  let root = resolvedInput;
   if (!fs.statSync(root).isDirectory()) root = expandArchiveToCache(root);
+  assertNotArchivedWorkspaceSource(root);
   if (looksLikePackage(root)) return root;
   const dirs = walkDirs(root);
   const candidate = dirs.find(looksLikePackage);
@@ -702,6 +706,7 @@ function discoverModSources() {
     const manifestInfo = readPackageManifest(itemPath);
     const manifest = manifestInfo.manifest || {};
     if (manifest.modType === "ue4ss-lua") {
+      if ((manifest.installTargets || []).includes("workbench-utility") || manifest.variants?.utilityType) return "Lua utility";
       const markerText = JSON.stringify([manifest.releaseChannel, manifest.summary, manifest.variants || {}]).toLowerCase();
       return /scout|checker|check|read-only|diagnostic/.test(markerText) ? "Lua checker" : "Lua runtime mod";
     }
@@ -731,7 +736,8 @@ function discoverModSources() {
       const modFolder = path.join(modsRoot, entry.name);
       if (isIgnored(modFolder)) continue;
       if (looksLikePackage(modFolder)) {
-        addSource(modFolder, displayKindForPackage(modFolder), entry.name);
+        const packageKind = displayKindForPackage(modFolder);
+        addSource(modFolder, packageKind.replace(/^Lua checker$/, "Lua checker package").replace(/^Lua runtime mod$/, "Lua runtime package").replace(/^Lua utility$/, "Lua utility package"), entry.name);
       }
 
       const sourceUe4ss = path.join(modFolder, "source", "ue4ss");
@@ -740,7 +746,13 @@ function discoverModSources() {
           const runtimePath = path.join(sourceUe4ss, child.name);
           if (child.isDirectory() && fs.existsSync(path.join(runtimePath, "Scripts"))) {
             const parentKind = displayKindForPackage(modFolder);
-            const childKind = /scout|checker|check|diagnostic/i.test(child.name) ? "Lua checker" : parentKind === "Pak package" ? "Lua runtime mod" : parentKind;
+            const childKind = /scout|checker|check|diagnostic/i.test(child.name) || parentKind === "Lua checker"
+              ? "Lua checker source"
+              : parentKind === "Lua utility"
+                ? "Lua utility source"
+                : parentKind === "Pak package" || parentKind === "Lua runtime mod"
+                  ? "Lua runtime source"
+                  : parentKind;
             addSource(runtimePath, childKind, child.name);
           }
         }
@@ -1189,7 +1201,7 @@ function createLogHandoff(settings) {
     /EquipmentItems|EquipmentSlotsView|ReplicatedEquippedItemsArray|R5BLInventorySlotView|equipment-array|equipment-value|DefaultEquipment/i,
     /BP_InventoryEquipmentManager_SC|WBP_PlayerEquipment_Panel|WBP_InventorySlot_Default|WBP_InventorySlot_Base|WBP_VirtualSlot|PlayerEquipmentWidget|R5DefaultInventoryVM|DA_InventoryAndEquipment_IP/i,
     /status\/effects ui scout|status-effect-ui-text|status-effect-ui-class|status effect row scout|status-effect-row|status row field scout|status-row-object|status-row-field|status-row-field-prop|status-row-field-scout skipped|status buff widget scout|status-buff-widget|status-buff-widget-value|status-buff-widget-prop|status-buff-widget-class|status-buff-widget-scout skipped|struct-probe|disabled-after-crash|WBP_CharacterStats_ScreenBig|WBP_CharacterBuff|WBP_CharacterBuffDescription|BP_HFSM_InventoryAndEquipment|BP_LongEffectPanelMounter_SC|BP_AdditionalStatsScreenEffects_SC|WBP_LongEffectsPanel/i,
-    /console-interface|console-status|console-event|console-goals|console-goals-hotkey|console-cockpit|console-research|console-currency|console-mark|console-route|console-handoff|dashboard-bridge|dashboard-command|dashboard_command|dashboard_bridge|console_command|console_status_key|console_goals_key|RegisterConsoleCommandHandler|ptd ping|ptd cockpit|ptd now|ptd awesome|ptd next|ptd goals|ptd research|ptd currency|ptd currencies|ptd coins|ptd wallet|ptd targets|ptd evidence|ptd hunt|ptd piastre|ptd guinea|ptd arm|ptd watch|ptd treasure|ptd stop|ptd disarm|ptd route|ptd session|ptd mark|ptd handoff|ptd status|ptd safe|ptd paint|ptd equipment|ptd panel|ptd effects|ptd classes|treasure-hunt|piastre_hunt|slot_badge_piastre|itemParams|DA_DID_Misc_CoinPiastre|DA_DID_Misc_CoinGuinea|file-log enabled|file-log failed/i,
+    /console-interface|console-status|console-event|console-goals|console-goals-hotkey|console-cockpit|console-research|console-currency|console-mark|console-route|console-handoff|dashboard-bridge|dashboard-command|dashboard_command|dashboard_bridge|console_command|console_status_key|console_goals_key|RegisterConsoleCommandHandler|ptd ping|ptd cockpit|ptd now|ptd awesome|ptd next|ptd goals|ptd research|ptd currency|ptd currencies|ptd coins|ptd wallet|ptd targets|ptd evidence|ptd hunt|ptd piastre|ptd guinea|ptd arm|ptd watch|ptd treasure|ptd stop|ptd disarm|ptd route|ptd session|ptd mark|ptd handoff|ptd status|ptd safe|ptd paint|ptd equipment|ptd panel|ptd effects|ptd classes|treasure-hunt|piastre_hunt|slot_badge_piastre|currency-lore|currency_lore|CurrencyLoreTooltipFramework|CurrencyLoreTooltipMessages|activeThemeIds|drowned_merchant_default|harbor_ledger|itemParams|DA_DID_Misc_CoinPiastre|DA_DID_Misc_CoinGuinea|file-log enabled|file-log failed/i,
     /Starting Lua mod 'WR_BoardingCompletionScout'|\[WR_BoardingCompletionScout\]|boarding-completion-scout|boarding-snapshot|boarding-object|boarding-field|boarding-text|boarding-class|BP_AIShip_Ketch_BlackbeardLeader|R5ScenarioComponent_ForShip|R5ScenarioEventComponent|R5BLInventoryView|BP_Mob_Crew_.*Blackbeard|GA_PlayerControlledBoarding|R5BoardingParams|R5BoardingChestParams/i,
     /Starting Lua mod 'WR_EveryShipIsAWhale'|\[WR_EveryShipIsAWhale\]|v010-guarded-ui-currency-correlation|v009-character-editor-currency-map|v008-ui-currency-scout|v007-no-static-lookup|v006-safe-discover|v005-dashboard-console-bridge|v004-runtime-inventory-scan-hardening|v003-runtime-game-thread-polling|ARMED|DISARMED|REWARD-DETECTED|grant-success|grant-failed|grant-verify-failed|window-expired|piastre-slot|piastre-tracking|piastre-ref-found|piastre-slots-found|tracked-piastre|total-piastre|currency-target|currency-secondary|poll-failed|LoopAsync unavailable|whale ping|whale cockpit|whale status|whale discover|whale discovery|whale ui|whale currency|whale arm|whale disarm|whale route|whale handoff|console-interface|console-status|console-event|console-goals|console-route|console-cockpit|console-mark|console-handoff|dashboard-bridge|dashboard-command|dashboard_command|discovery-mode|discovery-skip|discovery-class|piastre-scan-class|static-piastre-lookup|ui-currency|ui-currency-target|ui-currency-tooltip-amount|ui-currency-guarded-summary|ui-currency-guarded-candidate|ui-currency-guarded-skip/i,
     /Starting Lua mod 'AlphaGoatProject'|\[AlphaGoatProject\]|v003-dashboard-console-bridge-apex-goats|v002-runtime-goat-population-strength-aggression-pass|agp ping|agp cockpit|agp status|agp report|agp apply|agp apex|agp hunt|agp handoff|goat-candidate|field-change|goat-health|goat-damage|goat-aggressive|goat-aggro-range|goat-attack-range|goat-spawn-count|goat-respawn-target|apply-pass|apex-profile|console-interface|console-status|console-event|console-goals|console-route|console-cockpit|console-mark|console-handoff|dashboard-bridge|dashboard-command|dashboard_command/i,
@@ -1205,7 +1217,7 @@ function createLogHandoff(settings) {
   const trackedMarkerNotes = [
     "errors, warnings, crashes, fatal lines",
     "PirateTreasureDelusion load/version lines",
-    "PirateTreasureDelusion v0.51/v0.50/v0.49/v0.48/v0.47/v0.46/v0.45/v0.44/v0.43/v0.42/v0.41/v0.40/v0.39/v0.38/v0.37/v0.36/v0.35/v0.30 version lines, guarded slot badge markers, console workflow markers, currency target dossier markers, Piastre-focused hunt markers, treasure-hunt watch markers, research-target markers, dashboard command-surface markers, dashboard bridge markers, ConsoleEnablerMod compatibility, no-console goal hotkeys, loaded-mod console goals, cockpit summaries, console-interface registration, and ptd status/action summaries",
+    "PirateTreasureDelusion v0.53/v0.51/v0.50/v0.49/v0.48/v0.47/v0.46/v0.45/v0.44/v0.43/v0.42/v0.41/v0.40/v0.39/v0.38/v0.37/v0.36/v0.35/v0.30 version lines, CurrencyLoreTooltipFramework and currency lore markers, disabled guarded slot badge markers, console workflow markers, currency target dossier markers, Piastre-focused hunt markers, treasure-hunt watch markers, research-target markers, dashboard command-surface markers, dashboard bridge markers, ConsoleEnablerMod compatibility, no-console goal hotkeys, loaded-mod console goals, cockpit summaries, console-interface registration, and ptd status/action summaries",
     "focused-equipment-scout, equipment panel widget-tree scout, equipment-ui scout, and equipment-status-class-hunt blocks",
     "R5PlayerEquipment / EquipmentItems / EquipmentSlotsView references",
     "ReplicatedEquippedItemsArray and R5BLInventorySlotView references",
@@ -1219,7 +1231,7 @@ function createLogHandoff(settings) {
     "TradeNetworkScout lines including v003/v002/v001 load, F5 asset-scout, F6 trade-object-scout, F7 authority-function-scout, F8 disabled scans, target assets, trade objects, market/contract/permit/delivery/package terms, and authority function output",
     "TradeNetworkDrownedMerchantVisual lines including v005/v004/v003/v002/v001 load, tn console/dashboard bridge markers, report/apply/rebuild/portrait/restore commands, booth-scan, buyer-scan, apply-scan, mesh-step and composite-step breadcrumbs, rebuild-scan, direct mesh evidence, refresh-method lines, trade UI portrait scout output, drowned mesh/material evidence, and errors or crashes",
     "HeadSlot / HeadItem / Hat / Helmet / Mask references",
-    "tooltip display-paint, display-repaint, guarded icon-count-paint, icon-count-repaint, tooltip_counts, icon_paints, and ambiguous-skip lines"
+    "tooltip display-paint, display-repaint, currency-lore, disabled guarded icon-count-paint, icon-count-repaint, tooltip_counts, icon_paints, and ambiguous-skip lines"
   ];
   const interesting = lines.filter((line) => interestingPatterns.some((pattern) => pattern.test(line)));
   const folder = path.join(projectDir, "_analysis", "WindroseModWorkbench");
@@ -1234,12 +1246,12 @@ function createLogHandoff(settings) {
     "",
     "## What To Ask Codex",
     "",
-    "Analyze the copied UE4SS.log after my in-game mod test. If this is a Pirate Treasure Delusion test, focus on the latest v0.51 guarded slot badge paint, v0.50 currency target dossier, v0.49 Piastre-focused treasure hunt workflow, v0.48 treasure-hunt watch workflow, v0.47 dashboard command-surface workflow, v0.46 research-target workflow, v0.45 dashboard bridge, and v0.44/v0.43 test cockpit workflow: ConsoleEnablerMod load, F10/Tilde console access, dashboard dropdown commands, dashboard-bridge watching/command-received/command-ack markers for ptd currency, ptd piastre, ptd guinea, ptd hunt, ptd stop, ptd paint, ptd session slot_badge_piastre, ptd session piastre_hunt, and ptd session research_targets, console-currency lines, ptd currency/currencies/coins/wallet output, Agent Edit export label, maxStackSize=9999, Piastre and Guinea itemParams, item.itemParams/count save-facing field notes, no_inventory_writes safety lines, treasure-hunt armed/tick/disarmed markers including target=piastre or target=guinea, target-tooltip-root lines, display-paint/display-repaint lines, guarded icon-count-paint/icon-count-repaint lines, tooltip_counts, icon_paints, ambiguous/no-guarded-candidate skips, console-research lines, ptd research/targets/evidence output, WBP_Tooltip_Item_C, txt_ItemName, txt_Amount, WBP_Currency_Item_C, dashboard command ids, F11 console-goals-hotkey output, console-event command IDs, session labels, console-cockpit summaries, the cockpit effects safety line such as effects_mode=shallow-safe, console-goals output, enabled UE4SS mods listed by ptd goals/cockpit, console-mark labels, console-route output, console-handoff markers, F9 console-status lines, ptd status/action summaries, F5 focused-marker block, safe F6 equipment panel widget-tree lines, equipment-widget-global samples with class_index/class_total/index_window, F7 status/effects UI text lines, F7 status-effect-row lines, status-row-field-scout skipped and status-buff-widget-scout skipped markers, WBP_CharacterStats_ScreenBig / WBP_CharacterBuff / WBP_CharacterBuffDescription evidence, custom inventory slot widget class counts, R5PlayerEquipment, tooltip paint results, next-best-command lines, and any errors or crashes. If this is an Every ship is a Whale! boarding test, focus on WR_EveryShipIsAWhale v010/v009/v008/v007/v006/v005/v004/v003 load, console-interface registration, dashboard-bridge watching/command-received/command-ack markers, whale cockpit/status/goals/route/handoff output, Character Editor currency target markers, safe-discover markers such as discovery-mode safe-shallow, discovery-skip, discovery-class begin/end, piastre-scan-class begin/end, static-piastre-lookup skipped, guarded UI currency scout markers such as ui-currency-target, ui-currency-tooltip-amount, ui-currency-guarded-summary, ui-currency-guarded-candidate, and ui-currency-guarded-skip, console-event command IDs, session labels, console-mark labels, F10 console-status lines, F9 or whale arm ARMED/DISARMED, Piastre slot discovery, piastre-tracking source/owner/module/score, REWARD-DETECTED, grant-success or grant-failed markers, final Piastre counts, and any errors or crashes. If this is an Alpha Goat Project test, focus on AlphaGoatProject v003/v002 load, console-interface registration, dashboard-bridge watching/command-received/command-ack markers, agp cockpit/status/goals/route/handoff output, console-event command IDs, session labels, console-mark labels, agp report/apply/apex/hunt command results, goat-candidate lines, field-change lines for goat-health/goat-damage/goat-aggressive/goat-aggro-range/goat-attack-range/goat-spawn-count/goat-respawn-target, apex-profile output, apply-pass summaries, counts for goat_matches/spawner_matches/components_touched/fields_changed, and any errors or crashes. If this is a Boarding Completion Scout test, focus on WR_BoardingCompletionScout F9 arm windows, boarding-snapshot timing, active ship/scenario/inventory objects, boarding-text lines, and any class/function hunt output. If this is a TradeNetworkScout test, focus on F5 asset-scout target resolution, F6 trade-object-scout loaded objects, F7 authority-function-scout output, F8 disabled-scan markers, price/stock/output/quantity fields, market/contract/permit/delivery/package/unlock evidence, authority/server/buy/craft functions, warnings, missing end markers, and crashes. If this is a TradeNetwork drowned merchant visual test, focus on TradeNetworkDrownedMerchantVisual v005/v004/v003/v002/v001 load, console-interface registration, dashboard-bridge watching/command-received/command-ack markers, tn cockpit/status/goals/route/handoff output, console-event command IDs, session labels, target-specific report/apply/rebuild/portrait/restore evidence, booth-scan, buyer-scan, apply-scan, apply buyer lines, mesh-step and composite-step breadcrumbs, direct Mesh/SkinnedAsset/material evidence, refresh-method skip lines, trade UI portrait scout lines, mesh/composite/material/weapon visibility logs, interaction component state, no AI/combat/faction/loot side effects, trade UI unchanged notes, and any errors or crashes.",
+    "Analyze the copied UE4SS.log after my in-game mod test. If this is a Pirate Treasure Delusion test, focus on the latest v0.53 CurrencyLoreTooltipFramework, v0.51 disabled guarded slot badge paint, v0.50 currency target dossier, v0.49 Piastre-focused treasure hunt workflow, v0.48 treasure-hunt watch workflow, v0.47 dashboard command-surface workflow, v0.46 research-target workflow, v0.45 dashboard bridge, and v0.44/v0.43 test cockpit workflow: ConsoleEnablerMod load, F10/Tilde console access, dashboard dropdown commands, dashboard-bridge watching/command-received/command-ack markers for ptd currency, ptd piastre, ptd guinea, ptd hunt, ptd stop, ptd paint, ptd session slot_badge_piastre, ptd session piastre_hunt, and ptd session research_targets, currency-lore framework loaded/status/themes/active/pool/id/market/message lines, Drowned Merchant market state file notes, console-currency lines, ptd currency/currencies/coins/wallet output, Agent Edit export label, maxStackSize=9999, Piastre and Guinea itemParams, item.itemParams/count save-facing field notes, no_inventory_writes safety lines, treasure-hunt armed/tick/disarmed markers including target=piastre or target=guinea, target-tooltip-root lines, display-paint/display-repaint lines, guarded icon-count-paint/icon-count-repaint lines, tooltip_counts, icon_paints, ambiguous/no-guarded-candidate skips, console-research lines, ptd research/targets/evidence output, WBP_Tooltip_Item_C, txt_ItemName, txt_Amount, WBP_Currency_Item_C, dashboard command ids, F11 console-goals-hotkey output, console-event command IDs, session labels, console-cockpit summaries, the cockpit effects safety line such as effects_mode=shallow-safe, console-goals output, enabled UE4SS mods listed by ptd goals/cockpit, console-mark labels, console-route output, console-handoff markers, F9 console-status lines, ptd status/action summaries, F5 focused-marker block, safe F6 equipment panel widget-tree lines, equipment-widget-global samples with class_index/class_total/index_window, F7 status/effects UI text lines, F7 status-effect-row lines, status-row-field-scout skipped and status-buff-widget-scout skipped markers, WBP_CharacterStats_ScreenBig / WBP_CharacterBuff / WBP_CharacterBuffDescription evidence, custom inventory slot widget class counts, R5PlayerEquipment, tooltip paint results, next-best-command lines, and any errors or crashes. If this is an Every ship is a Whale! boarding test, focus on WR_EveryShipIsAWhale v010/v009/v008/v007/v006/v005/v004/v003 load, console-interface registration, dashboard-bridge watching/command-received/command-ack markers, whale cockpit/status/goals/route/handoff output, Character Editor currency target markers, safe-discover markers such as discovery-mode safe-shallow, discovery-skip, discovery-class begin/end, piastre-scan-class begin/end, static-piastre-lookup skipped, guarded UI currency scout markers such as ui-currency-target, ui-currency-tooltip-amount, ui-currency-guarded-summary, ui-currency-guarded-candidate, and ui-currency-guarded-skip, console-event command IDs, session labels, console-mark labels, F10 console-status lines, F9 or whale arm ARMED/DISARMED, Piastre slot discovery, piastre-tracking source/owner/module/score, REWARD-DETECTED, grant-success or grant-failed markers, final Piastre counts, and any errors or crashes. If this is an Alpha Goat Project test, focus on AlphaGoatProject v003/v002 load, console-interface registration, dashboard-bridge watching/command-received/command-ack markers, agp cockpit/status/goals/route/handoff output, console-event command IDs, session labels, console-mark labels, agp report/apply/apex/hunt command results, goat-candidate lines, field-change lines for goat-health/goat-damage/goat-aggressive/goat-aggro-range/goat-attack-range/goat-spawn-count/goat-respawn-target, apex-profile output, apply-pass summaries, counts for goat_matches/spawner_matches/components_touched/fields_changed, and any errors or crashes. If this is a Boarding Completion Scout test, focus on WR_BoardingCompletionScout F9 arm windows, boarding-snapshot timing, active ship/scenario/inventory objects, boarding-text lines, and any class/function hunt output. If this is a TradeNetworkScout test, focus on F5 asset-scout target resolution, F6 trade-object-scout loaded objects, F7 authority-function-scout output, F8 disabled-scan markers, price/stock/output/quantity fields, market/contract/permit/delivery/package/unlock evidence, authority/server/buy/craft functions, warnings, missing end markers, and crashes. If this is a TradeNetwork drowned merchant visual test, focus on TradeNetworkDrownedMerchantVisual v005/v004/v003/v002/v001 load, console-interface registration, dashboard-bridge watching/command-received/command-ack markers, tn cockpit/status/goals/route/handoff output, console-event command IDs, session labels, target-specific report/apply/rebuild/portrait/restore evidence, booth-scan, buyer-scan, apply-scan, apply buyer lines, mesh-step and composite-step breadcrumbs, direct Mesh/SkinnedAsset/material evidence, refresh-method skip lines, trade UI portrait scout lines, mesh/composite/material/weapon visibility logs, interaction component state, no AI/combat/faction/loot side effects, trade UI unchanged notes, and any errors or crashes.",
     "If this is a Follow the Ball test, focus on WR_FollowTheBall v001 load, console-interface registration, dashboard-bridge watching/command-received/command-ack markers, ball cockpit/status/goals/route/handoff output, ball targets output as a report-only preview, visual-target and visual-target-selected lines for Galen/JohnDoe/boars, target-set coordinates after F8 or ball target, target-not-chosen blocks if arming was tried early, candidate-report begin/end, goat horn or dropped-item candidate class lines, ARMED/DISARMED, pull-tick scanned/matched/moved counts, class-hunt output, move-method-failed markers, and any errors or crashes.",
     "",
     "## Current Focus",
     "",
-    "- Pirate Treasure Delusion v0.51 guarded slot badge paint, v0.50 currency target dossier, v0.49 Piastre-focused hunt, v0.48 treasure-hunt watch, v0.47 dashboard command surface, v0.46 research targets, v0.45 dashboard bridge, v0.44/v0.43 cockpit workflow, shallow-safe effects workflow, and F11 no-console goals hotkey",
+    "- Pirate Treasure Delusion v0.53 CurrencyLoreTooltipFramework, v0.51 disabled guarded slot badge paint, v0.50 currency target dossier, v0.49 Piastre-focused hunt, v0.48 treasure-hunt watch, v0.47 dashboard command surface, v0.46 research targets, v0.45 dashboard bridge, v0.44/v0.43 cockpit workflow, shallow-safe effects workflow, and F11 no-console goals hotkey",
     "- Head-slot equipment trigger research",
     "- Every ship is a Whale! boarding-completion reward research",
     "- WR_EveryShipIsAWhale v010 guarded UI currency correlation, Character Editor currency map, safe discovery, dashboard bridge, and runtime Piastre grant test",
@@ -3887,9 +3899,23 @@ function sha256File(filePath) {
 }
 
 function assertInside(root, candidate) {
-  const rootWithSep = path.resolve(root) + path.sep;
-  const resolved = path.resolve(candidate);
-  if (resolved !== path.resolve(root) && !resolved.startsWith(rootWithSep)) throw new Error(`Refusing path outside allowed root: ${candidate}`);
+  if (!isInsideOrSame(root, candidate)) throw new Error(`Refusing path outside allowed root: ${candidate}`);
+}
+
+function isInsideOrSame(root, candidate) {
+  const resolvedRoot = path.resolve(root);
+  const resolvedCandidate = path.resolve(candidate);
+  const normalize = (value) => process.platform === "win32" ? value.toLowerCase() : value;
+  const rootForCompare = normalize(resolvedRoot);
+  const candidateForCompare = normalize(resolvedCandidate);
+  const rootWithSep = rootForCompare.endsWith(path.sep) ? rootForCompare : rootForCompare + path.sep;
+  return candidateForCompare === rootForCompare || candidateForCompare.startsWith(rootWithSep);
+}
+
+function assertNotArchivedWorkspaceSource(candidate) {
+  if (isInsideOrSame(archivedOneDriveWorkspaceDir, candidate) && !isInsideOrSame(projectDir, candidate)) {
+    throw new Error(`Refusing archived OneDrive workspace mod source: ${candidate}. Use ${path.join(projectDir, "mods")} or copy reviewed files into the active C:\\Dev workspace first.`);
+  }
 }
 
 function escapeRegExp(value) {

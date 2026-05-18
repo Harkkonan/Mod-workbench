@@ -2,11 +2,17 @@
 
 Pirate Treasure Delusion is a UE4SS Lua runtime tool for Windrose.
 
-Current workbench build: `v0.51-guarded-slot-count-paint`
+Current workbench build: `v0.53-currency-lore-framework`
 
 ## Purpose
 
-This tool makes Piastre and Guinea tooltips and their matching inventory slot badge display a full-stack treasure number for the current UI session only. It does not change real inventory counts, stack sizes, prices, saves, or item data.
+This tool makes Piastre and Guinea tooltips display a short rotating lore message beside the visible amount for the current UI session only. It does not change real inventory counts, stack sizes, prices, saves, or item data.
+
+`v0.53` adds `CurrencyLoreTooltipFramework`: settings live in
+`Scripts/Config/CurrencyLoreTooltip/settings.json`, active theme packs live
+under `Scripts/Config/CurrencyLoreTooltip/themes`, and community authors can add
+new packs without changing Lua. The old `CurrencyLoreTooltipMessages.json` file
+is still understood as a legacy fallback.
 
 The planned trigger is a future pirate-themed head-slot item. The current build includes read-only equipment scouts so we can prove how Windrose exposes worn head gear before gating the treasure display behind it.
 
@@ -15,11 +21,11 @@ The planned trigger is a future pirate-themed head-slot item. The current build 
 - Type: `ue4ss-lua`
 - Target: `ue4ss-runtime`
 - Tested install requirement: client-only local runtime tool, multiplayer requirement unverified
-- Current helper: `Run-Install-PirateTreasureDelusion-v0.51-Admin.ps1`
+- Current helper: install the staged UE4SS folder through the Workbench Mods page
 
 ## Hotkeys
 
-- `F4`: hover Piastre or Guinea and paint the expanded tooltip amount plus the matching inventory slot badge when the guard can identify it.
+- `F4`: hover Piastre or Guinea and paint the expanded tooltip amount with a lore message. The old slot badge painter remains disabled after the v0.51 Piastre crash.
 - `F5`: read-only marker-only equipment check. This should finish quickly.
 - `F6`: read-only safe equipment panel/custom slot scout with a capped head/tail sample plus the likely equipment index window. Open the inventory/equipment screen first.
 - `F7`: safe shallow Character Info effects/stat text scout with grouped effect-row output. Open the stat screen first.
@@ -53,7 +59,7 @@ Useful commands:
 - `ptd panel`: same action as `F6`.
 - `ptd effects`: safe shallow Character Info effects scout, same action as `F7`.
 - `ptd classes`: same action as `F8`.
-- `ptd config`: show the important safety/config toggles.
+- `ptd config`: show currency lore status, active theme count, Drowned Merchant integration, and the important safety/config toggles.
 
 The PTD command bridge can execute allowlisted commands once a Workbench bridge
 profile queues them. The current in-game PTD bridge allowlist accepts `ping`,
@@ -93,15 +99,37 @@ Workbench Logs > Copy + Prepare Analysis.
 
 Current evidence gate:
 
-- v0.51 does not need a code change before the next smoke test.
-- Pass when the Piastre or Guinea tooltip and the matching guarded inventory slot badge both show the treasure value, `ptd cockpit` reports `display_paints>0 icon_paints>0`, and the log still includes `no_inventory_writes=true`.
-- If the guarded badge path skips with `ambiguous`, `no-guarded-candidate`, or a similar marker, document the skip and do not broaden the scan until a new narrow UI target is chosen.
+- v0.53 lore tooltip paint is the safe path; the guarded slot badge painter crashed during the first Piastre smoke test and remains disabled by default.
+- Pass the recovery smoke test when the Piastre or Guinea tooltip keeps the visible amount readable, appends a lore message, `ptd cockpit` reports `currency_lore=loaded themes=1` or higher, `icon-count-paint skipped reason=disabled` appears, the game does not crash, and the log still includes `no_inventory_writes=true`.
+- Do not re-enable the guarded badge path until a new narrow v0.52-style selector is written and tested from a throwaway plan.
+
+## Currency Lore Tooltip Framework
+
+The lore tooltip framework uses this priority:
+
+1. rare Drowned Merchant offering messages
+2. Drowned Merchant active/opening/ending messages
+3. amount-tier messages such as `zero`, `low`, `wealthy`, or `absurd`
+4. currency-specific messages such as `piastre` or `guinea`
+5. generic idle messages
+6. the original visible amount text
+
+Optional Drowned Merchant integration is intentionally loose. If another mod
+writes `Scripts/CurrencyLoreMarketState.txt` with `state=openingSoon`,
+`state=active`, `state=rareOffering`, or `state=endingSoon`, PTD will use the
+matching market pool. If that file is missing, disabled, or empty, normal
+currency lore continues.
+
+Theme authoring documentation and examples are packaged in
+`Scripts/Config/CurrencyLoreTooltip/README.md`. The built-in active theme is
+`drowned_merchant_default`; `harbor_ledger` is included as a practical community
+example and can be enabled by adding it to `activeThemeIds`.
 
 ## Safety
 
-F5, F6, and F7 are read-only. F4 only changes live UI text widgets after a Piastre/Guinea tooltip is detected. The slot badge painter is guarded: it prefers a visible inventory-slot count with the same pre-paint tooltip number and skips instead of guessing when multiple counters match.
+F5, F6, and F7 are read-only. F4 only changes live UI text widgets after a Piastre/Guinea tooltip is detected. The slot badge painter is disabled by default after the v0.51 Piastre smoke crash; treat it as a retired unsafe path until a narrower selector replaces it.
 
-The v0.51 build keeps F5 marker-only and keeps F6 from reading widget text or nested candidate fields. F7 stays shallow by default after a crash during `ST_CharacterBuff` struct probing: it keeps the bounded effects/stat UI text scout and `status-effect-row` grouping for name/description/count/duration text under the same parent buff widget, but disables row-field scouting, buff-widget scouting, and struct probing unless deliberately re-enabled in config for a lab pass. File logging writes `PirateTreasureDelusion.log` next to `main.lua` and prints a `file-log enabled` or `file-log failed` startup marker. The `ptd` console interface only calls the same bounded hotkey actions and reports summaries; it does not add inventory, save, or gameplay mutation. It emits stable `console-event`, `console-goals`, `console-cockpit`, `console-research`, `console-currency`, `console-mark`, `console-route`, `console-handoff`, `treasure-hunt`, and `dashboard-bridge` markers so Workbench log handoff can reconstruct the test sequence, current evidence, next actions, and the reason for the test. `ptd cockpit` reports `effects_mode=shallow-safe` when all crash-prone deep effects probes are disabled.
+The v0.53 build keeps F5 marker-only and keeps F6 from reading widget text or nested candidate fields. F7 stays shallow by default after a crash during `ST_CharacterBuff` struct probing: it keeps the bounded effects/stat UI text scout and `status-effect-row` grouping for name/description/count/duration text under the same parent buff widget, but disables row-field scouting, buff-widget scouting, and struct probing unless deliberately re-enabled in config for a lab pass. File logging writes `PirateTreasureDelusion.log` next to `main.lua` and prints a `file-log enabled` or `file-log failed` startup marker. The `ptd` console interface only calls the same bounded hotkey actions and reports summaries; it does not add inventory, save, or gameplay mutation. It emits stable `console-event`, `console-goals`, `console-cockpit`, `console-research`, `console-currency`, `console-mark`, `console-route`, `console-handoff`, `treasure-hunt`, `currency-lore`, `CurrencyLoreTooltipFramework`, and `dashboard-bridge` markers so Workbench log handoff can reconstruct the test sequence, current evidence, next actions, and the reason for the test. `ptd cockpit` reports `effects_mode=shallow-safe` when all crash-prone deep effects probes are disabled.
 
 The latest Workbench Asset Research Request dossier is local-only:
 `_analysis/WindroseAssetLibrary/requests/20260517-035004-Pirate_Treasure_Delusion_tooltip_equipment_status_research.md`.
@@ -142,12 +170,18 @@ display-only route. The `piastre_hunt` run loaded v0.50, printed
 `item=piastre`, `target=4`, `roots=4`, `display_paints=4`, `icon_paints=0`, and
 `no_inventory_writes=true`.
 
-`v0.51-guarded-slot-count-paint` responds to the observed split between the
-tooltip illusion and the inventory-slot badge. It keeps the tooltip paint, then
-attempts one guarded badge paint only after a matching tooltip is live. Pass the
-runtime smoke test when the Piastre slot badge and tooltip both show `9999`,
-`ptd cockpit` reports `display_paints>0 icon_paints>0`, and
-`no_inventory_writes=true` remains in the log.
+`v0.51-guarded-slot-count-paint` responded to the observed split between the
+tooltip illusion and the inventory-slot badge, but the first Piastre smoke test
+crashed immediately after `icon-count-paint armed`. The tooltip paint completed
+first, and the log still recorded `no_inventory_writes=true`. The slot badge
+path is now disabled by default; the next recovery pass should prove the
+tooltip-only route still works and no longer crashes.
+
+`v0.53-currency-lore-framework` expands the tooltip paint into a theme-pack
+framework. It loads global settings and active theme packs from
+`Config/CurrencyLoreTooltip`, supports weighted messages, message objects,
+cooldowns, market/timing conditions, placeholders, and the included Harbor
+Ledger community example while keeping the crashed slot badge path disabled.
 
 `v0.27-status-effects-ui-scout` confirmed that the Character Info effects screen
 is readable through live UI text. Useful widget classes found so far:

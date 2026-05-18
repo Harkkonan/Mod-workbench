@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.53-currency-lore-framework - 2026-05-18
+
+- Added `CurrencyLoreTooltipFramework`, loading global settings from
+  `Config/CurrencyLoreTooltip/settings.json` and active theme packs from
+  `Config/CurrencyLoreTooltip/themes`.
+- Added `drowned_merchant_default.json` as the built-in saltwater market theme
+  and `harbor_ledger.json` as a practical community-theme example.
+- Added support for message objects, active theme ids, theme priority, weighted
+  random selection, per-message cooldowns/max uses, placeholders, market/timing
+  conditions, and debug-only invalid-theme logging.
+- Preserved the loose Drowned Merchant state-file/window provider and the
+  legacy `CurrencyLoreTooltipMessages.json` fallback while keeping the tooltip
+  paint display-only.
+- Preserved the v0.51 safety decision: `ENABLE_ICON_COUNT_PAINT` remains
+  disabled by default in both Lua and config after the Piastre badge-paint
+  crash.
+
 ## v0.51-guarded-slot-count-paint - 2026-05-17
 
 - Added guarded inventory slot badge painting for the user's observed case
@@ -12,6 +29,9 @@
   `icon_paints` so the next smoke test can prove tooltip plus slot badge.
 - Updated config/docs for the new `slot_badge_piastre` route while preserving
   the no-save, no-inventory-write safety gate.
+- First Piastre smoke test crashed immediately after `icon-count-paint armed`;
+  `ENABLE_ICON_COUNT_PAINT` now defaults to `false` and the badge path is
+  retired until a narrower v0.52 selector is designed.
 
 ## v0.50-currency-target-dossier - 2026-05-17
 

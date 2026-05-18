@@ -1,0 +1,152 @@
+{
+  "settings": {
+    "enabled": true,
+    "enableDrownedMerchantIntegration": true,
+    "rotationIntervalSeconds": 10,
+    "marketMessagePriority": true,
+    "preventImmediateRepeats": true,
+    "allowRepeats": false,
+    "maxMessageLength": 80,
+    "debugLogging": false,
+    "messageSeparator": " - ",
+    "marketStateFile": "CurrencyLoreMarketState.txt"
+  },
+  "amountTiers": {
+    "zero": { "min": 0, "max": 0 },
+    "low": { "min": 1, "max": 49 },
+    "modest": { "min": 50, "max": 249 },
+    "comfortable": { "min": 250, "max": 999 },
+    "wealthy": { "min": 1000, "max": 4999 },
+    "absurd": { "min": 5000, "max": 999999999 }
+  },
+  "marketWindows": [],
+  "messages": {
+    "generic": [
+      "Every coin has a tide mark.",
+      "The sea keeps no honest ledger.",
+      "Coin opens doors that oaths cannot.",
+      "A full purse draws hungry eyes.",
+      "The road taxes all. The sea taxes more.",
+      "Fortune is only borrowed.",
+      "The market never truly sleeps.",
+      "Old debts float back with the tide.",
+      "The scales are never innocent.",
+      "What you carry, others covet.",
+      "A captain counts coin before courage.",
+      "Every harbor has its price."
+    ],
+    "piastre": [
+      "Piastres: silver for daily sins.",
+      "Silver enough for rope, bread, and rumors.",
+      "A Piastre saved is a sailor unpaid.",
+      "Small silver, sharp bargaining.",
+      "The dockhands know this shine.",
+      "Piastres jingle louder in poor ports.",
+      "Honest silver in dishonest waters.",
+      "Enough silver can quiet a question.",
+      "Count your Piastres before the storm.",
+      "Silver feeds the crew."
+    ],
+    "guinea": [
+      "Guineas: gold for dangerous bargains.",
+      "Gold enough to wake a wreck.",
+      "A Guinea weighs more than metal.",
+      "The captain's coin speaks first.",
+      "Gold buys silence, but not loyalty.",
+      "Guineas gleam like buried crowns.",
+      "Keep gold dry and enemies distant.",
+      "A Guinea turns whispers into maps.",
+      "Heavy gold, heavier consequence.",
+      "The old empires still spend through these."
+    ],
+    "mixed": [],
+    "zero": [
+      "Empty purse. Empty promises.",
+      "Not even the gulls are interested.",
+      "The purse floats light today.",
+      "No coin, no credit, no mercy.",
+      "The market looks away.",
+      "Even beggars count more carefully.",
+      "Nothing to spend but luck.",
+      "The tide took its share."
+    ],
+    "low": [
+      "Enough to jingle, not enough to boast.",
+      "Bread money, if you haggle.",
+      "A poor sailor's weight.",
+      "Keep it close.",
+      "Enough for a rumor, not the truth.",
+      "The innkeeper may still frown."
+    ],
+    "modest": [
+      "A traveler's honest weight.",
+      "Enough for repairs and regrets.",
+      "A purse worth guarding.",
+      "The road ahead looks payable.",
+      "A fair start, if spent wisely.",
+      "Enough to bargain without begging."
+    ],
+    "comfortable": [
+      "Rooms, rope, repairs, and rumors.",
+      "The merchants will smile wider.",
+      "Enough to draw a second glance.",
+      "Your purse has learned to speak.",
+      "Trade winds favor you today.",
+      "The dockside hears your coin."
+    ],
+    "wealthy": [
+      "That purse needs a guard.",
+      "The market knows your name.",
+      "A lord would count this twice.",
+      "Heavy enough for trouble.",
+      "Wealth makes poor camouflage.",
+      "Spend quietly, captain."
+    ],
+    "absurd": [
+      "A treasury without a throne.",
+      "Fortune has lost restraint.",
+      "Enough to make a harbor kneel.",
+      "Gold fever begins here.",
+      "Even the sea might bargain.",
+      "Kings have sailed for less."
+    ],
+    "marketOpeningSoon": [
+      "A drowned bell stirs below.",
+      "The tide-market nears.",
+      "Saltwater prices are shifting.",
+      "Keep coin ready for the deep.",
+      "Something is rising with the tide.",
+      "The Drowned Merchant counts before surfacing."
+    ],
+    "marketActive": [
+      "The Drowned Merchant is trading.",
+      "The drowned stalls are open.",
+      "Coin sinks quickly here.",
+      "Bargains surface from below.",
+      "Pay in coin. Pray in silence.",
+      "The deep accepts Piastres and Guineas alike.",
+      "Salt clings to every price.",
+      "The drowned ledger is open."
+    ],
+    "rareOffering": [
+      "A rare offering breaks the surface.",
+      "Gold may matter more than courage now.",
+      "The deep has shown its teeth.",
+      "This bargain will not drift twice.",
+      "Even Guineas tremble at this price.",
+      "A wreck-born prize awaits.",
+      "The tide brought something old.",
+      "Spend now, or chase the current."
+    ],
+    "marketEndingSoon": [
+      "The tide is turning.",
+      "The drowned stalls are sinking.",
+      "Last call before the deep closes.",
+      "Prices vanish with the undertow.",
+      "The Drowned Merchant closes his ledger.",
+      "Spend before the sea remembers.",
+      "The offering drifts away.",
+      "The bell fades below."
+    ]
+  }
+}

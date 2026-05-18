@@ -3,16 +3,16 @@
   "id": "PirateTreasureDelusion",
   "displayName": "Pirate Treasure Delusion",
   "author": "Brian",
-  "version": "0.51.0",
-  "workbenchBuild": "v0.51-guarded-slot-count-paint",
+  "version": "0.53.0",
+  "workbenchBuild": "v0.53-currency-lore-framework",
   "modType": "ue4ss-lua",
-  "summary": "Displays Piastre and Guinea tooltip amounts and guarded matching inventory slot badges as 9999 max stacks locally. v0.51 adds one-candidate slot badge paint after a live matching tooltip is found; it skips ambiguous badge candidates and keeps no_inventory_writes=true. v0.50 remains runtime-confirmed on Piastre tooltip display and v0.48 remains runtime-confirmed on Guinea.",
+  "summary": "Displays readable Piastre and Guinea tooltip amounts with short rotating lore messages from configurable theme packs. v0.53 adds CurrencyLoreTooltipFramework, activeThemeIds, weighted message objects, cooldowns, Drowned Merchant market priority, a built-in default theme, and a Harbor Ledger community example while preserving no_inventory_writes=true and keeping the crashed slot badge path disabled.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
-  "confidence": "runtime-confirmed",
+  "confidence": "candidate",
   "createdUtc": "2026-05-14T00:00:00Z",
-  "updatedUtc": "2026-05-17T00:00:00Z",
+  "updatedUtc": "2026-05-18T00:00:00Z",
   "installTargets": [
     "client",
     "ue4ss-runtime"
@@ -26,12 +26,12 @@
     "mustLoadBefore": []
   },
   "variants": {
-    "runtimeTool": "tooltip-display-and-head-trigger-candidate-scout",
+    "runtimeTool": "currency-lore-tooltip-framework-display-only",
     "triggerPlan": "future-pirate-head-slot-item",
     "currencyTargets": "Piastre, Guinea"
   },
   "runtimeMarkers": {
-    "version": "v0.51-guarded-slot-count-paint",
+    "version": "v0.53-currency-lore-framework",
     "consoleCommand": "ptd",
     "important": [
       "console-interface registered",
@@ -108,7 +108,20 @@
       "guarded slot badge",
       "ptd session slot_badge_piastre",
       "guarded-display-and-slot-paint",
-      "no_inventory_writes"
+      "no_inventory_writes",
+      "v0.53-currency-lore-framework",
+      "CurrencyLoreTooltipFramework",
+      "currency-lore framework loaded",
+      "currency_lore_themes",
+      "activeThemeIds",
+      "drowned_merchant_default",
+      "harbor_ledger",
+      "theme_dir",
+      "currency_lore_last",
+      "CurrencyLoreMarketState",
+      "CurrencyLoreTooltipMessages",
+      "fallback=original-tooltip-amount",
+      "icon-count-paint skipped reason=disabled"
     ]
   },
   "files": [
@@ -116,22 +129,57 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
-      "sha256": "AE2F93EBC45CBB47D73CEBF050AA1FCC6F6DE02F1E77B48177E8123DBCA743C0",
-      "sizeBytes": 13246
+      "sha256": "C172AA204948F59EA9B27CACEFEC56230242BE6FFCA712EA23D8A29AA4E0CAED",
+      "sizeBytes": 14661
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
       "installRole": "ue4ss-lua-main",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "87F04350B31F87AE6D55786C7873EA65602365EE2F0E581C28A0F98B5654D3FE",
-      "sizeBytes": 158438
+      "sha256": "FBDA50B3D3B1DABE1375CD18ABF6C204CCF7F9BE38A57A9497A758A32742D458",
+      "sizeBytes": 207909
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/config.txt",
       "installRole": "ue4ss-config",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "33EED0F1E58F08361B626C0930ACD15A4864C927FE5D7E7F91823D0F5FCFC1D9",
-      "sizeBytes": 11000
+      "sha256": "8A0E52E166DF64ADE4755E50BF63B32D8B97D97895E10255E710AF6B03437036",
+      "sizeBytes": 12084
+    },
+    {
+      "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/CurrencyLoreTooltipMessages.json",
+      "installRole": "ue4ss-legacy-lore-config",
+      "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
+      "sha256": "4A9685E4E84DE620CD5E1359248C425F1616081C8D655DBA7CA13765600CEC99",
+      "sizeBytes": 5062
+    },
+    {
+      "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/README.md",
+      "installRole": "ue4ss-lore-theme-docs",
+      "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip",
+      "sha256": "699960486A7DC6A1B9FE3586739D2504CAAF88C8A977F499523CCAD82B9D4B0B",
+      "sizeBytes": 3581
+    },
+    {
+      "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/settings.json",
+      "installRole": "ue4ss-lore-settings",
+      "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip",
+      "sha256": "8E6C34A8B4BEB654D404008E33E67CEEFAC58C31B4B499E143B62A7B3CD33CFD",
+      "sizeBytes": 613
+    },
+    {
+      "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/themes/drowned_merchant_default.json",
+      "installRole": "ue4ss-lore-theme-default",
+      "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/themes",
+      "sha256": "4940831C3750C8A2077E0A9D51AFD334F65C05708B18C8BCEB2D0E1646BC4250",
+      "sizeBytes": 5882
+    },
+    {
+      "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/themes/harbor_ledger.json",
+      "installRole": "ue4ss-lore-theme-example",
+      "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/themes",
+      "sha256": "DEAF36D9A2EB5C5CE731556B1C57B1FBC48A2AFDAB3D3DADE6E8E17EB67A9DCD",
+      "sizeBytes": 1515
     }
   ],
   "sourceAssets": [
@@ -173,7 +221,7 @@
     {
       "id": "ConsoleEnablerMod",
       "required": false,
-      "notes": "Needed for the visible in-game console. PTD v0.51 keeps F11 as a log-only goals fallback if the visible console is unavailable; PTD commands include focused Piastre/Guinea treasure watches, guarded slot badge paint, and ptd currency for the research-backed target dossier."
+      "notes": "Needed for the visible in-game console. PTD v0.53 keeps F11 as a log-only goals fallback if the visible console is unavailable; PTD commands include CurrencyLoreTooltipFramework status, focused Piastre/Guinea treasure watches, and ptd currency for the research-backed target dossier. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
     }
   ],
   "conflicts": [
@@ -298,13 +346,18 @@
       "sessionId": "2026-05-17_PirateTreasureDelusion_v0.51_guarded_slot_count_paint",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-17_PirateTreasureDelusion_v0.51_guarded_slot_count_paint/summary.md",
       "result": "patched-pending-slot-badge-smoke-test"
+    },
+    {
+      "sessionId": "2026-05-18_PirateTreasureDelusion_v0.53_currency_lore_framework",
+      "summaryPath": "",
+      "result": "patched-pending-currency-lore-framework-smoke-test"
     }
   ],
   "knownRisks": [
     "Windrose is Early Access; UI widget names and equipment runtime objects may change after game updates.",
     "F5, F6, and F7 are scouts and may need another pass before the head-slot/status-buff trigger can be automated.",
     "The ptd console workflow depends on UE4SS RegisterConsoleCommandHandler and the in-game console being available.",
-    "The v0.51 guarded slot badge painter is intentionally conservative: it paints at most one candidate after a live tooltip target and skips ambiguous matches, but still needs runtime smoke proof on Piastre.",
+    "The v0.51 guarded slot badge painter crashed during the first Piastre smoke test immediately after icon-count-paint armed; ENABLE_ICON_COUNT_PAINT defaults false until a narrower selector is designed.",
     "The ptd goals command is a static Workbench testing guide; use latest log evidence and ptd cockpit state to decide whether goals have been completed.",
     "The ptd goals command can only add companion goals for enabled UE4SS mod names it knows about; unknown loaded mods still need manual Workbench review.",
     "The visible in-game command prompt requires the Workbench ConsoleEnablerMod utility plus shared UEHelpers to be installed/enabled, followed by a Windrose restart.",
@@ -315,7 +368,11 @@
     "The v0.47 Guinea hover test visually changed both the hovered inventory item/tooltip display text path and reported display_paints=2; no inventory value write was logged.",
     "The v0.50 Piastre-focused hunt and currency dossier are runtime-confirmed for display-only Piastre tooltip painting; they do not prove safe save mutation or reload persistence.",
     "The v0.50 currency dossier promotes Agent Edit metadata only; maxStackSize=9999 supports the display target but does not prove safe save mutation or reload persistence.",
-    "Raw Character Editor exports and save data stay local-only; PTD packages only distilled item paths, fields, confidence notes, and safety gates."
+    "Raw Character Editor exports and save data stay local-only; PTD packages only distilled item paths, fields, confidence notes, and safety gates.",
+    "The v0.53 CurrencyLoreTooltipFramework is syntax-checked and packaged, but still needs an in-game smoke test on live Piastre and Guinea tooltips.",
+    "The guarded slot badge painter remains disabled by default after the v0.51 Piastre crash; do not re-enable it without a narrower throwaway-save lab plan.",
+    "Theme pack loading is explicit through activeThemeIds; community themes must be added to settings.json or CURRENCY_LORE_ACTIVE_THEME_IDS before they are active.",
+    "Amount tiers use the displayed tooltip amount only; PTD still does not define or assume Piastre-to-Guinea exchange rates."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",

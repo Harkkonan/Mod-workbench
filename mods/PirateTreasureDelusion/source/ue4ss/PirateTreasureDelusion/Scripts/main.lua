@@ -1,5 +1,5 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.51-guarded-slot-count-paint"
+local MOD_VERSION = "v0.53-currency-lore-framework"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -31,12 +31,23 @@ local config = {
     DISPLAY_PAINT_TEXT = "9999",
     PIASTRE_FULL_STACK_TEXT = "9999",
     GUINEA_FULL_STACK_TEXT = "9999",
+    ENABLE_CURRENCY_LORE_MESSAGES = "true",
+    CURRENCY_LORE_CONFIG_FILE = "Config/CurrencyLoreTooltip/settings.json",
+    CURRENCY_LORE_THEME_DIR = "Config/CurrencyLoreTooltip/themes",
+    CURRENCY_LORE_ACTIVE_THEME_IDS = "",
+    ENABLE_DROWNED_MERCHANT_INTEGRATION = "true",
+    CURRENCY_LORE_MARKET_MESSAGE_PRIORITY = "true",
+    CURRENCY_LORE_ROTATION_INTERVAL_SECONDS = "10",
+    CURRENCY_LORE_PREVENT_IMMEDIATE_REPEATS = "true",
+    CURRENCY_LORE_MAX_MESSAGE_LENGTH = "80",
+    CURRENCY_LORE_DEBUG_LOGGING = "false",
+    DROWNED_MERCHANT_STATE_FILE = "CurrencyLoreMarketState.txt",
     DISPLAY_PAINT_CLASSES = "TextBlock",
     DISPLAY_PAINT_NAME_FILTER = "txt_amount",
     DISPLAY_PAINT_PATH_FILTER = "wbp_tooltip_item,txt_amount",
     MAX_DISPLAY_PAINTS = "8",
     DISPLAY_PAINT_RETRY_MS = "0,75,150,300,600",
-    ENABLE_ICON_COUNT_PAINT = "true",
+    ENABLE_ICON_COUNT_PAINT = "false",
     ICON_COUNT_PAINT_CLASSES = "TextBlock",
     ICON_COUNT_NAME_FILTER = "itemamount,txt_itemamount,amount,count,quantity,stack,txt_amount,txt_count,text_amount,text_count",
     ICON_COUNT_PATH_FILTER = "wbp_inventoryslot,inventoryslot,wbp_inventory_item,inventory_item,inventory,slot,item,backpack,storage,chest,grid,cell,container",
@@ -158,12 +169,83 @@ local runtime_state = {
     treasure_hunt_successes = 0,
     treasure_hunt_target = "any",
     treasure_hunt_last = "not-armed",
+    currency_lore_status = "not-loaded",
+    currency_lore_config_path = "",
+    currency_lore_last_pool = "",
+    currency_lore_last_id = "",
+    currency_lore_last_message = "",
+    currency_lore_market_state = "inactive",
+    currency_lore_loaded_themes = 0,
+    currency_lore_invalid_themes = 0,
+    currency_lore_active_themes = "",
+}
+
+local log_info
+
+local currency_lore_config = {
+    settings = {
+        enabled = true,
+        enableDrownedMerchantIntegration = true,
+        marketMessagePriority = true,
+        rotationIntervalSeconds = 10,
+        preventImmediateRepeats = true,
+        maxMessageLength = 80,
+        debugLogging = false,
+        messageSeparator = " - ",
+        themeDirectory = "Config/CurrencyLoreTooltip/themes",
+        activeThemeIds = { "drowned_merchant_default" },
+        fallbackToOriginalTooltip = true,
+        allowSecondLine = false,
+        showMessagesWhenTooltipHidden = false,
+        marketStateFile = "CurrencyLoreMarketState.txt",
+    },
+    amountTiers = {
+        zero = { min = 0, max = 0 },
+        low = { min = 1, max = 49 },
+        modest = { min = 50, max = 249 },
+        comfortable = { min = 250, max = 999 },
+        wealthy = { min = 1000, max = 4999 },
+        absurd = { min = 5000, max = 999999999 },
+    },
+    amountTierOrder = { "zero", "low", "modest", "comfortable", "wealthy", "absurd" },
+    themes = {},
+    messages = {},
+    marketWindows = {},
+    loadedThemeSignature = "",
+}
+
+local currency_lore_state = {
+    config_loaded = false,
+    last_context_key = "",
+    last_pool_key = "",
+    last_message_id = "",
+    last_message = "",
+    last_refresh_at = 0,
+    last_rotation_interval = 10,
+    pool_indices = {},
+    last_message_by_pool = {},
+    last_message_id_by_pool = {},
+    message_last_selected_at = {},
+    message_use_counts = {},
+    random_seeded = false,
 }
 
 local function script_dir()
     local src = debug.getinfo(1, "S").source or ""
     local path = src:sub(1, 1) == "@" and src:sub(2) or src
     return path:match("^(.*[/\\])") or ""
+end
+
+local function path_join(base, child)
+    child = tostring(child or "")
+    if child:match("^%a:[/\\]") or child:sub(1, 1) == "/" or child:sub(1, 1) == "\\" then
+        return child
+    end
+    base = tostring(base or "")
+    if base == "" or base:sub(-1) == "/" or base:sub(-1) == "\\" then
+        return base .. child
+    end
+    return base .. "/" .. child
 end
 
 local function trim(value)
@@ -224,6 +306,21 @@ local function load_config()
     config.ENABLE_ICON_COUNT_PAINT = tostring(config.ENABLE_ICON_COUNT_PAINT):lower()
     config.ICON_COUNT_REQUIRE_NAME_MATCH = tostring(config.ICON_COUNT_REQUIRE_NAME_MATCH):lower()
     config.INCLUDE_DEFAULTS = tostring(config.INCLUDE_DEFAULTS):lower()
+    config.ENABLE_CURRENCY_LORE_MESSAGES = tostring(config.ENABLE_CURRENCY_LORE_MESSAGES or "true"):lower()
+    config.CURRENCY_LORE_CONFIG_FILE = trim(config.CURRENCY_LORE_CONFIG_FILE or "Config/CurrencyLoreTooltip/settings.json")
+    config.CURRENCY_LORE_THEME_DIR = trim(config.CURRENCY_LORE_THEME_DIR or "Config/CurrencyLoreTooltip/themes")
+    config.CURRENCY_LORE_ACTIVE_THEME_IDS = trim(config.CURRENCY_LORE_ACTIVE_THEME_IDS or "")
+    config.ENABLE_DROWNED_MERCHANT_INTEGRATION = tostring(config.ENABLE_DROWNED_MERCHANT_INTEGRATION or "true"):lower()
+    config.CURRENCY_LORE_MARKET_MESSAGE_PRIORITY = tostring(config.CURRENCY_LORE_MARKET_MESSAGE_PRIORITY or "true"):lower()
+    config.CURRENCY_LORE_ROTATION_INTERVAL_SECONDS = tonumber(config.CURRENCY_LORE_ROTATION_INTERVAL_SECONDS) or 10
+    if config.CURRENCY_LORE_ROTATION_INTERVAL_SECONDS < 1 then config.CURRENCY_LORE_ROTATION_INTERVAL_SECONDS = 1 end
+    if config.CURRENCY_LORE_ROTATION_INTERVAL_SECONDS > 300 then config.CURRENCY_LORE_ROTATION_INTERVAL_SECONDS = 300 end
+    config.CURRENCY_LORE_PREVENT_IMMEDIATE_REPEATS = tostring(config.CURRENCY_LORE_PREVENT_IMMEDIATE_REPEATS or "true"):lower()
+    config.CURRENCY_LORE_MAX_MESSAGE_LENGTH = tonumber(config.CURRENCY_LORE_MAX_MESSAGE_LENGTH) or 80
+    if config.CURRENCY_LORE_MAX_MESSAGE_LENGTH < 16 then config.CURRENCY_LORE_MAX_MESSAGE_LENGTH = 16 end
+    if config.CURRENCY_LORE_MAX_MESSAGE_LENGTH > 180 then config.CURRENCY_LORE_MAX_MESSAGE_LENGTH = 180 end
+    config.CURRENCY_LORE_DEBUG_LOGGING = tostring(config.CURRENCY_LORE_DEBUG_LOGGING or "false"):lower()
+    config.DROWNED_MERCHANT_STATE_FILE = trim(config.DROWNED_MERCHANT_STATE_FILE or "CurrencyLoreMarketState.txt")
     config.STATUS_SCAN_CLASS_LIST = split_csv(config.STATUS_SCAN_CLASSES, false)
     config.STATUS_OBJECT_PATTERNS = split_csv(config.STATUS_OBJECT_FILTER, true)
     config.STATUS_PROPERTY_PATTERNS = split_csv(config.STATUS_PROPERTY_FILTER, true)
@@ -318,7 +415,7 @@ local function open_log_file()
     end
 end
 
-local function log_info(message)
+function log_info(message)
     if config.LOG_LEVEL ~= "quiet" then
         print(LOG_PREFIX .. " " .. message)
     end
@@ -389,8 +486,11 @@ end
 
 local function target_item_from_text(text)
     local lower = tostring(text or ""):lower()
-    if lower:find("piastre", 1, true) then return "piastre" end
-    if lower:find("guinea", 1, true) then return "guinea" end
+    local has_piastre = lower:find("piastre", 1, true) ~= nil
+    local has_guinea = lower:find("guinea", 1, true) ~= nil
+    if has_piastre and has_guinea then return "mixed" end
+    if has_piastre then return "piastre" end
+    if has_guinea then return "guinea" end
     return "treasure"
 end
 
@@ -481,6 +581,1010 @@ local function bool_enabled(value)
     return lower == "true" or lower == "1" or lower == "yes" or lower == "on"
 end
 
+local function json_decode(text)
+    local source = tostring(text or "")
+    local index = 1
+
+    local function fail(message)
+        error("json " .. tostring(message) .. " at byte " .. tostring(index))
+    end
+
+    local function peek()
+        return source:sub(index, index)
+    end
+
+    local function skip_ws()
+        while true do
+            local c = peek()
+            if c == " " or c == "\t" or c == "\r" or c == "\n" then
+                index = index + 1
+            else
+                break
+            end
+        end
+    end
+
+    local parse_value
+
+    local function parse_string()
+        if peek() ~= "\"" then fail("expected string") end
+        index = index + 1
+        local out = {}
+        while index <= #source do
+            local c = peek()
+            if c == "\"" then
+                index = index + 1
+                return table.concat(out)
+            elseif c == "\\" then
+                index = index + 1
+                local esc = peek()
+                local mapped = {
+                    ["\""] = "\"",
+                    ["\\"] = "\\",
+                    ["/"] = "/",
+                    b = "\b",
+                    f = "\f",
+                    n = "\n",
+                    r = "\r",
+                    t = "\t",
+                }
+                if mapped[esc] then
+                    out[#out + 1] = mapped[esc]
+                    index = index + 1
+                elseif esc == "u" then
+                    local hex = source:sub(index + 1, index + 4)
+                    if not hex:match("^%x%x%x%x$") then fail("invalid unicode escape") end
+                    out[#out + 1] = "?"
+                    index = index + 5
+                else
+                    fail("invalid escape")
+                end
+            else
+                out[#out + 1] = c
+                index = index + 1
+            end
+        end
+        fail("unterminated string")
+    end
+
+    local function parse_number()
+        local start = index
+        local c = peek()
+        if c == "-" then index = index + 1 end
+        while peek():match("%d") do index = index + 1 end
+        if peek() == "." then
+            index = index + 1
+            while peek():match("%d") do index = index + 1 end
+        end
+        c = peek()
+        if c == "e" or c == "E" then
+            index = index + 1
+            c = peek()
+            if c == "+" or c == "-" then index = index + 1 end
+            while peek():match("%d") do index = index + 1 end
+        end
+        local value = tonumber(source:sub(start, index - 1))
+        if value == nil then fail("invalid number") end
+        return value
+    end
+
+    local function parse_array()
+        if peek() ~= "[" then fail("expected array") end
+        index = index + 1
+        skip_ws()
+        local out = {}
+        if peek() == "]" then
+            index = index + 1
+            return out
+        end
+        while true do
+            out[#out + 1] = parse_value()
+            skip_ws()
+            local c = peek()
+            if c == "]" then
+                index = index + 1
+                return out
+            elseif c == "," then
+                index = index + 1
+                skip_ws()
+            else
+                fail("expected array separator")
+            end
+        end
+    end
+
+    local function parse_object()
+        if peek() ~= "{" then fail("expected object") end
+        index = index + 1
+        skip_ws()
+        local out = {}
+        if peek() == "}" then
+            index = index + 1
+            return out
+        end
+        while true do
+            skip_ws()
+            local key = parse_string()
+            skip_ws()
+            if peek() ~= ":" then fail("expected object separator") end
+            index = index + 1
+            out[key] = parse_value()
+            skip_ws()
+            local c = peek()
+            if c == "}" then
+                index = index + 1
+                return out
+            elseif c == "," then
+                index = index + 1
+                skip_ws()
+            else
+                fail("expected object comma")
+            end
+        end
+    end
+
+    function parse_value()
+        skip_ws()
+        local c = peek()
+        if c == "\"" then return parse_string() end
+        if c == "{" then return parse_object() end
+        if c == "[" then return parse_array() end
+        if c == "-" or c:match("%d") then return parse_number() end
+        if source:sub(index, index + 3) == "true" then
+            index = index + 4
+            return true
+        end
+        if source:sub(index, index + 4) == "false" then
+            index = index + 5
+            return false
+        end
+        if source:sub(index, index + 3) == "null" then
+            index = index + 4
+            return nil
+        end
+        fail("unexpected value")
+    end
+
+    local ok, value = pcall(parse_value)
+    if not ok then return nil, value end
+    skip_ws()
+    if index <= #source then return nil, "json trailing data at byte " .. tostring(index) end
+    return value, nil
+end
+
+local function read_text_file(path, max_bytes)
+    local f = io.open(path, "r")
+    if not f then return nil end
+    local text = f:read(max_bytes or "*a")
+    f:close()
+    return text
+end
+
+local function string_list(value)
+    local out = {}
+    if type(value) ~= "table" then return out end
+    for _, item in ipairs(value) do
+        if type(item) == "string" then
+            local text = trim(item)
+            if text ~= "" then out[#out + 1] = text end
+        end
+    end
+    return out
+end
+
+local function normalize_market_state(value)
+    local lower = tostring(value or ""):lower():gsub("[%s_-]+", "")
+    if lower == "open" or lower == "active" or lower == "marketactive" then return "active" end
+    if lower == "soon" or lower == "openingsoon" or lower == "marketopeningsoon" then return "openingSoon" end
+    if lower == "rare" or lower == "rareoffering" or lower == "rareofferingactive" then return "rareOffering" end
+    if lower == "ending" or lower == "endingsoon" or lower == "offeringendingsoon" then return "endingSoon" end
+    return "inactive"
+end
+
+local function amount_number(amount_text)
+    local clean = tostring(amount_text or ""):gsub(",", "")
+    if clean:match("^%d+$") then return tonumber(clean) end
+    return nil
+end
+
+local function currency_display_name(currency_type)
+    if currency_type == "piastre" then return "Piastre" end
+    if currency_type == "guinea" then return "Guinea" end
+    if currency_type == "mixed" then return "purse" end
+    return "coin"
+end
+
+local function currency_type_for_item(item_name)
+    local item = tostring(item_name or ""):lower()
+    if item == "piastre" then return "piastre" end
+    if item == "guinea" then return "guinea" end
+    if item == "mixed" then return "mixed" end
+    return "unknown"
+end
+
+local function canonical_currency_type(value)
+    local lower = tostring(value or ""):lower():gsub("[%s_-]+", "")
+    if lower == "piastre" or lower == "piastres" or lower == "silver" then return "piastre" end
+    if lower == "guinea" or lower == "guineas" or lower == "gold" then return "guinea" end
+    if lower == "mixed" or lower == "purse" or lower == "both" then return "mixed" end
+    if lower == "unknown" or lower == "any" or lower == "*" then return "unknown" end
+    return lower ~= "" and lower or "unknown"
+end
+
+local function canonical_amount_tier(value)
+    local lower = tostring(value or ""):lower():gsub("[%s_-]+", "")
+    if lower == "zero" or lower == "empty" then return "zero" end
+    if lower == "low" or lower == "poor" then return "low" end
+    if lower == "modest" then return "modest" end
+    if lower == "comfortable" then return "comfortable" end
+    if lower == "wealthy" or lower == "rich" then return "wealthy" end
+    if lower == "absurd" or lower == "absurdlywealthy" then return "absurd" end
+    return lower ~= "" and lower or "unknown"
+end
+
+local function canonical_priority(value, fallback)
+    local lower = tostring(value or fallback or ""):lower():gsub("[%s_-]+", "")
+    if lower == "raremarket" or lower == "rareoffering" then return "RareMarket" end
+    if lower == "market" or lower == "drownedmerchant" then return "Market" end
+    if lower == "amounttier" or lower == "tier" then return "AmountTier" end
+    if lower == "currencyspecific" or lower == "currency" then return "CurrencySpecific" end
+    if lower == "generic" or lower == "idle" then return "Generic" end
+    return "Fallback"
+end
+
+local function priority_for_pool(pool_name)
+    local pool = tostring(pool_name or "")
+    if pool == "rareOffering" then return "RareMarket" end
+    if pool == "marketOpeningSoon" or pool == "marketActive" or pool == "marketEndingSoon" then return "Market" end
+    if pool == "zero" or pool == "low" or pool == "modest" or pool == "comfortable" or pool == "wealthy" or pool == "absurd" then return "AmountTier" end
+    if pool == "piastre" or pool == "guinea" or pool == "mixed" then return "CurrencySpecific" end
+    return "Generic"
+end
+
+local function message_weight(value)
+    local weight = tonumber(value)
+    if not weight or weight < 1 then return 1 end
+    if weight > 100 then return 100 end
+    return weight
+end
+
+local function list_from_json(value, canonicalizer)
+    local out = {}
+    if type(value) ~= "table" then return out end
+    for _, item in ipairs(value) do
+        local normalized = canonicalizer and canonicalizer(item) or trim(tostring(item or ""))
+        if normalized and normalized ~= "" then out[#out + 1] = normalized end
+    end
+    return out
+end
+
+local function list_contains(list, value)
+    if type(list) ~= "table" or #list == 0 then return true end
+    for _, item in ipairs(list) do
+        if item == value then return true end
+    end
+    return false
+end
+
+local function market_state_list_contains(list, state)
+    if type(list) ~= "table" or #list == 0 then return true end
+    for _, item in ipairs(list) do
+        if item == state then return true end
+        if state == "rareOffering" and item == "active" then return true end
+    end
+    return false
+end
+
+local function parse_seconds(value)
+    if type(value) == "number" then return value end
+    local text = trim(value)
+    if text == "" then return nil end
+    if text:match("^%d+$") then return tonumber(text) end
+    local m, s = text:match("^(%d+):(%d%d)$")
+    if m and s then return (tonumber(m) or 0) * 60 + (tonumber(s) or 0) end
+    local h, mm, ss = text:match("^(%d+):(%d%d):(%d%d)$")
+    if h and mm and ss then
+        return (tonumber(h) or 0) * 3600 + (tonumber(mm) or 0) * 60 + (tonumber(ss) or 0)
+    end
+    return nil
+end
+
+local function safe_theme_id(value)
+    local id = trim(value)
+    if id == "" or id:find("%.%.", 1, true) or id:find("/", 1, true) or id:find("\\", 1, true) then
+        return nil
+    end
+    if not id:match("^[%w_%-]+$") then return nil end
+    return id
+end
+
+local function lore_debug(message)
+    if currency_lore_config.settings and currency_lore_config.settings.debugLogging then
+        log_info("currency-lore " .. tostring(message))
+    end
+end
+
+local function active_theme_ids()
+    local ids = {}
+    if trim(config.CURRENCY_LORE_ACTIVE_THEME_IDS or "") ~= "" then
+        ids = split_csv(config.CURRENCY_LORE_ACTIVE_THEME_IDS, false)
+    else
+        ids = list_from_json(currency_lore_config.settings.activeThemeIds)
+    end
+    if #ids == 0 then ids = { "drowned_merchant_default" } end
+    local clean = {}
+    for _, id in ipairs(ids) do
+        local safe = safe_theme_id(id)
+        if safe then clean[#clean + 1] = safe end
+    end
+    if #clean == 0 then clean = { "drowned_merchant_default" } end
+    return clean
+end
+
+local function apply_settings_table(settings)
+    if type(settings) ~= "table" then return end
+    for key, value in pairs(settings) do
+        currency_lore_config.settings[key] = value
+    end
+end
+
+local function normalized_theme_amount_tiers(tiers)
+    if type(tiers) ~= "table" then return nil end
+    local out = {}
+    for key, value in pairs(tiers) do
+        local tier_name = canonical_amount_tier(key)
+        if type(value) == "table" and tier_name ~= "unknown" then
+            out[tier_name] = {
+                min = tonumber(value.min) or tonumber(value.minPiastreEquivalent) or 0,
+                max = tonumber(value.max) or tonumber(value.maxPiastreEquivalent) or 999999999,
+            }
+        end
+    end
+    return next(out) ~= nil and out or nil
+end
+
+local function default_currency_types_for_pool(pool_name)
+    if pool_name == "piastre" then return { "piastre" } end
+    if pool_name == "guinea" then return { "guinea" } end
+    if pool_name == "mixed" then return { "mixed" } end
+    return {}
+end
+
+local function default_amount_tiers_for_pool(pool_name)
+    local tier = canonical_amount_tier(pool_name)
+    if tier ~= "unknown" then return { tier } end
+    return {}
+end
+
+local function default_market_states_for_pool(pool_name)
+    if pool_name == "marketOpeningSoon" then return { "openingSoon" } end
+    if pool_name == "marketActive" then return { "active", "rareOffering" } end
+    if pool_name == "rareOffering" then return { "rareOffering" } end
+    if pool_name == "marketEndingSoon" then return { "endingSoon" } end
+    return {}
+end
+
+local function normalize_message(theme, pool_name, value, index)
+    local raw = type(value) == "table" and value or { text = tostring(value or "") }
+    local text = trim(raw.text)
+    if text == "" then return nil end
+
+    local theme_id = tostring(theme.themeId or "theme")
+    local id = trim(raw.id or (theme_id .. "_" .. tostring(pool_name or "message") .. "_" .. tostring(index or 1)))
+    local priority = canonical_priority(raw.priority, priority_for_pool(pool_name))
+    local currency_types = list_from_json(raw.currencyTypes, canonical_currency_type)
+    local amount_tiers = list_from_json(raw.amountTiers, canonical_amount_tier)
+    local market_states = list_from_json(raw.marketStates, normalize_market_state)
+    if #currency_types == 0 then currency_types = default_currency_types_for_pool(pool_name) end
+    if #amount_tiers == 0 then amount_tiers = default_amount_tiers_for_pool(pool_name) end
+    if #market_states == 0 then market_states = default_market_states_for_pool(pool_name) end
+
+    return {
+        id = id,
+        text = text,
+        pool = tostring(pool_name or "timedMessages"),
+        themeId = theme_id,
+        themePriority = tonumber(theme.priority) or 0,
+        priority = priority,
+        weight = message_weight(raw.weight),
+        currencyTypes = currency_types,
+        amountTiers = amount_tiers,
+        marketStates = market_states,
+        cooldownSeconds = tonumber(raw.cooldownSeconds) or tonumber(raw.minIntervalSeconds) or 0,
+        rotationIntervalSeconds = tonumber(raw.rotationIntervalSeconds)
+            or tonumber(theme.settings and theme.settings.defaultRotationIntervalSeconds)
+            or tonumber(currency_lore_config.settings.rotationIntervalSeconds)
+            or 10,
+        maxMessageLength = tonumber(raw.maxMessageLength)
+            or tonumber(theme.settings and theme.settings.maxMessageLength),
+        maxUsesPerSession = tonumber(raw.maxUsesPerSession) or 0,
+        tags = string_list(raw.tags),
+        conditions = type(raw.conditions) == "table" and raw.conditions or nil,
+        activeWhen = type(raw.activeWhen) == "table" and raw.activeWhen or nil,
+    }
+end
+
+local function normalize_theme(parsed, source_path, fallback_id)
+    if type(parsed) ~= "table" then return nil, "not-object" end
+    if parsed.enabled == false then return nil, "disabled" end
+    local theme_id = safe_theme_id(parsed.themeId or fallback_id)
+    if not theme_id then return nil, "invalid-theme-id" end
+
+    local theme = {
+        themeId = theme_id,
+        displayName = trim(parsed.displayName or theme_id),
+        author = trim(parsed.author or ""),
+        version = trim(parsed.version or ""),
+        description = trim(parsed.description or ""),
+        priority = tonumber(parsed.priority) or 0,
+        settings = type(parsed.settings) == "table" and parsed.settings or {},
+        sourcePath = source_path,
+        messages = {},
+    }
+
+    local pools = parsed.messagePools or parsed.messages or {}
+    if type(pools) == "table" then
+        for pool_name, pool in pairs(pools) do
+            if type(pool) == "table" then
+                for index, item in ipairs(pool) do
+                    local message = normalize_message(theme, pool_name, item, index)
+                    if message then theme.messages[#theme.messages + 1] = message end
+                end
+            end
+        end
+    end
+
+    if type(parsed.timedMessages) == "table" then
+        for index, item in ipairs(parsed.timedMessages) do
+            local message = normalize_message(theme, "timedMessages", item, index)
+            if message then theme.messages[#theme.messages + 1] = message end
+        end
+    end
+
+    if #theme.messages == 0 then return nil, "no-valid-messages" end
+    local tiers = normalized_theme_amount_tiers(parsed.amountTiers)
+    if tiers then theme.amountTiers = tiers end
+    if type(parsed.marketWindows) == "table" then theme.marketWindows = parsed.marketWindows end
+    return theme, nil
+end
+
+local function add_theme(theme)
+    if not theme then return end
+    currency_lore_config.themes[#currency_lore_config.themes + 1] = theme
+    for _, message in ipairs(theme.messages or {}) do
+        currency_lore_config.messages[#currency_lore_config.messages + 1] = message
+    end
+    if theme.amountTiers and not currency_lore_config.loadedAmountTiersFromTheme then
+        currency_lore_config.amountTiers = theme.amountTiers
+        currency_lore_config.loadedAmountTiersFromTheme = true
+    end
+    if theme.marketWindows and #theme.marketWindows > 0 then
+        for _, window in ipairs(theme.marketWindows) do
+            currency_lore_config.marketWindows[#currency_lore_config.marketWindows + 1] = window
+        end
+    end
+end
+
+local function read_json_file(path)
+    local text = read_text_file(path)
+    if not text then return nil, "missing" end
+    local parsed, err = json_decode(text)
+    if type(parsed) ~= "table" then return nil, err or "invalid-json" end
+    return parsed, nil
+end
+
+local function load_theme_file(theme_id)
+    local dir = tostring(currency_lore_config.settings.themeDirectory or config.CURRENCY_LORE_THEME_DIR or "Config/CurrencyLoreTooltip/themes")
+    local path = path_join(script_dir(), path_join(dir, theme_id .. ".json"))
+    local parsed, err = read_json_file(path)
+    if not parsed then return nil, "theme-file-" .. tostring(err), path end
+    local theme, theme_err = normalize_theme(parsed, path, theme_id)
+    if not theme then return nil, theme_err, path end
+    return theme, nil, path
+end
+
+local function apply_currency_lore_config_overrides()
+    local settings = currency_lore_config.settings
+    settings.enabled = settings.enabled ~= false and bool_enabled(config.ENABLE_CURRENCY_LORE_MESSAGES)
+    settings.enableDrownedMerchantIntegration = settings.enableDrownedMerchantIntegration ~= false and bool_enabled(config.ENABLE_DROWNED_MERCHANT_INTEGRATION)
+    settings.marketMessagePriority = settings.marketMessagePriority ~= false and bool_enabled(config.CURRENCY_LORE_MARKET_MESSAGE_PRIORITY)
+    settings.rotationIntervalSeconds = config.CURRENCY_LORE_ROTATION_INTERVAL_SECONDS or settings.rotationIntervalSeconds or 10
+    settings.preventImmediateRepeats = settings.preventImmediateRepeats ~= false and bool_enabled(config.CURRENCY_LORE_PREVENT_IMMEDIATE_REPEATS)
+    settings.maxMessageLength = config.CURRENCY_LORE_MAX_MESSAGE_LENGTH or settings.maxMessageLength or 80
+    settings.debugLogging = bool_enabled(config.CURRENCY_LORE_DEBUG_LOGGING)
+    settings.themeDirectory = config.CURRENCY_LORE_THEME_DIR ~= "" and config.CURRENCY_LORE_THEME_DIR or settings.themeDirectory
+    if trim(config.CURRENCY_LORE_ACTIVE_THEME_IDS or "") ~= "" then
+        settings.activeThemeIds = split_csv(config.CURRENCY_LORE_ACTIVE_THEME_IDS, false)
+    end
+    settings.marketStateFile = config.DROWNED_MERCHANT_STATE_FILE ~= "" and config.DROWNED_MERCHANT_STATE_FILE or settings.marketStateFile
+    settings.fallbackToOriginalTooltip = settings.fallbackToOriginalTooltip ~= false
+    settings.messageSeparator = tostring(settings.messageSeparator or " - ")
+end
+
+local function load_currency_lore_config()
+    apply_currency_lore_config_overrides()
+    if not currency_lore_config.settings.enabled then
+        runtime_state.currency_lore_status = "disabled"
+        return
+    end
+
+    currency_lore_config.themes = {}
+    currency_lore_config.messages = {}
+    currency_lore_config.marketWindows = {}
+    currency_lore_config.loadedAmountTiersFromTheme = false
+    currency_lore_state.config_loaded = false
+
+    local path = path_join(script_dir(), tostring(config.CURRENCY_LORE_CONFIG_FILE or "Config/CurrencyLoreTooltip/settings.json"))
+    runtime_state.currency_lore_config_path = path
+    local parsed, err = read_json_file(path)
+    if parsed then
+        apply_settings_table(parsed)
+        if type(parsed.settings) == "table" then apply_settings_table(parsed.settings) end
+        local tiers = normalized_theme_amount_tiers(parsed.amountTiers)
+        if tiers then currency_lore_config.amountTiers = tiers end
+        if type(parsed.marketWindows) == "table" then currency_lore_config.marketWindows = parsed.marketWindows end
+        if parsed.messagePools or parsed.messages or parsed.timedMessages then
+            local legacy_theme, legacy_err = normalize_theme(parsed, path, "legacy_currency_lore_messages")
+            if legacy_theme then
+                add_theme(legacy_theme)
+            else
+                lore_debug("legacy config skipped reason=" .. tostring(legacy_err))
+            end
+        end
+    else
+        local legacy_path = path_join(script_dir(), "CurrencyLoreTooltipMessages.json")
+        local legacy_parsed = nil
+        legacy_parsed, err = read_json_file(legacy_path)
+        if legacy_parsed then
+            runtime_state.currency_lore_config_path = legacy_path
+            apply_settings_table(legacy_parsed.settings)
+            local legacy_theme, legacy_err = normalize_theme(legacy_parsed, legacy_path, "legacy_currency_lore_messages")
+            if legacy_theme then add_theme(legacy_theme) end
+            lore_debug("settings file missing; loaded legacy config path=" .. legacy_path .. " reason=" .. tostring(err))
+        else
+            runtime_state.currency_lore_status = "missing-config"
+            runtime_state.currency_lore_loaded_themes = 0
+            runtime_state.currency_lore_invalid_themes = 0
+            log_info("currency-lore config missing path=" .. path .. " fallback=original-tooltip-amount")
+            return
+        end
+    end
+
+    apply_currency_lore_config_overrides()
+    if not currency_lore_config.settings.enabled then
+        runtime_state.currency_lore_status = "disabled"
+        return
+    end
+    local ids = active_theme_ids()
+    local loaded = 0
+    local invalid = 0
+    for _, theme_id in ipairs(ids) do
+        local already_loaded = false
+        for _, theme in ipairs(currency_lore_config.themes or {}) do
+            if theme.themeId == theme_id then already_loaded = true end
+        end
+        if not already_loaded then
+            local theme, theme_err, theme_path = load_theme_file(theme_id)
+            if theme then
+                add_theme(theme)
+            else
+                invalid = invalid + 1
+                lore_debug("theme skipped id=" .. tostring(theme_id) .. " path=" .. tostring(theme_path or "<none>") .. " reason=" .. tostring(theme_err))
+            end
+        end
+    end
+
+    table.sort(currency_lore_config.themes, function(a, b)
+        return (tonumber(a.priority) or 0) > (tonumber(b.priority) or 0)
+    end)
+
+    loaded = #(currency_lore_config.themes or {})
+    if loaded == 0 or #(currency_lore_config.messages or {}) == 0 then
+        runtime_state.currency_lore_status = "no-valid-themes"
+        runtime_state.currency_lore_loaded_themes = loaded
+        runtime_state.currency_lore_invalid_themes = invalid
+        runtime_state.currency_lore_active_themes = table.concat(ids, ",")
+        log_info("currency-lore no-valid-themes active=" .. table.concat(ids, ",") .. " fallback=original-tooltip-amount")
+        return
+    end
+
+    local signature_parts = {}
+    for _, theme in ipairs(currency_lore_config.themes or {}) do
+        signature_parts[#signature_parts + 1] = tostring(theme.themeId) .. ":" .. tostring(theme.version or "")
+    end
+    currency_lore_config.loadedThemeSignature = table.concat(signature_parts, "|")
+    currency_lore_state.config_loaded = true
+    runtime_state.currency_lore_status = "loaded"
+    runtime_state.currency_lore_loaded_themes = loaded
+    runtime_state.currency_lore_invalid_themes = invalid
+    runtime_state.currency_lore_active_themes = table.concat(ids, ",")
+    log_info("currency-lore framework loaded CurrencyLoreTooltipFramework=true settings=" .. tostring(runtime_state.currency_lore_config_path)
+        .. " themes=" .. tostring(loaded)
+        .. " invalid_themes=" .. tostring(invalid)
+        .. " active=" .. tostring(runtime_state.currency_lore_active_themes)
+        .. " rotation_seconds=" .. tostring(currency_lore_config.settings.rotationIntervalSeconds)
+        .. " market_integration=" .. tostring(currency_lore_config.settings.enableDrownedMerchantIntegration))
+end
+
+local function currency_lore_pool(name)
+    local out = {}
+    for _, message in ipairs(currency_lore_config.messages or {}) do
+        if message.pool == name then out[#out + 1] = message end
+    end
+    return #out > 0 and out or nil
+end
+
+local function parse_key_value_file(path)
+    local text = read_text_file(path, 4096)
+    if not text then return nil end
+    local values = {}
+    for line in text:gmatch("[^\r\n]+") do
+        local key, value = line:gsub("#.*$", ""):match("^%s*([%w_]+)%s*=%s*(.-)%s*$")
+        if key then values[key] = trim(value) end
+    end
+    return values
+end
+
+local function parse_hhmm(value)
+    local h, m = tostring(value or ""):match("^(%d%d?):(%d%d)$")
+    h = tonumber(h)
+    m = tonumber(m)
+    if not h or not m or h > 23 or m > 59 then return nil end
+    return h * 60 + m
+end
+
+local function minute_in_window(now_minute, start_minute, end_minute)
+    if not start_minute or not end_minute then return false end
+    if start_minute == end_minute then return true end
+    if start_minute < end_minute then
+        return now_minute >= start_minute and now_minute < end_minute
+    end
+    return now_minute >= start_minute or now_minute < end_minute
+end
+
+local function market_state_from_windows()
+    local windows = currency_lore_config.marketWindows or {}
+    if type(windows) ~= "table" or #windows == 0 then return nil end
+    local now = os.date("*t")
+    local now_minute = (now.hour or 0) * 60 + (now.min or 0)
+    local priorities = { inactive = 0, endingSoon = 1, openingSoon = 2, active = 3, rareOffering = 4 }
+    local best = nil
+    for _, window in ipairs(windows) do
+        if type(window) == "table" then
+            local start_minute = parse_hhmm(window.startLocal or window.start)
+            local end_minute = parse_hhmm(window.endLocal or window["end"])
+            if minute_in_window(now_minute, start_minute, end_minute) then
+                local state = normalize_market_state(window.state)
+                if state ~= "inactive" and (not best or (priorities[state] or 0) > (priorities[best.state] or 0)) then
+                    best = {
+                        state = state,
+                        currentOfferingId = tostring(window.offeringId or ""),
+                        currentOfferingName = tostring(window.offeringName or ""),
+                        timeRemaining = tostring(window.timeRemaining or ""),
+                    }
+                end
+            end
+        end
+    end
+    return best
+end
+
+local function drowned_merchant_market_state()
+    local settings = currency_lore_config.settings
+    if not settings.enableDrownedMerchantIntegration then
+        return { state = "inactive", currentOfferingId = "", currentOfferingName = "", timeRemaining = "" }
+    end
+
+    local state_file = tostring(settings.marketStateFile or config.DROWNED_MERCHANT_STATE_FILE or "")
+    if state_file ~= "" then
+        local values = parse_key_value_file(path_join(script_dir(), state_file))
+        if values and next(values) ~= nil then
+            return {
+                state = normalize_market_state(values.state or values.marketState),
+                currentOfferingId = tostring(values.currentOfferingId or values.offeringId or ""),
+                currentOfferingName = tostring(values.currentOfferingName or values.offeringName or values.offering or ""),
+                timeRemaining = tostring(values.timeRemaining or values.timeUntilMarketChange or ""),
+            }
+        end
+    end
+
+    return market_state_from_windows()
+        or { state = "inactive", currentOfferingId = "", currentOfferingName = "", timeRemaining = "" }
+end
+
+local function amount_tier_for(amount_text)
+    local number = amount_number(amount_text)
+    if number == nil then return "unknown" end
+    for _, tier_name in ipairs(currency_lore_config.amountTierOrder or {}) do
+        local tier = currency_lore_config.amountTiers and currency_lore_config.amountTiers[tier_name]
+        if type(tier) == "table" then
+            local min_value = tonumber(tier.min) or tonumber(tier.minPiastreEquivalent) or 0
+            local max_value = tonumber(tier.max) or tonumber(tier.maxPiastreEquivalent) or 999999999
+            if number >= min_value and number <= max_value then return tier_name end
+        end
+    end
+    return "absurd"
+end
+
+local function market_pool_key(state)
+    if state == "rareOffering" then return "rareOffering" end
+    if state == "active" then return "marketActive" end
+    if state == "openingSoon" then return "marketOpeningSoon" end
+    if state == "endingSoon" then return "marketEndingSoon" end
+    return nil
+end
+
+local function message_priority_group(message)
+    return canonical_priority(type(message) == "table" and message.priority or "Generic", "Generic")
+end
+
+local function condition_list_matches(value, list, canonicalizer, market)
+    if type(list) ~= "table" then return true end
+    local normalized = list_from_json(list, canonicalizer)
+    if market then return market_state_list_contains(normalized, value) end
+    return list_contains(normalized, value)
+end
+
+local function active_when_matches(active_when, context)
+    if type(active_when) ~= "table" then return true end
+    local kind = tostring(active_when.type or ""):lower()
+    if kind ~= "" and kind ~= "marketstate" then return true end
+    if active_when.state and not market_state_list_contains({ normalize_market_state(active_when.state) }, context.marketState) then
+        return false
+    end
+    local seconds = context.timeRemainingSeconds
+    local min_open = tonumber(active_when.secondsBeforeMarketOpensMin)
+    local max_open = tonumber(active_when.secondsBeforeMarketOpensMax)
+    if min_open or max_open then
+        if seconds == nil then return false end
+        if min_open and seconds < min_open then return false end
+        if max_open and seconds > max_open then return false end
+    end
+    local ending_less = tonumber(active_when.secondsUntilMarketEndsLessThan)
+    if ending_less then
+        if seconds == nil then return false end
+        if seconds >= ending_less then return false end
+    end
+    return true
+end
+
+local function conditions_match(conditions, context)
+    if type(conditions) ~= "table" then return true end
+    if not condition_list_matches(context.marketState, conditions.marketState or conditions.marketStates, normalize_market_state, true) then
+        return false
+    end
+    if not condition_list_matches(context.currencyType, conditions.currencyType or conditions.currencyTypes, canonical_currency_type, false) then
+        return false
+    end
+    if not condition_list_matches(context.amountTier, conditions.amountTier or conditions.amountTiers, canonical_amount_tier, false) then
+        return false
+    end
+    local ending_less = tonumber(conditions.secondsUntilMarketEndsLessThan)
+    if ending_less then
+        if context.timeRemainingSeconds == nil or context.timeRemainingSeconds >= ending_less then return false end
+    end
+    if type(conditions.gameTime) == "table" and conditions.gameTime.enabled == true then
+        return false
+    end
+    if type(conditions.region) == "table" and conditions.region.enabled == true then
+        return false
+    end
+    return true
+end
+
+local function message_matches_context(message, context)
+    if type(message) ~= "table" then return false end
+    if not list_contains(message.currencyTypes, context.currencyType) then return false end
+    if not list_contains(message.amountTiers, context.amountTier) then return false end
+    if not market_state_list_contains(message.marketStates, context.marketState) then return false end
+    if not conditions_match(message.conditions, context) then return false end
+    if not active_when_matches(message.activeWhen, context) then return false end
+    return true
+end
+
+local function highest_theme_priority(messages)
+    local highest = nil
+    for _, message in ipairs(messages or {}) do
+        local priority = tonumber(message.themePriority) or 0
+        if highest == nil or priority > highest then highest = priority end
+    end
+    if highest == nil then return messages end
+    local out = {}
+    for _, message in ipairs(messages or {}) do
+        if (tonumber(message.themePriority) or 0) == highest then out[#out + 1] = message end
+    end
+    return out
+end
+
+local function message_available(message, now)
+    local max_uses = tonumber(message.maxUsesPerSession) or 0
+    if max_uses > 0 and (currency_lore_state.message_use_counts[message.id] or 0) >= max_uses then
+        return false
+    end
+    local cooldown = tonumber(message.cooldownSeconds) or 0
+    if cooldown > 0 then
+        local last = currency_lore_state.message_last_selected_at[message.id]
+        if last and (now - last) < cooldown then return false end
+    end
+    return true
+end
+
+local function format_lore_message(message, context)
+    local text = type(message) == "table" and tostring(message.text or "") or tostring(message or "")
+    local replacements = {
+        currency = currency_display_name(context.currencyType),
+        amount = tostring(context.amountText or ""),
+        piastre = context.currencyType == "piastre" and tostring(context.amountText or "") or "",
+        guinea = context.currencyType == "guinea" and tostring(context.amountText or "") or "",
+        offering = tostring(context.currentOfferingName ~= "" and context.currentOfferingName or context.currentOfferingId or ""),
+        timeRemaining = tostring(context.timeRemaining or ""),
+        merchant = "Drowned Merchant",
+        marketState = tostring(context.marketState or "inactive"),
+    }
+    text = text:gsub("{([%w_]+)}", function(key)
+        return replacements[key] ~= nil and replacements[key] or ""
+    end)
+    local max_len = type(message) == "table" and tonumber(message.maxMessageLength) or nil
+    max_len = max_len or tonumber(currency_lore_config.settings.maxMessageLength) or 80
+    return truncate(text, max_len)
+end
+
+local function select_lore_pool(context)
+    local settings = currency_lore_config.settings
+    local priority_order = {}
+    if settings.marketMessagePriority and context.marketState == "rareOffering" then
+        priority_order[#priority_order + 1] = "RareMarket"
+    end
+    if settings.marketMessagePriority and context.marketState ~= "inactive" then
+        priority_order[#priority_order + 1] = "Market"
+    end
+    priority_order[#priority_order + 1] = "AmountTier"
+    priority_order[#priority_order + 1] = "CurrencySpecific"
+    priority_order[#priority_order + 1] = "Generic"
+
+    for _, priority in ipairs(priority_order) do
+        local matches = {}
+        for _, message in ipairs(currency_lore_config.messages or {}) do
+            if message_priority_group(message) == priority and message_matches_context(message, context) then
+                matches[#matches + 1] = message
+            end
+        end
+        matches = highest_theme_priority(matches)
+        if #matches > 0 then
+            return priority .. ":" .. tostring(currency_lore_config.loadedThemeSignature or ""), matches
+        end
+    end
+
+    return nil, nil
+end
+
+local function next_lore_message(pool_key, pool)
+    if not pool or #pool == 0 then return nil end
+    if not currency_lore_state.random_seeded then
+        math.randomseed(os.time())
+        currency_lore_state.random_seeded = true
+    end
+
+    local now = os.time()
+    local available = {}
+    for _, message in ipairs(pool) do
+        if message_available(message, now) then
+            available[#available + 1] = message
+        end
+    end
+    if #available == 0 then available = pool end
+
+    if currency_lore_config.settings.preventImmediateRepeats and #available > 1 then
+        local last_id = currency_lore_state.last_message_id_by_pool[pool_key]
+        local filtered = {}
+        for _, message in ipairs(available) do
+            if message.id ~= last_id then filtered[#filtered + 1] = message end
+        end
+        if #filtered > 0 then available = filtered end
+    end
+
+    local total_weight = 0
+    for _, message in ipairs(available) do
+        total_weight = total_weight + message_weight(message.weight)
+    end
+    local roll = math.random() * math.max(1, total_weight)
+    local cumulative = 0
+    local message = available[#available]
+    for _, candidate in ipairs(available) do
+        cumulative = cumulative + message_weight(candidate.weight)
+        if roll <= cumulative then
+            message = candidate
+            break
+        end
+    end
+
+    currency_lore_state.last_message_by_pool[pool_key] = message.text
+    currency_lore_state.last_message_id_by_pool[pool_key] = message.id
+    currency_lore_state.message_last_selected_at[message.id] = now
+    currency_lore_state.message_use_counts[message.id] = (currency_lore_state.message_use_counts[message.id] or 0) + 1
+    return message
+end
+
+local function currency_lore_tooltip_text(item_name, amount_text, fallback_text)
+    local settings = currency_lore_config.settings
+    if not settings.enabled or not currency_lore_state.config_loaded then
+        return tostring(amount_text or fallback_text or "")
+    end
+
+    local market = drowned_merchant_market_state()
+    local context = {
+        currencyType = currency_type_for_item(item_name),
+        amountText = tostring(amount_text or fallback_text or ""),
+        amountTier = amount_tier_for(amount_text or fallback_text),
+        marketState = market.state or "inactive",
+        currentOfferingId = market.currentOfferingId or "",
+        currentOfferingName = market.currentOfferingName or "",
+        timeRemaining = market.timeRemaining or "",
+        timeRemainingSeconds = parse_seconds(market.timeRemaining),
+        originalTooltipText = tostring(fallback_text or amount_text or ""),
+        themeSignature = tostring(currency_lore_config.loadedThemeSignature or ""),
+    }
+    runtime_state.currency_lore_market_state = context.marketState
+
+    local pool_key, pool = select_lore_pool(context)
+    if not pool_key or not pool then
+        runtime_state.currency_lore_last_pool = "fallback"
+        runtime_state.currency_lore_last_id = ""
+        lore_debug("fallback reason=no-eligible-message currency=" .. tostring(context.currencyType)
+            .. " tier=" .. tostring(context.amountTier)
+            .. " market=" .. tostring(context.marketState))
+        return tostring(amount_text or fallback_text or "")
+    end
+
+    local context_key = table.concat({
+        context.currencyType,
+        context.amountTier,
+        context.marketState,
+        context.currentOfferingId,
+        context.currentOfferingName,
+        context.themeSignature,
+        pool_key,
+    }, "|")
+    local now = os.time()
+    local interval = tonumber(currency_lore_state.last_rotation_interval) or tonumber(settings.rotationIntervalSeconds) or 10
+    local message = currency_lore_state.last_message
+    local message_id = currency_lore_state.last_message_id
+    if context_key ~= currency_lore_state.last_context_key
+        or message == ""
+        or (now - (currency_lore_state.last_refresh_at or 0)) >= interval
+    then
+        local selected = next_lore_message(pool_key, pool)
+        message = selected or ""
+        message_id = type(selected) == "table" and selected.id or ""
+        currency_lore_state.last_context_key = context_key
+        currency_lore_state.last_pool_key = pool_key
+        currency_lore_state.last_message = message
+        currency_lore_state.last_message_id = message_id
+        currency_lore_state.last_rotation_interval = type(selected) == "table"
+            and (tonumber(selected.rotationIntervalSeconds) or tonumber(settings.rotationIntervalSeconds) or 10)
+            or (tonumber(settings.rotationIntervalSeconds) or 10)
+        currency_lore_state.last_refresh_at = now
+    end
+
+    if message == "" then return tostring(amount_text or fallback_text or "") end
+
+    local lore = format_lore_message(message, context)
+    local amount = tostring(amount_text or fallback_text or "")
+    local text = amount ~= "" and (amount .. tostring(settings.messageSeparator or " - ") .. lore) or lore
+    runtime_state.currency_lore_last_pool = pool_key
+    runtime_state.currency_lore_last_id = tostring(message_id or "")
+    runtime_state.currency_lore_last_message = lore
+    if settings.debugLogging then
+        log_info("currency-lore selected pool=" .. tostring(pool_key)
+            .. " id=" .. tostring(message_id or "")
+            .. " currency=" .. tostring(context.currencyType)
+            .. " tier=" .. tostring(context.amountTier)
+            .. " market=" .. tostring(context.marketState)
+            .. " message=" .. tostring(lore))
+    end
+    return text
+end
+
 local function text_from_value(value)
     if value == nil then return nil end
     local value_type = type(value)
@@ -568,10 +1672,12 @@ local function numeric_text_in_range(text_values, minimum, maximum)
     local high = tonumber(maximum) or 999999999
     for _, item in ipairs(text_values or {}) do
         local text = trim(item.text or "")
-        if text:match("^%d+$") then
-            local value = tonumber(text)
+        local leading_amount = text:match("^%s*([%d,]+)%s*[%-:]")
+        local clean = (leading_amount or text):gsub(",", "")
+        if clean:match("^%d+$") then
+            local value = tonumber(clean)
             if value and value >= low and value <= high then
-                return text, item.source
+                return leading_amount or text, item.source
             end
         end
     end
@@ -636,9 +1742,10 @@ local function paint_display_amounts(target_roots)
                     end
 
                     if name_match and path_match and root_match then
-                        local paint_text = full_stack_text_for_item(root_item)
                         local text_values = collect_text_values(obj)
-                        local old_count = numeric_text_in_range(text_values, 1, 9999)
+                        local old_count = numeric_text_in_range(text_values, 0, 999999999)
+                        local fallback_text = full_stack_text_for_item(root_item)
+                        local paint_text = currency_lore_tooltip_text(root_item, old_count, fallback_text)
                         if old_count and old_count ~= paint_text then
                             tooltip_amount_counts[old_count] = true
                         end
@@ -2335,6 +3442,13 @@ local function status_lines()
             .. " item=" .. tostring(runtime_state.last_target_item ~= "" and runtime_state.last_target_item or "<none>")
             .. " display_paints=" .. tostring(runtime_state.last_display_paints)
             .. " icon_paints=" .. tostring(runtime_state.last_icon_paints),
+        "currency_lore=" .. tostring(runtime_state.currency_lore_status)
+            .. " themes=" .. tostring(runtime_state.currency_lore_loaded_themes)
+            .. " invalid_themes=" .. tostring(runtime_state.currency_lore_invalid_themes)
+            .. " market=" .. tostring(runtime_state.currency_lore_market_state)
+            .. " pool=" .. tostring(runtime_state.currency_lore_last_pool ~= "" and runtime_state.currency_lore_last_pool or "<none>")
+            .. " id=" .. tostring(runtime_state.currency_lore_last_id ~= "" and runtime_state.currency_lore_last_id or "<none>")
+            .. " message=" .. tostring(runtime_state.currency_lore_last_message ~= "" and runtime_state.currency_lore_last_message or "<none>"),
         "equipment=" .. tostring(runtime_state.last_equipment_status)
             .. " source=" .. tostring(runtime_state.last_equipment_source ~= "" and runtime_state.last_equipment_source or "<none>")
             .. " panel_reports=" .. tostring(runtime_state.last_panel_reports),
@@ -2804,6 +3918,18 @@ local function console_config(output_device)
         .. " target_text=" .. tostring(config.TARGET_TEXT_FILTER))
     console_log(output_device, "paint_text piastre=" .. tostring(config.PIASTRE_FULL_STACK_TEXT)
         .. " guinea=" .. tostring(config.GUINEA_FULL_STACK_TEXT))
+    console_log(output_device, "currency_lore=" .. tostring(runtime_state.currency_lore_status)
+        .. " enabled=" .. tostring(currency_lore_config.settings.enabled)
+        .. " themes=" .. tostring(runtime_state.currency_lore_loaded_themes)
+        .. " active=" .. tostring(runtime_state.currency_lore_active_themes ~= "" and runtime_state.currency_lore_active_themes or "<none>")
+        .. " market_integration=" .. tostring(currency_lore_config.settings.enableDrownedMerchantIntegration)
+        .. " rotation_seconds=" .. tostring(currency_lore_config.settings.rotationIntervalSeconds)
+        .. " max_message_length=" .. tostring(currency_lore_config.settings.maxMessageLength))
+    console_log(output_device, "currency_lore_last pool=" .. tostring(runtime_state.currency_lore_last_pool ~= "" and runtime_state.currency_lore_last_pool or "<none>")
+        .. " id=" .. tostring(runtime_state.currency_lore_last_id ~= "" and runtime_state.currency_lore_last_id or "<none>")
+        .. " market=" .. tostring(runtime_state.currency_lore_market_state)
+        .. " theme_dir=" .. tostring(currency_lore_config.settings.themeDirectory or "<none>")
+        .. " state_file=" .. tostring(currency_lore_config.settings.marketStateFile or "<none>"))
     console_log(output_device, "console_command=" .. tostring(config.CONSOLE_COMMAND)
         .. " status_key=" .. tostring(config.CONSOLE_STATUS_KEY))
     console_log(output_device, "effects_row_fields=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT)
@@ -3286,6 +4412,7 @@ end
 
 load_config()
 open_log_file()
+load_currency_lore_config()
 register_console_interface()
 start_dashboard_bridge()
 
@@ -3345,4 +4472,4 @@ RegisterKeyBind(console_goals_key, function()
     end)
 end)
 
-    log_info("loaded " .. MOD_VERSION .. " key=" .. tostring(config.SCAN_KEY) .. " equipment_status_key=" .. tostring(config.STATUS_SCAN_KEY) .. " equipment_ui_key=" .. tostring(config.EQUIPMENT_UI_SCAN_KEY) .. " status_effect_ui_key=" .. tostring(config.STATUS_EFFECT_UI_KEY) .. " equipment_class_key=" .. tostring(config.STATUS_CLASS_HUNT_KEY) .. " console_status_key=" .. tostring(config.CONSOLE_STATUS_KEY) .. " console_goals_key=" .. tostring(config.CONSOLE_GOALS_KEY) .. " console_command=" .. tostring(config.CONSOLE_COMMAND) .. " dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status) .. " dashboard_poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS) .. " treasure_hunt_ticks=" .. tostring(config.TREASURE_HUNT_TICKS) .. " treasure_hunt_interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS) .. " startup_scan=false inventory_mutation=false focused_equipment=true head_trigger_candidate=true equipment_panel_widget_tree=true status_effect_ui=true status_row_field_scout=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT) .. " status_buff_widget_scout=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT) .. " struct_field_probe=" .. tostring(config.ENABLE_STATUS_STRUCT_PROBE) .. " console_interface=true display_paint=" .. tostring(config.ENABLE_DISPLAY_PAINT) .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT) .. " file_log=" .. tostring(config.ENABLE_FILE_LOG))
+    log_info("loaded " .. MOD_VERSION .. " key=" .. tostring(config.SCAN_KEY) .. " equipment_status_key=" .. tostring(config.STATUS_SCAN_KEY) .. " equipment_ui_key=" .. tostring(config.EQUIPMENT_UI_SCAN_KEY) .. " status_effect_ui_key=" .. tostring(config.STATUS_EFFECT_UI_KEY) .. " equipment_class_key=" .. tostring(config.STATUS_CLASS_HUNT_KEY) .. " console_status_key=" .. tostring(config.CONSOLE_STATUS_KEY) .. " console_goals_key=" .. tostring(config.CONSOLE_GOALS_KEY) .. " console_command=" .. tostring(config.CONSOLE_COMMAND) .. " dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status) .. " dashboard_poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS) .. " treasure_hunt_ticks=" .. tostring(config.TREASURE_HUNT_TICKS) .. " treasure_hunt_interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS) .. " startup_scan=false inventory_mutation=false focused_equipment=true head_trigger_candidate=true equipment_panel_widget_tree=true status_effect_ui=true status_row_field_scout=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT) .. " status_buff_widget_scout=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT) .. " struct_field_probe=" .. tostring(config.ENABLE_STATUS_STRUCT_PROBE) .. " console_interface=true display_paint=" .. tostring(config.ENABLE_DISPLAY_PAINT) .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT) .. " CurrencyLoreTooltipFramework=true currency_lore=" .. tostring(runtime_state.currency_lore_status) .. " currency_lore_themes=" .. tostring(runtime_state.currency_lore_loaded_themes) .. " activeThemeIds=" .. tostring(runtime_state.currency_lore_active_themes ~= "" and runtime_state.currency_lore_active_themes or "<none>") .. " drowned_market_integration=" .. tostring(currency_lore_config.settings.enableDrownedMerchantIntegration) .. " file_log=" .. tostring(config.ENABLE_FILE_LOG))

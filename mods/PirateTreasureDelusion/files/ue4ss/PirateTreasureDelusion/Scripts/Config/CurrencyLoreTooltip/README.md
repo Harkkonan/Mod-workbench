@@ -1,0 +1,147 @@
+# CurrencyLoreTooltipFramework
+
+This folder controls the optional lore line shown beside the visible Piastre or Guinea tooltip amount.
+
+The Lua hook still edits only the live tooltip text. It does not change inventory, save data, exchange rates, prices, or item definitions.
+
+## Files
+
+- `settings.json` controls the framework and active theme list.
+- `themes/drowned_merchant_default.json` is the built-in saltwater market theme.
+- `themes/harbor_ledger.json` is a practical community-theme example.
+- `CurrencyLoreMarketState.txt`, if used, lives beside `main.lua` in the `Scripts` folder.
+
+The older `CurrencyLoreTooltipMessages.json` file is still understood as a legacy fallback if `settings.json` is missing.
+
+## Enable Or Disable
+
+Set `"enabled": false` in `settings.json`, or set `ENABLE_CURRENCY_LORE_MESSAGES=false` in `config.txt`.
+
+`config.txt` is the hard safety switch. If either file disables the framework, the tooltip falls back to the original visible amount text.
+
+## Add A Theme
+
+1. Copy `themes/harbor_ledger.json`.
+2. Rename the file to a safe id, such as `my_harbor_theme.json`.
+3. Set `"themeId": "my_harbor_theme"`.
+4. Put your name or handle in `"author"`.
+5. Add the id to `settings.json`:
+
+```json
+"activeThemeIds": [
+  "drowned_merchant_default",
+  "my_harbor_theme"
+]
+```
+
+Theme ids may use letters, numbers, hyphens, and underscores. Do not use slashes or `..`.
+
+## Message Pools
+
+Supported pools:
+
+- `generic`
+- `piastre`
+- `guinea`
+- `mixed`
+- `zero`
+- `low`
+- `modest`
+- `comfortable`
+- `wealthy`
+- `absurd`
+- `marketOpeningSoon`
+- `marketActive`
+- `rareOffering`
+- `marketEndingSoon`
+
+Pools can contain plain strings or message objects. Plain strings are easiest:
+
+```json
+"piastre": [
+  "Silver pays the day."
+]
+```
+
+Message objects allow weighting, cooldowns, tags, and conditions:
+
+```json
+{
+  "id": "dockside_gold_warning",
+  "text": "Gold changes the room.",
+  "weight": 2,
+  "priority": "CurrencySpecific",
+  "currencyTypes": ["Guinea"],
+  "cooldownSeconds": 45,
+  "tags": ["gold", "merchant"]
+}
+```
+
+## Timing And Markets
+
+Drowned Merchant integration is optional. If no market state is available, normal currency and amount-tier messages still work.
+
+To force a market state for testing or for another mod, create `Scripts/CurrencyLoreMarketState.txt`:
+
+```text
+state=rareOffering
+offeringName=Wreck-Born Compass
+timeRemaining=01:30
+```
+
+Supported states:
+
+- `inactive`
+- `openingSoon`
+- `active`
+- `rareOffering`
+- `endingSoon`
+
+You can also add simple local-time windows to `settings.json` or a theme:
+
+```json
+"marketWindows": [
+  {
+    "state": "openingSoon",
+    "startLocal": "19:55",
+    "endLocal": "20:00",
+    "offeringName": "Night Tide"
+  }
+]
+```
+
+Unsupported future conditions, such as game region or game time-of-day, are ignored safely unless a message explicitly requires them.
+
+## Placeholders
+
+Supported placeholders:
+
+- `{currency}`
+- `{amount}`
+- `{piastre}`
+- `{guinea}`
+- `{offering}`
+- `{timeRemaining}`
+- `{merchant}`
+- `{marketState}`
+
+Broken or unknown placeholders are removed instead of shown raw.
+
+## Tone Guide
+
+Keep messages short. The default maximum is 80 characters.
+
+Good tone:
+
+- salt, tide, trade, debts, wrecks, ledgers, old coin, superstition
+- dangerous bargains and dockside rumor
+- practical merchant speech
+
+Avoid:
+
+- modern slang
+- jokes about UI or mods
+- long explanations
+- exact currency exchange-rate claims unless another system provides that data
+
+Community themes should credit their author in `"author"` and keep `"description"` clear enough that players understand the intended tone.

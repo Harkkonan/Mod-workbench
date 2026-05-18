@@ -1,6 +1,6 @@
 # Pirate Treasure Delusion - UI/text scout config
 #
-# v0.51 keeps the visible Character Info effects text/row scan, but disables
+# v0.53 keeps the visible Character Info effects text/row scan, but disables
 # the row-field scout, buff-widget scout, and ST_CharacterBuff struct probe by
 # default after a crash dump proved the struct probe can take down Windrose.
 # The in-game console remains a repeatable evidence workflow with session
@@ -114,6 +114,29 @@ ENABLE_DISPLAY_PAINT=true
 DISPLAY_PAINT_TEXT=9999
 PIASTRE_FULL_STACK_TEXT=9999
 GUINEA_FULL_STACK_TEXT=9999
+
+# CurrencyLoreTooltipFramework. When enabled, the tooltip amount text keeps the
+# visible amount readable and appends a short message from the active theme pack.
+# Player/community themes live under Config/CurrencyLoreTooltip/themes. If the
+# settings/theme files are missing or empty, PTD falls back to the visible amount.
+ENABLE_CURRENCY_LORE_MESSAGES=true
+CURRENCY_LORE_CONFIG_FILE=Config/CurrencyLoreTooltip/settings.json
+CURRENCY_LORE_THEME_DIR=Config/CurrencyLoreTooltip/themes
+# Leave blank to use activeThemeIds in settings.json.
+CURRENCY_LORE_ACTIVE_THEME_IDS=
+CURRENCY_LORE_ROTATION_INTERVAL_SECONDS=10
+CURRENCY_LORE_PREVENT_IMMEDIATE_REPEATS=true
+CURRENCY_LORE_MAX_MESSAGE_LENGTH=80
+CURRENCY_LORE_DEBUG_LOGGING=false
+
+# Optional Drowned Merchant integration. The market system can write
+# CurrencyLoreMarketState.txt beside this file with key=value lines such as:
+# state=active
+# offeringName=Black Salt Ledger
+# timeRemaining=4m
+ENABLE_DROWNED_MERCHANT_INTEGRATION=true
+CURRENCY_LORE_MARKET_MESSAGE_PRIORITY=true
+DROWNED_MERCHANT_STATE_FILE=CurrencyLoreMarketState.txt
 DISPLAY_PAINT_CLASSES=TextBlock
 DISPLAY_PAINT_NAME_FILTER=txt_amount
 DISPLAY_PAINT_PATH_FILTER=wbp_tooltip_item,txt_amount
@@ -123,7 +146,7 @@ DISPLAY_PAINT_RETRY_MS=0,75,150,300,600
 # Guarded inventory slot badge painter. It only runs after a live Piastre or
 # Guinea tooltip target is found, prefers a slot amount with the same pre-paint
 # tooltip number, and skips instead of guessing when multiple counters match.
-ENABLE_ICON_COUNT_PAINT=true
+ENABLE_ICON_COUNT_PAINT=false
 ICON_COUNT_PAINT_CLASSES=TextBlock
 ICON_COUNT_NAME_FILTER=itemamount,txt_itemamount,amount,count,quantity,stack,txt_amount,txt_count,text_amount,text_count
 ICON_COUNT_PATH_FILTER=wbp_inventoryslot,inventoryslot,wbp_inventory_item,inventory_item,inventory,slot,item,backpack,storage,chest,grid,cell,container

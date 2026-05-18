@@ -17,7 +17,8 @@ const state = {
   debugArtifacts: null,
   ue4ssSafety: null,
   gameplaySession: null,
-  gitStatus: null
+  gitStatus: null,
+  projectDir: ""
 };
 
 const $ = (id) => document.getElementById(id);
@@ -218,6 +219,7 @@ function escapeHtml(value) {
 async function loadStatus() {
   const data = await api("/api/status");
   state.settings = data.settings;
+  state.projectDir = data.projectDir || "";
   $("project-path").textContent = data.projectDir;
   renderPermissionWarning(data.permissions);
   $("mod-path").value = state.settings.SelectedRuntimeModPath || "";
@@ -255,6 +257,21 @@ function filteredSources() {
   return state.sources;
 }
 
+function sourceLocationLabel(sourcePath) {
+  const normalizedRoot = String(state.projectDir || "").replace(/\\/g, "/").replace(/\/+$/, "");
+  const normalizedPath = String(sourcePath || "").replace(/\\/g, "/");
+  if (!normalizedRoot) return normalizedPath || sourcePath;
+  if (normalizedPath.toLowerCase() === normalizedRoot.toLowerCase()) return ".";
+  if (normalizedPath.toLowerCase().startsWith(`${normalizedRoot.toLowerCase()}/`)) {
+    return normalizedPath.slice(normalizedRoot.length + 1);
+  }
+  return normalizedPath;
+}
+
+function sourceChoiceText(source) {
+  return `${source.name} (${source.kind}) - ${sourceLocationLabel(source.path)}`;
+}
+
 function renderSourceChoices() {
   const sources = filteredSources();
   const select = $("source-select");
@@ -262,14 +279,16 @@ function renderSourceChoices() {
   select.innerHTML = "";
   datalist.innerHTML = "";
   for (const source of sources) {
+    const label = sourceChoiceText(source);
     const option = document.createElement("option");
     option.value = source.path;
-    option.textContent = `${source.name} (${source.kind})`;
+    option.textContent = label;
+    option.title = source.path;
     select.append(option);
 
     const dataOption = document.createElement("option");
     dataOption.value = source.path;
-    dataOption.label = `${source.name} (${source.kind})`;
+    dataOption.label = label;
     datalist.append(dataOption);
   }
   if (!sources.length) {

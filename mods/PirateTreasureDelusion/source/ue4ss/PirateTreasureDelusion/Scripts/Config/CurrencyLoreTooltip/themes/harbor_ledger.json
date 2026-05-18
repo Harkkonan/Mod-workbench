@@ -1,0 +1,57 @@
+{
+  "themeId": "harbor_ledger",
+  "displayName": "Harbor Ledger",
+  "author": "Example Community Theme",
+  "version": "1.0.0",
+  "description": "Practical merchant-like currency messages with less supernatural color.",
+  "enabled": true,
+  "priority": 50,
+  "settings": {
+    "maxMessageLength": 72,
+    "allowRepeats": false,
+    "defaultRotationIntervalSeconds": 12,
+    "preserveOriginalAmountText": true
+  },
+  "messagePools": {
+    "generic": [
+      "Count before you bargain.",
+      "Fair coin, unfair waters.",
+      "A harbor remembers every debt.",
+      "Good prices rarely wait.",
+      "A quiet purse lasts longer.",
+      "The ledger favors no captain."
+    ],
+    "piastre": [
+      "Silver pays the day.",
+      "Small coin, steady trade.",
+      "Piastres keep the dock fed."
+    ],
+    "guinea": [
+      "Gold changes the room.",
+      "Guineas shorten negotiations.",
+      "Heavy coin invites careful terms."
+    ],
+    "low": [
+      "Spend with both eyes open."
+    ],
+    "comfortable": [
+      {
+        "id": "harbor_ledger_good_prices_rarely_wait",
+        "text": "Good prices rarely wait.",
+        "weight": 2,
+        "priority": "AmountTier",
+        "amountTiers": ["Comfortable", "Wealthy"],
+        "cooldownSeconds": 45,
+        "tags": ["merchant", "practical"]
+      }
+    ],
+    "marketActive": [
+      "The market is awake.",
+      "Read the price before the promise."
+    ],
+    "marketEndingSoon": [
+      "Closing prices leave quickly."
+    ]
+  },
+  "timedMessages": []
+}
