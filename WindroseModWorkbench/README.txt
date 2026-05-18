@@ -1,6 +1,8 @@
 Windrose Mod Workbench
 
-This is the rewrite target described in WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md.
+This browser dashboard is governed by the current Workbench charter in
+WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md. The filename is legacy; the document now
+records current standards rather than an unfinished rewrite target.
 
 Active app:
 - The browser dashboard is now the only active Workbench.

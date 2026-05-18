@@ -787,10 +787,10 @@ function workspaceHealth() {
   const requiredFiles = ["README.md", "CHANGELOG.md"];
 
   if (!fs.existsSync(path.join(projectDir, "README.md"))) add("error", "Root README.md is missing.");
-  if (!fs.existsSync(path.join(projectDir, "WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md"))) add("error", "Workbench rewrite plan is missing from the workspace root.");
+  if (!fs.existsSync(path.join(projectDir, "WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md"))) add("error", "Workbench charter is missing from the workspace root.");
   const rootReadme = path.join(projectDir, "README.md");
   if (fs.existsSync(rootReadme) && !fs.readFileSync(rootReadme, "utf8").includes("WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md")) {
-    add("warning", "Root README Start Here list does not mention the Workbench rewrite plan.");
+    add("warning", "Root README Start Here list does not mention the Workbench charter.");
   }
 
   if (!fs.existsSync(modsRoot)) {

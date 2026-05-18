@@ -24,9 +24,9 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
   - Root overview for the clean workspace: what belongs here, what stays local-only, and which active mods migrated.
 
 - `WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md`
-  - Root-level strategic rewrite plan for the future Windrose Mod Workbench app.
-  - Defines the main app name, modules, profiles, sessions, exports, migration path, and primary goal of building a searchable asset/name relationship library.
-  - Treat this as historical/strategic when it conflicts with the active browser dashboard notes.
+  - Legacy filename; current root-level Workbench charter.
+  - Defines the active browser dashboard posture, workspace standards, local-only boundaries, safety rules, asset/name relationship-library purpose, and backlog handoff.
+  - Treat old rewrite framing as historical; the browser dashboard is already the active Workbench.
 
 - `WindroseModWorkbench/README.txt`
   - Current source of truth for the active browser dashboard, bridge profiles, Mobile/LAN operation, runtime install/list behavior, and dashboard workflow.

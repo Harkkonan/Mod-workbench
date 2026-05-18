@@ -4,7 +4,7 @@ Status note:
 
 This document began as a first-milestone target. The active browser dashboard now implements some items and defers others. `WindroseModWorkbench/README.txt` is the current feature source of truth.
 
-Implemented from the rewrite plan:
+Implemented from the early Workbench charter:
 
 - Mods
   - install selected `.pak` and matching `.ucas` / `.utoc`

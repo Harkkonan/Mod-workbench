@@ -115,7 +115,7 @@ This chat is for the Workbench itself, not a specific mod.
 Please first read:
 
 - README.md
-- WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md
+- WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md (legacy filename; current Workbench charter)
 - WindroseModWorkbench/README.txt
 - _analysis/windrose-mod-workbench-doc-index.md
 - _analysis/windrose-chat-starter-guide.md

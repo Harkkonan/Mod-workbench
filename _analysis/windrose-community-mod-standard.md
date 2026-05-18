@@ -4,7 +4,7 @@ Last updated: 2026-05-17
 
 Purpose: define stable rules and workflows for Windrose mods so files made by Windrose Mod Workbench can be understood by other modders, server hosts, mod managers, and future chats.
 
-This standard complements `WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md`. The rewrite plan defines the app. This document defines how mods should be named, packaged, described, tested, installed, and released.
+This standard complements `WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md`. That legacy-named file is the current Workbench charter and process guide. This document defines how mods should be named, packaged, described, tested, installed, and released.
 
 ## Core Principles
 
