@@ -1,0 +1,124 @@
+{
+  "schemaVersion": "1.0",
+  "id": "WR_DrownedEnemyDirector_v001",
+  "displayName": "Drowned Enemy Director",
+  "author": "Brian",
+  "version": "0.1.0",
+  "workbenchBuild": "v001-source-only",
+  "modType": "hybrid",
+  "plannedGeneratedModType": "pak-iostore",
+  "summary": "Source-only planning workspace for a Drowned enemy editing workflow: a future Workbench UI for Drowned variants plus generated cooked-data packages for dedicated-server-first testing.",
+  "game": "Windrose",
+  "gameVersionTested": "unknown-2026-05-19",
+  "releaseChannel": "lab",
+  "confidence": "candidate",
+  "createdUtc": "2026-05-19T00:00:00Z",
+  "updatedUtc": "2026-05-19T00:00:00Z",
+  "isInstallable": false,
+  "packageReady": false,
+  "planningInstallTarget": "workbench-only",
+  "installTargets": [
+    "workbench-only"
+  ],
+  "requiresAllPlayers": "yes-for-future-gameplay-package",
+  "serverSupport": "dedicated-server-untested",
+  "loadOrder": {
+    "prefix": "120",
+    "hint": "pak-iostore-enemy-ai-spawn-data",
+    "mustLoadAfter": [],
+    "mustLoadBefore": []
+  },
+  "variants": {
+    "enemyFamily": "Drowned",
+    "scope": "Drowned enemy attributes, aggression, loot, special behavior, and safe spawn placement",
+    "implementation": "current workspace is source-only hybrid planning; future generated public gameplay package should be pak-iostore",
+    "authoringUi": "planned Workbench character-editor-like UI for known Drowned enemy presets",
+    "firstProof": "one tiny non-quest Drowned stats or aggression cooked-data change before broad spawner work",
+    "spawnerPolicy": "use existing spawn locations and safe spawn pools after mapping spawner/POI/encounter relationships",
+    "exclusions": "quest, recruit, tutorial, boss, story-related spawners, hidden/unreleased enemies unless separately proven safe",
+    "runtimeBridgePolicy": "read-only scouts allowed; mutating AI/spawner/loot commands stay desktop-confirmed lab-only and out of public packages"
+  },
+  "entryBehavior": {
+    "kind": "unknown",
+    "notes": "Future Drowned variants may be replacements or spawn-pool additions. Do not claim new enemy entries until the route is proven."
+  },
+  "saveRisk": {
+    "level": "unknown",
+    "reasons": [
+      "Spawner, POI, enemy loot, and world population changes can affect world/save behavior.",
+      "Dedicated-server and all-player requirements are not proven yet."
+    ],
+    "backupRequired": true
+  },
+  "files": [],
+  "sourceAssets": [
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Drowned/BP_Mob_Drowned_Naked",
+      "class": "BlueprintGeneratedClass",
+      "changeSummary": "Known full Drowned mob Blueprint from prior TradeNetwork visual research. Evidence target only; not yet approved for combat/stat/spawner edits.",
+      "confidence": "linked",
+      "evidence": "mods/TradeNetwork/notes/asset-name-relationship-targets.md"
+    },
+    {
+      "assetPath": "/Game/Character/Skeletal_Meshes/Human/Regular/Drowned/Meshes/SK_Drowned_Male_01",
+      "class": "SkeletalMesh",
+      "changeSummary": "Known regular Drowned visual mesh from prior TradeNetwork research.",
+      "confidence": "linked",
+      "evidence": "mods/TradeNetwork/notes/asset-name-relationship-targets.md"
+    },
+    {
+      "assetPath": "/Game/Character/Animation_Blueprints/Human/Regular/Drowned/ABP_Drowned",
+      "class": "AnimBlueprintGeneratedClass",
+      "changeSummary": "Known Drowned animation class lead. Candidate only because prior visual work kept it disabled until AI-side state requirements are proven.",
+      "confidence": "candidate",
+      "evidence": "mods/TradeNetwork/notes/asset-name-relationship-targets.md"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Drowned/CompositeMesh/DA_Mob_Regular_Drowned_Naked_CompositeMeshComponentParams",
+      "class": "DataAsset",
+      "changeSummary": "Known Drowned composite mesh lead from prior visual work.",
+      "confidence": "linked",
+      "evidence": "mods/TradeNetwork/notes/asset-name-relationship-targets.md"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Drowned/DrownedSpitter/Behavior/ST_Mob_Drowned_Spitter_Aggressive",
+      "class": "StateTree",
+      "changeSummary": "Candidate Drowned Spitter aggressive behavior state tree found in a cached asset request. Needs fresh export preview and reference mapping before editing.",
+      "confidence": "candidate",
+      "evidence": "_analysis/WindroseAssetLibrary/requests/20260517-063143-AlphaGoatProject_goat_spawner_pak_targets.json"
+    }
+  ],
+  "dependencies": [],
+  "conflicts": [
+    {
+      "id": "mods-changing-Drowned-ai-stats-loot-or-spawners",
+      "severity": "warning",
+      "reason": "Future packages may touch shared Drowned character, AI, loot, or spawn data and conflict with other enemy or population mods."
+    },
+    {
+      "id": "mods-changing-IslandGenerator-spawner-or-POI-encounter-data",
+      "severity": "warning",
+      "reason": "Spawner and encounter edits can overlap with population, respawn, and quest-safety mods."
+    }
+  ],
+  "testSessions": [],
+  "knownRisks": [
+    "No installable package exists yet.",
+    "The configured FModel export path was not present during the initial setup pass.",
+    "Direct UnrealPak listing of installed game paks failed because the encrypted pak key is unavailable.",
+    "Existing Drowned evidence is visual/composite-focused and does not yet prove combat, loot, or spawner targets.",
+    "Spawner and loot changes can affect multiplayer, save/world state, and server authority.",
+    "Quest, recruit, tutorial, boss, and story-related spawners must stay excluded unless separately proven safe.",
+    "Windrose is Early Access; class names and cooked data paths may change after updates."
+  ],
+  "uninstall": {
+    "strategy": "remove-listed-files",
+    "notes": "No installable files exist yet. Future gameplay packages must uninstall by removing only files listed in this manifest."
+  },
+  "links": {
+    "source": "",
+    "nexus": "",
+    "curseforge": "",
+    "github": ""
+  }
+}

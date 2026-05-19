@@ -25,7 +25,7 @@ The Workbench should help with:
 - maintaining standard mod folders and manifests
 - installing and backing up UE4SS runtime mods and pak packages
 - copying and searching UE4SS logs
-- routing safe dashboard bridge commands to supported runtime mods
+- routing tiered dashboard bridge commands to supported runtime mods
 - recording test sessions, evidence, confidence, and release state
 - building a searchable asset/name relationship library from distilled local
   evidence
@@ -70,6 +70,9 @@ Use local evidence only to promote compact conclusions into tracked docs:
 ## Safety Rules
 
 - Prefer read-only UE4SS probes before runtime mutation.
+- Treat console/dashboard commands as `read-only`, `scout`, `mutating-lab`, or
+  `server-risk`; keep mutating commands desktop-confirmed and keep server-risk
+  commands out of normal/public routing.
 - Keep crash-prone scans, broad property dumps, save edits, and inventory
   mutation disabled by default unless a dedicated lab plan approves them.
 - Separate install sessions from gameplay test sessions.

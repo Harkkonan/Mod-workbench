@@ -48,6 +48,8 @@ Project rule:
 
 - Does not edit saves, inventory, quests, economy data, assets, or gameplay values.
 - Only creates/remaps the visible Unreal console object and adds console keys.
+- Is not an access-control boundary. A visible console lets the local player type any console command that installed mods register, so do not bundle this utility into public/server mod packs as a permission system.
+- For community or hosted play, prefer the Workbench dashboard bridge because it enforces command tiers, desktop confirmation for lab mutations, and a read-only/mobile-safe LAN subset.
 - Requires a game restart after install or uninstall.
 - If the visible console is not needed, the dashboard command bridge can still send commands without this utility.
 

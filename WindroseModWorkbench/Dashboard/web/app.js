@@ -404,16 +404,54 @@ function renderConsoleBridgeCommandOptions(data) {
   const select = $("console-bridge-command");
   if (!select || !data) return;
   const selected = select.value;
-  const commands = data.allowedCommands || [];
-  const unique = [...new Set(commands)].sort((a, b) => a.localeCompare(b));
+  const tierRank = { "read-only": 0, scout: 1, "mutating-lab": 2, "server-risk": 3 };
+  const commandPriority = { cockpit: 0, ping: 1, status: 2, help: 3, goals: 4, goal: 5, route: 6, handoff: 7 };
+  const priorityFor = (value) => {
+    const parts = String(value || "").trim().toLowerCase().split(/\s+/);
+    return commandPriority[parts[1]] ?? 50;
+  };
+  const options = data.commandOptions || [];
+  const commands = options.length
+    ? options.map((item) => ({ ...item, value: item.consoleLine || `${data.prefix || ""} ${item.command || ""}`.trim() }))
+    : (data.allowedCommands || []).map((command) => ({ value: command, accessTier: "scout" }));
+  const unique = commands
+    .filter((item, index, list) => list.findIndex((other) => other.value === item.value) === index)
+    .sort((a, b) => {
+      const rank = (tierRank[a.accessTier] ?? 1) - (tierRank[b.accessTier] ?? 1);
+      return rank || priorityFor(a.value) - priorityFor(b.value) || a.value.localeCompare(b.value);
+    });
   select.innerHTML = "";
-  for (const command of unique) {
+  for (const item of unique) {
     const option = document.createElement("option");
-    option.value = command;
-    option.textContent = command;
+    option.value = item.value;
+    option.textContent = item.accessTier ? `${item.value} [${item.accessTier}]` : item.value;
     select.append(option);
   }
-  if (unique.includes(selected)) select.value = selected;
+  if (unique.some((item) => item.value === selected)) select.value = selected;
+}
+
+function bridgeCommandKey(value) {
+  const parts = String(value || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0]} ${parts[1]}`;
+  return parts[0] || "";
+}
+
+function bridgeCommandPolicyForInput(data, command) {
+  const key = bridgeCommandKey(command);
+  const profileOptions = (data?.profiles || []).flatMap((profile) => {
+    return (profile.commandOptions || []).map((item) => ({
+      ...item,
+      consoleLine: item.consoleLine || `${profile.prefix || ""} ${item.command || ""}`.trim()
+    }));
+  });
+  const options = [...(data?.commandOptions || []), ...profileOptions];
+  return options.find((item) => bridgeCommandKey(item.consoleLine || `${data.prefix || ""} ${item.command || ""}`) === key) || null;
+}
+
+function summarizeCommandTiers(options = []) {
+  const counts = {};
+  for (const item of options) counts[item.accessTier || "unknown"] = (counts[item.accessTier || "unknown"] || 0) + 1;
+  return Object.entries(counts).map(([tier, count]) => `${tier}:${count}`).join(" ");
 }
 
 function renderConsoleBridge(data) {
@@ -432,6 +470,7 @@ function renderConsoleBridge(data) {
     ["Profile source", data.source || ""],
     ["Manifest", data.manifestPath || ""],
     ["Runtime", data.installed ? `${data.installed.name} ${data.installed.version}` : "not installed"],
+    ["Command tiers", summarizeCommandTiers(data.commandOptions || [])],
     ["Scripts", data.scriptsFolderExists ? "ready" : "missing"],
     ["Pending", pending ? `${pending.command || ""} ${pending.args || ""}`.trim() || pending.id || "present" : "none"],
     ["Ack", ack ? `${ack.status || "unknown"} ${ack.command || ""}`.trim() : "none"],
@@ -484,7 +523,17 @@ async function loadConsoleBridge() {
 
 async function sendConsoleBridgeCommand() {
   const command = $("console-bridge-custom").value.trim() || $("console-bridge-command").value;
-  const data = await api("/api/console/bridge/queue", { method: "POST", body: JSON.stringify({ command }) });
+  const policy = bridgeCommandPolicyForInput(state.consoleBridge, command);
+  const body = { command };
+  if (policy?.requiresConfirmation) {
+    const message = policy.accessTier === "server-risk"
+      ? `${command} is server-risk. Only queue this in a private lab session.`
+      : `${command} is a ${policy.accessTier} command. Confirm this is a private/local lab action.`;
+    if (!window.confirm(message)) return;
+    body.allowLabCommand = true;
+    if (policy.accessTier === "server-risk") body.allowServerRisk = true;
+  }
+  const data = await api("/api/console/bridge/queue", { method: "POST", body: JSON.stringify(body) });
   $("console-bridge-custom").value = "";
   renderConsoleBridge(data);
   toast(`Queued ${data.queued?.consoleLine || command}.`);

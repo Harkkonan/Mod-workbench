@@ -51,6 +51,7 @@ Current migrated active mods:
 - `mods/AlphaGoatProject/`
 - `mods/PirateTreasureDelusion/`
 - `mods/TradeNetwork/`
+- `mods/WR_DrownedEnemyDirector_v001/`
 - `mods/WR_BoardingCompletionScout_v001/`
 - `mods/WR_EveryShipIsAWhale_v001/`
 - `mods/WR_FullFriendlyFire_v001/`

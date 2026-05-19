@@ -12,7 +12,7 @@
   "releaseChannel": "scout",
   "confidence": "linked",
   "createdUtc": "2026-05-17T00:00:00Z",
-  "updatedUtc": "2026-05-17T00:00:00Z",
+  "updatedUtc": "2026-05-19T00:00:00Z",
   "installTargets": [
     "client",
     "ue4ss-runtime",
@@ -50,8 +50,8 @@
       "relativePath": "stage/ue4ss/ConsoleEnablerMod/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/ConsoleEnablerMod",
-      "sha256": "FE11A5DB80E8D7110AA2F10A13BA5F5024229BF7C90DD46AEBD33D8BFF0B102F",
-      "sizeBytes": 787
+      "sha256": "E01D166DEE70390E029EEBC6828FBADB69C73ECF83F4AFC4C7B15101AEFECDFE",
+      "sizeBytes": 1010
     },
     {
       "relativePath": "stage/ue4ss/ConsoleEnablerMod/THIRD_PARTY_NOTICE.txt",
@@ -103,6 +103,7 @@
     "Requires shared/UEHelpers to be present in the UE4SS Mods folder.",
     "Requires a Windrose restart after install before Tilde or F10 will open the visible console.",
     "The dashboard command bridge does not require this utility; do not block dashboard bridge tests just because the visible console is absent.",
+    "Visible console access is not a permission system; do not use this utility to grant public/server command access.",
     "If Windrose or UE4SS changes the console class or viewport behavior, the utility may need a UE4SS update."
   ],
   "uninstall": {

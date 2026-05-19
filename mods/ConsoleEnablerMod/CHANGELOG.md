@@ -1,5 +1,10 @@
 # ConsoleEnablerMod Changelog
 
+## v001-workbench-utility docs - 2026-05-19
+
+- Clarified that visible console access is not a permission system for servers or public mod packs.
+- Pointed community/hosted testing toward the Workbench bridge command tiers for safer routing.
+
 ## v001-workbench-utility - 2026-05-17
 
 - Added ConsoleEnablerMod as a first-class Workbench utility package.

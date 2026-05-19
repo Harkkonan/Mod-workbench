@@ -2,7 +2,7 @@
 
 Pirate Treasure Delusion is a UE4SS Lua runtime tool for Windrose.
 
-Current workbench build: `v0.54-conquistador-trigger-registry`
+Current workbench build: `v0.55-trigger-gated-tooltip-paint`
 
 ## Purpose
 
@@ -14,11 +14,12 @@ under `Scripts/Config/CurrencyLoreTooltip/themes`, and community authors can add
 new packs without changing Lua. The old `CurrencyLoreTooltipMessages.json` file
 is still understood as a legacy fallback.
 
-`v0.54` adds a report-only trigger registry for the proven Conquistador's
-Helmet path. `ptd effects` now records whether the shallow Character Info scan
-sees the known `Conquistador`/`Bulwark` status-row signal, and `ptd triggers`
-prints the current target registry plus the latest observation. The tooltip
-paint is not gated by this trigger yet.
+`v0.55` gates tooltip paint on the proven Conquistador's Helmet path by
+default. `ptd effects` records whether the shallow Character Info scan sees
+the known `Conquistador`/`Bulwark` status-row signal, and `ptd triggers`
+prints the current target registry plus the latest paint gate state. If the
+trigger is not observed, F4/`ptd paint` and the treasure watches log a blocked
+gate result instead of painting.
 
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
@@ -33,7 +34,7 @@ still a backlog item until it is found in exported item data.
 
 ## Hotkeys
 
-- `F4`: hover Piastre or Guinea and paint the expanded tooltip amount with a lore message. The old slot badge painter remains disabled after the v0.51 Piastre crash.
+- `F4`: after `ptd effects` observes the Conquistador trigger, hover Piastre or Guinea and paint the expanded tooltip amount with a lore message. The old slot badge painter remains disabled after the v0.51 Piastre crash.
 - `F5`: read-only marker-only equipment check. This should finish quickly.
 - `F6`: read-only safe equipment panel/custom slot scout with a capped head/tail sample plus the likely equipment index window. Open the inventory/equipment screen first.
 - `F7`: safe shallow Character Info effects/stat text scout with grouped effect-row output. Open the stat screen first.
@@ -53,16 +54,16 @@ Useful commands:
 - `ptd goals`: show the current testing goals for the build and known Workbench companion mods loaded in-game.
 - `ptd research`: show the current local research dossier path and the static tooltip, currency, equipment, and status UI targets behind the test route.
 - `ptd currency`: show promoted Piastre/Guinea `itemParams`, save-facing slot fields, recipe leads, and safety gates.
-- `ptd triggers`: show the report-only head-slot trigger registry and the last observed Character Info status signal.
+- `ptd triggers`: show the trigger registry, paint gate state, and last observed Character Info status signal.
 - `ptd route`: print the recommended evidence route for this scout.
 - `ptd session <short-test-name>`: label the current test run in log markers.
 - `ptd mark <label>`: add a timestamped marker before or after an in-game action.
 - `ptd handoff`: print compact status and Workbench handoff markers after a test.
 - `ptd status`: show current mod state, last scan, tooltip paint result, equipment status, and log path.
-- `ptd paint`: same action as `F4`; hover Piastre or Guinea first.
-- `ptd hunt`: arm a short safe treasure paint watch, then hover Piastre or Guinea during the watch window.
-- `ptd piastre`: arm the same safe watch, but only count and paint Piastre tooltip roots.
-- `ptd guinea`: arm the same safe watch, but only count and paint Guinea tooltip roots.
+- `ptd paint`: same action as `F4`; requires the observed Conquistador trigger by default.
+- `ptd hunt`: arm a short gated treasure paint watch, then hover Piastre or Guinea during the watch window.
+- `ptd piastre`: arm the same gated watch, but only count and paint Piastre tooltip roots.
+- `ptd guinea`: arm the same gated watch, but only count and paint Guinea tooltip roots.
 - `ptd stop`: stop the treasure hunt watch.
 - `ptd equipment`: same action as `F5`.
 - `ptd panel`: same action as `F6`.
@@ -84,6 +85,7 @@ Bridge profile summary:
 - In-game console prefix: `ptd`
 - Command file: `Scripts/dashboard-command.txt`
 - Ack file: `Scripts/dashboard-command-ack.txt`
+- Access tiers: `read-only` for status/session/mark/handoff/config/safe, `scout` for bounded reports and gated display-only tooltip paint, and no `server-risk` commands.
 - Mobile-safe commands: status/cockpit/goals/research/currency/route/session/mark/handoff/config/safe plus bounded read-only scout reports.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd piastre`, `ptd guinea`, and the F4/F5/F6/F7 scout equivalents when you are actively watching the game. F8/`ptd classes` is deep diagnostic only.
 
@@ -100,14 +102,14 @@ Workbench Logs > Copy + Prepare Analysis.
 2. Run `ptd triggers` to review the active Conquistador's Helmet registry target.
 3. Open Character Info and press `F7` once, or run `ptd effects`.
 4. Run `ptd triggers` again and confirm the trigger observation changed from not-run/not-found to the Conquistador status signal.
-5. For Piastre display behavior, run `ptd session conquistador_trigger`, then `ptd piastre`, and hover Piastre during the watch window. Use `ptd hunt` only for the general Piastre/Guinea pass.
+5. For Piastre display behavior, run `ptd session conquistador_trigger`, then `ptd piastre`, and hover Piastre during the watch window. Use `ptd hunt` only for the general Piastre/Guinea pass. If the trigger is not observed, the correct v0.55 result is `blocked-trigger-gate`.
 6. Run `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
 
 Current evidence gate:
 
-- v0.54 trigger reporting is read-only and does not gate paint yet.
+- v0.55 trigger gating is active by default through `TRIGGER_REQUIRE_FOR_PAINT=true`.
 - v0.53 lore tooltip paint is the safe path; the guarded slot badge painter crashed during the first Piastre smoke test and remains disabled by default.
-- Pass the recovery smoke test when the Piastre or Guinea tooltip keeps the visible amount readable, appends a lore message, `ptd cockpit` reports `currency_lore=loaded themes=1` or higher, `icon-count-paint skipped reason=disabled` appears, the game does not crash, and the log still includes `no_inventory_writes=true`.
+- Pass the recovery smoke test when the Conquistador trigger is observed, the Piastre or Guinea tooltip keeps the visible amount readable, appends a lore message, `ptd cockpit` reports `currency_lore=loaded themes=1` or higher, `icon-count-paint skipped reason=disabled` appears, the game does not crash, and the log still includes `no_inventory_writes=true`. Pass the blocked smoke test when the trigger is not observed and paint logs `blocked-trigger-gate`.
 - Do not re-enable the guarded badge path until a new narrow v0.52-style selector is written and tested from a throwaway plan.
 
 Troubleshooting observation for long UI routes:
@@ -140,9 +142,9 @@ example and can be enabled by adding it to `activeThemeIds`.
 
 ## Safety
 
-F5, F6, and F7 are read-only. F4 only changes live UI text widgets after a Piastre/Guinea tooltip is detected. The slot badge painter is disabled by default after the v0.51 Piastre smoke crash; treat it as a retired unsafe path until a narrower selector replaces it.
+F5, F6, and F7 are read-only. F4 only changes live UI text widgets after the Conquistador trigger is observed and a Piastre/Guinea tooltip is detected. The slot badge painter is disabled by default after the v0.51 Piastre smoke crash; treat it as a retired unsafe path until a narrower selector replaces it.
 
-The v0.54 build keeps F5 marker-only and keeps F6 from reading widget text or nested candidate fields. F7 stays shallow by default after a crash during `ST_CharacterBuff` struct probing: it keeps the bounded effects/stat UI text scout and `status-effect-row` grouping for name/description/count/duration text under the same parent buff widget, but disables row-field scouting, buff-widget scouting, and struct probing unless deliberately re-enabled in config for a lab pass. The trigger registry only reports whether the proven Conquistador/Bulwark status-row signal was seen. File logging writes `PirateTreasureDelusion.log` next to `main.lua` and prints a `file-log enabled` or `file-log failed` startup marker. The `ptd` console interface only calls the same bounded hotkey actions and reports summaries; it does not add inventory, save, or gameplay mutation. It emits stable `console-event`, `console-goals`, `console-cockpit`, `console-research`, `console-currency`, `console-triggers`, `console-mark`, `console-route`, `console-handoff`, `trigger-observed`, `treasure-hunt`, `currency-lore`, `CurrencyLoreTooltipFramework`, and `dashboard-bridge` markers so Workbench log handoff can reconstruct the test sequence, current evidence, next actions, and the reason for the test. `ptd cockpit` reports `effects_mode=shallow-safe` when all crash-prone deep effects probes are disabled.
+The v0.55 build keeps F5 marker-only and keeps F6 from reading widget text or nested candidate fields. F7 stays shallow by default after a crash during `ST_CharacterBuff` struct probing: it keeps the bounded effects/stat UI text scout and `status-effect-row` grouping for name/description/count/duration text under the same parent buff widget, but disables row-field scouting, buff-widget scouting, and struct probing unless deliberately re-enabled in config for a lab pass. The trigger registry now gates tooltip paint by default through `TRIGGER_REQUIRE_FOR_PAINT=true`. File logging writes `PirateTreasureDelusion.log` next to `main.lua` and prints a `file-log enabled` or `file-log failed` startup marker. The `ptd` console interface only calls the same bounded hotkey actions and reports summaries; it does not add inventory, save, or gameplay mutation. It emits stable `console-event`, `console-goals`, `console-cockpit`, `console-research`, `console-currency`, `console-triggers`, `console-mark`, `console-route`, `console-handoff`, `trigger-observed`, `paint-gate`, `treasure-hunt`, `currency-lore`, `CurrencyLoreTooltipFramework`, and `dashboard-bridge` markers so Workbench log handoff can reconstruct the test sequence, current evidence, next actions, and the reason for the test. `ptd cockpit` reports `effects_mode=shallow-safe` when all crash-prone deep effects probes are disabled.
 
 The latest Workbench Asset Research Request dossier is local-only:
 `_analysis/WindroseAssetLibrary/requests/20260517-035004-Pirate_Treasure_Delusion_tooltip_equipment_status_research.md`.
@@ -196,11 +198,12 @@ framework. It loads global settings and active theme packs from
 cooldowns, market/timing conditions, placeholders, and the included Harbor
 Ledger community example while keeping the crashed slot badge path disabled.
 
-`v0.54-conquistador-trigger-registry` adds the first report-only trigger
-target: Conquistador's Helmet. The registry stores the item path, item tag, head
-slot tag, and proven status-row signal. `ptd effects` records whether the
-current Character Info screen shows the `Conquistador`/`Bulwark` signal, and
-`ptd triggers` prints that result without gating paint or touching saves.
+`v0.55-trigger-gated-tooltip-paint` turns the proven Conquistador trigger into
+the default paint gate. The registry stores the item path, item tag, head slot
+tag, and proven status-row signal. `ptd effects` records whether the current
+Character Info screen shows the `Conquistador`/`Bulwark` signal, `ptd triggers`
+prints the gate state, and paint/watch commands block with `blocked-trigger-gate`
+when the signal is missing.
 
 `v0.27-status-effects-ui-scout` confirmed that the Character Info effects screen
 is readable through live UI text. Useful widget classes found so far:

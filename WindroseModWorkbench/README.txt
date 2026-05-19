@@ -51,6 +51,7 @@ Active dashboard features:
 - Create a latest-log handoff note for analysis after copying the game output log.
 - Load and search the copied log.
 - Send profile-routed console/dashboard bridge commands from the Logs page through file-backed command bridges, with one durable pending command per bridge profile and an acknowledgement file from the game runtime.
+- Bridge commands are tiered as read-only, scout, mutating-lab, or server-risk. The desktop dashboard asks for confirmation before mutating-lab commands, Mobile/LAN only receives read-only or explicitly mobile-safe scout commands, and server-risk commands are blocked from normal routing.
 - Current dashboard bridge profiles include Pirate Treasure Delusion (profile `ptd`, command prefix `ptd`), Every ship is a Whale (profile `whale`, prefix `whale`), Alpha Goat Project (profile `alphagoat`, prefix `agp`), Follow the Ball (profile `followtheball`, prefix `ball`), Magnetic Loot Radius (profile `magneticloot`, prefix `magloot`), and TradeNetwork Drowned Merchant Visual (profile `tradenetwork`, prefix `tn`).
 - Show Mobile/LAN Companion connection details from the Logs page. The normal dashboard stays desktop-only; LAN mode serves a paired phone page that can refresh status, queue mobile-safe console bridge commands, clear pending bridge commands, and prepare the latest-log handoff.
 - Search the local FModel export tree from the Assets page.

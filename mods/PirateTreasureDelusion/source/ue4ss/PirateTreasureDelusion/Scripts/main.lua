@@ -1,5 +1,5 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.54-conquistador-trigger-registry"
+local MOD_VERSION = "v0.55-trigger-gated-tooltip-paint"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -81,7 +81,7 @@ local config = {
     MAX_STATUS_EFFECT_TEXT_REPORTS = "40",
     MAX_STATUS_EFFECT_ROWS = "16",
     TRIGGER_TARGET_ID = "conquistador_helmet",
-    TRIGGER_REQUIRE_FOR_PAINT = "false",
+    TRIGGER_REQUIRE_FOR_PAINT = "true",
     TRIGGER_STATUS_NAME_FILTER = "conquistador,bulwark",
     TRIGGER_STATUS_DESCRIPTION_FILTER = "damage resistance,bulwark",
     STATUS_BUFF_WIDGET_CLASSES = "WBP_CharacterBuff_C,WBP_CharacterBuffDescription_C",
@@ -169,6 +169,8 @@ local runtime_state = {
     trigger_last_scan = "",
     trigger_last_seen = "",
     trigger_last_result = "not-run",
+    last_paint_gate = "not-run",
+    last_paint_gate_reason = "",
     dashboard_bridge_status = "not-started",
     dashboard_command_file = "",
     dashboard_ack_file = "",
@@ -202,7 +204,7 @@ trigger_targets = {
         status_names = "Conquistador, Bulwark",
         status_descriptions = "Damage resistance / Bulwark",
         evidence = "Agent item export plus v0.27/v0.29 Character Info status rows",
-        mode = "active-report-only",
+        mode = "active-gates-paint",
     },
     {
         id = "ancient_peoples_mask",
@@ -3179,6 +3181,53 @@ function trigger_status_line()
         .. " require_for_paint=" .. tostring(config.TRIGGER_REQUIRE_FOR_PAINT)
 end
 
+function paint_gate_state()
+    if not bool_enabled(config.TRIGGER_REQUIRE_FOR_PAINT) then
+        runtime_state.last_paint_gate = "report-only"
+        runtime_state.last_paint_gate_reason = "trigger-not-required"
+        return true, "report-only", "trigger-not-required"
+    end
+
+    if runtime_state.trigger_observed then
+        runtime_state.last_paint_gate = "allowed"
+        runtime_state.last_paint_gate_reason = "trigger-observed"
+        return true, "allowed", "trigger-observed"
+    end
+
+    runtime_state.last_paint_gate = "blocked"
+    runtime_state.last_paint_gate_reason = "trigger-not-observed"
+    return false, "blocked", "trigger-not-observed"
+end
+
+function paint_gate_line()
+    local allowed, state, reason = paint_gate_state()
+    return "paint_gate required=" .. tostring(bool_enabled(config.TRIGGER_REQUIRE_FOR_PAINT))
+        .. " state=" .. tostring(state)
+        .. " allowed=" .. (allowed and "true" or "false")
+        .. " reason=" .. tostring(reason)
+        .. " target=" .. tostring(runtime_state.trigger_target_id ~= "" and runtime_state.trigger_target_id or config.TRIGGER_TARGET_ID)
+end
+
+function block_paint_for_trigger_gate(action, target_filter)
+    local _, state, reason = paint_gate_state()
+    runtime_state.last_action = tostring(action or "tooltip-paint")
+    runtime_state.last_result = "blocked-trigger-gate target=" .. tostring(target_filter ~= "" and target_filter or "any")
+        .. " reason=" .. tostring(reason)
+    runtime_state.last_target_matches = 0
+    runtime_state.last_target_roots = 0
+    runtime_state.last_target_item = tostring(target_filter ~= "" and target_filter or "")
+    runtime_state.last_display_paints = 0
+    runtime_state.last_icon_paints = 0
+    runtime_state.last_scan_time = os.date("%H:%M:%S")
+    log_info("paint-gate blocked action=" .. tostring(action or "tooltip-paint")
+        .. " state=" .. tostring(state)
+        .. " reason=" .. tostring(reason)
+        .. " target=" .. tostring(target_filter ~= "" and target_filter or "any")
+        .. " " .. trigger_status_line())
+    log_info("display-paint skipped reason=trigger-gate-blocked")
+    log_info("icon-count-paint skipped reason=trigger-gate-blocked")
+end
+
 function observe_trigger_from_status_rows(rows, order)
     local target = active_trigger_target()
     runtime_state.trigger_target_id = target and target.id or tostring(config.TRIGGER_TARGET_ID or "conquistador_helmet")
@@ -3421,8 +3470,17 @@ local function scan_ui_candidates(expected_target)
     runtime_state.last_result = "running"
     runtime_state.last_display_paints = 0
     runtime_state.last_icon_paints = 0
+    local paint_allowed, gate_state, gate_reason = paint_gate_state()
+    if not paint_allowed then
+        block_paint_for_trigger_gate("tooltip-paint", target_filter)
+        return
+    end
     log_info("ui scout start version=" .. MOD_VERSION)
     log_info("ui scout mode=guarded-display-and-slot-paint target=" .. (target_filter ~= "" and target_filter or "any") .. " no_inventory_writes=true")
+    log_info("paint-gate allowed action=tooltip-paint state=" .. tostring(gate_state)
+        .. " reason=" .. tostring(gate_reason)
+        .. " target=" .. (target_filter ~= "" and target_filter or "any")
+        .. " " .. trigger_status_line())
 
     local total_matches = 0
     local context_matches = 0
@@ -3586,6 +3644,7 @@ local function status_lines()
         "effects reports=" .. tostring(runtime_state.last_effect_reports)
             .. " rows=" .. tostring(runtime_state.last_effect_rows),
         trigger_status_line(),
+        paint_gate_line(),
         "dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status)
             .. " last_id=" .. tostring(runtime_state.last_dashboard_command_id ~= "" and runtime_state.last_dashboard_command_id or "<none>")
             .. " last_command=" .. tostring(runtime_state.last_dashboard_command ~= "" and runtime_state.last_dashboard_command or "<none>")
@@ -3777,6 +3836,24 @@ end
 
 local function console_treasure_hunt(output_device, target)
     local hunt_target = normalized_treasure_target(target)
+    local paint_allowed, gate_state, gate_reason = paint_gate_state()
+    if not paint_allowed then
+        runtime_state.treasure_hunt_armed = false
+        runtime_state.treasure_hunt_remaining = 0
+        runtime_state.treasure_hunt_successes = 0
+        runtime_state.treasure_hunt_target = hunt_target
+        runtime_state.treasure_hunt_last = "blocked-trigger-gate"
+        block_paint_for_trigger_gate("treasure-hunt", hunt_target)
+        console_log(output_device, "treasure hunt blocked: Conquistador trigger not observed; open Character Info and run ptd effects")
+        console_event("treasure-hunt", {
+            result = "blocked-trigger-gate",
+            target = hunt_target,
+            gate_state = gate_state,
+            reason = gate_reason,
+            trigger_observed = runtime_state.trigger_observed and "true" or "false",
+        })
+        return
+    end
     runtime_state.treasure_hunt_armed = true
     runtime_state.treasure_hunt_remaining = tonumber(config.TREASURE_HUNT_TICKS) or 15
     runtime_state.treasure_hunt_successes = 0
@@ -3788,7 +3865,8 @@ local function console_treasure_hunt(output_device, target)
     log_info("treasure-hunt armed ticks=" .. tostring(runtime_state.treasure_hunt_remaining)
         .. " target=" .. tostring(hunt_target)
         .. " interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS)
-        .. " stop_after_paint=" .. tostring(config.TREASURE_HUNT_STOP_AFTER_PAINT))
+        .. " stop_after_paint=" .. tostring(config.TREASURE_HUNT_STOP_AFTER_PAINT)
+        .. " paint_gate=" .. tostring(gate_state))
     console_event("treasure-hunt", { result = "armed", target = hunt_target, ticks = runtime_state.treasure_hunt_remaining })
     schedule_treasure_hunt_tick(50)
 end
@@ -3820,7 +3898,7 @@ local function console_help(output_device)
     console_log(output_device, "ptd goals     - show the current testing goals for this loaded build")
     console_log(output_device, "ptd research  - show static research targets behind tooltip/equipment/status routes")
     console_log(output_device, "ptd currency  - show promoted Piastre/Guinea item paths and safety gates")
-    console_log(output_device, "ptd triggers  - show report-only head-slot trigger targets and last observed status row")
+    console_log(output_device, "ptd triggers  - show trigger targets, gate state, and last observed status row")
     console_log(output_device, tostring(config.CONSOLE_GOALS_KEY or "F11") .. "          - no-console fallback; write goals to the log")
     console_log(output_device, "ptd route     - show the recommended evidence route")
     console_log(output_device, "ptd session X - label this test session in logs")
@@ -3829,12 +3907,12 @@ local function console_help(output_device)
     console_log(output_device, "ptd status    - show current mod state")
     console_log(output_device, "ptd config    - show key safety settings")
     console_log(output_device, "ptd safe      - show mutation/safety switches")
-    console_log(output_device, "ptd hunt      - arm a short safe treasure paint watch while you hover coins")
-    console_log(output_device, "ptd piastre   - arm the same watch but only count Piastre tooltip roots")
-    console_log(output_device, "ptd guinea    - arm the same watch but only count Guinea tooltip roots")
+    console_log(output_device, "ptd hunt      - arm a gated safe treasure paint watch while you hover coins")
+    console_log(output_device, "ptd piastre   - arm the same gated watch but only count Piastre tooltip roots")
+    console_log(output_device, "ptd guinea    - arm the same gated watch but only count Guinea tooltip roots")
     console_log(output_device, "ptd stop      - stop the treasure hunt watch")
     console_log(output_device, "dashboard bridge accepts: ping/status/cockpit/goals/research/currency/triggers/hunt/piastre/guinea/stop/paint/equipment/panel/effects/classes/route/session/mark/handoff/config/safe")
-    console_log(output_device, "ptd paint     - same as F4, hover Piastre/Guinea first")
+    console_log(output_device, "ptd paint     - same as F4; requires observed Conquistador trigger by default")
     console_log(output_device, "ptd equipment - same as F5, focused equipment marker")
     console_log(output_device, "ptd panel     - same as F6, equipment panel scout")
     console_log(output_device, "ptd effects   - safe shallow Character Info effects scout")
@@ -3852,15 +3930,15 @@ local function console_goal_lines()
         "2. Use the proven Conquistador's Helmet route; rerun ptd equipment only when the worn head item actually changed.",
         "3. Use ptd triggers to review the current trigger target registry before testing.",
         "4. Open Character Info and use ptd effects once to refresh the Conquistador/Bulwark trigger signal; this stays shallow after a struct-probe crash.",
-        "5. Hover Piastre or Guinea in inventory and use ptd paint to confirm tooltip txt_Amount plus the matching slot badge are UI-only.",
-        "6. Use ptd piastre to arm a Piastre-only watch, then hover Piastre during the watch window.",
+        "5. Hover Piastre or Guinea in inventory and use ptd paint after the trigger is observed; blocked paint is expected without the trigger.",
+        "6. Use ptd piastre to arm a Piastre-only gated watch, then hover Piastre during the watch window.",
         "7. Use ptd hunt for the general Piastre/Guinea watch after the focused pass is proven.",
         "8. Use ptd cockpit after each scout to see what is proven and what should happen next.",
         "9. Use ptd currency when you need the save-facing item path and safety map behind the display-only route.",
         "10. Use ptd research when you need the static UI/equipment/status targets behind the current route.",
         "11. For long inventory/equipment holds, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up separately.",
         "12. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
-        "Decision gate: only add automatic gating after logs show a stable readable trigger signal and tooltip paint still works.",
+        "Decision gate: v0.55 gates tooltip paint on the observed Conquistador trigger by default; config can disable the gate for lab passes.",
     }
     if enabled_mods.WR_EveryShipIsAWhale then
         lines[#lines + 1] = "Loaded companion goal: Every ship is a Whale - as host, press F9 before the final boarding crew kill and look for ARMED, piastre-tracking, REWARD-DETECTED, and grant-success."
@@ -3896,7 +3974,7 @@ local function research_lines()
         "Status targets remain WBP_CharacterStats_ScreenBig_C, WBP_CharacterBuff_C, WBP_CharacterBuffDescription_C, and ST_CharacterBuff",
         "Trigger target: Conquistador's Helmet itemParams /R5BusinessRules/InventoryItems/Equipments/Armor/DA_EID_Armor_Conquistador_Base_Head.DA_EID_Armor_Conquistador_Base_Head",
         "Trigger status evidence: v0.27/v0.29 Character Info rows showed Conquistador, Bulwark, and 15% damage resistance text.",
-        "Safe next proof: hover Piastre or Guinea, run ptd paint, then confirm target-tooltip-root, display-paint, and guarded icon-count-paint lines.",
+        "Safe next proof: run ptd effects until the trigger is observed, hover Piastre or Guinea, run ptd paint, then confirm paint-gate, target-tooltip-root, display-paint, and guarded icon-count-paint lines.",
     }
 end
 
@@ -3947,7 +4025,7 @@ function trigger_lines()
         "Active slot tag: " .. tostring(target.slot_tag),
         "Active status text: " .. tostring(target.status_names) .. " / " .. tostring(target.status_descriptions),
         "Current observation: " .. trigger_status_line(),
-        "Gating: report-only. Piastre/Guinea tooltip paint is not blocked by the trigger yet.",
+        "Gating: " .. paint_gate_line(),
     }
     for _, item in ipairs(trigger_targets) do
         lines[#lines + 1] = "Target registry: " .. tostring(item.id)
@@ -4016,6 +4094,7 @@ local function cockpit_lines()
             .. " display_paints=" .. tostring(runtime_state.last_display_paints)
             .. " icon_paints=" .. tostring(runtime_state.last_icon_paints),
         "Trigger: " .. trigger_status_line(),
+        "Paint gate: " .. paint_gate_line(),
         "Research route: WBP_Tooltip_Item_C txt_ItemName -> txt_Amount; run ptd research for static targets.",
         "Dashboard bridge: " .. tostring(runtime_state.dashboard_bridge_status)
             .. " last=" .. tostring(runtime_state.last_dashboard_command ~= "" and runtime_state.last_dashboard_command or "<none>")
@@ -4051,12 +4130,12 @@ local function cockpit_lines()
     if tonumber(runtime_state.last_effect_rows or 0) <= 0 and tonumber(runtime_state.last_effect_reports or 0) <= 0 then
         append_cockpit_step(lines, step, "open Character Info effects, then ptd effects")
     elseif not runtime_state.trigger_observed then
-        append_cockpit_step(lines, step, "ptd triggers to review why the Conquistador status trigger was not observed")
+        append_cockpit_step(lines, step, "ptd triggers to review why the Conquistador status trigger was not observed; paint should stay blocked")
     else
         append_cockpit_step(lines, step, "ptd mark trigger_ok")
     end
     if tonumber(runtime_state.last_target_matches or 0) <= 0 and tonumber(runtime_state.last_display_paints or 0) <= 0 then
-        append_cockpit_step(lines, step, "hover Piastre in WBP_Tooltip_Item, then ptd piastre")
+        append_cockpit_step(lines, step, "after trigger_ok, hover Piastre in WBP_Tooltip_Item, then ptd piastre")
         if not runtime_state.treasure_hunt_armed then
             append_cockpit_step(lines, step, "ptd hunt remains available for the general Piastre/Guinea watch")
         end
@@ -4110,6 +4189,7 @@ local function console_config(output_device)
         .. " trigger_require_for_paint=" .. tostring(config.TRIGGER_REQUIRE_FOR_PAINT)
         .. " trigger_names=" .. tostring(config.TRIGGER_STATUS_NAME_FILTER)
         .. " trigger_descriptions=" .. tostring(config.TRIGGER_STATUS_DESCRIPTION_FILTER))
+    console_log(output_device, paint_gate_line())
     console_log(output_device, "console_command=" .. tostring(config.CONSOLE_COMMAND)
         .. " status_key=" .. tostring(config.CONSOLE_STATUS_KEY))
     console_log(output_device, "effects_row_fields=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT)
@@ -4125,14 +4205,18 @@ local function console_safe(output_device)
     console_log(output_device, "effects_deep_probes=false row_fields=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT)
         .. " buff_widgets=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT)
         .. " struct_probe=" .. tostring(config.ENABLE_STATUS_STRUCT_PROBE))
-    console_log(output_device, "trigger_gating=false report_only=true active_target=" .. tostring(config.TRIGGER_TARGET_ID))
+    console_log(output_device, "trigger_gating=" .. tostring(bool_enabled(config.TRIGGER_REQUIRE_FOR_PAINT))
+        .. " report_only=" .. tostring(not bool_enabled(config.TRIGGER_REQUIRE_FOR_PAINT))
+        .. " active_target=" .. tostring(config.TRIGGER_TARGET_ID)
+        .. " observed=" .. tostring(runtime_state.trigger_observed))
     console_event("safe", {
         startup_scan = "false",
         inventory_mutation = "false",
         save_mutation = "false",
         display_paint = config.ENABLE_DISPLAY_PAINT,
         icon_count_paint = config.ENABLE_ICON_COUNT_PAINT,
-        trigger_gating = "false",
+        trigger_gating = tostring(bool_enabled(config.TRIGGER_REQUIRE_FOR_PAINT)),
+        trigger_observed = runtime_state.trigger_observed and "true" or "false",
         effects_row_fields = config.ENABLE_STATUS_ROW_FIELD_SCOUT,
         effects_buff_widgets = config.ENABLE_STATUS_BUFF_WIDGET_SCOUT,
         effects_struct_probe = config.ENABLE_STATUS_STRUCT_PROBE,
@@ -4156,8 +4240,8 @@ local function console_route(output_device)
         "12. ptd triggers",
         "13. ptd research",
         "14. ptd currency",
-        "15. hover Piastre/Guinea in WBP_Tooltip_Item and run: ptd paint",
-        "16. ptd piastre, then hover Piastre during the watch window",
+        "15. with the trigger observed, hover Piastre/Guinea in WBP_Tooltip_Item and run: ptd paint",
+        "16. ptd piastre, then hover Piastre during the gated watch window",
         "17. ptd cockpit",
         "18. if inventory/equipment stayed open a long time, exit to play and run: ptd mark after_inventory_exit",
         "19. record any rapid day/night brightness or weather catch-up as environment evidence",
@@ -4192,6 +4276,7 @@ local function console_handoff(output_device)
         .. " last_command_id=" .. console_token(runtime_state.last_command_id)
         .. " last_action=" .. console_token(runtime_state.last_action)
         .. " last_result=" .. console_token(runtime_state.last_result)
+        .. " paint_gate=" .. console_token(runtime_state.last_paint_gate)
         .. " last_mark=" .. console_token(runtime_state.last_mark))
     log_info("console-handoff focus=ptd_console route status equipment panel effects triggers paint errors crashes")
     console_event("handoff", { result = "ready" })

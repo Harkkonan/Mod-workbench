@@ -1,14 +1,15 @@
 # Pirate Treasure Delusion - UI/text scout config
 #
-# v0.54 keeps the visible Character Info effects text/row scan shallow and adds
-# a report-only Conquistador's Helmet trigger registry. The row-field scout,
+# v0.55 keeps the visible Character Info effects text/row scan shallow and adds
+# trigger-gated Piastre/Guinea tooltip paint. The row-field scout,
 # buff-widget scout, and ST_CharacterBuff struct probe stay disabled by default
 # after a crash dump proved the struct probe can take down Windrose. The in-game
 # console remains a repeatable evidence workflow with session labels, markers,
 # loaded-mod goals, a test cockpit command, routes, trigger reports, handoff
 # markers, a dashboard command bridge, and an F11 no-console fallback.
-# Core display paint (F4 -> 9999 stacks) remains active for the tooltip and
-# the guarded matching inventory slot badge.
+# Core display paint remains active for the tooltip and CurrencyLoreTooltipFramework
+# only after the Conquistador trigger is observed. The guarded matching
+# inventory slot badge remains disabled by default after the v0.51 Piastre crash.
 
 # Write a dedicated PirateTreasureDelusion.log next to main.lua
 ENABLE_FILE_LOG=true
@@ -31,6 +32,7 @@ SCAN_KEY=F4
 #   ptd status
 #   ptd handoff
 #   ptd paint
+#   ptd safe
 #   ptd equipment
 #   ptd panel
 #   ptd effects
@@ -208,10 +210,10 @@ MAX_STATUS_EFFECT_TEXT_OBJECTS=1200
 MAX_STATUS_EFFECT_TEXT_REPORTS=40
 MAX_STATUS_EFFECT_ROWS=16
 
-# Report-only trigger target. This does not gate or mutate tooltip paint yet.
-# The proven signal is the Conquistador/Bulwark Character Info status row.
+# Trigger target. v0.55 gates tooltip paint on the proven
+# Conquistador/Bulwark Character Info status row by default.
 TRIGGER_TARGET_ID=conquistador_helmet
-TRIGGER_REQUIRE_FOR_PAINT=false
+TRIGGER_REQUIRE_FOR_PAINT=true
 TRIGGER_STATUS_NAME_FILTER=conquistador,bulwark
 TRIGGER_STATUS_DESCRIPTION_FILTER=damage resistance,bulwark
 

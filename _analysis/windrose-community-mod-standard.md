@@ -276,6 +276,18 @@ Minimum contents:
 - whether the command is desktop-only or allowed from the Mobile/LAN companion
 - pending-command behavior, ack/result markers, and command ID format
 
+Command access tiers:
+
+- `read-only`: reports status, writes a log marker, prints config/safety state, or prepares handoff evidence without scanning broadly or changing live state.
+- `scout`: bounded discovery, UI-only diagnostics, or display-only checks with caps, crash markers, and no inventory/economy/world writes.
+- `mutating-lab`: changes runtime gameplay, actor fields, visual state, loops, timers, pickup range, AI/spawner behavior, or starts/stops an armed pass. These commands are desktop-only and require explicit Workbench confirmation.
+- `server-risk`: inventory, currency, save, economy, progression, ownership, spawning, duplication, server authority, or other commands that could affect other players or a shared world. These stay blocked in the normal Workbench bridge and must not ship in public packages.
+
+Bridge-enabled manifests should declare `bridgeCommandAccess` or `commandAccess`
+for every non-trivial command. Mobile/LAN may expose `read-only` commands and
+only explicitly mobile-safe `scout` commands. Mobile/LAN must never expose
+`mutating-lab` or `server-risk` commands.
+
 For UE4SS mods, the README hotkey list should agree with:
 
 - `Scripts/config.txt`

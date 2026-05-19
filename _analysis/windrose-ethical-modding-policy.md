@@ -44,6 +44,13 @@ Use runtime gameplay mutation only when:
 - the change has a disable/removal path
 - the behavior is tested in a private/local environment
 
+Console and dashboard command access:
+
+- Treat visible console access as a local testing convenience, not a permission system.
+- Do not publish server/community mod packs that expose inventory, economy, progression, save, duplication, spawning, or authority commands through the visible console or bridge.
+- Keep Workbench-routed `mutating-lab` commands desktop-confirmed and keep `server-risk` commands blocked from normal routing.
+- Mobile/LAN companion access should remain paired and limited to read-only or explicitly mobile-safe bounded scout commands.
+
 ## Inventory And Saves
 
 Avoid direct inventory mutation, save editing, item duplication, or stack manipulation as a default approach.

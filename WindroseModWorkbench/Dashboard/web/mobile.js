@@ -52,6 +52,17 @@ function commandsForProfile(profileId) {
   return profiles.find((profile) => profile.id === profileId)?.allowedCommands || state.status?.bridge?.allowedCommands || [];
 }
 
+function commandOptionsForProfile(profileId) {
+  const profiles = state.status?.bridge?.profiles || [];
+  return profiles.find((profile) => profile.id === profileId)?.commandOptions || state.status?.bridge?.commandOptions || [];
+}
+
+function summarizeCommandTiers(options = []) {
+  const counts = {};
+  for (const item of options) counts[item.accessTier || "unknown"] = (counts[item.accessTier || "unknown"] || 0) + 1;
+  return Object.entries(counts).map(([tier, count]) => `${tier}:${count}`).join(" ");
+}
+
 function renderProfiles() {
   const select = $("profile");
   const profiles = state.status?.bridge?.profiles || [];
@@ -70,12 +81,25 @@ function renderProfiles() {
 
 function renderCommands() {
   const select = $("command");
-  const commands = commandsForProfile(state.profile);
+  const tierRank = { "read-only": 0, scout: 1, "mutating-lab": 2, "server-risk": 3 };
+  const commandPriority = { cockpit: 0, ping: 1, status: 2, help: 3, goals: 4, goal: 5, route: 6, handoff: 7 };
+  const priorityFor = (value) => {
+    const parts = String(value || "").trim().toLowerCase().split(/\s+/);
+    return commandPriority[parts[1]] ?? 50;
+  };
+  const options = commandOptionsForProfile(state.profile);
+  const commands = options.length
+    ? options.map((item) => ({ value: item.consoleLine || item.command, accessTier: item.accessTier }))
+    : commandsForProfile(state.profile).map((command) => ({ value: command, accessTier: "read-only" }));
+  commands.sort((a, b) => {
+    const rank = (tierRank[a.accessTier] ?? 1) - (tierRank[b.accessTier] ?? 1);
+    return rank || priorityFor(a.value) - priorityFor(b.value) || a.value.localeCompare(b.value);
+  });
   select.innerHTML = "";
   for (const command of commands) {
     const option = document.createElement("option");
-    option.value = command;
-    option.textContent = command;
+    option.value = command.value;
+    option.textContent = command.accessTier ? `${command.value} [${command.accessTier}]` : command.value;
     select.append(option);
   }
 }
@@ -87,6 +111,7 @@ function renderBridge(bridge) {
   renderDetails("bridge-details", [
     ["Bridge", bridge?.displayName || ""],
     ["Runtime", bridge?.installed ? `${bridge.installed.name} ${bridge.installed.version || ""}` : "not installed"],
+    ["Command tiers", summarizeCommandTiers(bridge?.commandOptions || [])],
     ["Scripts", bridge?.scriptsFolderExists ? "ready" : "missing"],
     ["Pending", pending ? pending.console_line || pending.command || pending.id || "present" : "none"],
     ["Ack", ack ? `${ack.status || "unknown"} ${ack.command || ""}`.trim() : "none"]

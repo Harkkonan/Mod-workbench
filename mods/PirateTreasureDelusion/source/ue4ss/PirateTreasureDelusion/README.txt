@@ -1,7 +1,7 @@
 Pirate Treasure Delusion
 
 Current build:
-v0.54-conquistador-trigger-registry
+v0.55-trigger-gated-tooltip-paint
 
 Purpose:
 This is a tiny, separate UE4SS mod for finding whether Windrose exposes
@@ -30,14 +30,16 @@ active.
 
 Fantasy:
 The pirate does not understand money as accounting. Gold and silver are simply
-treasure. Eventually, visible treasure counts should be able to show as something
-like the full stack size without changing the real amount. The current report-only
-trigger target is the proven Conquistador's Helmet status route.
+treasure. Visible treasure counts can show a lore message without changing the
+real amount, but only after the proven Conquistador's Helmet status route has
+been observed by the shallow Character Info effects scan.
 
 Current hotkeys:
-F4 - Hover Piastre or Guinea, then press F4 to repaint the expanded tooltip
-     amount with a lore message. The old guarded matching inventory slot badge
-     painter remains disabled after the v0.51 Piastre crash.
+F4 - After `ptd effects` observes the Conquistador trigger, hover Piastre or
+     Guinea, then press F4 to repaint the expanded tooltip amount with a lore
+     message. Without the trigger, F4 logs a blocked paint-gate result.
+     The old guarded matching inventory slot badge painter remains disabled
+     after the v0.51 Piastre crash.
 F5 - Read-only marker-only equipment check. Rerun only if the worn head gear
      actually changed; Conquistador helmet evidence is already the proven path.
 F6 - Read-only inventory/equipment screen scout. Open the inventory/equipment
@@ -67,7 +69,7 @@ ptd awesome   - alias for ptd cockpit
 ptd goals     - show goals for this loaded build and known loaded companions
 ptd research  - show static research targets behind tooltip/equipment/status routes
 ptd currency  - show promoted Piastre/Guinea item paths and safety gates
-ptd triggers  - show trigger targets and the last observed status-row signal
+ptd triggers  - show trigger targets, paint gate state, and last status signal
 ptd route     - show the recommended evidence route
 ptd session X - label this test run in log markers
 ptd mark X    - add a timestamped marker before or after an in-game action
@@ -78,10 +80,10 @@ ptd safe      - show mutation/safety switches
 PTD command bridge allowlist: ping, status, cockpit, goals, research, currency,
 triggers, paint, equipment, panel, effects, classes, hunt, piastre, guinea,
 stop, route, session, mark, handoff, config, and safe.
-ptd paint     - same as F4; hover Piastre or Guinea first
-ptd hunt      - arm a short safe paint watch; hover Piastre or Guinea during it
-ptd piastre   - arm the same safe watch but only count Piastre tooltip roots
-ptd guinea    - arm the same safe watch but only count Guinea tooltip roots
+ptd paint     - same as F4; requires observed Conquistador trigger by default
+ptd hunt      - arm a short gated paint watch; hover Piastre/Guinea during it
+ptd piastre   - arm the same gated watch but only count Piastre tooltip roots
+ptd guinea    - arm the same gated watch but only count Guinea tooltip roots
 ptd stop      - stop the treasure hunt watch
 ptd equipment - same as F5
 ptd panel     - same as F6
@@ -114,7 +116,7 @@ What v0.20 keeps from v0.13:
 9. Optionally prints a tiny property-name catalog only if explicitly enabled in
    Scripts\config.txt.
 
-What v0.54 includes:
+What v0.55 includes:
 1. F5 is now a marker-only read-only equipment check after v0.20 froze during
    deep equipment probing.
 2. It follows the local player to R5PlayerEquipment and prints only short
@@ -217,14 +219,17 @@ What v0.54 includes:
     message objects, weights, cooldowns, market/timing conditions, placeholders,
     activeThemeIds, and the Harbor Ledger community example. The old
     CurrencyLoreTooltipMessages.json file remains a legacy fallback.
-46. v0.54 adds a report-only trigger registry. The active target is
+46. v0.54 added a trigger registry. The active target is
     Conquistador's Helmet with its item path, item tag, head slot tag, and
     proven Conquistador/Bulwark Character Info status-row signal.
 47. `ptd effects` records whether that shallow status-row signal is currently
     observed, and `ptd triggers` prints the registry plus the latest result.
-48. Trigger reporting does not gate Piastre/Guinea paint yet and does not touch
-    saves, inventory slots, stack counts, item data, or prices.
-49. Route/docs now call out long inventory/equipment holds: mark before and
+48. v0.55 gates Piastre/Guinea tooltip paint on that observed trigger by
+    default. If the trigger is missing, F4/`ptd paint` and the treasure watches
+    log `blocked-trigger-gate` instead of scanning or painting.
+49. Trigger-gated paint still does not touch saves, inventory slots, stack
+    counts, item data, prices, or recipes.
+50. Route/docs now call out long inventory/equipment holds: mark before and
     after the hold, then record rapid day/night brightness or weather catch-up
     as environment evidence separate from PTD behavior.
 
@@ -253,7 +258,8 @@ Install:
 5. Open inventory, trade, chest, or another screen where money/treasure counts
    are visible.
 
-6. Put the pointer over Piastre or Guinea and press F4.
+6. Run `ptd effects` until the Conquistador trigger is observed, then put the
+   pointer over Piastre or Guinea and press F4.
 
 7. Copy/export UE4SS.log and search for:
    [PirateTreasureDelusion]
@@ -295,11 +301,10 @@ GUINEA_FULL_STACK_TEXT=9999
 These are UI-only display numbers. The local WindrosePlus item catalog lists
 both Piastre and Guinea with `maxStackSize=9999`.
 
-Activation idea:
-The current test is hotkey-driven and the Conquistador trigger is report-only.
-A future roleplay version should require the proven head-slot/status signal
-before painting treasure counts, but only after another smoke test proves the
-trigger report and tooltip paint still work together.
+Activation:
+The current test is hotkey-driven and trigger-gated. The Conquistador trigger
+must be observed before painting treasure counts unless
+`TRIGGER_REQUIRE_FOR_PAINT=false` is set for a deliberate lab pass.
 
 Removal:
 Remove or disable:

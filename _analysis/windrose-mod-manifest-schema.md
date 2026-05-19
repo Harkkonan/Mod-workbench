@@ -61,7 +61,14 @@ The manifest should be plain JSON so external tools, mod managers, server hosts,
     "resource": "clay",
     "yieldMultiplier": "10x",
     "respawn": "1h",
-    "scope": "resource-balance"
+    "scope": "resource-balance",
+    "consoleCommand": "clay",
+    "bridgeCommands": ["clay status", "clay report"],
+    "bridgeCommandAccess": {
+      "clay status": "read-only",
+      "clay report": "scout"
+    },
+    "mobileSafeCommands": ["clay status"]
   },
   "files": [
     {
@@ -241,6 +248,21 @@ The manifest should be plain JSON so external tools, mod managers, server hosts,
 - Suggested `kind` values: `replacement`, `hidden-entry-reuse`, `new-user-facing-entry`, `original-new-entry`, `not-applicable`, `unknown`.
 - Do not claim `original-new-entry` without linked proof.
 
+`bridgeCommands`, `mobileSafeCommands`, `desktopOnlyCommands`, `bridgeCommandAccess`
+
+- Recommended for every UE4SS/runtime mod that exposes console or dashboard bridge commands.
+- `bridgeCommands` lists all Workbench-routable commands with the console prefix.
+- `mobileSafeCommands` lists only commands allowed from the paired Mobile/LAN companion.
+- `desktopOnlyCommands` lists commands that must stay on the local PC dashboard.
+- `bridgeCommandAccess` maps each command to one of:
+  - `read-only`: status, config, marker, handoff, or other no-scan/no-mutation command.
+  - `scout`: bounded diagnostic, read-only discovery, or display-only UI command.
+  - `mutating-lab`: runtime gameplay, actor, visual, loop, timer, or armed-pass mutation; desktop-only and confirmation-gated.
+  - `server-risk`: inventory, currency, save, economy, progression, ownership, spawning, duplication, or server-authority impact; blocked from normal public Workbench routing.
+- Public/stable packages must not expose `mutating-lab` or `server-risk` commands.
+- Scout packages may expose `read-only` or carefully bounded `scout` commands, but must keep mutating commands desktop-only or move to `lab`.
+- Mobile/LAN must never list `mutating-lab` or `server-risk` commands.
+
 `saveRisk`
 
 - Recommended for all mods.
@@ -290,6 +312,7 @@ A manifest is valid when:
 - IoStore-sourced packages are generated with `retoc`; plain pak-sourced packages are generated with `repak`
 - item/decor/build/menu mods state their entry behavior when applicable
 - save-risk mods include risk level, reason, and backup requirement
+- bridge-enabled mods declare command access tiers and keep Mobile/LAN free of mutating or server-risk commands
 - source assets are listed for cooked asset overrides
 - uninstall strategy is explicit
 - known game version or test date is recorded

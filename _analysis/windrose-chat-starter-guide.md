@@ -36,13 +36,15 @@ These are now part of the Workbench process, not just one mod's private notes:
 
 - The dashboard command bridge is a shared Workbench surface. Bridge-enabled
   UE4SS mods should document their console prefix, command files, full
-  allowlist, mobile-safe subset, ack markers, and handoff markers.
+  allowlist, command access tiers, mobile-safe subset, ack markers, and handoff
+  markers.
 - ConsoleEnablerMod is the shared Workbench utility for the visible in-game
   console. It is useful for direct `Tilde`/`F10` typing, but it is not required
   for the dashboard command bridge.
 - The Mobile/LAN companion is a paired, limited phone surface. Record whether a
-  test used desktop-only mode or LAN/mobile mode, and keep risky or mutating
-  commands desktop-only unless a deliberate test says otherwise.
+  test used desktop-only mode or LAN/mobile mode. Keep `mutating-lab` commands
+  desktop-confirmed, keep `server-risk` commands out of normal routing, and
+  expose only `read-only` or explicitly mobile-safe `scout` commands to phones.
 - Installed runtime mod lists should show active UE4SS mods, not backup folders
   or helper folders such as `shared`. Runtime backup folders belong under
   `WindroseModWorkbench/Backups/RuntimeModFolderBackups/`.
@@ -74,7 +76,8 @@ These are now part of the Workbench process, not just one mod's private notes:
 ## Dashboard Bridge And Mobile Chat Starter
 
 Use this when a chat is specifically about the shared dashboard command bridge,
-bridge profiles, mobile phone access, LAN exposure, or command handoff:
+bridge profiles, mobile phone access, LAN exposure, command access tiers, or
+command handoff:
 
 ```text
 I'm working in:
@@ -89,8 +92,8 @@ _analysis/windrose-mod-workbench-doc-index.md, and
 _analysis/windrose-chat-starter-guide.md.
 
 Then inspect WindroseModWorkbench/Dashboard/server.js and the dashboard web
-files for bridge profiles, mobile-safe command subsets, LAN binding, pairing,
-runtime-mod scanning, and log handoff patterns.
+files for bridge profiles, command access tiers, mobile-safe command subsets,
+LAN binding, pairing, runtime-mod scanning, and log handoff patterns.
 
 Goal:
 [describe the bridge/mobile/workflow change]
@@ -98,7 +101,8 @@ Goal:
 Keep full desktop install/settings/file APIs local-only. Treat the phone surface
 as paired and limited. If a mod command becomes available from the dashboard,
 make sure the mod README, config, manifest runtimeMarkers, dashboard profile,
-mobile-safe subset, and Copy + Prepare Analysis handoff patterns stay aligned.
+command access tiers, mobile-safe subset, and Copy + Prepare Analysis handoff
+patterns stay aligned.
 ```
 
 ## First Workbench Chat Starter
@@ -164,6 +168,7 @@ If this is a UE4SS runtime mod, also inspect and preserve:
 
 - the manifest `runtimeMarkers`
 - the console prefix and command names
+- the command access tiers (`read-only`, `scout`, `mutating-lab`, `server-risk`)
 - `Scripts/config.txt`
 - any `dashboard-command.txt` / `dashboard-command-ack.txt` bridge behavior
 - the dashboard bridge profile and mobile-safe command subset
@@ -333,5 +338,5 @@ or untested scout as a finished stable gameplay mod.
 - Active mod work starts in `mods/<ModName>/` and uses `manifest/`, `source/`, `stage/`, `dist/`, `sessions/`, and `notes/`.
 - Save editing, inventory mutation, UE4SS probing, and DLL/native work stay lab-only until proven safe.
 - If a mod adds or changes bridge commands, update its README/config/manifest,
-  dashboard profile, mobile-safe subset, handoff markers, and session summary
-  in the same work pass.
+  dashboard profile, command access tiers, mobile-safe subset, handoff markers,
+  and session summary in the same work pass.

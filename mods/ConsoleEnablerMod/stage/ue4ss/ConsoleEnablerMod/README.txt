@@ -16,6 +16,9 @@ Controls:
 
 This utility is separate from the Workbench dashboard command bridge. The
 dashboard bridge can send commands through files without a visible console.
+Do not treat this utility as a permission system for servers or public mod
+packs; it only opens the local visible console. Use the Workbench bridge tiers
+for read-only, scout, mutating-lab, and server-risk command routing.
 
 Expected log markers:
 - [ConsoleEnablerMod] v001-workbench-utility loaded

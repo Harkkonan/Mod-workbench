@@ -55,8 +55,12 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - F12 is not bound as a runtime hotkey, fallback key, kill switch, scout key, or dashboard command alias; it stays free for Steam screenshots unless the user explicitly overrides that rule.
 - Workbench file operations are manifest-listed and path-validated.
 - Bridge-enabled mods document the full command allowlist, the mobile-safe subset, the command file, and the acknowledgement file.
+- Bridge-enabled mods declare access tiers for commands: `read-only`, `scout`, `mutating-lab`, or `server-risk`.
 - Risky, mutating, crash-prone, or broad discovery bridge commands are desktop-only unless a release note explicitly justifies otherwise.
+- `mutating-lab` commands require desktop confirmation in the Workbench and are not part of public/stable packages.
+- `server-risk` commands are absent from public packages and blocked from normal Workbench routing.
 - Mobile/LAN dashboard use stays paired and limited. Full install, settings, file browsing, and arbitrary command APIs remain local-only.
+- Mobile/LAN command lists contain only `read-only` commands plus explicitly mobile-safe bounded `scout` commands.
 
 ## Developer Change Safety
 

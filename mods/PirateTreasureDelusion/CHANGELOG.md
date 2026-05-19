@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.55-trigger-gated-tooltip-paint - 2026-05-18
+
+- Changed the Conquistador trigger from report-only evidence to the default
+  tooltip paint gate with `TRIGGER_REQUIRE_FOR_PAINT=true`.
+- F4/`ptd paint` now blocks before scanning or painting when the trigger has
+  not been observed, logging `paint-gate blocked` and `blocked-trigger-gate`.
+- `ptd piastre`, `ptd guinea`, and `ptd hunt` refuse to arm the treasure watch
+  while the trigger is missing; after `ptd effects` observes the Conquistador
+  status row, they use the same display-only paint path as v0.54.
+- Cockpit/status/config/safe/triggers/handoff output now reports paint gate
+  state alongside the trigger observation.
+- Declared PTD bridge command access tiers so Workbench routing treats status
+  commands as read-only and the gated display-paint commands as scout commands.
+- Preserved the safety posture: no save, inventory, item data, stack count,
+  price, recipe, or slot badge mutation.
+
 ## v0.54-conquistador-trigger-registry - 2026-05-18
 
 - Added a report-only trigger registry with Conquistador's Helmet as the active
