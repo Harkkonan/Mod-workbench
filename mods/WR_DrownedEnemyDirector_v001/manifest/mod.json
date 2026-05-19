@@ -13,7 +13,7 @@
   "releaseChannel": "lab",
   "confidence": "candidate",
   "createdUtc": "2026-05-19T00:00:00Z",
-  "updatedUtc": "2026-05-19T00:00:00Z",
+  "updatedUtc": "2026-05-19T15:09:09Z",
   "isInstallable": false,
   "packageReady": false,
   "planningInstallTarget": "workbench-only",
@@ -55,9 +55,58 @@
     {
       "assetPath": "/Game/Gameplay/Character/AI/Mob/Drowned/BP_Mob_Drowned_Naked",
       "class": "BlueprintGeneratedClass",
-      "changeSummary": "Known full Drowned mob Blueprint from prior TradeNetwork visual research. Evidence target only; not yet approved for combat/stat/spawner edits.",
+      "changeSummary": "Known full Drowned mob Blueprint. Current FModel export links ability-system params, AI pawn params, agent params, equipment params, death params, and Drowned loot table paths.",
       "confidence": "linked",
-      "evidence": "mods/TradeNetwork/notes/asset-name-relationship-targets.md"
+      "evidence": "C:\\Dev\\Fmodel Exports\\Exports\\R5\\Content\\Gameplay\\Character\\AI\\Mob\\Drowned\\BP_Mob_Drowned_Naked.json"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Drowned/BP_Mob_Drowned_Armored",
+      "class": "BlueprintGeneratedClass",
+      "changeSummary": "Armored Drowned Blueprint linked by current FModel export. References Armored ability-system params and DrownedArmor loot table paths.",
+      "confidence": "linked",
+      "evidence": "C:\\Dev\\Fmodel Exports\\Exports\\R5\\Content\\Gameplay\\Character\\AI\\Mob\\Drowned\\BP_Mob_Drowned_Armored.json"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Drowned/DrownedSpitter/BP_Mob_Drowned_Spitter",
+      "class": "BlueprintGeneratedClass",
+      "changeSummary": "Drowned Spitter Blueprint linked by current FModel export. References Spitter ability-system params and Spitter AI pawn params.",
+      "confidence": "linked",
+      "evidence": "C:\\Dev\\Fmodel Exports\\Exports\\R5\\Content\\Gameplay\\Character\\AI\\Mob\\Drowned\\DrownedSpitter\\BP_Mob_Drowned_Spitter.json"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Crab_Drowned/BP_Mob_Crab_Drowned",
+      "class": "BlueprintGeneratedClass",
+      "changeSummary": "Adjacent Crab Drowned Blueprint linked by current FModel export. Include only if first-family scope deliberately includes Crab Drowned.",
+      "confidence": "linked",
+      "evidence": "C:\\Dev\\Fmodel Exports\\Exports\\R5\\Content\\Gameplay\\Character\\AI\\Mob\\Crab_Drowned\\BP_Mob_Crab_Drowned.json"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/Player/Parameters/CT_CharactersAttributes",
+      "class": "CurveTable",
+      "changeSummary": "Holds Drowned baseline health, stamina, armor, posture, attack, defense, and weakness rows referenced by exported default attribute GameplayEffects.",
+      "confidence": "linked",
+      "evidence": "C:\\Dev\\Fmodel Exports\\Exports\\R5\\Content\\Gameplay\\Character\\Player\\Parameters\\CT_CharactersAttributes.json"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Drowned/Params/GE_Mob_Drowned_Naked_DefaultAttributes",
+      "class": "GameplayEffect Blueprint",
+      "changeSummary": "Default attributes for Naked Drowned. References Drowned_Naked rows in CT_CharactersAttributes.",
+      "confidence": "linked",
+      "evidence": "C:\\Dev\\Fmodel Exports\\Exports\\R5\\Content\\Gameplay\\Character\\AI\\Mob\\Drowned\\Params\\GE_Mob_Drowned_Naked_DefaultAttributes.json"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Drowned/Params/GE_Mob_Drowned_Armored_DefaultAttributes",
+      "class": "GameplayEffect Blueprint",
+      "changeSummary": "Default attributes for Armored Drowned. References Drowned_Armored rows in CT_CharactersAttributes.",
+      "confidence": "linked",
+      "evidence": "C:\\Dev\\Fmodel Exports\\Exports\\R5\\Content\\Gameplay\\Character\\AI\\Mob\\Drowned\\Params\\GE_Mob_Drowned_Armored_DefaultAttributes.json"
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Drowned/Behavior/DA_Mob_Drowned_AIPawnParams",
+      "class": "R5AIPawnParams",
+      "changeSummary": "Regular Drowned aggression and movement params. Export shows WanderSpeed 75, AggressionRadius 1500, AggressionSpeed 312, ChasingRadius 2000, SpawnZoneRadius 1000.",
+      "confidence": "linked",
+      "evidence": "C:\\Dev\\Fmodel Exports\\Exports\\R5\\Content\\Gameplay\\Character\\AI\\Mob\\Drowned\\Behavior\\DA_Mob_Drowned_AIPawnParams.json"
     },
     {
       "assetPath": "/Game/Character/Skeletal_Meshes/Human/Regular/Drowned/Meshes/SK_Drowned_Male_01",
@@ -104,9 +153,11 @@
   "testSessions": [],
   "knownRisks": [
     "No installable package exists yet.",
-    "The configured FModel export path was not present during the initial setup pass.",
+    "FModel exports are local evidence only and must stay outside Git and public release packages.",
     "Direct UnrealPak listing of installed game paks failed because the encrypted pak key is unavailable.",
-    "Existing Drowned evidence is visual/composite-focused and does not yet prove combat, loot, or spawner targets.",
+    "Drowned stats and aggression leads are now linked, but cooked-data override and runtime proof are not complete.",
+    "A source-only read-only UE4SS BusinessRules load scout exists for runtime proof, but it is not installed and is not a public package.",
+    "Actual BusinessRules loot table JSON and spawner/POI/encounter assets are not exported or mapped yet.",
     "Spawner and loot changes can affect multiplayer, save/world state, and server authority.",
     "Quest, recruit, tutorial, boss, and story-related spawners must stay excluded unless separately proven safe.",
     "Windrose is Early Access; class names and cooked data paths may change after updates."

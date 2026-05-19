@@ -12,13 +12,13 @@ The long-term goal is a character-editor-like UI that lets the author tune Drown
 
 - Release channel: `lab`
 - Confidence: `candidate`
-- Current package status: research only
+- Current package status: research plus source-only read-only UE4SS scout
 - Current installable package: none
 - Intended first proof: tiny cooked-data Drowned stats or aggression change
 - Intended release route: generated `pak-iostore` package for dedicated server plus required clients
 - Workspace classification: `hybrid`
 
-This workspace is source-only right now. It does not install anything into the game and does not include generated paks.
+This workspace is source-only right now. It does not install anything into the game and does not include generated paks. The UE4SS scout under `source/ue4ss` is a local lab helper only and is not a public package.
 
 ## Scope
 
@@ -47,7 +47,7 @@ This is not one simple runtime mod. Treat it as a hybrid workspace:
 
 - `tool-only` authoring UI: a Workbench editor surface for Drowned enemy presets.
 - `pak-iostore` generated gameplay package: cooked-data output for dedicated-server-first testing and public release.
-- Optional `ue4ss-lua` scout: local read-only or desktop-confirmed lab helper for runtime verification only.
+- Optional `ue4ss-lua` scout: local read-only or desktop-confirmed lab helper for runtime verification only. `WR_DrownedBusinessRulesScout` is the first read-only scout for hidden BusinessRules path proof.
 
 Public packages should not depend on runtime mutation, dashboard bridge commands, or hidden multiplayer behavior.
 
@@ -91,13 +91,20 @@ These are linked visual/composite leads, not enough by themselves for combat, lo
 
 ## Current Blockers
 
-- The configured FModel export path in `WindroseModWorkbench/settings.json` is not currently present on this machine.
+- FModel is not currently browsing all `R5BusinessRules` plugin virtual paths, even though raw container scans found Drowned BusinessRules names in `pakchunk0` client and dedicated-server containers.
 - Direct UnrealPak listing of the installed pak failed because the game pak requires an encryption key.
-- Drowned combat/stat/loot/spawner target paths still need a fresh asset-library pass or other approved evidence source.
+- Actual Drowned BusinessRules loot/customization objects still need FModel JSON export or runtime `LoadAsset` proof.
+- Drowned combat/stat leads are linked; loot/spawner target paths still need stronger proof before editing.
 
 ## Next Step
 
-Run a focused Drowned asset discovery pass once FModel exports are available again. The first target catalog should separate:
+Install the local read-only scout only when ready to test in game:
+
+```text
+mods/WR_DrownedEnemyDirector_v001/source/ue4ss/WR_DrownedBusinessRulesScout
+```
+
+Run `drownedbr report` or press F10, then copy the resolved/missed BusinessRules lines into the research notes. After that, continue the focused Drowned asset discovery pass and keep the target catalog separated by:
 
 - Drowned visible names and variants
 - Drowned Blueprint/runtime classes

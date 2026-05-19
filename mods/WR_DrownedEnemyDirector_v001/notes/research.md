@@ -46,20 +46,149 @@ Prior TradeNetwork Drowned merchant visual research confirmed a full Drowned mob
 
 Important caveat: this evidence was collected for visual donor work. It does not yet prove which data controls Drowned attributes, ability systems, equipment, loot, AI behavior, or spawners.
 
-## Current Local Evidence Gap
+## Current Local Export Evidence
 
-`WindroseModWorkbench/settings.json` currently points to:
+Initial setup found `WindroseModWorkbench/settings.json` pointing to the old missing export path:
 
 ```text
 C:\Users\Brian\OneDrive\Documents\New project\FModel\Output\Exports\R5
 ```
 
-That path was not present during this research pass. Direct `UnrealPak.exe -List` against the installed base pak failed with an encryption-key error, so the installed game files were not a replacement for the missing FModel export tree.
+That path was not present during the first research pass. On 2026-05-19, the local setting was changed to:
 
-Next Drowned research needs either:
+```text
+C:\Dev\Fmodel Exports\Exports\R5
+```
 
-- a restored/reconfigured FModel export path, or
-- a fresh asset request/index run after FModel exports are available.
+Follow-up FModel exports now include the core Drowned gameplay folders under:
+
+```text
+C:\Dev\Fmodel Exports\Exports\R5\Content\Gameplay\Character\AI\Mob\Drowned
+C:\Dev\Fmodel Exports\Exports\R5\Content\Gameplay\Character\AI\Mob\Crab_Drowned
+C:\Dev\Fmodel Exports\Exports\R5\Content\Gameplay\Character\Player\Parameters\CT_CharactersAttributes.json
+```
+
+The exported Drowned gameplay data confirms these first useful edit surfaces:
+
+- Drowned Blueprint classes for Naked, Armored, Spitter, and Crab Drowned variants.
+- Default attribute GameplayEffects that pull values from `/Game/Gameplay/Character/Player/Parameters/CT_CharactersAttributes`.
+- AI pawn params with aggression, chase, wander speed, spawn-zone radius, and combo-param links.
+- Agent params with target selection/perception/category logic.
+- Ability system params for each variant.
+- Death params and Blueprint-level loot table references.
+
+The Workbench Asset Library metadata index was rebuilt from the same root:
+
+```text
+C:\Dev\WindroseModWorkbench\_analysis\WindroseAssetLibrary\asset-index.json
+```
+
+Rebuild summary:
+
+- Generated: `2026-05-19T04:42:49.634Z` UTC.
+- Export root: `C:\Dev\Fmodel Exports\Exports\R5`.
+- Total indexed files: 11,006.
+- JSON exports: 10,505.
+- Drowned path matches in the index: 433.
+- Drowned/Crab_Drowned gameplay mob files in the index: 182.
+
+The current `R5BusinessRules` export only contains NPC customization/common files. It does not contain `/R5BusinessRules/Character/Customization/AI/Drowned`, and that absence is not currently blocking the stats/aggression proof because the working Drowned combat/stat data lives under `/Game/Gameplay/Character/AI/Mob/...`.
+
+Raw local container scans on 2026-05-19 found the missing `R5BusinessRules` names in the main content containers, not in `global.utoc` as a useful browse target:
+
+- Client path hits: `R5\Content\Paks\pakchunk0-Windows.pak` and `R5\Content\Paks\pakchunk0_s3-Windows.ucas`.
+- Dedicated server path hits: `R5\Builds\WindowsServer\R5\Content\Paks\pakchunk0-WindowsServer.pak` and `R5\Builds\WindowsServer\R5\Content\Paks\pakchunk0-WindowsServer.ucas`.
+- `global.utoc` is tiny and should not be treated as the primary container for these assets in FModel.
+- Current visible Drowned customization preset reference from the containers is `/R5BusinessRules/Character/Customization/AI/Drowned/Preset/DA_Mob_Regular_Drowned_Preset_Archetype01`, not the older `DA_Mob_Regular_Drowned_CompositeMeshComponentPresetParams` path from prior notes.
+- Drowned loot names found in containers include `DA_LT_Mob_Drowned_Final_2`, `DA_LT_Mob_Drowned_Final_3`, `DA_LT_Mob_Drowned_Final_4`, `DA_LT_Mob_DrownedArmor_Final_2`, `DA_LT_Mob_DrownedArmor_Final_3`, `DA_LT_Mob_DrownedArmor_Final_4`, `DA_LT_Mob_DrownedCrab_Final_2`, `DA_LT_Mob_DrownedCrab_Final_3`, `DA_LT_Mob_DrownedCrab_Final_4`, and their `Rss` component loot tables.
+
+Direct `UnrealPak.exe -List` against the installed base pak failed with an encryption-key error, so installed game files still are not a replacement for targeted FModel export coverage.
+
+## Runtime BusinessRules Load Scout
+
+Created on 2026-05-19:
+
+```text
+mods/WR_DrownedEnemyDirector_v001/source/ue4ss/WR_DrownedBusinessRulesScout
+```
+
+Purpose:
+
+- read-only runtime proof for hidden `/R5BusinessRules/...` Drowned customization and loot paths,
+- no startup mutation, no spawning, no AI edits, no loot edits, no save/world writes,
+- F10 runs the report, F11 disables further scans for the current session,
+- console command, when available: `drownedbr status`, `drownedbr report`, `drownedbr disable`.
+
+Scout target groups:
+
+- Drowned customization preset candidates under `/R5BusinessRules/Character/Customization/AI/Drowned/Preset`.
+- Drowned, Armored Drowned, and Crab Drowned loot-table candidates under `/R5BusinessRules/LootTables/Mobs`.
+- Drowned, Armored Drowned, and Crab Drowned loot override candidates under `/R5BusinessRules/LootTablesOverrides/Mobs`.
+
+Evidence policy:
+
+- `target-found` with a class/name from this scout can promote that path from `candidate` to `runtime-confirmed`.
+- `target-miss` does not prove the asset is absent; it may mean the path, object suffix, plugin virtual path, or load context is wrong.
+- Keep the full UE4SS log local. Copy only the relevant `target-found`, `target-miss`, class, and property lines back into this note.
+
+Next Drowned research needs:
+
+- targeted FModel exports for `/R5BusinessRules/LootTables/Mobs` and `/R5BusinessRules/LootTablesOverrides/Mobs` if loot editing becomes part of the first pass,
+- targeted exports for spawner, encounter, POI, biome, population, or island-generator folders before changing where Drowned appear,
+- a fresh asset request/index run after those exports are available.
+
+## Confirmed Baseline Drowned Rows
+
+These values come from `CT_CharactersAttributes.json` and are referenced by the exported default attribute GameplayEffects.
+
+| Row | Value |
+|---|---:|
+| `Crab_Drowned_Health` / `Crab_Drowned_MaxHealth` | 1100 |
+| `Crab_Drowned_Stamina` / `Crab_Drowned_MaxStamina` | 100 |
+| `Crab_Drowned_StaminaRegRate` | 75 |
+| `Crab_Drowned_Armor` | 0 |
+| `Crab_Drowned_MaxPosture` | 40 |
+| `Crab_Drowned_PostureRegRate` | 10 |
+| `Crab_Drowned_StaggerDefence` | 3 |
+| `Crab_Drowned_DefencePwr` / `Crab_Drowned_AttackPwr` | 120 |
+| `Drowned_Naked_Health` / `Drowned_Naked_MaxHealth` | 1760 |
+| `Drowned_Naked_Stamina` / `Drowned_Naked_MaxStamina` | 100 |
+| `Drowned_Naked_StaminaRegRate` | 75 |
+| `Drowned_Naked_Armor` | 0 |
+| `Drowned_Naked_MaxPosture` | 60 |
+| `Drowned_Naked_PostureRegRate` | 10 |
+| `Drowned_Naked_StaggerDefence` | 3 |
+| `Drowned_Naked_DefencePwr` / `Drowned_Naked_AttackPwr` | 120 |
+| `Drowned_Naked_SlashWkn` | 0 |
+| `Drowned_Naked_FireWkn` | 0.4 |
+| `Drowned_Armored_Health` / `Drowned_Armored_MaxHealth` | 2000 |
+| `Drowned_Armored_Stamina` / `Drowned_Armored_MaxStamina` | 100 |
+| `Drowned_Armored_StaminaRegRate` | 75 |
+| `Drowned_Armored_Armor` | 40 |
+| `Drowned_Armored_MaxPosture` | 80 |
+| `Drowned_Armored_PostureRegRate` | 10 |
+| `Drowned_Armored_StaggerDefence` | 4 |
+| `Drowned_Armored_DefencePwr` / `Drowned_Armored_AttackPwr` | 140 |
+| `Drowned_Armored_CrudeWkn` / `Drowned_Armored_PierceWkn` | 0 |
+| `Drowned_Armored_FireWkn` | 0.4 |
+| `Drowned_Spitter_Health` / `Drowned_Spitter_MaxHealth` | 1760 |
+| `Drowned_Spitter_Stamina` / `Drowned_Spitter_MaxStamina` | 100 |
+| `Drowned_Spitter_StaminaRegRate` | 75 |
+| `Drowned_Spitter_Armor` | 0 |
+| `Drowned_Spitter_MaxPosture` | 40 |
+| `Drowned_Spitter_PostureRegRate` | 10 |
+| `Drowned_Spitter_StaggerDefence` | 3 |
+| `Drowned_Spitter_DefencePwr` / `Drowned_Spitter_AttackPwr` | 120 |
+| `Drowned_Spitter_SlashWkn` | 0 |
+| `Drowned_Spitter_FireWkn` | 0.4 |
+
+## Confirmed Aggression/Movement Params
+
+| Asset | Wander | Aggression Radius | Aggression Speed | Chase Radius | Spawn Zone Radius | Notes |
+|---|---:|---:|---:|---:|---:|---|
+| `/Game/Gameplay/Character/AI/Mob/Drowned/Behavior/DA_Mob_Drowned_AIPawnParams` | 75 | 1500 | 312 | 2000 | 1000 | Shared by regular Drowned Naked; Armored appears to inherit or override less directly in the exported Blueprint. |
+| `/Game/Gameplay/Character/AI/Mob/Drowned/DrownedSpitter/Behavior/DA_Mob_Drowned_Spitter_AIPawnParams` | 75 | 1500 | 244 | 2000 | 1000 | Spitter-specific pawn params. |
+| `/Game/Gameplay/Character/AI/Mob/Crab_Drowned/Behavior/DA_Mob_Crab_Drowned_AIPawnParams` | 100 | 1000 | 420 | 1500 | 700 | Crab Drowned is a nearby family member; include only if we decide it is in the first Drowned family scope. |
 
 ## Target Discovery Checklist
 

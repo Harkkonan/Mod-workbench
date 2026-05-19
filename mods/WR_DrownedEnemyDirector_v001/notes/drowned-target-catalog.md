@@ -20,21 +20,62 @@ Confidence legend:
 | Naked Drowned composite params | `/Game/Gameplay/Character/AI/Mob/Drowned/CompositeMesh/DA_Mob_Regular_Drowned_Naked_CompositeMeshComponentParams` | DataAsset | linked | Visual/composite lead only. |
 | Drowned body type params | `/Game/Gameplay/Character/AI/Mob/Drowned/CompositeMesh/DA_Mob_Regular_Drowned_BodyTypesParams` | DataAsset | linked | Visual/composite lead only. |
 | Drowned morph params | `/Game/Gameplay/Character/AI/Mob/Drowned/CompositeMesh/DA_Mob_Regular_Drowned_Naked_MorphParams` | DataAsset | linked | Visual/composite lead only. |
-| Drowned customization preset | `/R5BusinessRules/Character/Customization/AI/Drowned/Preset/DA_Mob_Regular_Drowned_CompositeMeshComponentPresetParams` | DataAsset | linked | Business-rules customization lead. |
+| Drowned customization preset, older note | `/R5BusinessRules/Character/Customization/AI/Drowned/Preset/DA_Mob_Regular_Drowned_CompositeMeshComponentPresetParams` | DataAsset | candidate | Prior BusinessRules customization lead from earlier notes. Not present in the current local `R5BusinessRules` export, and raw container scan suggests this name may be stale. Do not depend on it for the first proof. |
+| Drowned customization preset, current container lead | `/R5BusinessRules/Character/Customization/AI/Drowned/Preset/DA_Mob_Regular_Drowned_Preset_Archetype01` | DataAsset | candidate | Found by raw string scan in client/server `pakchunk0` containers. Needs FModel JSON export or runtime load proof before use. |
+
+## Confirmed Gameplay Leads From Current FModel Export
+
+Evidence source for this section:
+
+```text
+C:\Dev\Fmodel Exports\Exports\R5
+```
+
+| Purpose | Asset path | Class | Confidence | Notes |
+|---|---|---|---|---|
+| Naked Drowned mob | `/Game/Gameplay/Character/AI/Mob/Drowned/BP_Mob_Drowned_Naked` | BlueprintGeneratedClass | linked | Links ability-system params, AI pawn params, agent params, equipment params, death params, and Drowned loot table paths. Best first runtime target. |
+| Armored Drowned mob | `/Game/Gameplay/Character/AI/Mob/Drowned/BP_Mob_Drowned_Armored` | BlueprintGeneratedClass | linked | Links Armored ability-system params and DrownedArmor loot table paths. Confirm inherited/shared AI params before editing. |
+| Drowned Spitter mob | `/Game/Gameplay/Character/AI/Mob/Drowned/DrownedSpitter/BP_Mob_Drowned_Spitter` | BlueprintGeneratedClass | linked | Links Spitter ability-system params and Spitter AI pawn params. Includes throw and channeling-beam abilities. |
+| Crab Drowned mob | `/Game/Gameplay/Character/AI/Mob/Crab_Drowned/BP_Mob_Crab_Drowned` | BlueprintGeneratedClass | linked | Adjacent Drowned-family creature with its own AI, attributes, death, and loot params. Include only if family scope deliberately includes Crab Drowned. |
+| Character attribute table | `/Game/Gameplay/Character/Player/Parameters/CT_CharactersAttributes` | CurveTable | linked | Holds baseline Drowned health, stamina, armor, posture, attack, defense, and weakness rows used by default attribute effects. |
+| Naked default attributes | `/Game/Gameplay/Character/AI/Mob/Drowned/Params/GE_Mob_Drowned_Naked_DefaultAttributes` | GameplayEffect Blueprint | linked | References `Drowned_Naked_*` rows in `CT_CharactersAttributes`. Good first stats lever. |
+| Armored default attributes | `/Game/Gameplay/Character/AI/Mob/Drowned/Params/GE_Mob_Drowned_Armored_DefaultAttributes` | GameplayEffect Blueprint | linked | References `Drowned_Armored_*` rows in `CT_CharactersAttributes`. |
+| Spitter default attributes | `/Game/Gameplay/Character/AI/Mob/Drowned/DrownedSpitter/Params/GE_Mob_Drowned_Spitter_DefaultAttributes` | GameplayEffect Blueprint | linked | References `Drowned_Spitter_*` rows in `CT_CharactersAttributes`. |
+| Crab default attributes | `/Game/Gameplay/Character/AI/Mob/Crab_Drowned/Params/GE_Mob_Crab_Drowned_DefaultAttributes` | GameplayEffect Blueprint | linked | References `Crab_Drowned_*` rows in `CT_CharactersAttributes`. |
+| Regular Drowned AI pawn params | `/Game/Gameplay/Character/AI/Mob/Drowned/Behavior/DA_Mob_Drowned_AIPawnParams` | R5AIPawnParams | linked | Contains `WanderSpeed=75`, `AggressionRadius=1500`, `AggressionSpeed=312`, `ChasingRadius=2000`, `SpawnZoneRadius=1000`. Good first aggression lever after stat proof. |
+| Spitter AI pawn params | `/Game/Gameplay/Character/AI/Mob/Drowned/DrownedSpitter/Behavior/DA_Mob_Drowned_Spitter_AIPawnParams` | R5AIPawnParams | linked | Contains `WanderSpeed=75`, `AggressionRadius=1500`, `AggressionSpeed=244`, `ChasingRadius=2000`, `SpawnZoneRadius=1000`. |
+| Crab AI pawn params | `/Game/Gameplay/Character/AI/Mob/Crab_Drowned/Behavior/DA_Mob_Crab_Drowned_AIPawnParams` | R5AIPawnParams | linked | Contains `WanderSpeed=100`, `AggressionRadius=1000`, `AggressionSpeed=420`, `ChasingRadius=1500`, `SpawnZoneRadius=700`. |
+| Regular Drowned agent params | `/Game/Gameplay/Character/AI/Mob/Drowned/Behavior/DA_Mob_Drowned_AgentParams` | R5AS_AgentParams | linked | Contains collector/categorizer/target-selector logic. More risky than pawn speed/radius fields. |
+| Regular Drowned death params | `/Game/Gameplay/Character/AI/Mob/Drowned/Params/DeathParams/DA_Mob_Drowned_DeathParams` | R5DeathParams | linked | References base actor death params and personal death params. Loot-push behavior is not proven here yet. |
+| Regular Drowned loot table | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_Drowned_Final` | R5BusinessRules loot data | candidate | Referenced by Naked Drowned Blueprint, but the actual BusinessRules loot JSON has not been exported yet. |
+| Regular Drowned loot table, current container leads | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_Drowned_Final_2`, `_3`, `_4` | R5BusinessRules loot data | candidate | Found by raw string scan in client/server `pakchunk0` containers. These may be the actual cooked loot assets behind the current build. Needs FModel export before editing. |
+| Regular Drowned loot override | `/R5BusinessRules/LootTablesOverrides/Mobs/DA_ODL_Mob_Drowned` | R5BusinessRules loot override data | candidate | Referenced by Naked Drowned Blueprint, but not exported yet. |
+| Armored Drowned loot table | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_DrownedArmor_Final` | R5BusinessRules loot data | candidate | Referenced by Armored Drowned Blueprint, but not exported yet. |
+| Armored Drowned loot table, current container leads | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_DrownedArmor_Final_2`, `_3`, `_4` | R5BusinessRules loot data | candidate | Found by raw string scan in client/server `pakchunk0` containers. Needs FModel export before editing. |
+| Armored Drowned loot override | `/R5BusinessRules/LootTablesOverrides/Mobs/DA_ODL_Mob_DrownedArmor` | R5BusinessRules loot override data | candidate | Referenced by Armored Drowned Blueprint, but not exported yet. |
+| Crab Drowned loot table | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_DrownedCrab_Final` | R5BusinessRules loot data | candidate | Referenced by Crab Drowned Blueprint, but not exported yet. |
+| Crab Drowned loot table, current container leads | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_DrownedCrab_Final_2`, `_3`, `_4` | R5BusinessRules loot data | candidate | Found by raw string scan in client/server `pakchunk0` containers. Needs FModel export before editing. |
+| Crab Drowned loot override | `/R5BusinessRules/LootTablesOverrides/Mobs/DA_ODL_Mob_DrownedCrab` | R5BusinessRules loot override data | candidate | Referenced by Crab Drowned Blueprint, but not exported yet. |
+
+## Runtime Scout Coverage
+
+`WR_DrownedBusinessRulesScout` is available under:
+
+```text
+mods/WR_DrownedEnemyDirector_v001/source/ue4ss/WR_DrownedBusinessRulesScout
+```
+
+It currently probes the Drowned BusinessRules preset and loot/override paths above with `StaticFindObject` and `LoadAsset`. A `target-found` runtime log line can promote an asset to `runtime-confirmed`; a miss only means the current path or load context was not proven.
 
 ## Needed Categories
 
-The following target classes are not proven yet and need a fresh asset-library pass:
+The following target classes still need a fresh asset-library pass or targeted FModel export:
 
-- Drowned attribute rows or data assets.
-- Drowned default GameplayEffects.
-- Drowned ability-system params.
-- Drowned AI pawn params.
-- Drowned agent/perception params.
-- Drowned state-tree params.
-- Drowned attack/damage params.
-- Drowned equipment/weapon loadout params.
-- Drowned loot/drop tables.
+- Direct editable cooked package route for `CT_CharactersAttributes` and related default GameplayEffects.
+- Drowned state-tree params, calm/aggressive StateTrees, and whether simple aggression changes require them.
+- Attack/damage params and whether they are safer than attribute-row attack values.
+- Equipment/weapon loadout params, especially before adding rare weapons.
+- Actual BusinessRules loot/drop table JSON for referenced Drowned loot assets.
 - Drowned spawn groups, encounter data, POI links, biome links, camp/ship links, and respawn timers.
 
 ## Candidate Behavior Leads
