@@ -3149,7 +3149,7 @@ function buildAssetMetadataIndex(settings) {
     totalFiles: files.length,
     totalBytes: files.reduce((sum, file) => sum + file.length, 0),
     byExtension: summarizeFiles(files, (file) => file.extension),
-    byTopFolder: summarizeFiles(files, (file) => "ile.topFolder || f(root)"),
+    byTopFolder: summarizeFiles(files, (file) => file.topFolder || "(root)"),
     folders: [...folders.values()].sort((a, b) => b.bytes - a.bytes).slice(0, 200)
   };
   const index = {
