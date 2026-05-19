@@ -728,6 +728,16 @@ preflight scan -> narrow patch -> syntax/guard check -> runtime install verifica
 - After runtime source/stage edits, reinstall or copy the runtime mod deliberately
   and verify the installed `Scripts/main.lua` and `Scripts/config.txt` match the
   intended build.
+- After a meaningful completed edit slice, Codex should recommend a checkpoint
+  commit when the diff is coherent and checks have passed, but it must not stage,
+  commit, push, pull, reset, or otherwise change Git state unless the user
+  explicitly asks for that action.
+- When describing Git status, use plain language: `dirty` means local uncommitted
+  changes, `ahead` means local commits not pushed, and `behind` means remote
+  commits not pulled.
+- If the user asks Codex to commit, stage only files that belong to the completed
+  task, list unrelated dirty files left alone, and use a concise message that
+  names the actual change.
 - If a mistake causes broad corruption, stop feature work, scan for known damage
   patterns, repair only exact evidence-backed hits, then update the guard so the
   mistake is harder to repeat.

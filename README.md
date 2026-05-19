@@ -83,6 +83,14 @@ The dashboard has a Git tab for the normal mod snapshot path. Use it to initiali
 
 The Git tab blocks local-only artifacts such as generated packages, logs, dumps, binaries, private asset-library output, Workbench backups, and machine settings before commit. It also runs the Workbench edit guard so broad-edit damage, dashboard syntax errors, F12 hotkey regressions, and stale runtime mod-list parsing stop the snapshot.
 
+After a meaningful completed slice, Codex should tell you whether a checkpoint commit is recommended, summarize what is safe to commit, and suggest a short commit message. Codex should not stage, commit, push, pull, reset, or otherwise change Git state unless you explicitly ask for that action.
+
+Plain-language Git status:
+
+- `dirty`: local files changed and are not committed yet.
+- `ahead`: local commits exist that have not been pushed yet.
+- `behind`: the remote has commits you have not pulled yet.
+
 Before launching or committing after a fast edit pass, run:
 
 ```powershell

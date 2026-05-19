@@ -28,6 +28,17 @@ For a specific mod, also read its `README.md`, `CHANGELOG.md`, `manifest/mod.jso
 - Preserve unrelated worktree changes. If the tree is dirty, inspect first and patch narrowly.
 - Use `mods/<ModName>/source/` for hand-authored source, `stage/` for install-ready layout, and `dist/` only for generated packages.
 
+## Git Checkpoint Rules
+
+- At the end of a meaningful documentation, Workbench, or mod-edit slice, tell the project owner whether the repo is ready for a checkpoint commit.
+- Explain Git state in plain language when relevant:
+  - `dirty`: there are local file changes not yet committed.
+  - `ahead`: local commits exist that have not been pushed.
+  - `behind`: remote commits exist that have not been pulled.
+- Do not stage, commit, push, reset, or pull automatically unless the user explicitly asks for that action.
+- If the user asks for a commit, stage only the files that belong to the completed task and list any unrelated dirty files that were left alone.
+- Before recommending a commit, run or report the appropriate checks for the change type, then suggest a concise commit message.
+
 ## Windrose Modding Rules
 
 - Treat every mod as unpublishable until release-readiness evidence says otherwise.
