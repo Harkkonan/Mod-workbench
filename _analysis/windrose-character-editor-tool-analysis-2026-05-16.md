@@ -7,6 +7,12 @@ This note documents what we can reliably extract from the Windrose Character Edi
 
 This is not a mod. It is analysis support for future mods and Workbench practices.
 
+2026-05-18 local workspace update:
+
+- A local copy of Windrose Character Editor now exists at `C:\Dev\WindroseModWorkbench\tools\Windrose Character Editor`.
+- The user has used it to edit a character and make backups. Treat those edited-character results and backups as private research evidence only.
+- The tool folder, backups, raw saves, exports, account-specific paths, screenshots, and logs must stay out of Git. Promote only distilled conclusions such as item paths, JSON field names, counts, validation behavior, and reload/diff outcomes.
+
 ## Research Output Summary
 
 Confirmed facts:

@@ -1,5 +1,5 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.53-currency-lore-framework"
+local MOD_VERSION = "v0.54-conquistador-trigger-registry"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -80,6 +80,10 @@ local config = {
     MAX_STATUS_EFFECT_TEXT_OBJECTS = "1200",
     MAX_STATUS_EFFECT_TEXT_REPORTS = "40",
     MAX_STATUS_EFFECT_ROWS = "16",
+    TRIGGER_TARGET_ID = "conquistador_helmet",
+    TRIGGER_REQUIRE_FOR_PAINT = "false",
+    TRIGGER_STATUS_NAME_FILTER = "conquistador,bulwark",
+    TRIGGER_STATUS_DESCRIPTION_FILTER = "damage resistance,bulwark",
     STATUS_BUFF_WIDGET_CLASSES = "WBP_CharacterBuff_C,WBP_CharacterBuffDescription_C",
     STATUS_BUFF_WIDGET_FILTER = "hunger,conquistador,bulwark,effect,status,buff,characterbuff,characterstats,damage resistance,health",
     STATUS_BUFF_PROPERTY_FILTER = "effect,status,buff,gameplay,ge,data,asset,row,name,description,text,icon,image,brush,count,stack,source,owner,equipment,set,duration,time,level,amount,value,stat,resistance,health",
@@ -157,6 +161,14 @@ local runtime_state = {
     last_panel_reports = 0,
     last_effect_reports = 0,
     last_effect_rows = 0,
+    trigger_target_id = "conquistador_helmet",
+    trigger_observed = false,
+    trigger_source = "not-run",
+    trigger_status_name = "",
+    trigger_status_description = "",
+    trigger_last_scan = "",
+    trigger_last_seen = "",
+    trigger_last_result = "not-run",
     dashboard_bridge_status = "not-started",
     dashboard_command_file = "",
     dashboard_ack_file = "",
@@ -178,6 +190,31 @@ local runtime_state = {
     currency_lore_loaded_themes = 0,
     currency_lore_invalid_themes = 0,
     currency_lore_active_themes = "",
+}
+
+trigger_targets = {
+    {
+        id = "conquistador_helmet",
+        name = "Conquistador's Helmet",
+        item_params = "/R5BusinessRules/InventoryItems/Equipments/Armor/DA_EID_Armor_Conquistador_Base_Head.DA_EID_Armor_Conquistador_Base_Head",
+        item_tag = "EquipData.Armor.Conquistador.Base.Head",
+        slot_tag = "Inventory.ItemType.Armor.Head",
+        status_names = "Conquistador, Bulwark",
+        status_descriptions = "Damage resistance / Bulwark",
+        evidence = "Agent item export plus v0.27/v0.29 Character Info status rows",
+        mode = "active-report-only",
+    },
+    {
+        id = "ancient_peoples_mask",
+        name = "Ancient Peoples' Mask",
+        item_params = "/R5BusinessRules/InventoryItems/Equipments/Armor/DA_EID_Armor_Mask_Senkamati_T03.DA_EID_Armor_Mask_Senkamati_T03",
+        item_tag = "EquipData.Armor.Mask.Senkamati.T03",
+        slot_tag = "Inventory.ItemType.Armor.Head",
+        status_names = "<none-proven>",
+        status_descriptions = "<none-proven>",
+        evidence = "Agent item catalog only; no runtime trigger evidence yet",
+        mode = "backlog-catalog-only",
+    },
 }
 
 local log_info
@@ -337,6 +374,12 @@ local function load_config()
     config.MAX_STATUS_EFFECT_TEXT_OBJECTS = tonumber(config.MAX_STATUS_EFFECT_TEXT_OBJECTS) or 1200
     config.MAX_STATUS_EFFECT_TEXT_REPORTS = tonumber(config.MAX_STATUS_EFFECT_TEXT_REPORTS) or 40
     config.MAX_STATUS_EFFECT_ROWS = tonumber(config.MAX_STATUS_EFFECT_ROWS) or 16
+    config.TRIGGER_TARGET_ID = trim(config.TRIGGER_TARGET_ID or "conquistador_helmet")
+    if config.TRIGGER_TARGET_ID == "" then config.TRIGGER_TARGET_ID = "conquistador_helmet" end
+    config.TRIGGER_REQUIRE_FOR_PAINT = tostring(config.TRIGGER_REQUIRE_FOR_PAINT or "false"):lower()
+    config.TRIGGER_STATUS_NAME_PATTERNS = split_csv(config.TRIGGER_STATUS_NAME_FILTER, true)
+    config.TRIGGER_STATUS_DESCRIPTION_PATTERNS = split_csv(config.TRIGGER_STATUS_DESCRIPTION_FILTER, true)
+    runtime_state.trigger_target_id = config.TRIGGER_TARGET_ID
     config.STATUS_BUFF_WIDGET_CLASS_LIST = split_csv(config.STATUS_BUFF_WIDGET_CLASSES, false)
     config.STATUS_BUFF_WIDGET_PATTERNS = split_csv(config.STATUS_BUFF_WIDGET_FILTER, true)
     config.STATUS_BUFF_PROPERTY_PATTERNS = split_csv(config.STATUS_BUFF_PROPERTY_FILTER, true)
@@ -3108,6 +3151,91 @@ local function print_status_effect_rows(rows, order)
     print(string.format("%s ==== status effect row scout end reports=%d ====", LOG_PREFIX, printed))
 end
 
+function trigger_log_token(value)
+    local text = tostring(value or "")
+    text = text:gsub("[%c\r\n\t]", " ")
+    text = trim(text)
+    if text == "" then return "<none>" end
+    return truncate(text:gsub("%s+", "_"), config.MAX_VALUE_LENGTH or 160)
+end
+
+function active_trigger_target()
+    local wanted = tostring(config.TRIGGER_TARGET_ID or "conquistador_helmet"):lower()
+    for _, target in ipairs(trigger_targets) do
+        if tostring(target.id or ""):lower() == wanted then return target end
+    end
+    return trigger_targets[1]
+end
+
+function trigger_status_line()
+    local target = active_trigger_target()
+    return "trigger target=" .. tostring(target and target.id or runtime_state.trigger_target_id or "<none>")
+        .. " observed=" .. (runtime_state.trigger_observed and "true" or "false")
+        .. " source=" .. tostring(runtime_state.trigger_source ~= "" and runtime_state.trigger_source or "<none>")
+        .. " status=" .. tostring(runtime_state.trigger_status_name ~= "" and runtime_state.trigger_status_name or "<none>")
+        .. " description=" .. tostring(runtime_state.trigger_status_description ~= "" and runtime_state.trigger_status_description or "<none>")
+        .. " last_scan=" .. tostring(runtime_state.trigger_last_scan ~= "" and runtime_state.trigger_last_scan or "<none>")
+        .. " last_seen=" .. tostring(runtime_state.trigger_last_seen ~= "" and runtime_state.trigger_last_seen or "<none>")
+        .. " require_for_paint=" .. tostring(config.TRIGGER_REQUIRE_FOR_PAINT)
+end
+
+function observe_trigger_from_status_rows(rows, order)
+    local target = active_trigger_target()
+    runtime_state.trigger_target_id = target and target.id or tostring(config.TRIGGER_TARGET_ID or "conquistador_helmet")
+    runtime_state.trigger_source = "status-effect-ui"
+    runtime_state.trigger_last_scan = os.date("%H:%M:%S")
+    runtime_state.trigger_observed = false
+    runtime_state.trigger_status_name = ""
+    runtime_state.trigger_status_description = ""
+    runtime_state.trigger_last_result = "not-found"
+
+    local best = nil
+    for index, key in ipairs(order or {}) do
+        if index > config.MAX_STATUS_EFFECT_ROWS then break end
+        local row = rows and rows[key] or nil
+        if row then
+            local other = type(row.other) == "table" and table.concat(row.other, " ") or ""
+            local name_text = tostring(row.name or "")
+            local description_text = tostring(row.description or "")
+            local name_match = matches_any(name_text, config.TRIGGER_STATUS_NAME_PATTERNS)
+                or matches_any(other, config.TRIGGER_STATUS_NAME_PATTERNS)
+            local description_match = matches_any(description_text, config.TRIGGER_STATUS_DESCRIPTION_PATTERNS)
+                or matches_any(other, config.TRIGGER_STATUS_DESCRIPTION_PATTERNS)
+            if name_match or description_match then
+                local score = (name_match and 20 or 0) + (description_match and 10 or 0)
+                if name_text ~= "" then score = score + 3 end
+                if description_text ~= "" then score = score + 1 end
+                if not best or score > best.score then
+                    best = {
+                        index = index,
+                        score = score,
+                        name = name_text,
+                        description = description_text,
+                    }
+                end
+            end
+        end
+    end
+
+    if best then
+        runtime_state.trigger_observed = true
+        runtime_state.trigger_status_name = best.name ~= "" and best.name or "<none>"
+        runtime_state.trigger_status_description = best.description ~= "" and best.description or "<none>"
+        runtime_state.trigger_last_seen = runtime_state.trigger_last_scan
+        runtime_state.trigger_last_result = "observed"
+        log_info("trigger-observed source=status-effect-ui target=" .. trigger_log_token(runtime_state.trigger_target_id)
+            .. " observed=true row=" .. tostring(best.index)
+            .. " score=" .. tostring(best.score)
+            .. " status=" .. trigger_log_token(runtime_state.trigger_status_name)
+            .. " description=" .. trigger_log_token(runtime_state.trigger_status_description))
+        return true
+    end
+
+    log_info("trigger-observed source=status-effect-ui target=" .. trigger_log_token(runtime_state.trigger_target_id)
+        .. " observed=false rows=" .. tostring(#(order or {})))
+    return false
+end
+
 local function find_status_row_widget(row)
     if not row or not row.full_root then return nil end
     local instance_id = tostring(row.instance_name or row.full_root):match("(%d+)$")
@@ -3267,7 +3395,10 @@ local function scan_status_effect_ui()
     print(string.format("%s ==== status/effects ui scout end reports=%d ====", LOG_PREFIX, total_reports))
     runtime_state.last_effect_reports = total_reports
     runtime_state.last_effect_rows = #row_order
-    runtime_state.last_result = "effect_reports=" .. tostring(total_reports) .. " rows=" .. tostring(#row_order)
+    local trigger_observed = observe_trigger_from_status_rows(rows, row_order)
+    runtime_state.last_result = "effect_reports=" .. tostring(total_reports)
+        .. " rows=" .. tostring(#row_order)
+        .. " trigger=" .. (trigger_observed and "observed" or "not-found")
     runtime_state.last_scan_time = os.date("%H:%M:%S")
     print_status_effect_rows(rows, row_order)
     if bool_enabled(config.ENABLE_STATUS_ROW_FIELD_SCOUT) then
@@ -3454,6 +3585,7 @@ local function status_lines()
             .. " panel_reports=" .. tostring(runtime_state.last_panel_reports),
         "effects reports=" .. tostring(runtime_state.last_effect_reports)
             .. " rows=" .. tostring(runtime_state.last_effect_rows),
+        trigger_status_line(),
         "dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status)
             .. " last_id=" .. tostring(runtime_state.last_dashboard_command_id ~= "" and runtime_state.last_dashboard_command_id or "<none>")
             .. " last_command=" .. tostring(runtime_state.last_dashboard_command ~= "" and runtime_state.last_dashboard_command or "<none>")
@@ -3688,6 +3820,7 @@ local function console_help(output_device)
     console_log(output_device, "ptd goals     - show the current testing goals for this loaded build")
     console_log(output_device, "ptd research  - show static research targets behind tooltip/equipment/status routes")
     console_log(output_device, "ptd currency  - show promoted Piastre/Guinea item paths and safety gates")
+    console_log(output_device, "ptd triggers  - show report-only head-slot trigger targets and last observed status row")
     console_log(output_device, tostring(config.CONSOLE_GOALS_KEY or "F11") .. "          - no-console fallback; write goals to the log")
     console_log(output_device, "ptd route     - show the recommended evidence route")
     console_log(output_device, "ptd session X - label this test session in logs")
@@ -3700,12 +3833,12 @@ local function console_help(output_device)
     console_log(output_device, "ptd piastre   - arm the same watch but only count Piastre tooltip roots")
     console_log(output_device, "ptd guinea    - arm the same watch but only count Guinea tooltip roots")
     console_log(output_device, "ptd stop      - stop the treasure hunt watch")
-    console_log(output_device, "dashboard bridge accepts: ping/status/cockpit/goals/research/currency/hunt/piastre/guinea/stop/paint/equipment/panel/effects/classes/route/session/mark/handoff/config/safe")
+    console_log(output_device, "dashboard bridge accepts: ping/status/cockpit/goals/research/currency/triggers/hunt/piastre/guinea/stop/paint/equipment/panel/effects/classes/route/session/mark/handoff/config/safe")
     console_log(output_device, "ptd paint     - same as F4, hover Piastre/Guinea first")
     console_log(output_device, "ptd equipment - same as F5, focused equipment marker")
     console_log(output_device, "ptd panel     - same as F6, equipment panel scout")
     console_log(output_device, "ptd effects   - safe shallow Character Info effects scout")
-    console_log(output_device, "ptd classes   - same as F8, larger class/function hunt")
+    console_log(output_device, "ptd classes   - deep diagnostic F8 class/function hunt")
 end
 
 local function console_goal_lines()
@@ -3716,16 +3849,17 @@ local function console_goal_lines()
         "Loaded build: " .. MOD_VERSION .. " session=" .. tostring(runtime_state.session_label),
         "Enabled UE4SS mods: " .. (#enabled_names > 0 and table.concat(enabled_names, ", ") or "unavailable from mods.txt"),
         "1. Prove the ptd console is alive and loggable with ptd ping, ptd goals, and ptd status.",
-        "2. Pick one head-slot test item and use ptd equipment before and after equipping it.",
-        "3. Open inventory/equipment and use ptd panel to capture the safest head/slot widget evidence.",
-        "4. If a status/effect trigger is relevant, open Character Info and use ptd effects once; v0.48 keeps this shallow after a struct-probe crash.",
+        "2. Use the proven Conquistador's Helmet route; rerun ptd equipment only when the worn head item actually changed.",
+        "3. Use ptd triggers to review the current trigger target registry before testing.",
+        "4. Open Character Info and use ptd effects once to refresh the Conquistador/Bulwark trigger signal; this stays shallow after a struct-probe crash.",
         "5. Hover Piastre or Guinea in inventory and use ptd paint to confirm tooltip txt_Amount plus the matching slot badge are UI-only.",
         "6. Use ptd piastre to arm a Piastre-only watch, then hover Piastre during the watch window.",
         "7. Use ptd hunt for the general Piastre/Guinea watch after the focused pass is proven.",
         "8. Use ptd cockpit after each scout to see what is proven and what should happen next.",
         "9. Use ptd currency when you need the save-facing item path and safety map behind the display-only route.",
         "10. Use ptd research when you need the static UI/equipment/status targets behind the current route.",
-        "11. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
+        "11. For long inventory/equipment holds, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up separately.",
+        "12. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
         "Decision gate: only add automatic gating after logs show a stable readable trigger signal and tooltip paint still works.",
     }
     if enabled_mods.WR_EveryShipIsAWhale then
@@ -3760,6 +3894,8 @@ local function research_lines()
         "Currency itemParams are promoted separately by ptd currency so UI tests do not imply save mutation approval",
         "Equipment UI targets remain WBP_PlayerEquipment_Panel_C, WBP_InventorySlot_Default_C, WBP_InventorySlot_Base_C, WBP_VirtualSlot_C, and WBP_Inventory_Item_C",
         "Status targets remain WBP_CharacterStats_ScreenBig_C, WBP_CharacterBuff_C, WBP_CharacterBuffDescription_C, and ST_CharacterBuff",
+        "Trigger target: Conquistador's Helmet itemParams /R5BusinessRules/InventoryItems/Equipments/Armor/DA_EID_Armor_Conquistador_Base_Head.DA_EID_Armor_Conquistador_Base_Head",
+        "Trigger status evidence: v0.27/v0.29 Character Info rows showed Conquistador, Bulwark, and 15% damage resistance text.",
         "Safe next proof: hover Piastre or Guinea, run ptd paint, then confirm target-tooltip-root, display-paint, and guarded icon-count-paint lines.",
     }
 end
@@ -3799,6 +3935,41 @@ local function console_currency(output_device)
         log_info("console-currency " .. line)
     end
     console_event("currency", { result = "printed", build = MOD_VERSION })
+end
+
+function trigger_lines()
+    local target = active_trigger_target()
+    local lines = {
+        "PTD trigger targets:",
+        "Active trigger: " .. tostring(target.id) .. " (" .. tostring(target.name) .. ")",
+        "Active itemParams: " .. tostring(target.item_params),
+        "Active item tag: " .. tostring(target.item_tag),
+        "Active slot tag: " .. tostring(target.slot_tag),
+        "Active status text: " .. tostring(target.status_names) .. " / " .. tostring(target.status_descriptions),
+        "Current observation: " .. trigger_status_line(),
+        "Gating: report-only. Piastre/Guinea tooltip paint is not blocked by the trigger yet.",
+    }
+    for _, item in ipairs(trigger_targets) do
+        lines[#lines + 1] = "Target registry: " .. tostring(item.id)
+            .. " name=" .. tostring(item.name)
+            .. " mode=" .. tostring(item.mode)
+            .. " evidence=" .. tostring(item.evidence)
+    end
+    lines[#lines + 1] = "Backlog: Mask of the First Navigator is not in the exported item catalog yet."
+    return lines
+end
+
+function console_triggers(output_device)
+    for _, line in ipairs(trigger_lines()) do
+        console_log(output_device, line)
+        log_info("console-triggers " .. line)
+    end
+    console_event("triggers", {
+        result = "printed",
+        target = runtime_state.trigger_target_id,
+        observed = runtime_state.trigger_observed and "true" or "false",
+        source = runtime_state.trigger_source,
+    })
 end
 
 local function print_goals_to_log()
@@ -3844,6 +4015,7 @@ local function cockpit_lines()
             .. " tooltip_matches=" .. tostring(runtime_state.last_target_matches)
             .. " display_paints=" .. tostring(runtime_state.last_display_paints)
             .. " icon_paints=" .. tostring(runtime_state.last_icon_paints),
+        "Trigger: " .. trigger_status_line(),
         "Research route: WBP_Tooltip_Item_C txt_ItemName -> txt_Amount; run ptd research for static targets.",
         "Dashboard bridge: " .. tostring(runtime_state.dashboard_bridge_status)
             .. " last=" .. tostring(runtime_state.last_dashboard_command ~= "" and runtime_state.last_dashboard_command or "<none>")
@@ -3869,7 +4041,7 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd session <short-test-name>")
     end
     if runtime_state.last_equipment_status == "not-run" then
-        append_cockpit_step(lines, step, "ptd equipment before and after the chosen head-slot item is worn")
+        append_cockpit_step(lines, step, "ptd triggers to review the proven Conquistador target; rerun ptd equipment only if head gear changed")
     end
     if tonumber(runtime_state.last_panel_reports or 0) <= 0 then
         append_cockpit_step(lines, step, "open inventory/equipment, then ptd panel")
@@ -3878,8 +4050,10 @@ local function cockpit_lines()
     end
     if tonumber(runtime_state.last_effect_rows or 0) <= 0 and tonumber(runtime_state.last_effect_reports or 0) <= 0 then
         append_cockpit_step(lines, step, "open Character Info effects, then ptd effects")
+    elseif not runtime_state.trigger_observed then
+        append_cockpit_step(lines, step, "ptd triggers to review why the Conquistador status trigger was not observed")
     else
-        append_cockpit_step(lines, step, "ptd mark effects_ok")
+        append_cockpit_step(lines, step, "ptd mark trigger_ok")
     end
     if tonumber(runtime_state.last_target_matches or 0) <= 0 and tonumber(runtime_state.last_display_paints or 0) <= 0 then
         append_cockpit_step(lines, step, "hover Piastre in WBP_Tooltip_Item, then ptd piastre")
@@ -3891,6 +4065,7 @@ local function cockpit_lines()
     end
     append_cockpit_step(lines, step, "ptd currency if the Piastre/Guinea item path or safety gate needs static context")
     append_cockpit_step(lines, step, "ptd research if the tooltip/equipment target needs static context")
+    append_cockpit_step(lines, step, "ptd mark before_inventory_hold, then ptd mark after_inventory_exit around long UI holds")
     append_cockpit_step(lines, step, "ptd handoff, then Workbench Logs > Copy + Prepare Analysis")
     return lines
 end
@@ -3906,6 +4081,7 @@ local function console_cockpit(output_device)
         equipment = runtime_state.last_equipment_status,
         panel_reports = runtime_state.last_panel_reports,
         effects_rows = runtime_state.last_effect_rows,
+        trigger_observed = runtime_state.trigger_observed and "true" or "false",
         tooltip_matches = runtime_state.last_target_matches,
     })
 end
@@ -3930,6 +4106,10 @@ local function console_config(output_device)
         .. " market=" .. tostring(runtime_state.currency_lore_market_state)
         .. " theme_dir=" .. tostring(currency_lore_config.settings.themeDirectory or "<none>")
         .. " state_file=" .. tostring(currency_lore_config.settings.marketStateFile or "<none>"))
+    console_log(output_device, "trigger_target=" .. tostring(config.TRIGGER_TARGET_ID)
+        .. " trigger_require_for_paint=" .. tostring(config.TRIGGER_REQUIRE_FOR_PAINT)
+        .. " trigger_names=" .. tostring(config.TRIGGER_STATUS_NAME_FILTER)
+        .. " trigger_descriptions=" .. tostring(config.TRIGGER_STATUS_DESCRIPTION_FILTER))
     console_log(output_device, "console_command=" .. tostring(config.CONSOLE_COMMAND)
         .. " status_key=" .. tostring(config.CONSOLE_STATUS_KEY))
     console_log(output_device, "effects_row_fields=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT)
@@ -3945,12 +4125,14 @@ local function console_safe(output_device)
     console_log(output_device, "effects_deep_probes=false row_fields=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT)
         .. " buff_widgets=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT)
         .. " struct_probe=" .. tostring(config.ENABLE_STATUS_STRUCT_PROBE))
+    console_log(output_device, "trigger_gating=false report_only=true active_target=" .. tostring(config.TRIGGER_TARGET_ID))
     console_event("safe", {
         startup_scan = "false",
         inventory_mutation = "false",
         save_mutation = "false",
         display_paint = config.ENABLE_DISPLAY_PAINT,
         icon_count_paint = config.ENABLE_ICON_COUNT_PAINT,
+        trigger_gating = "false",
         effects_row_fields = config.ENABLE_STATUS_ROW_FIELD_SCOUT,
         effects_buff_widgets = config.ENABLE_STATUS_BUFF_WIDGET_SCOUT,
         effects_struct_probe = config.ENABLE_STATUS_STRUCT_PROBE,
@@ -3969,13 +4151,17 @@ local function console_route(output_device)
         "7. equip or change the test item/state",
         "8. ptd equipment",
         "9. open inventory/equipment and run: ptd panel",
-        "10. open Character Info effects and run: ptd effects",
-        "11. ptd research",
-        "12. ptd currency",
-        "13. hover Piastre/Guinea in WBP_Tooltip_Item and run: ptd paint",
-        "14. ptd piastre, then hover Piastre during the watch window",
-        "15. ptd cockpit",
-        "16. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
+        "10. if staying in inventory/equipment for a long pass, run: ptd mark before_inventory_hold",
+        "11. open Character Info effects and run: ptd effects",
+        "12. ptd triggers",
+        "13. ptd research",
+        "14. ptd currency",
+        "15. hover Piastre/Guinea in WBP_Tooltip_Item and run: ptd paint",
+        "16. ptd piastre, then hover Piastre during the watch window",
+        "17. ptd cockpit",
+        "18. if inventory/equipment stayed open a long time, exit to play and run: ptd mark after_inventory_exit",
+        "19. record any rapid day/night brightness or weather catch-up as environment evidence",
+        "20. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
     }
     for _, line in ipairs(lines) do
         console_log(output_device, line)
@@ -3999,12 +4185,15 @@ local function console_handoff(output_device)
     for _, line in ipairs(currency_lines()) do
         log_info("console-currency " .. line)
     end
+    for _, line in ipairs(trigger_lines()) do
+        log_info("console-triggers " .. line)
+    end
     log_info("console-handoff session=" .. console_token(runtime_state.session_label)
         .. " last_command_id=" .. console_token(runtime_state.last_command_id)
         .. " last_action=" .. console_token(runtime_state.last_action)
         .. " last_result=" .. console_token(runtime_state.last_result)
         .. " last_mark=" .. console_token(runtime_state.last_mark))
-    log_info("console-handoff focus=ptd_console route status equipment panel effects paint errors crashes")
+    log_info("console-handoff focus=ptd_console route status equipment panel effects triggers paint errors crashes")
     console_event("handoff", { result = "ready" })
 end
 
@@ -4050,6 +4239,8 @@ local function handle_console_command(full_command, params, output_device)
         console_research(output_device)
     elseif command == "currency" or command == "currencies" or command == "coins" or command == "wallet" then
         console_currency(output_device)
+    elseif command == "trigger" or command == "triggers" or command == "helm" then
+        console_triggers(output_device)
     elseif command == "route" or command == "plan" then
         console_route(output_device)
     elseif command == "session" then
@@ -4119,6 +4310,9 @@ local dashboard_allowed_commands = {
     currencies = true,
     coins = true,
     wallet = true,
+    trigger = true,
+    triggers = true,
+    helm = true,
     hunt = true,
     piastre = true,
     piastres = true,
@@ -4383,7 +4577,7 @@ local function start_dashboard_bridge()
     log_info("dashboard-bridge watching command_file=" .. runtime_state.dashboard_command_file
         .. " ack_file=" .. runtime_state.dashboard_ack_file
         .. " poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS)
-        .. " allowed=help,ping,cockpit,goals,research,currency,hunt,piastre,guinea,stop,paint,equipment,panel,effects,classes,route,session,mark,handoff,status,config,safe")
+        .. " allowed=help,ping,cockpit,goals,research,currency,triggers,hunt,piastre,guinea,stop,paint,equipment,panel,effects,classes,route,session,mark,handoff,status,config,safe")
     schedule_dashboard_bridge_poll(config.DASHBOARD_COMMAND_POLL_MS)
 end
 
@@ -4472,4 +4666,4 @@ RegisterKeyBind(console_goals_key, function()
     end)
 end)
 
-    log_info("loaded " .. MOD_VERSION .. " key=" .. tostring(config.SCAN_KEY) .. " equipment_status_key=" .. tostring(config.STATUS_SCAN_KEY) .. " equipment_ui_key=" .. tostring(config.EQUIPMENT_UI_SCAN_KEY) .. " status_effect_ui_key=" .. tostring(config.STATUS_EFFECT_UI_KEY) .. " equipment_class_key=" .. tostring(config.STATUS_CLASS_HUNT_KEY) .. " console_status_key=" .. tostring(config.CONSOLE_STATUS_KEY) .. " console_goals_key=" .. tostring(config.CONSOLE_GOALS_KEY) .. " console_command=" .. tostring(config.CONSOLE_COMMAND) .. " dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status) .. " dashboard_poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS) .. " treasure_hunt_ticks=" .. tostring(config.TREASURE_HUNT_TICKS) .. " treasure_hunt_interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS) .. " startup_scan=false inventory_mutation=false focused_equipment=true head_trigger_candidate=true equipment_panel_widget_tree=true status_effect_ui=true status_row_field_scout=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT) .. " status_buff_widget_scout=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT) .. " struct_field_probe=" .. tostring(config.ENABLE_STATUS_STRUCT_PROBE) .. " console_interface=true display_paint=" .. tostring(config.ENABLE_DISPLAY_PAINT) .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT) .. " CurrencyLoreTooltipFramework=true currency_lore=" .. tostring(runtime_state.currency_lore_status) .. " currency_lore_themes=" .. tostring(runtime_state.currency_lore_loaded_themes) .. " activeThemeIds=" .. tostring(runtime_state.currency_lore_active_themes ~= "" and runtime_state.currency_lore_active_themes or "<none>") .. " drowned_market_integration=" .. tostring(currency_lore_config.settings.enableDrownedMerchantIntegration) .. " file_log=" .. tostring(config.ENABLE_FILE_LOG))
+    log_info("loaded " .. MOD_VERSION .. " key=" .. tostring(config.SCAN_KEY) .. " equipment_status_key=" .. tostring(config.STATUS_SCAN_KEY) .. " equipment_ui_key=" .. tostring(config.EQUIPMENT_UI_SCAN_KEY) .. " status_effect_ui_key=" .. tostring(config.STATUS_EFFECT_UI_KEY) .. " equipment_class_key=" .. tostring(config.STATUS_CLASS_HUNT_KEY) .. " console_status_key=" .. tostring(config.CONSOLE_STATUS_KEY) .. " console_goals_key=" .. tostring(config.CONSOLE_GOALS_KEY) .. " console_command=" .. tostring(config.CONSOLE_COMMAND) .. " dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status) .. " dashboard_poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS) .. " treasure_hunt_ticks=" .. tostring(config.TREASURE_HUNT_TICKS) .. " treasure_hunt_interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS) .. " startup_scan=false inventory_mutation=false focused_equipment=true head_trigger_candidate=true trigger_target=" .. tostring(config.TRIGGER_TARGET_ID) .. " trigger_require_for_paint=" .. tostring(config.TRIGGER_REQUIRE_FOR_PAINT) .. " trigger_registry=true equipment_panel_widget_tree=true status_effect_ui=true status_row_field_scout=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT) .. " status_buff_widget_scout=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT) .. " struct_field_probe=" .. tostring(config.ENABLE_STATUS_STRUCT_PROBE) .. " console_interface=true display_paint=" .. tostring(config.ENABLE_DISPLAY_PAINT) .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT) .. " CurrencyLoreTooltipFramework=true currency_lore=" .. tostring(runtime_state.currency_lore_status) .. " currency_lore_themes=" .. tostring(runtime_state.currency_lore_loaded_themes) .. " activeThemeIds=" .. tostring(runtime_state.currency_lore_active_themes ~= "" and runtime_state.currency_lore_active_themes or "<none>") .. " drowned_market_integration=" .. tostring(currency_lore_config.settings.enableDrownedMerchantIntegration) .. " file_log=" .. tostring(config.ENABLE_FILE_LOG))

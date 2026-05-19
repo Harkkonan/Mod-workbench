@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.54-conquistador-trigger-registry - 2026-05-18
+
+- Added a report-only trigger registry with Conquistador's Helmet as the active
+  target and Ancient Peoples' Mask as catalog-only backlog evidence.
+- Added `ptd triggers` plus bridge allowlist support for trigger reports.
+- `ptd effects` now records whether the shallow Character Info status rows show
+  the proven Conquistador/Bulwark signal and logs `trigger-observed` markers.
+- Updated cockpit/status/config/safe/route/handoff output so the trigger signal
+  is visible without repeating old helmet/no-helmet equipment tests.
+- Demoted F8 / `ptd classes` in docs to deep diagnostic only after the v0.54
+  Conquistador run proved the trigger/effects route without a class hunt.
+- Added a long-inventory-screen troubleshooting note to the route/docs: mark
+  long UI holds and record rapid day/night or weather catch-up as environment
+  evidence, separate from PTD behavior.
+- Kept tooltip paint ungated and display-only; no save, inventory, item data,
+  stack count, price, or recipe mutation was added.
+
 ## v0.53-currency-lore-framework - 2026-05-18
 
 - Added `CurrencyLoreTooltipFramework`, loading global settings from

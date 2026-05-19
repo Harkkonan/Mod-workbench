@@ -1,6 +1,6 @@
 # Windrose Mod Workbench Document Index
 
-Last updated: 2026-05-17
+Last updated: 2026-05-18
 
 Purpose: make the durable Windrose modding rules easy for future chats, tools, or collaborators to find without needing chat history.
 
@@ -15,6 +15,7 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
 - `C:\Dev\WindroseModWorkbench` is the only active Workbench repo and the only normal edit/commit/push location.
 - The old OneDrive `Mod workbench` copy is archive-only. Do not edit, stage, commit, or push from it.
 - `C:\Users\Brian\OneDrive\Documents\Agent edit` is private read-only Character Editor Agent evidence, not a Workbench repo.
+- `C:\Dev\WindroseModWorkbench\tools\Windrose Character Editor` is a local Character Editor tool copy for research and backup-supported save inspection. Treat it as local-only evidence/tooling, not tracked source.
 - `C:\Users\Brian\OneDrive\Documents\New project` is private historical/local FModel and research evidence, not a Workbench repo.
 - Ignored local evidence under `_analysis/WindroseModWorkbench/` and `_analysis/WindroseAssetLibrary/` can be used for analysis, but only distilled conclusions belong in tracked docs.
 
@@ -76,6 +77,10 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
   - Contest-specific publishing guide for the CurseForge Windrose modding contest ending May 18, 2026.
   - Use this for contest facts, CurseForge Windrose upload rules, project-page prep, release blockers, and the dedicated `[Publish]` chat starter.
 
+- `_analysis/windrose-discord-modding-research-2026-05-18.md`
+  - Distilled Discord modding-channel research from the user's open Chrome session.
+  - Use this for community guidance on trusted sources, `repak` versus `retoc`, IoStore sidecars, save-risk patterns, new-item/build-menu claims, multiplayer authority, terraform target leads, and DLSS fatal-error triage.
+
 - `_analysis/windrose-ethical-modding-policy.md`
   - Local policy for consent, private testing, save safety, and respecting game-owned assets or other mod authors' work.
   - Use this before deciding whether a tool, mod, or asset workflow belongs in the normal pipeline.
@@ -116,6 +121,8 @@ Local-only supporting evidence:
 
 - `C:\Users\Brian\OneDrive\Documents\Agent edit`
   - Private read-only Character Editor Agent project and generated exports. Use it for current evidence, but do not copy raw dumps, presets, save UUIDs, account paths, or backups into tracked docs.
+- `C:\Dev\WindroseModWorkbench\tools\Windrose Character Editor`
+  - Local Character Editor app copy and bundled catalogs. Use it as needed for private research, edited-character checks, and backup-supported target mapping, but keep binaries, backups, raw saves, and generated exports out of Git.
 - `C:\Users\Brian\OneDrive\Documents\New project`
   - Private historical/local evidence workspace, including older FModel exports and UE4SS logger lessons. Pull forward only distilled lessons when needed, especially direct hook payloads, capped class/function discovery, stale runtime installs, and retired broad scan shapes.
 

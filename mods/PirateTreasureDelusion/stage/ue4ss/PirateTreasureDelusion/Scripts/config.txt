@@ -1,12 +1,12 @@
 # Pirate Treasure Delusion - UI/text scout config
 #
-# v0.53 keeps the visible Character Info effects text/row scan, but disables
-# the row-field scout, buff-widget scout, and ST_CharacterBuff struct probe by
-# default after a crash dump proved the struct probe can take down Windrose.
-# The in-game console remains a repeatable evidence workflow with session
-# labels, markers, loaded-mod goals, a test cockpit command, routes, handoff
-# markers, a dashboard command bridge, and an F11 no-console fallback that
-# avoids UE4SS ConsoleEnablerMod's F10 console key.
+# v0.54 keeps the visible Character Info effects text/row scan shallow and adds
+# a report-only Conquistador's Helmet trigger registry. The row-field scout,
+# buff-widget scout, and ST_CharacterBuff struct probe stay disabled by default
+# after a crash dump proved the struct probe can take down Windrose. The in-game
+# console remains a repeatable evidence workflow with session labels, markers,
+# loaded-mod goals, a test cockpit command, routes, trigger reports, handoff
+# markers, a dashboard command bridge, and an F11 no-console fallback.
 # Core display paint (F4 -> 9999 stacks) remains active for the tooltip and
 # the guarded matching inventory slot badge.
 
@@ -24,6 +24,7 @@ SCAN_KEY=F4
 #   ptd goals
 #   ptd research
 #   ptd currency
+#   ptd triggers
 #   ptd route
 #   ptd session <short-test-name>
 #   ptd mark <label>
@@ -47,7 +48,7 @@ CONSOLE_DEFAULT_SESSION=default
 # Dashboard-to-game command bridge. The dashboard writes one command envelope to
 # dashboard-command.txt; PTD polls it and executes only allowlisted console
 # commands, then writes dashboard-command-ack.txt. The accepted live UI actions
-# are the same bounded F4-F8 scouts plus the short treasure hunt watch.
+# are the bounded F4-F7 scouts, diagnostic F8, and the short treasure watch.
 ENABLE_DASHBOARD_COMMAND_BRIDGE=true
 DASHBOARD_COMMAND_FILE=dashboard-command.txt
 DASHBOARD_ACK_FILE=dashboard-command-ack.txt
@@ -165,10 +166,10 @@ INCLUDE_DEFAULTS=false
 
 # Head equipment scout tools.
 # Test flow:
-# 1. Press F5 before equipping the chosen head item to confirm the mod responds.
-# 2. Equip the chosen head item.
-# 3. Press F5 again while it is equipped to confirm it still responds.
-# 4. Update UE4SS.log and search for "focused equipment scout".
+# 1. Use the proven Conquistador's Helmet route unless head gear changed.
+# 2. Use `ptd triggers` to review the current registry and last effect result.
+# 3. Open Character Info and run F7/`ptd effects` once to refresh the trigger.
+# 4. Rerun F5/F6 only when equipment state or screen evidence changed.
 #
 # F6 scans live inventory/equipment panel widgets and custom slot widgets by
 # class/name/path only. It also prints a capped head/tail global slot-widget
@@ -185,7 +186,7 @@ INCLUDE_DEFAULTS=false
 # Open the Character Info screen first, then press F7 once.
 #
 # F8 searches loaded class/function names for equipment/head-slot words.
-# Use F8 sparingly; it is read-only, but it can print a larger block.
+# Deep diagnostic only; normal smoke tests should use ptd triggers/effects.
 STATUS_SCAN_KEY=F5
 EQUIPMENT_UI_SCAN_KEY=F6
 STATUS_EFFECT_UI_KEY=F7
@@ -206,6 +207,14 @@ STATUS_EFFECT_PATH_FILTER=effect,status,buff,stat,bonus,long,character,info,pane
 MAX_STATUS_EFFECT_TEXT_OBJECTS=1200
 MAX_STATUS_EFFECT_TEXT_REPORTS=40
 MAX_STATUS_EFFECT_ROWS=16
+
+# Report-only trigger target. This does not gate or mutate tooltip paint yet.
+# The proven signal is the Conquistador/Bulwark Character Info status row.
+TRIGGER_TARGET_ID=conquistador_helmet
+TRIGGER_REQUIRE_FOR_PAINT=false
+TRIGGER_STATUS_NAME_FILTER=conquistador,bulwark
+TRIGGER_STATUS_DESCRIPTION_FILTER=damage resistance,bulwark
+
 STATUS_BUFF_WIDGET_CLASSES=WBP_CharacterBuff_C,WBP_CharacterBuffDescription_C
 STATUS_BUFF_WIDGET_FILTER=hunger,conquistador,bulwark,effect,status,buff,characterbuff,characterstats,damage resistance,health
 STATUS_BUFF_PROPERTY_FILTER=effect,status,buff,gameplay,ge,data,asset,row,name,description,text,icon,image,brush,count,stack,source,owner,equipment,set,duration,time,level,amount,value,stat,resistance,health

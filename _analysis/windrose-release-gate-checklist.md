@@ -19,6 +19,8 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Every installed file is listed.
 - File hashes and sizes are recorded when practical.
 - Source assets or runtime targets are listed.
+- Pak source container/provenance is listed for cooked asset overrides.
+- Custom item, decor, recipe, build-menu, or UI-entry mods identify whether entries are replacements, hidden-entry reuse, new user-facing entries, or original new entries.
 - Known risks are written in plain language.
 - Uninstall strategy is `remove-listed-files` unless there is a specific reason otherwise.
 
@@ -28,6 +30,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - No loose mod files live at zip root.
 - Pak files use the `_P` convention when appropriate.
 - `.pak`, `.ucas`, and `.utoc` sidecars stay together when required.
+- Original plain `.pak` sources were packed with `repak`; original IoStore `.utoc/.ucas` sources were packed with `retoc`.
 - UE4SS Lua mods use `Mods/<ModName>/Scripts/main.lua`.
 - Generated archives live in `dist/`; hand-edited work stays in `source/`.
 
@@ -35,10 +38,12 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 
 - Ethical policy reviewed.
 - Save impact is documented.
+- Inventory, stack, storage, container, custom item, decoration, build-entry, and world-storage mods are marked as save-risk until proven otherwise.
 - Steam Cloud state is documented for any save/inventory test.
 - Full `SaveProfiles` backup exists before any save/inventory mutation.
 - Character Editor Agent `health`/`diff` evidence is recorded when a save/inventory test depends on current save state.
 - Multiplayer impact is documented.
+- Client/server install requirement is proven or explicitly marked unknown.
 - Install target is clear.
 - Runtime mutation, if any, is clearly labeled.
 - Risky switches default off.

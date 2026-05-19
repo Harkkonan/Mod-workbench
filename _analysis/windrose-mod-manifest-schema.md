@@ -1,6 +1,6 @@
 # Windrose Mod Manifest Schema
 
-Last updated: 2026-05-15
+Last updated: 2026-05-18
 
 Purpose: define the proposed `mod.json` metadata file for every Windrose Mod Workbench generated or imported mod.
 
@@ -86,6 +86,22 @@ The manifest should be plain JSON so external tools, mod managers, server hosts,
       "sizeBytes": null
     }
   ],
+  "packageProvenance": {
+    "sourceContainerType": "iostore",
+    "sourceContainerBasename": "OriginalAssetContainer",
+    "packagingTool": "retoc",
+    "outputSidecars": ["pak", "ucas", "utoc"],
+    "notes": "Original content came from IoStore; keep generated sidecars together."
+  },
+  "entryBehavior": {
+    "kind": "not-applicable",
+    "notes": "Use replacement, hidden-entry-reuse, new-user-facing-entry, original-new-entry, or not-applicable."
+  },
+  "saveRisk": {
+    "level": "unknown",
+    "reasons": [],
+    "backupRequired": false
+  },
   "sourceAssets": [
     {
       "assetPath": "/Game/Gameplay/Foliage/DigNodes/DA_ResSpawner_CJ_Clay_Single",
@@ -210,6 +226,28 @@ The manifest should be plain JSON so external tools, mod managers, server hosts,
     - The dashboard also accepts the legacy format `R5/Binaries/Win64/ue4ss/Mods/...` for compatibility, but will warn.
   - For pak mods: use `R5/Content/Paks/~mods` (canonical).
 
+`packageProvenance`
+
+- Recommended for pak mods.
+- Required before publishing a cooked asset override.
+- Records whether the source came from plain `.pak` content or IoStore `.utoc/.ucas` content.
+- Suggested `sourceContainerType` values: `pak`, `iostore`, `unknown`.
+- Suggested `packagingTool` values: `repak`, `retoc`, `unverified`, `unknown`.
+- `outputSidecars` should list the shipped sidecars, for example `["pak"]` or `["pak", "ucas", "utoc"]`.
+
+`entryBehavior`
+
+- Recommended for mods that add, replace, expose, or move item/decor/recipe/build-menu/UI entries.
+- Suggested `kind` values: `replacement`, `hidden-entry-reuse`, `new-user-facing-entry`, `original-new-entry`, `not-applicable`, `unknown`.
+- Do not claim `original-new-entry` without linked proof.
+
+`saveRisk`
+
+- Recommended for all mods.
+- Required for inventory, stack, storage, container, custom item, decoration, build-entry, world-storage, or save-editing mods.
+- Suggested `level` values: `none-known`, `low`, `medium`, `high`, `unknown`.
+- Use `backupRequired: true` when testing could affect saves or worlds.
+
 `sourceAssets`
 
 - Recommended for pak mods.
@@ -248,6 +286,10 @@ A manifest is valid when:
 - `installTargets` are standard values
 - every file listed exists in the package
 - pak-iostore mods include complete `.pak`, `.ucas`, `.utoc` groups when required
+- pak mods record package provenance before publishing
+- IoStore-sourced packages are generated with `retoc`; plain pak-sourced packages are generated with `repak`
+- item/decor/build/menu mods state their entry behavior when applicable
+- save-risk mods include risk level, reason, and backup requirement
 - source assets are listed for cooked asset overrides
 - uninstall strategy is explicit
 - known game version or test date is recorded

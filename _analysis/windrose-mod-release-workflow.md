@@ -1,6 +1,6 @@
 # Windrose Mod Release Workflow
 
-Last updated: 2026-05-17
+Last updated: 2026-05-18
 
 Purpose: provide a repeatable workflow for creating, testing, packaging, publishing, updating, and retiring Windrose mods in a community-standard way.
 
@@ -63,6 +63,11 @@ For pak mods:
 - keep pak basenames stable
 - preserve `_P` convention when used
 - keep `.pak`, `.ucas`, and `.utoc` together when the mod requires IoStore files
+- identify the original source container before packing:
+  - original plain `.pak` source: use `repak` and classify as `pak-override`
+  - original `.utoc/.ucas` IoStore source: use `retoc` and classify as `pak-iostore`
+- record original container type, original basename, packaging tool, and output sidecars in notes or `mod.json`
+- do not publish a package that is missing required IoStore sidecars
 - record source cooked asset paths in `mod.json`
 
 For UE4SS Lua mods:
@@ -86,6 +91,7 @@ Check:
 - README lists every in-game control, hotkey, scout key, or toggle the mod exposes, including what each key searches for or changes
 - README lists every console/dashboard bridge command the mod exposes, including console prefix, dashboard profile, command risk level, and whether it is mobile-safe
 - install files are listed in `mod.json`
+- pak provenance is documented for cooked asset overrides
 - file hashes are recorded when possible
 - uninstall strategy is clear
 - conflicts are declared
@@ -98,6 +104,7 @@ Before installing:
 - snapshot installed mods
 - record install target
 - record current game version or date
+- for inventory, stack, storage, container, custom item, decoration, build-entry, or world-storage mods, record save-risk status and backup location before testing
 
 For pak tests:
 

@@ -1,6 +1,6 @@
 # Windrose Community Mod Standard
 
-Last updated: 2026-05-17
+Last updated: 2026-05-18
 
 Purpose: define stable rules and workflows for Windrose mods so files made by Windrose Mod Workbench can be understood by other modders, server hosts, mod managers, and future chats.
 
@@ -50,6 +50,8 @@ Use one of these values in manifests, UI labels, filters, and package validation
 
 Avoid vague type names such as `tuner`, `checker`, `test thing`, or `misc` in public metadata.
 
+For pak-style mods, record package provenance before choosing `pak-override` or `pak-iostore`. A `.pak` can be only part of an IoStore group, so the Workbench should know whether the original asset came from plain `.pak` content or `.utoc/.ucas` IoStore content.
+
 ## Install Target Vocabulary
 
 Use one or more of these values:
@@ -67,6 +69,8 @@ The workbench should always show whether a mod must be installed by:
 - dedicated server only
 - client plus dedicated server
 - unknown or unverified
+
+Default to `unknown or unverified` for mods that touch inventory, stacks, storage, ships, quests, build ownership, fast travel, custom items, or save data until a test session proves the client/server requirement. Community research indicates Windrose is heavily client-authoritative, so server-only claims need direct evidence.
 
 ## Runtime Hotkey Rules
 
@@ -123,6 +127,21 @@ WR_ResourceClay_Yield10_Respawn1h_v001_P.utoc
 ```
 
 If a mod uses multiple pak groups, each group must be listed in `mod.json`.
+
+## Pak And IoStore Provenance Rules
+
+Community Discord research from 2026-05-18 confirmed a practical packaging rule:
+
+- If the original asset came from plain `.pak` content, repack it as `.pak` with `repak`.
+- If the original asset came from IoStore content, repack it with `retoc` and preserve the `.pak`, `.utoc`, and `.ucas` sidecar group.
+- Do not assume `.pak` alone is complete when the original content path was represented by `.utoc/.ucas`.
+- Treat missing IoStore sidecars as a release blocker, not a harmless warning.
+- Record the original container type, original basename, packaging tool, and package type in the manifest or mod notes.
+
+Rule of thumb:
+
+- Original `.pak` source -> `pak-override`, `repak`, `.pak` output.
+- Original `.utoc/.ucas` source -> `pak-iostore`, `retoc`, `.pak/.utoc/.ucas` output.
 
 ## Unreal Asset Naming Compatibility
 
@@ -380,6 +399,18 @@ Before installing or removing mods, the workbench should create or update:
 
 Rollback should not depend on remembering a chat conversation.
 
+## Community Source Rules
+
+Discord modding-info guidance from 2026-04-28 named Nexus Mods and CurseForge as the trusted Windrose mod platforms.
+
+Workbench publishing and import rules:
+
+- Prefer Nexus or CurseForge project pages for public sharing.
+- Do not treat raw Discord file uploads, shortened links, masked links, or unexplained download buttons as safe sources.
+- When importing from outside Nexus or CurseForge, mark the source as untrusted or manually verified until a review proves otherwise.
+- Public posts should include a real project link, install requirements, compatibility notes, optional requirements, and rollback notes.
+- Keep third-party mod author assets, cooked content, and file dumps out of Workbench packages unless permission and redistribution rights are clear.
+
 ## Testing Rules
 
 Every release candidate should have at least one test session folder.
@@ -482,6 +513,10 @@ Default rule:
 - Do not commit `.dmp` files.
 - Do not upload `.dmp` files publicly unless there is a specific debugging reason.
 
+Community support note:
+
+- If a mod install report says "fatal error", check graphics/upscaler state before assuming the mod package is the only cause. Recent Discord support suggested switching from DLSS to TSR or FSR and removing the relevant DLSS DLLs from the game/plugins folder as a possible workaround. Treat this as triage guidance, not a guaranteed fix.
+
 Crash evidence to collect:
 
 ```text
@@ -532,6 +567,8 @@ Core idea:
 - The player-facing name, cooked asset path, Blueprint class, data asset, row name, runtime object name, UI widget name, and save/Companion name may all be different.
 - Do not assume the visible label is the authoritative mod target.
 - Build a small association map that links the names together before changing behavior.
+- For item, decor, recipe, build-menu, and UI-entry work, distinguish `replacement`, `hidden-entry-reuse`, `new-user-facing-entry`, and `original-new-entry`. Do not claim "adds new items" publicly until the route is proven and documented.
+- Treat build-menu additions as candidate research until a session proves they can be added without hijacking hidden or unreleased slots.
 
 Preferred discovery order:
 
@@ -598,6 +635,7 @@ Save and inventory mutation are high-risk and should be treated separately from 
 
 Default rules:
 
+- Treat mods that change inventory, stacks, backpack capacity, containers, custom items, decorations, build entries, or world storage as save-risk mods until proven otherwise.
 - Keep Steam Cloud disabled during save-editing, inventory-mutation, recovery, or risky lab testing.
 - Close Windrose before touching save files.
 - Back up the full `%localappdata%\R5\Saved\SaveProfiles` folder before any save/inventory mutation test.
@@ -672,6 +710,8 @@ For cooked/pak mods:
 
 - Package only necessary files.
 - Keep `.pak`, `.ucas`, and `.utoc` sidecars together.
+- Use `repak` for original plain `.pak` sources and `retoc` for original IoStore `.utoc/.ucas` sources.
+- Keep the source container and packaging tool visible in notes or manifest metadata.
 - Prefer data/CurveTable/asset overrides for gameplay tuning when runtime mutation is fragile.
 - Record which source assets are touched so conflicts can be detected before install.
 

@@ -16,6 +16,8 @@ Status: first slice implemented in the dashboard package inspector and installer
 
 - Detect `.pak`, `.ucas`, and `.utoc` files with the same basename.
 - Warn when an IoStore package is missing a sidecar.
+- Record pak package provenance: original container type, original basename, packaging tool, and output sidecars.
+- Validate the community rule that plain `.pak` sources use `repak`, while IoStore `.utoc/.ucas` sources use `retoc`.
 - Record file size and SHA-256 in `mod.json`.
 - Uninstall only files listed in the manifest.
 
@@ -78,6 +80,8 @@ Status: first request-oriented slice implemented. The Asset page can create loca
 
 - Detect runtime tools that declare startup mutation, repeated scans, or broad object discovery.
 - Show warnings when a manifest marks inventory/save mutation or crash-prone scouts.
+- Show save-risk warnings for inventory, stack, storage, container, custom item, decoration, build-entry, and world-storage mods until session evidence proves safety.
+- Default client/server requirement to unknown for save, ship, quest, stack, storage, build, and custom-item mods until session evidence proves otherwise.
 - Require explicit `lab` release channel for risky probes.
 - Require bridge commands to declare risk level and mobile-safe status.
 - Warn when a risky or mutating bridge command is exposed through the Mobile/LAN companion.
@@ -140,3 +144,14 @@ Status: first slice implemented in the browser dashboard. It can initialize the 
 - Keep current status docs short enough for future Codex chats to read before touching mod folders.
 
 Status: first Stage 6 polish slice updated the current-status docs for the AlphaGoatProject v0.4.1 metadata decision and the Whale Stage 5 cooked-pak decision. Broader prose cleanup, duplicate reduction, and read-order tuning can proceed after this scoped pass.
+
+## Priority 15: Community Research Integration
+
+- Surface trusted-source status for imported mods: Nexus, CurseForge, manually reviewed, or untrusted.
+- Add entry-behavior metadata for item/decor/recipe/build-menu/UI mods: replacement, hidden-entry reuse, new user-facing entry, original new entry, or unknown.
+- Add a package support triage hint for fatal-error reports that asks about DLSS/frame generation/upscaler state before blaming the mod package alone.
+- Add candidate target records from Discord research, starting with terraform tool blueprint names:
+  - `BP_TerraformTool_Flatten`
+  - `BP_TerraformTool_Decrease`
+  - `BP_TerraformTool_Increase`
+- Link `_analysis/windrose-discord-modding-research-2026-05-18.md` from relevant Workbench screens or generated prompts where community context is useful.

@@ -34,6 +34,16 @@ World/save:
 
 Location:
 
+Long UI screen used:
+
+Approximate time spent in UI:
+
+Time-of-day / brightness / weather before UI:
+
+Time-of-day / brightness / weather after exiting UI:
+
+Rapid catch-up observed after exiting UI:
+
 Restarted before test:
 
 Restart/no-restart reason:

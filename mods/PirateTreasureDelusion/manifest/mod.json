@@ -3,10 +3,10 @@
   "id": "PirateTreasureDelusion",
   "displayName": "Pirate Treasure Delusion",
   "author": "Brian",
-  "version": "0.53.0",
-  "workbenchBuild": "v0.53-currency-lore-framework",
+  "version": "0.54.0",
+  "workbenchBuild": "v0.54-conquistador-trigger-registry",
   "modType": "ue4ss-lua",
-  "summary": "Displays readable Piastre and Guinea tooltip amounts with short rotating lore messages from configurable theme packs. v0.53 adds CurrencyLoreTooltipFramework, activeThemeIds, weighted message objects, cooldowns, Drowned Merchant market priority, a built-in default theme, and a Harbor Ledger community example while preserving no_inventory_writes=true and keeping the crashed slot badge path disabled.",
+  "summary": "Adds a report-only Conquistador helmet trigger registry while preserving the v0.53 CurrencyLoreTooltipFramework display-only Piastre/Guinea tooltip lore path. ptd effects records the proven Conquistador/Bulwark status-row signal, ptd triggers reports the target registry, and tooltip paint remains ungated with no inventory/save mutation.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
@@ -27,11 +27,15 @@
   },
   "variants": {
     "runtimeTool": "currency-lore-tooltip-framework-display-only",
-    "triggerPlan": "future-pirate-head-slot-item",
-    "currencyTargets": "Piastre, Guinea"
+    "triggerPlan": "report-only-conquistador-helmet-status-trigger",
+    "currencyTargets": "Piastre, Guinea",
+    "bridgeCommands": [
+      "ptd triggers",
+      "ptd session conquistador_trigger"
+    ]
   },
   "runtimeMarkers": {
-    "version": "v0.53-currency-lore-framework",
+    "version": "v0.54-conquistador-trigger-registry",
     "consoleCommand": "ptd",
     "important": [
       "console-interface registered",
@@ -121,7 +125,31 @@
       "CurrencyLoreMarketState",
       "CurrencyLoreTooltipMessages",
       "fallback=original-tooltip-amount",
-      "icon-count-paint skipped reason=disabled"
+      "icon-count-paint skipped reason=disabled",
+      "v0.54-conquistador-trigger-registry",
+      "ptd triggers",
+      "ptd trigger",
+      "trigger",
+      "triggers",
+      "console-triggers",
+      "trigger-observed",
+      "trigger target",
+      "trigger_registry=true",
+      "trigger_gating=false",
+      "trigger_require_for_paint=false",
+      "conquistador_helmet",
+      "Conquistador's Helmet",
+      "DA_EID_Armor_Conquistador_Base_Head",
+      "EquipData.Armor.Conquistador.Base.Head",
+      "Inventory.ItemType.Armor.Head",
+      "ancient_peoples_mask",
+      "Ancient Peoples' Mask",
+      "DA_EID_Armor_Mask_Senkamati_T03",
+      "EquipData.Armor.Mask.Senkamati.T03",
+      "Conquistador",
+      "Bulwark",
+      "Damage resistance",
+      "ptd session conquistador_trigger"
     ]
   },
   "files": [
@@ -129,22 +157,22 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
-      "sha256": "C172AA204948F59EA9B27CACEFEC56230242BE6FFCA712EA23D8A29AA4E0CAED",
-      "sizeBytes": 14661
+      "sha256": "4CE01E7C3BC72749C09FD8B1E43FC8C6661FB002116D502D0BBC118C54AD7EE7",
+      "sizeBytes": 16662
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
       "installRole": "ue4ss-lua-main",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "FBDA50B3D3B1DABE1375CD18ABF6C204CCF7F9BE38A57A9497A758A32742D458",
-      "sizeBytes": 207909
+      "sha256": "7B258F36FD7BA2864B2ABDC72CF6956D79EEA055887101EDDB36282E8AA97738",
+      "sizeBytes": 218619
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/config.txt",
       "installRole": "ue4ss-config",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "8A0E52E166DF64ADE4755E50BF63B32D8B97D97895E10255E710AF6B03437036",
-      "sizeBytes": 12084
+      "sha256": "0B51E4D7B841F75E9BEA426B91ECC2274F9467E706301F34F6D82DECB250C39F",
+      "sizeBytes": 12533
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/CurrencyLoreTooltipMessages.json",
@@ -210,6 +238,20 @@
       "changeSummary": "Status/effects struct target remains local-only evidence; deep struct probing stays disabled by default after crash history.",
       "confidence": "candidate",
       "evidence": "_analysis/WindroseAssetLibrary/requests/20260517-035004-Pirate_Treasure_Delusion_tooltip_equipment_status_research.md"
+    },
+    {
+      "assetPath": "/R5BusinessRules/InventoryItems/Equipments/Armor/DA_EID_Armor_Conquistador_Base_Head.DA_EID_Armor_Conquistador_Base_Head",
+      "class": "Inventory item data asset",
+      "changeSummary": "Active report-only trigger target. Agent export identifies it as head armor with item tag EquipData.Armor.Conquistador.Base.Head; runtime status evidence comes from Conquistador/Bulwark Character Info rows.",
+      "confidence": "runtime-confirmed-status-signal",
+      "evidence": "mods/PirateTreasureDelusion/sessions/2026-05-16_PirateTreasureDelusion_v0.29_status_effect_row_scout/summary.md"
+    },
+    {
+      "assetPath": "/R5BusinessRules/InventoryItems/Equipments/Armor/DA_EID_Armor_Mask_Senkamati_T03.DA_EID_Armor_Mask_Senkamati_T03",
+      "class": "Inventory item data asset",
+      "changeSummary": "Catalog-only future head-slot trigger candidate for Ancient Peoples' Mask; no runtime status trigger signal is proven yet.",
+      "confidence": "catalog-only",
+      "evidence": "_analysis/windrose-character-editor-tool-analysis-2026-05-16.md"
     }
   ],
   "dependencies": [
@@ -221,7 +263,7 @@
     {
       "id": "ConsoleEnablerMod",
       "required": false,
-      "notes": "Needed for the visible in-game console. PTD v0.53 keeps F11 as a log-only goals fallback if the visible console is unavailable; PTD commands include CurrencyLoreTooltipFramework status, focused Piastre/Guinea treasure watches, and ptd currency for the research-backed target dossier. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
+      "notes": "Needed for the visible in-game console. PTD v0.54 keeps F11 as a log-only goals fallback if the visible console is unavailable; PTD commands include ptd triggers, CurrencyLoreTooltipFramework status, focused Piastre/Guinea treasure watches, and ptd currency for the research-backed target dossier. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
     }
   ],
   "conflicts": [
@@ -350,7 +392,12 @@
     {
       "sessionId": "2026-05-18_PirateTreasureDelusion_v0.53_currency_lore_framework",
       "summaryPath": "",
-      "result": "patched-pending-currency-lore-framework-smoke-test"
+      "result": "loaded-piastre-currency-lore-smoke-completed-display-only"
+    },
+    {
+      "sessionId": "2026-05-18_PirateTreasureDelusion_v0.54_conquistador_trigger_registry",
+      "summaryPath": "",
+      "result": "patched-pending-conquistador-trigger-smoke-test"
     }
   ],
   "knownRisks": [
@@ -364,15 +411,17 @@
     "The F11 no-console fallback is a log-only hotkey and does not open a visible in-game command prompt.",
     "Deep status row-field scouting, buff-widget scouting, and ST_CharacterBuff struct probing are disabled by default because v0.41 crashed during ptd effects on the Character Info status screen.",
     "Research dossier output is local-only and must not be packaged or redistributed; PTD only promotes paths, conclusions, and confidence notes.",
-    "The dashboard command bridge accepts only explicitly allowlisted PTD workflow commands; live UI actions are still bounded to the existing F4-F8 scout paths and do not mutate inventory, saves, or item data.",
+    "The dashboard command bridge accepts only explicitly allowlisted PTD workflow commands; live UI actions are still bounded to the normal F4-F7 scout paths plus diagnostic F8 and do not mutate inventory, saves, or item data.",
     "The v0.47 Guinea hover test visually changed both the hovered inventory item/tooltip display text path and reported display_paints=2; no inventory value write was logged.",
     "The v0.50 Piastre-focused hunt and currency dossier are runtime-confirmed for display-only Piastre tooltip painting; they do not prove safe save mutation or reload persistence.",
     "The v0.50 currency dossier promotes Agent Edit metadata only; maxStackSize=9999 supports the display target but does not prove safe save mutation or reload persistence.",
     "Raw Character Editor exports and save data stay local-only; PTD packages only distilled item paths, fields, confidence notes, and safety gates.",
-    "The v0.53 CurrencyLoreTooltipFramework is syntax-checked and packaged, but still needs an in-game smoke test on live Piastre and Guinea tooltips.",
+    "The v0.53 CurrencyLoreTooltipFramework is runtime-confirmed for live Piastre tooltip lore display with no inventory writes; Guinea remains a useful control pass when needed.",
     "The guarded slot badge painter remains disabled by default after the v0.51 Piastre crash; do not re-enable it without a narrower throwaway-save lab plan.",
     "Theme pack loading is explicit through activeThemeIds; community themes must be added to settings.json or CURRENCY_LORE_ACTIVE_THEME_IDS before they are active.",
-    "Amount tiers use the displayed tooltip amount only; PTD still does not define or assume Piastre-to-Guinea exchange rates."
+    "Amount tiers use the displayed tooltip amount only; PTD still does not define or assume Piastre-to-Guinea exchange rates.",
+    "The v0.54 Conquistador trigger registry is report-only and still needs an in-game ptd effects plus ptd triggers smoke pass before it can gate tooltip paint.",
+    "Mask of the First Navigator is backlog-only until it is found in exported item data or a Character Editor catalog query."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",

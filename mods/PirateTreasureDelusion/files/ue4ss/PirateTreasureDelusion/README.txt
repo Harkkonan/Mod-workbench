@@ -1,7 +1,7 @@
 Pirate Treasure Delusion
 
 Current build:
-v0.53-currency-lore-framework
+v0.54-conquistador-trigger-registry
 
 Purpose:
 This is a tiny, separate UE4SS mod for finding whether Windrose exposes
@@ -31,23 +31,24 @@ active.
 Fantasy:
 The pirate does not understand money as accounting. Gold and silver are simply
 treasure. Eventually, visible treasure counts should be able to show as something
-like the full stack size without changing the real amount. The planned in-game
-source is a future pirate head-slot item.
+like the full stack size without changing the real amount. The current report-only
+trigger target is the proven Conquistador's Helmet status route.
 
 Current hotkeys:
 F4 - Hover Piastre or Guinea, then press F4 to repaint the expanded tooltip
      amount with a lore message. The old guarded matching inventory slot badge
      painter remains disabled after the v0.51 Piastre crash.
-F5 - Read-only marker-only equipment check. Use before and after equipping the
-     chosen head item. This should finish quickly.
+F5 - Read-only marker-only equipment check. Rerun only if the worn head gear
+     actually changed; Conquistador helmet evidence is already the proven path.
 F6 - Read-only inventory/equipment screen scout. Open the inventory/equipment
      screen first, then press F6 once.
 F7 - Read-only Character Info status/effects scout. Open the Character Info
      stat/effects screen first, then press F7 once. This prints visible text
      and status-effect-row lines for grouped effect rows. The deeper row-field,
      buff-widget, and struct probes are disabled by default after a crash.
-F8 - Read-only backup equipment/effect class and function hunt. Use sparingly
-     only when we need the larger research scan.
+F8 - Deep diagnostic only: read-only equipment/effect class and function hunt.
+     Not part of the normal smoke test; use only when a larger research scan is
+     explicitly needed.
 F9 - Print the current Pirate Treasure Delusion status summary to the UE4SS
      console/log.
 F11 - No-console fallback. Writes the current testing goals to the UE4SS/file
@@ -66,6 +67,7 @@ ptd awesome   - alias for ptd cockpit
 ptd goals     - show goals for this loaded build and known loaded companions
 ptd research  - show static research targets behind tooltip/equipment/status routes
 ptd currency  - show promoted Piastre/Guinea item paths and safety gates
+ptd triggers  - show trigger targets and the last observed status-row signal
 ptd route     - show the recommended evidence route
 ptd session X - label this test run in log markers
 ptd mark X    - add a timestamped marker before or after an in-game action
@@ -74,8 +76,8 @@ ptd status    - show current mod state, last scan, paint result, and log path
 ptd config    - show key safety/config toggles plus currency lore status
 ptd safe      - show mutation/safety switches
 PTD command bridge allowlist: ping, status, cockpit, goals, research, currency,
-paint, equipment, panel, effects, classes, hunt, piastre, guinea, stop, route,
-session, mark, handoff, config, and safe.
+triggers, paint, equipment, panel, effects, classes, hunt, piastre, guinea,
+stop, route, session, mark, handoff, config, and safe.
 ptd paint     - same as F4; hover Piastre or Guinea first
 ptd hunt      - arm a short safe paint watch; hover Piastre or Guinea during it
 ptd piastre   - arm the same safe watch but only count Piastre tooltip roots
@@ -84,7 +86,16 @@ ptd stop      - stop the treasure hunt watch
 ptd equipment - same as F5
 ptd panel     - same as F6
 ptd effects   - safe shallow F7 status/effects scout
-ptd classes   - same as F8
+ptd classes   - deep diagnostic only; same as F8
+
+Long inventory/equipment screen observation:
+If you stay in inventory/equipment for a long time, then return to normal play,
+world time may catch up quickly. Day/night brightness and weather indicators
+can change rapidly. Treat that as environment evidence, not proof that PTD
+changed gameplay state. For long UI evidence passes, run
+`ptd mark before_inventory_hold` before waiting and
+`ptd mark after_inventory_exit` after returning to play, then record the
+approximate UI duration plus time-of-day/brightness/weather before and after.
 
 What v0.20 keeps from v0.13:
 1. Registers one hotkey, F4 by default.
@@ -103,7 +114,7 @@ What v0.20 keeps from v0.13:
 9. Optionally prints a tiny property-name catalog only if explicitly enabled in
    Scripts\config.txt.
 
-What v0.53 includes:
+What v0.54 includes:
 1. F5 is now a marker-only read-only equipment check after v0.20 froze during
    deep equipment probing.
 2. It follows the local player to R5PlayerEquipment and prints only short
@@ -126,8 +137,8 @@ What v0.53 includes:
    during the deeper status/effects path.
 10. F7 no longer runs the focused buff-widget pass by default after a crash
     during ST_CharacterBuff probing.
-11. F8 remains a read-only backup class/function hunt for equipment, head slot,
-   slot, and item names.
+11. F8 remains a read-only deep diagnostic class/function hunt for equipment,
+    head slot, slot, and item names. It is not part of normal smoke tests.
 12. F6 no longer runs the noisy broad UI/view-model scan after the panel scan.
 13. F5 no longer recursively walks the full 267-entry EquipmentSlotsView array
    or prints nested focused-value/equipment-value blocks.
@@ -136,8 +147,9 @@ What v0.53 includes:
 16. The old deep probes remain config-gated for lab-only work, not normal tests.
 17. File logging writes PirateTreasureDelusion.log next to main.lua using the
     script directory path and prints a file-log enabled/failed startup marker.
-18. The `ptd` console interface exposes status/config plus the same bounded
-    F4-F8 actions through the in-game console.
+18. The `ptd` console interface exposes status/config plus the bounded F4-F7
+    normal scout actions and the diagnostic F8 class hunt through the in-game
+    console.
 19. F9 prints a compact status summary to the UE4SS console/log.
 20. `ptd ping`, `ptd route`, `ptd session`, `ptd mark`, and `ptd handoff`
     emit stable console-event/console-mark/console-handoff markers for
@@ -172,7 +184,7 @@ What v0.53 includes:
     static tooltip, currency, equipment, and status UI targets to the console
     and log as `console-research` markers.
 35. The Workbench dashboard command list now includes `ptd paint`,
-    `ptd equipment`, `ptd panel`, `ptd effects`, `ptd classes`, and
+    `ptd equipment`, `ptd panel`, `ptd effects`, diagnostic `ptd classes`, and
     `ptd session research_targets` as first-class choices.
 36. `ptd hunt` arms a short safe treasure watch that repeats the same guarded
     display-paint scan while you hover Piastre or Guinea.
@@ -205,6 +217,16 @@ What v0.53 includes:
     message objects, weights, cooldowns, market/timing conditions, placeholders,
     activeThemeIds, and the Harbor Ledger community example. The old
     CurrencyLoreTooltipMessages.json file remains a legacy fallback.
+46. v0.54 adds a report-only trigger registry. The active target is
+    Conquistador's Helmet with its item path, item tag, head slot tag, and
+    proven Conquistador/Bulwark Character Info status-row signal.
+47. `ptd effects` records whether that shallow status-row signal is currently
+    observed, and `ptd triggers` prints the registry plus the latest result.
+48. Trigger reporting does not gate Piastre/Guinea paint yet and does not touch
+    saves, inventory slots, stack counts, item data, or prices.
+49. Route/docs now call out long inventory/equipment holds: mark before and
+    after the hold, then record rapid day/night brightness or weather catch-up
+    as environment evidence separate from PTD behavior.
 
 What v0.20 does not do:
 - No inventory mutation.
@@ -238,13 +260,16 @@ Install:
 
 Head equipment scout:
 1. Start Windrose and load your world.
-2. Press F5 before equipping the chosen head item.
-3. Equip the chosen head item.
-4. Press F5 again while it is equipped.
-5. Open the inventory/equipment screen and press F6 once.
-6. Open the Character Info status/stat screen and press F7 once.
-7. Update/copy UE4SS.log and search for:
+2. Run `ptd triggers` to review the active Conquistador's Helmet target.
+3. Open the Character Info status/stat screen and press F7 once, or run
+   `ptd effects`.
+4. Run `ptd triggers` again and confirm the observation changed from not-run
+   or not-found to the Conquistador/Bulwark status signal.
+5. Rerun F5/F6 only if the worn head item or equipment screen evidence changed.
+6. Update/copy UE4SS.log and search for:
    head-trigger-candidate
+   trigger-observed
+   console-triggers
    focused equipment scout
    equipment panel widget-tree scout
    equipment-widget-global
@@ -254,10 +279,12 @@ Head equipment scout:
    status-row-field-scout skipped
    status-buff-widget-scout skipped
 
-Optional:
-Press F8 once after loading the world if we need class/function names related
-to equipment or effects. F8 is read-only, but it can print a larger block than
-F5, F6, or F7.
+Deep diagnostic:
+F8 / `ptd classes` is no longer a normal smoke-test step. Use it only when a new
+class/function search is explicitly needed. The current Conquistador/effects
+route is covered by `ptd triggers` and `ptd effects`, with item and currency
+context supplied by FModel exports, Character Editor catalogs, and currency
+research.
 
 Stack-size display text:
 The visible number is controlled in Scripts\config.txt:
@@ -268,10 +295,11 @@ GUINEA_FULL_STACK_TEXT=9999
 These are UI-only display numbers. The local WindrosePlus item catalog lists
 both Piastre and Guinea with `maxStackSize=9999`.
 
-Future activation idea:
-The current test is hotkey-driven. A future roleplay version should make the
-delusion conditional on a pirate-themed head-slot item, then only paint treasure
-counts while that equipment is worn.
+Activation idea:
+The current test is hotkey-driven and the Conquistador trigger is report-only.
+A future roleplay version should require the proven head-slot/status signal
+before painting treasure counts, but only after another smoke test proves the
+trigger report and tooltip paint still work together.
 
 Removal:
 Remove or disable:
