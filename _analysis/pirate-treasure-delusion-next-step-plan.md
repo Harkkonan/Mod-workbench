@@ -1,170 +1,120 @@
 # Pirate Treasure Delusion Next Step Plan
 
-Date: 2026-05-15
+Date: 2026-05-19
 
-Concept: make Piastre and Guinea appear as full stacks of `9999` only while the player has an intentional trigger, such as wearing a helmet/head item or having a drink/status effect active.
+Current goal: prove the `v0.55-trigger-gated-tooltip-paint` blocked path when
+the Conquistador trigger signal is absent.
 
 ## Current State
 
-The active concept is `mods/PirateTreasureDelusion`, not `mods/WR_StatusWeapons_BleedWeaknessPlus_v001`.
+PTD v0.55 is already implemented and installed as the current staged runtime
+build. The installed `main.lua` hash matches the staged `main.lua`, so this
+test does not need a rebuild or reinstall before launch.
 
-`PirateTreasureDelusion` already has the closest working behavior:
+Confirmed evidence:
 
-- `F4` finds Piastre/Guinea tooltip text.
-- `F4` paints the live tooltip amount to `9999`.
-- It does not change real inventory, saves, prices, stack sizes, or item data.
-- `F5`, `F6`, and `F7` are read-only scouts for equipment/status trigger discovery.
+- Allowed path passed on Dandinn with Conquistador observed.
+- `ptd guinea` completed 15/15 gated display-only paint ticks.
+- The slot badge painter stayed disabled.
+- No save, inventory, item data, stack count, price, recipe, or slot badge
+  mutation was added.
 
-`WR_StatusWeapons_BleedWeaknessPlus_v001` is useful research, but it is a different mod direction:
+Remaining proof gap:
 
-- It tests whether cooked CurveTable overrides can change gameplay-effect values.
-- It targets bleed/weakness values in `CT_OtherGEValues`.
-- It does not currently help the Piastre/Guinea tooltip trigger except as proof that status/effect tables exist.
+- Blocked path after the Conquistador trigger signal is absent.
 
-## Main Confusion
+## Important Test Rule
 
-There are really three possible projects mixed together:
+The current gate uses refreshed Character Info status-row evidence, not a
+direct worn-helmet object read. A true blocked pass needs the
+`Conquistador`/`Bulwark` status signal to disappear after the test setup.
 
-1. UI illusion mod:
-   - show Piastre/Guinea as `9999`
-   - safest and closest to working
-   - UE4SS runtime UI text edit
+For the clean blocked pass, remove Conquistador's Helmet and, if needed, remove
+enough other Conquistador armor pieces so the Character Info effects screen no
+longer shows the Conquistador/Bulwark signal.
 
-2. Equipment-gated UI illusion:
-   - same UI trick, but only enabled when a chosen head item is worn
-   - current best next goal
-   - needs a stable runtime head-item signal
+If `ptd effects` still observes the signal after the helmet is removed, stop and
+record that as useful evidence: the current trigger is status-signal based, not
+strictly helmet-slot based. Then remove the remaining set pieces or switch to a
+plain non-Conquistador setup before trying the blocked command.
 
-3. Real cooked gameplay/status mod:
-   - add or modify a real helmet/drink/status effect
-   - much bigger
-   - likely needs cooked asset work, gameplay-effect tables, item data, status definitions, and in-game proof
+## Recommended Setup
 
-The next step should be project 2, not project 3.
+- Use the throwaway character Dandinn.
+- Remove Conquistador's Helmet before the run.
+- Prefer a plain non-Conquistador head item or no head item.
+- Prefer removing all Conquistador armor pieces for the first blocked proof.
+- Restart Windrose before the test if practical, so the Lua runtime state starts
+  clean instead of carrying an earlier `trigger_observed=true`.
 
-## What We Know
+## In-Game Command Route
 
-- The tooltip painter is already narrow and guarded around `WBP_Tooltip_Item`.
-- Inventory icon count painting was disabled because it touched unrelated UI and crashed in earlier versions.
-- The current `latest-log-handoff.md` shows useful head/equipment paths:
-  - `HeadSlot`
-  - `HeadItem`
-  - `Hat`
-  - `Helmet`
-  - `Mask`
-  - `Item`
-  - `ItemDef`
-  - `ItemDefinition`
-  - `EquippedItem`
-  - `EquippableItem`
-  - `WBP_PlayerEquipment_Panel_C`
-  - `WBP_LongEffectsPanel_C`
-- The missing piece is not "can we see equipment objects?"
-- The missing piece is "can we turn the chosen worn item into a stable readable name, display name, asset path, row name, or class path?"
-
-## Recommended Investigation
-
-### Step 1: Pick One Trigger Item
-
-Choose exactly one head item for the next test, such as a specific helmet, hat, mask, or eyepatch.
-
-Record:
-
-- visible item name
-- whether it is helmet/hat/mask
-- where it is equipped
-- whether it has any visible status effect after equipping
-
-Do not test multiple head items in the same pass.
-
-### Step 2: Make One Narrow Scout Pass
-
-Use `PirateTreasureDelusion` only.
-
-Test flow:
-
-1. Start Windrose fresh.
-2. Open inventory/equipment.
-3. Press `F5` with no trigger item equipped.
-4. Equip the chosen head item.
-5. Press `F5` again.
-6. Press `F6` with the equipment panel visible.
-7. Hover Piastre or Guinea and press `F4`.
-8. Copy log and prepare analysis from Workbench.
-
-Expected useful evidence:
-
-- before/after difference in `HeadItem`, `Helmet`, `Hat`, `Mask`, `ItemDef`, `ItemDefinition`, `EquippedItem`, or `EquippableItem`
-- any readable `DisplayName`, `Name`, `SlotName`, `SlotType`, asset path, or object full name
-- confirmation that tooltip paint still works after the item is worn
-
-### Step 3: Change The Scout, Not The Pak
-
-If the next log still prints only `<userdata>`, change the Lua scout to recursively unwrap one more level for the most promising properties:
-
-- `HeadItem`
-- `Helmet`
-- `Hat`
-- `Mask`
-- `ItemDef`
-- `ItemDefinition`
-- `EquippedItem`
-- `EquippableItem`
-- `DisplayName`
-- `Name`
-- `SlotName`
-- `SlotType`
-
-The goal is a tiny report like:
+Run these after loading Dandinn with the no-trigger setup:
 
 ```text
-head-trigger candidate property=Helmet display=Pirate Hat object=/Game/... class=...
+ptd stop
+ptd ping
+ptd session dandinn_v055_blocked_no_helmet
+ptd now
+ptd triggers
 ```
 
-Once that line exists, the mod can gate the `F4` tooltip painter on the trigger.
-
-## What To Pause
-
-Pause `WR_StatusWeapons_BleedWeaknessPlus_v001` for this concept.
-
-It is not wasted work, but it belongs to a different lane:
-
-- weapon/status balance testing
-- cooked CurveTable proof
-- future real status-effect modding
-
-Do not use it as the next step for Piastre/Guinea full-stack display.
-
-## Next Code Change
-
-Best next code change:
-
-Add a narrow `head trigger candidate` scanner to `mods/PirateTreasureDelusion/source/ue4ss/PirateTreasureDelusion/Scripts/main.lua`.
-
-It should:
-
-- inspect only the focused equipment object and equipment panel candidates already found by F5/F6
-- try known name/display/asset-ish fields on the nested head item objects
-- print a small, searchable line with the chosen field values
-- avoid mutation
-- keep tooltip painting unchanged
-
-Do not implement automatic gating yet. First prove the trigger signal.
-
-## Decision Gate
-
-Move to automatic helmet/status gating only after one log proves:
+Open Character Info / status effects, then run:
 
 ```text
-chosen head item equipped -> stable readable runtime signal found
-chosen head item removed -> signal disappears or changes
-Piastre/Guinea tooltip paint still works while signal is present
+ptd effects
+ptd triggers
 ```
 
-After that, the next version can become:
+Expected before continuing:
 
 ```text
-v0.20-head-trigger-candidate
-v0.21-head-trigger-gated-tooltip
+trigger-observed ... observed=false
+paint_gate required=true state=blocked allowed=false reason=trigger-not-observed
 ```
 
+Then open inventory/currency, hover Guinea if available, and run:
+
+```text
+ptd guinea
+ptd now
+ptd handoff
+```
+
+Use Workbench Logs > Copy + Prepare Analysis after the handoff.
+
+## Pass Markers
+
+The blocked pass is good if the log shows:
+
+- PTD loaded `v0.55-trigger-gated-tooltip-paint`.
+- `ptd ping` returned `pong`.
+- `ptd effects` completed without Lua errors.
+- `trigger-observed source=status-effect-ui target=conquistador_helmet observed=false`.
+- `ptd triggers` reported `paint_gate required=true state=blocked allowed=false reason=trigger-not-observed`.
+- `ptd guinea` refused to arm and logged `blocked-trigger-gate`.
+- The block logged `display-paint skipped reason=trigger-gate-blocked`.
+- The block logged `icon-count-paint skipped reason=trigger-gate-blocked`.
+- No new `target-tooltip-root` or `display-paint result=ok` lines appear after
+  the blocked command in the same session.
+
+## Stop Conditions
+
+Stop and do not call the blocked pass complete if:
+
+- `ptd effects` still observes `Conquistador` or `Bulwark`.
+- `ptd triggers` reports `state=allowed`.
+- `ptd guinea`, `ptd piastre`, or `ptd paint` arms/runs instead of blocking.
+- A Lua error, fatal error, unhandled exception, or crash appears.
+
+## After The User Runs It
+
+After Copy + Prepare Analysis, update PTD evidence only:
+
+- Add a session summary under `mods/PirateTreasureDelusion/sessions/`.
+- Update PTD README latest finding/current evidence gate.
+- Update PTD changelog.
+- Update root and manifest `mod.json` test session entries and known risk.
+
+Do not change the runtime code unless the blocked test reveals stale-state,
+status-signal, or command-routing behavior that needs a fix.
