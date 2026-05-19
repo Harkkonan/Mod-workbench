@@ -13,6 +13,10 @@
   state alongside the trigger observation.
 - Declared PTD bridge command access tiers so Workbench routing treats status
   commands as read-only and the gated display-paint commands as scout commands.
+- Runtime-confirmed the allowed Guinea path on Dandinn:
+  `ptd effects` observed the Conquistador status-row trigger, `ptd guinea`
+  armed a 15-tick gated watch, and the hunt completed with `item=guinea`,
+  `target=1`, `roots=1`, `display_paints=1`, and `icon_paints=0` on each tick.
 - Preserved the safety posture: no save, inventory, item data, stack count,
   price, recipe, or slot badge mutation.
 

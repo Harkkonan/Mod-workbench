@@ -419,7 +419,12 @@
     {
       "sessionId": "2026-05-18_PirateTreasureDelusion_v0.55_trigger_gated_tooltip_paint",
       "summaryPath": "",
-      "result": "patched-pending-allowed-and-blocked-gate-smoke-test"
+      "result": "patched-allowed-guinea-pass-completed-blocked-gate-smoke-test-pending"
+    },
+    {
+      "sessionId": "2026-05-19_PirateTreasureDelusion_v0.55_guinea_trigger_gated_tooltip_paint",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-19_PirateTreasureDelusion_v0.55_guinea_trigger_gated_tooltip_paint/summary.md",
+      "result": "loaded-dandinn-guinea-trigger-gated-paint-completed-display-only"
     }
   ],
   "knownRisks": [
@@ -443,7 +448,7 @@
     "Theme pack loading is explicit through activeThemeIds; community themes must be added to settings.json or CURRENCY_LORE_ACTIVE_THEME_IDS before they are active.",
     "Amount tiers use the displayed tooltip amount only; PTD still does not define or assume Piastre-to-Guinea exchange rates.",
     "Mask of the First Navigator is backlog-only until it is found in exported item data or a Character Editor catalog query.",
-    "The v0.55 trigger gate still needs an installed in-game allowed pass with Conquistador observed and a blocked pass after removing the trigger signal."
+    "The v0.55 trigger gate is runtime-confirmed for an allowed Guinea tooltip-paint pass after Conquistador observation; it still needs a blocked pass after removing the trigger signal."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",

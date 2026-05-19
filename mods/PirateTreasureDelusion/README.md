@@ -108,6 +108,9 @@ Workbench Logs > Copy + Prepare Analysis.
 Current evidence gate:
 
 - v0.55 trigger gating is active by default through `TRIGGER_REQUIRE_FOR_PAINT=true`.
+- The `dandinn_v055_gate_allowed_guinea` allowed pass completed with the
+  Conquistador trigger observed and Guinea tooltip paint working through the
+  display-only route. The blocked no-trigger pass is still pending.
 - v0.53 lore tooltip paint is the safe path; the guarded slot badge painter crashed during the first Piastre smoke test and remains disabled by default.
 - Pass the recovery smoke test when the Conquistador trigger is observed, the Piastre or Guinea tooltip keeps the visible amount readable, appends a lore message, `ptd cockpit` reports `currency_lore=loaded themes=1` or higher, `icon-count-paint skipped reason=disabled` appears, the game does not crash, and the log still includes `no_inventory_writes=true`. Pass the blocked smoke test when the trigger is not observed and paint logs `blocked-trigger-gate`.
 - Do not re-enable the guarded badge path until a new narrow v0.52-style selector is written and tested from a throwaway plan.
@@ -204,6 +207,14 @@ tag, and proven status-row signal. `ptd effects` records whether the current
 Character Info screen shows the `Conquistador`/`Bulwark` signal, `ptd triggers`
 prints the gate state, and paint/watch commands block with `blocked-trigger-gate`
 when the signal is missing.
+
+The `dandinn_v055_gate_allowed_guinea` run confirmed the allowed gate path for
+Guinea. After `ptd effects` observed the Conquistador status row,
+`ptd triggers` reported `paint_gate required=true state=allowed`, `ptd guinea`
+completed all 15 ticks through the display-only tooltip route, and the final
+cockpit/handoff markers reported `item=guinea`, `target=1`, `roots=1`,
+`display_paints=1`, and `icon_paints=0`. The blocked no-trigger pass is still
+the next proof gap.
 
 `v0.27-status-effects-ui-scout` confirmed that the Character Info effects screen
 is readable through live UI text. Useful widget classes found so far:
