@@ -212,10 +212,11 @@ Do not continue by broadening the v003 runtime bridge. The next real mod pass sh
 
 Packaging/toolchain check:
 
-- `UnrealPak.exe` was found at `C:\Program Files\Epic Games\UE_5.7\Engine\Binaries\Win64\UnrealPak.exe`.
+- 2026-05-18 correction: local Windrose executable metadata reports UE 5.6.1, not UE 4.27.
+- `UnrealPak.exe` was previously found at `C:\Program Files\Epic Games\UE_5.7\Engine\Binaries\Win64\UnrealPak.exe`, but UE 5.7 is newer than the observed Windrose 5.6.x runtime and must be treated as unverified for release packaging until a package-load test proves compatibility.
+- The local `C:\Program Files\Epic Games\UE_4.27` folder existed during follow-up inspection, but it was empty and not a usable UnrealPak install.
 - A standalone `IoStoreUtilities.exe` was not found on PATH or under `C:\Program Files\Epic Games`.
-- UE 5.7 does have the official IoStore utilities module at `C:\Program Files\Epic Games\UE_5.7\Engine\Binaries\Win64\UnrealPak-IoStoreUtilities.dll`; Epic's AutomationTool calls `UnrealPak.exe` for IoStore container creation rather than a separate utility executable in this installed build.
-- The Workbench settings now track both paths as `UnrealPakPath` and `IoStoreUtilitiesModulePath` for future pak/IoStore build tests.
+- The Workbench settings should track matching or proven UnrealPak/IoStore tool paths rather than hard-coding UE 5.7.
 - The Workbench research output is FModel JSON export data. It identifies targets but is not directly repackable as cooked Windrose `.uasset` / `.uexp` / `.ubulk` content.
 - No v004 PAK/IoStore build should be marked package-ready until a cooked asset editing/repacking route is proven.
 

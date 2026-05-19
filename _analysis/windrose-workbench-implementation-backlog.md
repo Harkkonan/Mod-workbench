@@ -17,7 +17,10 @@ Status: first slice implemented in the dashboard package inspector and installer
 - Detect `.pak`, `.ucas`, and `.utoc` files with the same basename.
 - Warn when an IoStore package is missing a sidecar.
 - Record pak package provenance: original container type, original basename, packaging tool, and output sidecars.
+- Record observed game engine/build evidence and packaging tool version/path for pak and IoStore experiments.
 - Validate the community rule that plain `.pak` sources use `repak`, while IoStore `.utoc/.ucas` sources use `retoc`.
+- Warn when the configured UnrealPak or IoStore tool path points to an unmatched newer engine branch, such as UE 5.7 against observed Windrose UE 5.6.x metadata.
+- Remove any hard-coded assumption that Windrose requires UE 4.27 unless a future current-build test proves it.
 - Record file size and SHA-256 in `mod.json`.
 - Uninstall only files listed in the manifest.
 

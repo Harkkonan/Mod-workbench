@@ -12,6 +12,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - README lists every in-game control, hotkey, scout key, or toggle, including the exact search/scan target and useful result markers.
 - README lists every console or dashboard bridge command, including the console prefix, dashboard profile, command risk level, and whether each command is mobile-safe.
 - Release channel is set: `stable`, `scout`, or `lab`.
+- Research, compatibility, and source claims use evidence labels from `_analysis/windrose-agent-research-and-standards-workflow-2026-05-19.md`.
 
 ## Manifest
 
@@ -30,6 +31,11 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - No loose mod files live at zip root.
 - Pak files use the `_P` convention when appropriate.
 - `.pak`, `.ucas`, and `.utoc` sidecars stay together when required.
+- Current Windrose engine/build evidence was checked before packaging.
+- `_analysis/windrose-compatibility-matrix.md` was checked before choosing package tools or install instructions.
+- Packaging tool path and version are recorded.
+- UE 4.27 is not assumed; current local evidence showed UE 5.6.1 metadata.
+- UE 5.7 tools are treated as unverified for Windrose 5.6.x unless a package-load session proves compatibility.
 - Original plain `.pak` sources were packed with `repak`; original IoStore `.utoc/.ucas` sources were packed with `retoc`.
 - UE4SS Lua mods use `Mods/<ModName>/Scripts/main.lua`.
 - Generated archives live in `dist/`; hand-edited work stays in `source/`.
@@ -111,6 +117,8 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Same UE4SS mod folder conflicts checked.
 - Last-load prefix conflicts checked.
 - Known popular mod conflicts documented if relevant.
+- Dependencies, optional requirements, incompatible mods, and same-target conflicts are listed or explicitly empty/unknown.
+- Community claims and volatile web counts are dated and not treated as release proof without local or official evidence.
 
 ## Publish Decision
 

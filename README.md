@@ -20,10 +20,13 @@ Private OneDrive evidence folders such as `New project` and `Agent edit` are not
 
 Read these first when opening a new Codex chat or starting a new mod:
 
+- `AGENTS.md` (AI assistant instructions for this repo)
 - `WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md` (legacy filename; current Workbench charter)
 - `_analysis/windrose-mod-workbench-doc-index.md`
 - `_analysis/windrose-chat-starter-guide.md`
 - `_analysis/windrose-community-mod-standard.md`
+- `_analysis/windrose-agent-research-and-standards-workflow-2026-05-19.md`
+- `_analysis/windrose-compatibility-matrix.md`
 - `_analysis/windrose-mod-manifest-schema.md`
 - `_analysis/windrose-mod-release-workflow.md`
 - `_analysis/windrose-release-gate-checklist.md`

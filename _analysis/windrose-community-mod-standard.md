@@ -13,6 +13,7 @@ This standard complements `WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md`. That legacy-
 - Every mod should be understandable from its files, manifest, README, and release notes without needing chat history.
 - Every installed mod should be removable without guessing what it changed.
 - Every shared mod should record what game version, install target, and test workflow it was validated against.
+- Every toolchain, source, compatibility, dependency, and conflict claim should be traceable to local evidence, an official source, a dated community claim, or an explicit `unverified` label.
 
 ## Request Reflection Rule
 
@@ -142,6 +143,33 @@ Rule of thumb:
 
 - Original `.pak` source -> `pak-override`, `repak`, `.pak` output.
 - Original `.utoc/.ucas` source -> `pak-iostore`, `retoc`, `.pak/.utoc/.ucas` output.
+
+Engine-version rule:
+
+- Verify the current Windrose build before choosing UnrealPak or IoStore tools.
+- Check `_analysis/windrose-compatibility-matrix.md` before recommending Unreal Engine installs, UnrealPak, `repak`, `retoc`, UE4SS versions, FModel settings, install paths, or package layouts.
+- Local evidence on 2026-05-18 showed Windrose reporting UE 5.6.1 metadata, not UE 4.27.
+- Do not require UE 4.27 for Windrose unless a specific future test proves the current target needs a UE 4.27 tool.
+- Treat UE 5.7 packaging tools as unverified for Windrose 5.6.x until a package-load test proves compatibility.
+- Record the game build, observed engine metadata, packaging tool path, and packaging tool version in pak/IoStore test notes.
+
+## Research Evidence Rules
+
+Use the evidence labels defined in `_analysis/windrose-agent-research-and-standards-workflow-2026-05-19.md`:
+
+- `local-confirmed`
+- `official-source`
+- `community-claim`
+- `volatile-web-count`
+- `unverified`
+
+Rules:
+
+- Treat ChatGPT answers, Discord messages, forum posts, and remembered facts as leads until they are checked and labeled.
+- Do not write live mod counts, active project counts, contest status, or store/news status as durable facts unless they have a checked date and `volatile-web-count` label.
+- Do not convert a community packaging tip into a release rule until it is backed by local package-load evidence or a clearly documented official source.
+- Keep source links, checked dates, and evidence labels close to the claim they support.
+- If evidence changes, update the compatibility matrix before changing manifests, install instructions, or release status.
 
 ## Unreal Asset Naming Compatibility
 

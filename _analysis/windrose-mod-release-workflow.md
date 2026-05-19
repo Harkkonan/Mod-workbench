@@ -63,10 +63,12 @@ For pak mods:
 - keep pak basenames stable
 - preserve `_P` convention when used
 - keep `.pak`, `.ucas`, and `.utoc` together when the mod requires IoStore files
+- verify the current game engine/build evidence before choosing tools; local Windrose evidence on 2026-05-18 showed UE 5.6.1 metadata, not UE 4.27
 - identify the original source container before packing:
   - original plain `.pak` source: use `repak` and classify as `pak-override`
   - original `.utoc/.ucas` IoStore source: use `retoc` and classify as `pak-iostore`
 - record original container type, original basename, packaging tool, and output sidecars in notes or `mod.json`
+- mark UE 5.7 packaging tools as unverified for Windrose 5.6.x until a package-load test proves compatibility
 - do not publish a package that is missing required IoStore sidecars
 - record source cooked asset paths in `mod.json`
 

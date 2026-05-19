@@ -10,6 +10,7 @@
 !.gitignore
 !.gitattributes
 !README.md
+!AGENTS.md
 !WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md
 !.windsurf/
 !.windsurf/**
@@ -25,6 +26,8 @@ _analysis/*
 !_analysis/ue4ss-nearby-inspector-results.md
 !_analysis/windrose-asset-and-test-index.md
 !_analysis/windrose-community-mod-standard.md
+!_analysis/windrose-agent-research-and-standards-workflow-2026-05-19.md
+!_analysis/windrose-compatibility-matrix.md
 !_analysis/windrose-mod-manifest-schema.md
 !_analysis/windrose-mod-release-readiness-audit.md
 !_analysis/windrose-mod-release-workflow.md
@@ -52,6 +55,7 @@ _analysis/*
 !_analysis/windrose-curseforge-may-18-contest-publishing-guide.md
 !_analysis/windrose-loot-movement-pickup-radius-research-2026-05-17.md
 !_analysis/windrose-third-party-radius-harvest-mods-review-2026-05-17.md
+!_analysis/windrose-discord-modding-research-2026-05-18.md
 !_analysis/windrose-project-task-tree-2026-05-18.md
 !_analysis/pirate-treasure-delusion-next-step-plan.md
 !_analysis/mod-workbench-migration-plan-2026-05-16.md

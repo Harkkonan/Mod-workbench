@@ -36,7 +36,7 @@ Dashboard developer safety:
 Active dashboard features:
 - Validate workspace health from the Settings page, including standard mod folders, manifest readability, manifest-listed files, duplicate root/workspace manifests, settings template drift, and accidental generated/local-only files.
 - Save Windrose, UE4SS, Pak, project log, and Companion endpoint paths.
-- Save UnrealPak and the UnrealPak IoStore utilities module path for future pak/IoStore build tests.
+- Save UnrealPak and IoStore utility paths for future pak/IoStore build tests, but treat tool paths as candidate until they match the observed Windrose build or a package-load session proves compatibility. Local evidence on 2026-05-18 showed Windrose UE 5.6.1 metadata, so UE 4.27 is not a blanket requirement and UE 5.7 packaging tools are unverified for release builds.
 - List installed Pak files.
 - Install, enable, disable, list, and uninstall UE4SS runtime mods such as PirateTreasureDelusion.
 - Install Workbench utility UE4SS mods such as ConsoleEnablerMod when a test needs direct in-game console typing.

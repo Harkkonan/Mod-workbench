@@ -6,6 +6,8 @@ Purpose: define the proposed `mod.json` metadata file for every Windrose Mod Wor
 
 The manifest should be plain JSON so external tools, mod managers, server hosts, and future chats can read it.
 
+Use `_analysis/windrose-compatibility-matrix.md` for project-wide engine, package, and toolchain facts. Per-mod manifests should record the specific compatibility facts that affect that mod: game version or test date, package/source container type, packaging/runtime tool and version, install target, player/server requirement, dependencies, conflicts, and linked test evidence.
+
 ## Required Fields
 
 ```json
@@ -94,9 +96,12 @@ The manifest should be plain JSON so external tools, mod managers, server hosts,
     }
   ],
   "packageProvenance": {
+    "gameEngineEvidence": "Windrose executable metadata observed as UE 5.6.1 on 2026-05-18",
     "sourceContainerType": "iostore",
     "sourceContainerBasename": "OriginalAssetContainer",
     "packagingTool": "retoc",
+    "packagingToolVersion": "UE5_6",
+    "packagingToolPath": "",
     "outputSidecars": ["pak", "ucas", "utoc"],
     "notes": "Original content came from IoStore; keep generated sidecars together."
   },
@@ -240,7 +245,11 @@ The manifest should be plain JSON so external tools, mod managers, server hosts,
 - Records whether the source came from plain `.pak` content or IoStore `.utoc/.ucas` content.
 - Suggested `sourceContainerType` values: `pak`, `iostore`, `unknown`.
 - Suggested `packagingTool` values: `repak`, `retoc`, `unverified`, `unknown`.
+- `gameEngineEvidence` should record the observed target build evidence, such as executable metadata, project notes, or session proof.
+- `packagingToolVersion` and `packagingToolPath` should be filled when a package is created or tested.
 - `outputSidecars` should list the shipped sidecars, for example `["pak"]` or `["pak", "ucas", "utoc"]`.
+- Do not assume UE 4.27 for Windrose; local evidence on 2026-05-18 showed UE 5.6.1 metadata. Treat newer UE 5.7 packaging tools as unverified for that build until package-load proof exists.
+- Cross-check `_analysis/windrose-compatibility-matrix.md` before choosing a packaging tool or writing install instructions.
 
 `entryBehavior`
 
@@ -278,10 +287,14 @@ The manifest should be plain JSON so external tools, mod managers, server hosts,
 `dependencies`
 
 - Optional but should exist as an empty array.
+- List required frameworks, loaders, companion mods, server frameworks, or tool/runtime prerequisites.
+- When a dependency comes from community research rather than local proof, date it and mark it in notes with an evidence label such as `community-claim` or `unverified`.
 
 `conflicts`
 
 - Optional but should exist as an empty array.
+- Include same cooked asset path, same pak basename, same UE4SS mod folder, same gameplay target, incompatible load-order expectations, and popular known conflicts when relevant.
+- Do not treat volatile web counts or unverified community reports as release-blocking conflicts without local or official evidence.
 
 `testSessions`
 
@@ -310,9 +323,11 @@ A manifest is valid when:
 - pak-iostore mods include complete `.pak`, `.ucas`, `.utoc` groups when required
 - pak mods record package provenance before publishing
 - IoStore-sourced packages are generated with `retoc`; plain pak-sourced packages are generated with `repak`
+- package provenance records game engine evidence and packaging tool version/path
 - item/decor/build/menu mods state their entry behavior when applicable
 - save-risk mods include risk level, reason, and backup requirement
 - bridge-enabled mods declare command access tiers and keep Mobile/LAN free of mutating or server-risk commands
 - source assets are listed for cooked asset overrides
 - uninstall strategy is explicit
 - known game version or test date is recorded
+- compatibility evidence and source labels are sufficient for the release channel

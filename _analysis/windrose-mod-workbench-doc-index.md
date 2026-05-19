@@ -1,6 +1,6 @@
 # Windrose Mod Workbench Document Index
 
-Last updated: 2026-05-18
+Last updated: 2026-05-19
 
 Purpose: make the durable Windrose modding rules easy for future chats, tools, or collaborators to find without needing chat history.
 
@@ -20,6 +20,10 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
 - Ignored local evidence under `_analysis/WindroseModWorkbench/` and `_analysis/WindroseAssetLibrary/` can be used for analysis, but only distilled conclusions belong in tracked docs.
 
 ## Start Here
+
+- `AGENTS.md`
+  - Root instructions for Codex and other AI coding assistants working in this repo.
+  - Read this first when opening a new assistant chat because it points to the durable standards, release gates, compatibility matrix, and evidence labels.
 
 - `README.md`
   - Root overview for the clean workspace: what belongs here, what stays local-only, and which active mods migrated.
@@ -57,6 +61,14 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
   - Durable naming, packaging, install-target, compatibility, conflict, crash handling, logging, and publishing rules.
   - Use this when designing new mods or workbench features.
 
+- `_analysis/windrose-agent-research-and-standards-workflow-2026-05-19.md`
+  - Manual-run research and standards-review workflow for Codex chats and future assistants.
+  - Use this to apply evidence labels, run the five-pass standards review, and keep agent roles as documented workflows instead of background bots.
+
+- `_analysis/windrose-compatibility-matrix.md`
+  - Current game/toolchain compatibility facts for Windrose engine metadata, package formats, UE4SS, FModel, repak, retoc, UnrealPak, and install targets.
+  - Use this before recommending Unreal installs, package tools, server/client requirements, dependencies, conflicts, or release compatibility.
+
 - `_analysis/windrose-mod-manifest-schema.md`
   - Proposed `mod.json` schema for every generated or imported mod.
   - Use this when building import/export, validation, install history, or release metadata.
@@ -79,7 +91,7 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
 
 - `_analysis/windrose-discord-modding-research-2026-05-18.md`
   - Distilled Discord modding-channel research from the user's open Chrome session.
-  - Use this for community guidance on trusted sources, `repak` versus `retoc`, IoStore sidecars, save-risk patterns, new-item/build-menu claims, multiplayer authority, terraform target leads, and DLSS fatal-error triage.
+  - Use this for community guidance on trusted sources, `repak` versus `retoc`, IoStore sidecars, Windrose UE 5.6.1 packaging-tool evidence, save-risk patterns, new-item/build-menu claims, multiplayer authority, terraform target leads, and DLSS fatal-error triage.
 
 - `_analysis/windrose-ethical-modding-policy.md`
   - Local policy for consent, private testing, save safety, and respecting game-owned assets or other mod authors' work.
@@ -133,11 +145,12 @@ Local-only supporting evidence:
 
 When starting Windrose modding work:
 
-1. Read the root README.
-2. Read this index.
-3. Read the release-readiness audit before assuming current mod status.
-4. Read the chat starter guide when opening a new focused chat.
-5. Read the community standard.
-6. Read the ethical modding policy.
-7. Read the release workflow and release gate checklist.
-8. Read the relevant research note only for the specific mod idea.
+1. Read `AGENTS.md`.
+2. Read the root README.
+3. Read this index.
+4. Read the release-readiness audit before assuming current mod status.
+5. Read the chat starter guide when opening a new focused chat.
+6. Read the community standard, research workflow, and compatibility matrix.
+7. Read the ethical modding policy.
+8. Read the release workflow and release gate checklist.
+9. Read the relevant research note only for the specific mod idea.
