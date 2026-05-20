@@ -12,13 +12,13 @@ The long-term goal is a character-editor-like UI that lets the author tune Drown
 
 - Release channel: `lab`
 - Confidence: `candidate`
-- Current package status: research plus source-only read-only UE4SS scout
+- Current package status: research plus source-only read-only UE4SS scouts and first cooked-data proof spec
 - Current installable package: none
-- Intended first proof: tiny cooked-data Drowned stats or aggression change
+- Intended first proof: tiny cooked-data Naked Drowned health row change
 - Intended release route: generated `pak-iostore` package for dedicated server plus required clients
 - Workspace classification: `hybrid`
 
-This workspace is source-only right now. It does not install anything into the game and does not include generated paks. The UE4SS scout under `source/ue4ss` is a local lab helper only and is not a public package.
+This workspace is source-only right now. It does not install anything into the game and does not include generated paks. The proof spec under `source/cooked-data` records the first tiny target without copying extracted game asset bodies. The UE4SS scouts under `source/ue4ss` are local lab helpers only and are not public packages.
 
 ## Scope
 
@@ -47,7 +47,7 @@ This is not one simple runtime mod. Treat it as a hybrid workspace:
 
 - `tool-only` authoring UI: a Workbench editor surface for Drowned enemy presets.
 - `pak-iostore` generated gameplay package: cooked-data output for dedicated-server-first testing and public release.
-- Optional `ue4ss-lua` scout: local read-only or desktop-confirmed lab helper for runtime verification only. `WR_DrownedBusinessRulesScout` is the first read-only scout for hidden BusinessRules path proof.
+- Optional `ue4ss-lua` scouts: local read-only lab helpers for runtime verification only. `WR_DrownedBusinessRulesScout` checks hidden BusinessRules path loads, and `WR_DrownedRuntimeScout` checks known Drowned/spawner classes with hard caps.
 
 Public packages should not depend on runtime mutation, dashboard bridge commands, or hidden multiplayer behavior.
 
@@ -61,6 +61,7 @@ Spawner and AI work can affect multiplayer, save/world state, and server authori
 - no quest/recruit/tutorial/boss/story locations
 - no mobile/LAN mutating commands
 - no public `mutating-lab` or `server-risk` bridge commands
+- no full actor dumping as a normal workflow; `Dump All Actors` crashed Windrose during the 2026-05-19 UE4SS 06474186 test
 
 Testing should use a throwaway local world first, then a dedicated-server proof only after local behavior works.
 
@@ -89,22 +90,41 @@ Prior TradeNetwork visual work found these Drowned visual donor paths:
 
 These are linked visual/composite leads, not enough by themselves for combat, loot, or spawner editing.
 
+The 2026-05-19 UE4SS 06474186 test sharpened the safe discovery route:
+
+- `Generate .usmap` succeeded and produced `R5-5.6.1-0+UE5-06474186.usmap`.
+- `Dump Objects` succeeded and generated useful object/class evidence.
+- UE4SS SDK generation succeeded.
+- `Dump All Actors` crashed the game and should be treated as unsafe for normal spawn mapping.
+
+Use Object Dump, `.usmap`, generated Lua types, and narrow crash-guarded scouts instead of broad live actor enumeration.
+
 ## Current Blockers
 
 - FModel is not currently browsing all `R5BusinessRules` plugin virtual paths, even though raw container scans found Drowned BusinessRules names in `pakchunk0` client and dedicated-server containers.
 - Direct UnrealPak listing of the installed pak failed because the game pak requires an encryption key.
 - Actual Drowned BusinessRules loot/customization objects still need FModel JSON export or runtime `LoadAsset` proof.
 - Drowned combat/stat leads are linked; loot/spawner target paths still need stronger proof before editing.
+- Cooked-data packaging is not yet proven for `CT_CharactersAttributes`; FModel JSON is evidence, not a cooked asset source.
 
 ## Next Step
 
-Install the local read-only scout only when ready to test in game:
+Keep the first proof focused on the tracked source spec:
+
+```text
+mods/WR_DrownedEnemyDirector_v001/source/cooked-data/first-proof-drowned-naked-health.json
+```
+
+That spec targets only `Drowned_Naked_Health` and `Drowned_Naked_MaxHealth` as a local throwaway proof. Do not build or publish it until the cooked asset source and `pak-iostore` sidecar route are reviewed.
+
+Install local read-only scouts only when ready to test in game:
 
 ```text
 mods/WR_DrownedEnemyDirector_v001/source/ue4ss/WR_DrownedBusinessRulesScout
+mods/WR_DrownedEnemyDirector_v001/source/ue4ss/WR_DrownedRuntimeScout
 ```
 
-Run `drownedbr report` or press F10, then copy the resolved/missed BusinessRules lines into the research notes. After that, continue the focused Drowned asset discovery pass and keep the target catalog separated by:
+Run `drownedbr report` for hidden BusinessRules paths, or `drownedrt report` for capped loaded Drowned/spawner class summaries. Copy only useful resolved/missed or object-summary lines into the research notes. After that, continue the focused Drowned asset discovery pass and keep the target catalog separated by:
 
 - Drowned visible names and variants
 - Drowned Blueprint/runtime classes

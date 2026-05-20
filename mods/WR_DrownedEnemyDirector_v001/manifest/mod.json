@@ -3,17 +3,17 @@
   "id": "WR_DrownedEnemyDirector_v001",
   "displayName": "Drowned Enemy Director",
   "author": "Brian",
-  "version": "0.1.0",
-  "workbenchBuild": "v001-source-only",
+  "version": "0.2.0",
+  "workbenchBuild": "v002-first-proof-spec-runtime-scout",
   "modType": "hybrid",
   "plannedGeneratedModType": "pak-iostore",
-  "summary": "Source-only planning workspace for a Drowned enemy editing workflow: a future Workbench UI for Drowned variants plus generated cooked-data packages for dedicated-server-first testing.",
+  "summary": "Source-only planning workspace for a Drowned enemy editing workflow: a future Workbench UI for Drowned variants plus generated cooked-data packages for dedicated-server-first testing. Current tracked work adds a first Naked Drowned health proof spec and read-only runtime scouts.",
   "game": "Windrose",
-  "gameVersionTested": "unknown-2026-05-19",
+  "gameVersionTested": "Windrose UE5.6.1 metadata / UE4SS 06474186 local tool test 2026-05-19",
   "releaseChannel": "lab",
   "confidence": "candidate",
   "createdUtc": "2026-05-19T00:00:00Z",
-  "updatedUtc": "2026-05-19T15:09:09Z",
+  "updatedUtc": "2026-05-20T03:20:00Z",
   "isInstallable": false,
   "packageReady": false,
   "planningInstallTarget": "workbench-only",
@@ -33,10 +33,44 @@
     "scope": "Drowned enemy attributes, aggression, loot, special behavior, and safe spawn placement",
     "implementation": "current workspace is source-only hybrid planning; future generated public gameplay package should be pak-iostore",
     "authoringUi": "planned Workbench character-editor-like UI for known Drowned enemy presets",
-    "firstProof": "one tiny non-quest Drowned stats or aggression cooked-data change before broad spawner work",
+    "firstProof": "source-only spec targets Drowned_Naked_Health and Drowned_Naked_MaxHealth as the first tiny cooked-data proof before aggression or spawner work",
     "spawnerPolicy": "use existing spawn locations and safe spawn pools after mapping spawner/POI/encounter relationships",
     "exclusions": "quest, recruit, tutorial, boss, story-related spawners, hidden/unreleased enemies unless separately proven safe",
-    "runtimeBridgePolicy": "read-only scouts allowed; mutating AI/spawner/loot commands stay desktop-confirmed lab-only and out of public packages"
+    "runtimeBridgePolicy": "read-only scouts allowed; broad actor dumping and mutating AI/spawner/loot commands stay desktop-confirmed lab-only and out of public packages",
+    "bridgeCommands": [
+      "drownedbr status",
+      "drownedbr report",
+      "drownedbr disable",
+      "drownedbr enable",
+      "drownedrt status",
+      "drownedrt report",
+      "drownedrt disable",
+      "drownedrt enable"
+    ],
+    "bridgeCommandAccess": {
+      "drownedbr status": "read-only",
+      "drownedbr report": "scout",
+      "drownedbr disable": "read-only",
+      "drownedbr enable": "read-only",
+      "drownedrt status": "read-only",
+      "drownedrt report": "scout",
+      "drownedrt disable": "read-only",
+      "drownedrt enable": "read-only"
+    }
+  },
+  "packageProvenance": {
+    "gameEngineEvidence": "Windrose executable metadata observed as UE 5.6.1 on 2026-05-18; UE4SS 06474186 generated R5-5.6.1-0+UE5-06474186.usmap on 2026-05-19.",
+    "sourceContainerType": "unknown",
+    "sourceContainerBasename": "unknown",
+    "packagingTool": "retoc-candidate",
+    "packagingToolVersion": "UE5_6-candidate-unverified",
+    "packagingToolPath": "",
+    "outputSidecars": [
+      "pak",
+      "ucas",
+      "utoc"
+    ],
+    "notes": "No cooked-data package exists. Before building the first proof, confirm original container provenance for CT_CharactersAttributes and preserve complete pak/ucas/utoc sidecars if the source is IoStore."
   },
   "entryBehavior": {
     "kind": "unknown",
@@ -95,6 +129,13 @@
       "evidence": "C:\\Dev\\Fmodel Exports\\Exports\\R5\\Content\\Gameplay\\Character\\AI\\Mob\\Drowned\\Params\\GE_Mob_Drowned_Naked_DefaultAttributes.json"
     },
     {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Drowned/DrownedSpitter/Params/GE_Mob_Drowned_Spitter_DefaultAttributes",
+      "class": "GameplayEffect Blueprint",
+      "changeSummary": "Default attributes for Drowned Spitter. References Drowned_Spitter rows in CT_CharactersAttributes and is a good second target or first-proof control.",
+      "confidence": "linked",
+      "evidence": "C:\\Dev\\Fmodel Exports\\Exports\\R5\\Content\\Gameplay\\Character\\AI\\Mob\\Drowned\\DrownedSpitter\\Params\\GE_Mob_Drowned_Spitter_DefaultAttributes.json"
+    },
+    {
       "assetPath": "/Game/Gameplay/Character/AI/Mob/Drowned/Params/GE_Mob_Drowned_Armored_DefaultAttributes",
       "class": "GameplayEffect Blueprint",
       "changeSummary": "Default attributes for Armored Drowned. References Drowned_Armored rows in CT_CharactersAttributes.",
@@ -107,6 +148,13 @@
       "changeSummary": "Regular Drowned aggression and movement params. Export shows WanderSpeed 75, AggressionRadius 1500, AggressionSpeed 312, ChasingRadius 2000, SpawnZoneRadius 1000.",
       "confidence": "linked",
       "evidence": "C:\\Dev\\Fmodel Exports\\Exports\\R5\\Content\\Gameplay\\Character\\AI\\Mob\\Drowned\\Behavior\\DA_Mob_Drowned_AIPawnParams.json"
+    },
+    {
+      "assetPath": "/Script/R5BusinessRules.R5BLGameplaySpawner",
+      "class": "Runtime class",
+      "changeSummary": "Read-only spawn-mapping scout target only. UE4SS Object Dump shows islandId, SpawnSeed, DestroyedEntities, RespawnScheduled, and RespawnPendingTimestampUtc fields; do not mutate.",
+      "confidence": "candidate",
+      "evidence": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Windrose\\R5\\Binaries\\Win64\\ue4ss\\UE4SS_ObjectDump.txt"
     },
     {
       "assetPath": "/Game/Character/Skeletal_Meshes/Human/Regular/Drowned/Meshes/SK_Drowned_Male_01",
@@ -153,10 +201,12 @@
   "testSessions": [],
   "knownRisks": [
     "No installable package exists yet.",
+    "The first Naked Drowned health proof is a source-only spec, not a built cooked-data package.",
     "FModel exports are local evidence only and must stay outside Git and public release packages.",
     "Direct UnrealPak listing of installed game paks failed because the encrypted pak key is unavailable.",
-    "Drowned stats and aggression leads are now linked, but cooked-data override and runtime proof are not complete.",
-    "A source-only read-only UE4SS BusinessRules load scout exists for runtime proof, but it is not installed and is not a public package.",
+    "Drowned stats and aggression leads are linked, but cooked-data override and runtime proof are not complete.",
+    "UE4SS Generate .usmap, Dump Objects, and SDK generation worked on 06474186; Dump All Actors crashed the game and is unsafe for normal workflow.",
+    "Source-only read-only UE4SS scouts exist for runtime proof, but they are not installed by this workspace and are not public packages.",
     "Actual BusinessRules loot table JSON and spawner/POI/encounter assets are not exported or mapped yet.",
     "Spawner and loot changes can affect multiplayer, save/world state, and server authority.",
     "Quest, recruit, tutorial, boss, and story-related spawners must stay excluded unless separately proven safe.",

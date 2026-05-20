@@ -1,0 +1,19 @@
+# WR_DrownedRuntimeScout lab-only read-only runtime discovery config.
+# No hotkeys are registered. Keep this scout out of public packages.
+
+LOG_LEVEL=info
+
+SCANS_ENABLED=true
+ENABLE_FILE_LOG=true
+ENABLE_CONSOLE_INTERFACE=true
+CONSOLE_COMMAND=drownedrt
+ENABLE_STARTUP_STATUS=true
+
+MAX_OBJECTS_PER_CLASS=8
+MAX_VALUE_LENGTH=180
+ENABLE_DIRECT_PROPERTY_PROBES=false
+DIRECT_PROPERTY_NAMES=islandId,SpawnSeed,RespawnScheduled,RespawnPendingTimestampUtc
+
+NAME_FILTERS=Drowned,Crab_Drowned,R5BLGameplaySpawner,Spawner
+
+TARGET_CLASSES=BP_Mob_Drowned_Naked_C,BP_Mob_Drowned_Armored_C,BP_Mob_Drowned_Spitter_C,BP_Mob_Crab_Drowned_C,BP_Mob_AIController_Drowned_C,BP_Mob_AIController_Drowned_Spitter_C,BP_Mob_AIController_Crab_Drowned_C,R5BLGameplaySpawner,R5BLGameplaySpawner_V0_8_0,R5BLGameplaySpawner_V0_9_0

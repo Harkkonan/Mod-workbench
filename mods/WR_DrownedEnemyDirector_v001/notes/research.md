@@ -104,6 +104,24 @@ Raw local container scans on 2026-05-19 found the missing `R5BusinessRules` name
 
 Direct `UnrealPak.exe -List` against the installed base pak failed with an encryption-key error, so installed game files still are not a replacement for targeted FModel export coverage.
 
+## UE4SS 06474186 Discovery Evidence
+
+On 2026-05-19, the local Windrose UE4SS install was updated to the Nexus Windrose experimental build with Git marker `06474186`.
+
+User test results after the update:
+
+- `ptd ping` returned `pong`.
+- `Generate .usmap` succeeded and produced `R5-5.6.1-0+UE5-06474186.usmap`.
+- `Dump Objects` succeeded; dumping `GUObjectArray` took `4.9163139` seconds.
+- SDK generation succeeded in `13.2991689` seconds.
+- `Dump All Actors` crashed the game.
+
+Conclusion:
+
+- Stable tools for this route: Object Dump, generated `.usmap`, generated Lua types, and narrow read-only scouts.
+- Unsafe normal workflow: full actor dumping.
+- Spawn mapping should use known class/name probes with hard caps instead of broad actor enumeration.
+
 ## Runtime BusinessRules Load Scout
 
 Created on 2026-05-19:
@@ -130,6 +148,34 @@ Evidence policy:
 - `target-found` with a class/name from this scout can promote that path from `candidate` to `runtime-confirmed`.
 - `target-miss` does not prove the asset is absent; it may mean the path, object suffix, plugin virtual path, or load context is wrong.
 - Keep the full UE4SS log local. Copy only the relevant `target-found`, `target-miss`, class, and property lines back into this note.
+
+## Runtime Drowned Class Scout
+
+Created on 2026-05-19:
+
+```text
+mods/WR_DrownedEnemyDirector_v001/source/ue4ss/WR_DrownedRuntimeScout
+```
+
+Purpose:
+
+- read-only runtime proof for known Drowned Blueprint classes and `R5BLGameplaySpawner` class-family presence,
+- no startup scans, no hotkeys, no spawning, no AI edits, no loot edits, no save/world writes,
+- console command, when available: `drownedrt status`, `drownedrt report`, `drownedrt disable`, `drownedrt enable`,
+- capped output per class; direct property probes are disabled by default and limited to a small allowlist if manually enabled.
+
+Initial target classes:
+
+- `BP_Mob_Drowned_Naked_C`
+- `BP_Mob_Drowned_Armored_C`
+- `BP_Mob_Drowned_Spitter_C`
+- `BP_Mob_Crab_Drowned_C`
+- `BP_Mob_AIController_Drowned_C`
+- `BP_Mob_AIController_Drowned_Spitter_C`
+- `BP_Mob_AIController_Crab_Drowned_C`
+- `R5BLGameplaySpawner`
+- `R5BLGameplaySpawner_V0_8_0`
+- `R5BLGameplaySpawner_V0_9_0`
 
 Next Drowned research needs:
 
@@ -215,10 +261,18 @@ Next test:
 
 ## Recommended First Proof
 
-1. Restore or rebuild the local FModel asset export/index.
-2. Find Drowned stat/AI assets by path and reference search.
-3. Pick one non-quest Drowned variant and one low-blast-radius lever, preferably health or aggression.
-4. Build one tiny cooked-data candidate.
+Use the tracked source-only proof spec:
+
+```text
+mods/WR_DrownedEnemyDirector_v001/source/cooked-data/first-proof-drowned-naked-health.json
+```
+
+First proof shape:
+
+1. Target only `Drowned_Naked_Health` and `Drowned_Naked_MaxHealth` in `/Game/Gameplay/Character/Player/Parameters/CT_CharactersAttributes`.
+2. Leave Spitter and Armored Drowned health rows unchanged as controls.
+3. Do not build from FModel JSON bodies; use them only as evidence for row names and references.
+4. Build one local-only cooked-data candidate only after the source container and `pak-iostore` sidecar route are reviewed.
 5. Test locally in a throwaway world.
 6. Only after local proof, test dedicated server start, client join, changed Drowned behavior, respawn proof, and uninstall proof.
 

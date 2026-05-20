@@ -57,6 +57,23 @@ C:\Dev\Fmodel Exports\Exports\R5
 | Crab Drowned loot table, current container leads | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_DrownedCrab_Final_2`, `_3`, `_4` | R5BusinessRules loot data | candidate | Found by raw string scan in client/server `pakchunk0` containers. Needs FModel export before editing. |
 | Crab Drowned loot override | `/R5BusinessRules/LootTablesOverrides/Mobs/DA_ODL_Mob_DrownedCrab` | R5BusinessRules loot override data | candidate | Referenced by Crab Drowned Blueprint, but not exported yet. |
 
+## First Proof Candidate
+
+Tracked source-only spec:
+
+```text
+mods/WR_DrownedEnemyDirector_v001/source/cooked-data/first-proof-drowned-naked-health.json
+```
+
+| Purpose | Target | Baseline | Proof value | Confidence | Notes |
+|---|---|---:|---:|---|---|
+| Naked Drowned current health | `CT_CharactersAttributes` row `Drowned_Naked_Health` | 1760 | 1400 | linked | Tiny local-only cooked-data proof candidate. |
+| Naked Drowned max health | `CT_CharactersAttributes` row `Drowned_Naked_MaxHealth` | 1760 | 1400 | linked | Keep current/max health aligned for a clean proof. |
+| Spitter health control | `Drowned_Spitter_Health` / `Drowned_Spitter_MaxHealth` | 1760 | unchanged | linked | Nearby Drowned-family control. |
+| Armored health control | `Drowned_Armored_Health` / `Drowned_Armored_MaxHealth` | 2000 | unchanged | linked | Keeps first blast radius small. |
+
+Do not stage extracted FModel JSON or generated cooked packages from this spec. It is a reviewed target and test plan, not a packaged asset.
+
 ## Runtime Scout Coverage
 
 `WR_DrownedBusinessRulesScout` is available under:
@@ -67,11 +84,22 @@ mods/WR_DrownedEnemyDirector_v001/source/ue4ss/WR_DrownedBusinessRulesScout
 
 It currently probes the Drowned BusinessRules preset and loot/override paths above with `StaticFindObject` and `LoadAsset`. A `target-found` runtime log line can promote an asset to `runtime-confirmed`; a miss only means the current path or load context was not proven.
 
+`WR_DrownedRuntimeScout` is available under:
+
+```text
+mods/WR_DrownedEnemyDirector_v001/source/ue4ss/WR_DrownedRuntimeScout
+```
+
+It probes only configured known Drowned classes and `R5BLGameplaySpawner` class-family names with hard caps. It has no hotkeys and no mutation. Use `drownedrt report` when a local world is loaded.
+
+Do not use full UE4SS actor dumping for normal spawn mapping. It crashed Windrose after the 06474186 UE4SS update on 2026-05-19.
+
 ## Needed Categories
 
 The following target classes still need a fresh asset-library pass or targeted FModel export:
 
 - Direct editable cooked package route for `CT_CharactersAttributes` and related default GameplayEffects.
+- Reviewed local build route for the first Naked Drowned health proof, including original container provenance and complete `pak-iostore` sidecars.
 - Drowned state-tree params, calm/aggressive StateTrees, and whether simple aggression changes require them.
 - Attack/damage params and whether they are safer than attribute-row attack values.
 - Equipment/weapon loadout params, especially before adding rare weapons.
