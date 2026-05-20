@@ -89,31 +89,41 @@ Bridge profile summary:
 - Mobile-safe commands: status/cockpit/goals/research/currency/route/session/mark/handoff/config/safe plus bounded read-only scout reports.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd piastre`, `ptd guinea`, and the F4/F5/F6/F7 scout equivalents when you are actively watching the game. F8/`ptd classes` is deep diagnostic only.
 
-Current testing focus: use the console as the main control surface. Start with
-`ptd cockpit`, label the run with `ptd session <short-test-name>`, use
+Current testing focus: prove the Piastre-in-toolbelt path has negligible
+gameplay impact before changing PTD behavior again. Use the console as the main
+control surface, label the run with `ptd session <short-test-name>`, use
 `ptd mark` before important in-game changes, then run the relevant scout
-command.
+command. For gameplay-impact passes, start
+`scripts/Start-PTDPerfCapture.ps1` from the repo root so Codex can compare
+CPU/memory samples against PTD log markers and any "this felt laggy" notes.
 Check `ptd cockpit` again after each scout. End with `ptd handoff`, then use
 Workbench Logs > Copy + Prepare Analysis.
 
 ## Test Flow
 
 1. Install the current staged build and restart Windrose.
-2. Run `ptd triggers` to review the active Conquistador's Helmet registry target.
-3. Open Character Info and press `F7` once, or run `ptd effects`.
-4. Run `ptd triggers` again and confirm the trigger observation changed from not-run/not-found to the Conquistador status signal.
-5. For Piastre display behavior, run `ptd session conquistador_trigger`, then `ptd piastre`, and hover Piastre during the watch window. Use `ptd hunt` only for the general Piastre/Guinea pass. If the trigger is not observed, the correct v0.55 result is `blocked-trigger-gate`.
-6. Run `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
+2. Start the optional CPU/memory watcher if this is a gameplay-impact pass:
+   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_toolbelt_baseline -DurationSeconds 360`.
+3. Run `ptd triggers` to review the active Conquistador's Helmet registry target.
+4. Open Character Info and press `F7` once, or run `ptd effects`.
+5. Run `ptd triggers` again and confirm whether the trigger observation is blocked or allowed.
+6. For Piastre display behavior, run `ptd session ptd_toolbelt_allowed_piastre`, then `ptd piastre`, and hover Piastre during the watch window. Use `ptd hunt` only for the general Piastre/Guinea pass. If the trigger is not observed, the correct v0.55 result is `blocked-trigger-gate`.
+7. Run `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
 
 Current evidence gate:
 
 - v0.55 trigger gating is active by default through `TRIGGER_REQUIRE_FOR_PAINT=true`.
 - The `dandinn_v055_gate_allowed_guinea` allowed pass completed with the
   Conquistador trigger observed and Guinea tooltip paint working through the
-  display-only route. The blocked no-trigger pass is still pending.
+  display-only route. A copied handoff has also shown the blocked no-trigger
+  route refusing to paint; promote that into a dedicated session note before
+  using it as release-ready evidence.
 - v0.53 lore tooltip paint is the safe path; the guarded slot badge painter crashed during the first Piastre smoke test and remains disabled by default.
 - Pass the recovery smoke test when the Conquistador trigger is observed, the Piastre or Guinea tooltip keeps the visible amount readable, appends a lore message, `ptd cockpit` reports `currency_lore=loaded themes=1` or higher, `icon-count-paint skipped reason=disabled` appears, the game does not crash, and the log still includes `no_inventory_writes=true`. Pass the blocked smoke test when the trigger is not observed and paint logs `blocked-trigger-gate`.
 - Do not re-enable the guarded badge path until a new narrow v0.52-style selector is written and tested from a throwaway plan.
+- Next design direction: keep Piastre-in-toolbelt testing tooltip-only and
+  correlate player feel with CPU/memory samples before shortening the active
+  watch or changing trigger behavior.
 
 Troubleshooting observation for long UI routes:
 
@@ -213,8 +223,9 @@ Guinea. After `ptd effects` observed the Conquistador status row,
 `ptd triggers` reported `paint_gate required=true state=allowed`, `ptd guinea`
 completed all 15 ticks through the display-only tooltip route, and the final
 cockpit/handoff markers reported `item=guinea`, `target=1`, `roots=1`,
-`display_paints=1`, and `icon_paints=0`. The blocked no-trigger pass is still
-the next proof gap.
+`display_paints=1`, and `icon_paints=0`. The next proof gap is gameplay-impact
+evidence for the common Piastre-in-toolbelt route, including CPU/memory samples
+and player feel notes.
 
 `v0.27-status-effects-ui-scout` confirmed that the Character Info effects screen
 is readable through live UI text. Useful widget classes found so far:

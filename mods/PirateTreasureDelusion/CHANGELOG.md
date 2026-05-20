@@ -1,5 +1,14 @@
 # Changelog
 
+## Test support - 2026-05-20
+
+- Added a gameplay-impact investigation route for the common Piastre-in-toolbelt
+  case, keeping PTD tooltip-only and display-only before any new runtime change.
+- Added a read-only CPU/memory capture helper in `scripts/Start-PTDPerfCapture.ps1`
+  so player feel notes can be compared with process samples and PTD log markers.
+- Recorded that toolbelt Piastre safety now includes responsiveness, CPU
+  pressure, memory growth, and no toolbar/inventory mutation evidence.
+
 ## v0.55-trigger-gated-tooltip-paint - 2026-05-18
 
 - Changed the Conquistador trigger from report-only evidence to the default

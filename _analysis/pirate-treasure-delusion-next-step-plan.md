@@ -1,120 +1,105 @@
-# Pirate Treasure Delusion Next Step Plan
+# Pirate Treasure Delusion Gameplay-Impact Investigation Plan
 
-Date: 2026-05-19
+Date: 2026-05-20
 
-Current goal: prove the `v0.55-trigger-gated-tooltip-paint` blocked path when
-the Conquistador trigger signal is absent.
+Current goal: prove the normal Piastre-in-toolbelt route stays low-impact for
+players before PTD expands beyond the current tooltip-only direction.
 
 ## Current State
 
-PTD v0.55 is already implemented and installed as the current staged runtime
-build. The installed `main.lua` hash matches the staged `main.lua`, so this
-test does not need a rebuild or reinstall before launch.
+PTD v0.55 is already a display-only UE4SS scout. It gates tooltip paint behind
+the current Conquistador status/effects signal, keeps the old slot badge painter
+disabled, and does not write inventory, save, item data, stack count, price,
+recipe, or toolbar state.
 
-Confirmed evidence:
+The next concern is not whether PTD can paint a tooltip. It is whether the
+player feels any extra cost while using a real inventory layout where Piastre is
+often kept in the toolbelt. Because Windrose can already push this machine's CPU
+near 95-100%, subjective feel is important evidence and should be correlated
+with PTD log timestamps and process samples.
 
-- Allowed path passed on Dandinn with Conquistador observed.
-- `ptd guinea` completed 15/15 gated display-only paint ticks.
-- The slot badge painter stayed disabled.
-- No save, inventory, item data, stack count, price, recipe, or slot badge
-  mutation was added.
+## Key Investigation Rules
 
-Remaining proof gap:
+- Treat Piastre in the toolbelt as the normal player case.
+- Keep the toolbelt as a display surface only, not a gameplay target.
+- Confirm PTD never tries to move, count-edit, badge-edit, auto-transfer, or
+  rewrite Piastre in the toolbar.
+- Keep the current icon/toolbelt badge painter disabled.
+- Prefer hover tooltip paint over any inventory-slot or toolbar-slot paint.
+- Use the CPU/memory watcher during gameplay-impact tests so Codex can compare
+  your "this felt laggy" notes against process samples and UE4SS/PTD markers.
 
-- Blocked path after the Conquistador trigger signal is absent.
+## CPU And Memory Watcher
 
-## Important Test Rule
+Before a gameplay-impact pass, start a read-only sampler from the repo root:
 
-The current gate uses refreshed Character Info status-row evidence, not a
-direct worn-helmet object read. A true blocked pass needs the
-`Conquistador`/`Bulwark` status signal to disappear after the test setup.
-
-For the clean blocked pass, remove Conquistador's Helmet and, if needed, remove
-enough other Conquistador armor pieces so the Character Info effects screen no
-longer shows the Conquistador/Bulwark signal.
-
-If `ptd effects` still observes the signal after the helmet is removed, stop and
-record that as useful evidence: the current trigger is status-signal based, not
-strictly helmet-slot based. Then remove the remaining set pieces or switch to a
-plain non-Conquistador setup before trying the blocked command.
-
-## Recommended Setup
-
-- Use the throwaway character Dandinn.
-- Remove Conquistador's Helmet before the run.
-- Prefer a plain non-Conquistador head item or no head item.
-- Prefer removing all Conquistador armor pieces for the first blocked proof.
-- Restart Windrose before the test if practical, so the Lua runtime state starts
-  clean instead of carrying an earlier `trigger_observed=true`.
-
-## In-Game Command Route
-
-Run these after loading Dandinn with the no-trigger setup:
-
-```text
-ptd stop
-ptd ping
-ptd session dandinn_v055_blocked_no_helmet
-ptd now
-ptd triggers
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_toolbelt_baseline -DurationSeconds 360
 ```
 
-Open Character Info / status effects, then run:
+Use a more specific label for each run, for example:
 
-```text
-ptd effects
-ptd triggers
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_toolbelt_allowed_piastre -DurationSeconds 420
 ```
 
-Expected before continuing:
+The sampler records one row per second for the Windrose process when it is
+visible to Windows. It writes ignored local files under `scratch/ptd-perf/`:
 
-```text
-trigger-observed ... observed=false
-paint_gate required=true state=blocked allowed=false reason=trigger-not-observed
-```
+- process found or missing
+- local and UTC timestamps
+- CPU percent over the last interval
+- total system CPU percent
+- cumulative process CPU seconds
+- working/private/virtual memory
+- available and total physical memory
+- thread and handle counts
+- process responding state when Windows exposes it
 
-Then open inventory/currency, hover Guinea if available, and run:
+If the game stutters, input feels delayed, tooltips feel sticky, or the CPU
+pegs, say the approximate clock time or describe when it happened. Codex can
+then line up that moment with the sampler CSV and PTD log markers.
 
-```text
-ptd guinea
-ptd now
-ptd handoff
-```
+## Test Route
 
-Use Workbench Logs > Copy + Prepare Analysis after the handoff.
+Baseline:
 
-## Pass Markers
+- Open inventory/toolbelt with Piastre visible.
+- Hover Piastre without running a PTD paint command.
+- Do not move, split, or transfer items during this first baseline.
+- Record responsiveness, tooltip delay, stutter, and CPU/memory samples.
 
-The blocked pass is good if the log shows:
+Blocked path:
 
-- PTD loaded `v0.55-trigger-gated-tooltip-paint`.
-- `ptd ping` returned `pong`.
-- `ptd effects` completed without Lua errors.
-- `trigger-observed source=status-effect-ui target=conquistador_helmet observed=false`.
-- `ptd triggers` reported `paint_gate required=true state=blocked allowed=false reason=trigger-not-observed`.
-- `ptd guinea` refused to arm and logged `blocked-trigger-gate`.
-- The block logged `display-paint skipped reason=trigger-gate-blocked`.
-- The block logged `icon-count-paint skipped reason=trigger-gate-blocked`.
-- No new `target-tooltip-root` or `display-paint result=ok` lines appear after
-  the blocked command in the same session.
+- Remove the Conquistador trigger signal.
+- Run `ptd effects`, `ptd triggers`, and the Piastre or Guinea paint command.
+- Expected result: `blocked-trigger-gate`, `display_paints=0`,
+  `icon_paints=0`, and no meaningful extra CPU/memory pressure.
 
-## Stop Conditions
+Allowed path:
 
-Stop and do not call the blocked pass complete if:
+- Observe the Conquistador trigger signal.
+- Hover Piastre in the toolbelt.
+- Run `ptd piastre`.
+- Expected result: tooltip text only, no slot badge, no item movement, no count
+  changes, and only short bounded CPU spikes if any.
 
-- `ptd effects` still observes `Conquistador` or `Bulwark`.
-- `ptd triggers` reports `state=allowed`.
-- `ptd guinea`, `ptd piastre`, or `ptd paint` arms/runs instead of blocking.
-- A Lua error, fatal error, unhandled exception, or crash appears.
+Stress pass later:
 
-## After The User Runs It
+- First test drag/split/container transfer behavior while PTD is inactive.
+- Only after that decide whether an active-paint stress test is worth doing.
 
-After Copy + Prepare Analysis, update PTD evidence only:
+## Direction After Evidence
 
-- Add a session summary under `mods/PirateTreasureDelusion/sessions/`.
-- Update PTD README latest finding/current evidence gate.
-- Update PTD changelog.
-- Update root and manifest `mod.json` test session entries and known risk.
+If the gameplay-impact pass is clean, the safer PTD direction is:
 
-Do not change the runtime code unless the blocked test reveals stale-state,
-status-signal, or command-routing behavior that needs a fix.
+- make "stop after first successful paint" the normal player-facing behavior;
+- shorten repeated paint windows;
+- keep longer hunts as lab-only diagnostics;
+- improve debug wording so status/effect evidence, future direct equipment
+  identity evidence, and tooltip paint evidence are not conflated;
+- investigate direct single-item equipment detection separately, without
+  scanning during inventory dragging or transfer actions.
+
+No runtime code should change until the first toolbelt/performance evidence pass
+has been reviewed.
