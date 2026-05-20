@@ -1,0 +1,33 @@
+{
+  "sessionId": "2026-05-20_TradeNetwork_v005_resources_mesh_baseline",
+  "modId": "TradeNetwork",
+  "component": "TradeNetworkDrownedMerchantVisual",
+  "versionObserved": "v005-apply-crash-guard",
+  "date": "2026-05-20",
+  "releaseChannel": "lab",
+  "confidence": "runtime-confirmed",
+  "installTarget": "ue4ss-runtime",
+  "result": "mesh-step-completed-no-crash-no-visible-body-change",
+  "evidenceLabel": "local-confirmed",
+  "rawLogsCopied": false,
+  "summaryPath": "mods/TradeNetwork/sessions/2026-05-20_TradeNetwork_v005_resources_mesh_baseline/summary.md",
+  "observations": {
+    "resourcesBuyerFound": true,
+    "meshStepCompleted": true,
+    "setSkeletalMeshChanged": 0,
+    "visibleBodyChanged": false,
+    "boothStillWorked": true,
+    "restoreCompleted": true,
+    "newCrashDumpObserved": false,
+    "clayPurchaseConsumedPiastrePlayerObserved": true,
+    "naturalResourcesTimedOrderUiObserved": true,
+    "clayArrivesAsTraderUiCargo": true,
+    "clayArrivesAsBoxes": true,
+    "clayBoxOpenedOutputObserved": "50 Clay, displayed as 40 plus 10 by user observation",
+    "currencyBeforeAfterLogged": false,
+    "deliveryTimerLogged": false,
+    "deliveredBoxPathLogged": false,
+    "shipInventoryChecked": false,
+    "purchaseAuthorityChecked": false
+  }
+}

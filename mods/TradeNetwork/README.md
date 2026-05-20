@@ -137,8 +137,9 @@ Safety defaults:
 Current evidence gate:
 
 - Do not build the economy package yet.
-- Test the v005 drowned merchant visual helper before adding new visual code.
+- v005 Resources booth visual helper test completed on 2026-05-20: `SetSkeletalMesh` reached `mesh-step-end` with `changed=0`, did not crash, left the booth visually unchanged, and booth interaction still worked.
 - Keep the economy route in FModel/Agent/UE4SS evidence mode until one exact vendor stock, price/cost, purchase authority, and currency source path is proven.
+- Project-owner note on 2026-05-20 says merchants already sell Clay by default, and the v005 visual session observed a Clay purchase consuming Piastre. Treat `DA_RD_CID_TradeOutpost_ClayT01_01` as a vanilla purchase-mechanics comparator, not as the first thing TradeNetwork is trying to add. The purchase route is a timed order/container flow, not instant inventory delivery: order size creates boxes, the order waits behind a delivery timer, the boxes arrive in the trader UI, and the player must take/open them. Duplicate stack behavior, ship inventory behavior, and authority remain unresolved.
 - Keep Agent currency evidence read-only; do not touch duplicate currency stacks, ship inventory, saves, or item counts as part of TradeNetwork.
 - Keep mobile-safe `tn` commands read-only/log-only. Apply, restore, rebuild, disable, and enable stay desktop-only lab actions.
 
@@ -173,12 +174,13 @@ Before implementation, prove the smallest useful slice:
 - Find one exact vendor or trade surface. Current strongest route: Trade Outpost/resource trader, not the generic merchant alone.
 - Linked static outpost route: `/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources`, `/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Food`, `/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Animals`, `/Game/UI/System/HFSM/OverlayUI/Meta/Craft/BP_HFSM_Trade_Outpost`, `/Game/UI/META/Crafting/Generic/DA_CraftParams_Outpost`, and `/Game/UI/META/Crafting/Trade/WBP_CraftTrade_Outpost_Screen`.
 - Find one existing vendor stock list. Current candidate chain: `/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_TradeContact_Resources`, trade-outpost recipes under `/R5BusinessRules/Recipes/Economy/HandymanNew/`, candidate items creator `/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Resources`, and candidate loot/stock output table `/R5BusinessRules/LootTables/ConsumableContainer/TradeGoods/DA_LT_TradeOutpost_ClayT01`.
-- Find one item price or trade-value source. Current tiny candidate: `/R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01`.
+- Find one item price or trade-value source. Current baseline comparator: `/R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01`.
+- Use Clay as the first vanilla baseline if the controlled session confirms the project-owner note that merchants already sell Clay by default. That baseline should test purchase mechanics before any stock change.
 - Map the exact purchase cost source: cost item path, cost quantity field, source inventory group, output inventory group, and whether Piastre/Guinea are used directly.
 - Map progression and unlocks. Current linked sources: `/Game/Gameplay/Scenario/Player/RecipeOutpostProgression/SC_RecipeOutpostProgression_Giver` and `/Game/Gameplay/Scenario/Player/RecipeLootUnlock/SC_RecipeLootUnlock_Researcher`.
 - Determine whether vendor purchase validation is host/server authoritative. Current status: unresolved from static exports; needs runtime or controlled host/client evidence.
 
-Do not build until the trade-outpost item, recipe, items-creator, build-recipe, loot-table, and currency/cost fields are readable or runtime-confirmed, purchase authority is known, duplicate currency stack behavior is understood, ship inventory remains untouched unless explicitly proven as the source, and the first test changes one tiny vendor target.
+Do not build until the trade-outpost item, recipe, items-creator, build-recipe, loot-table, and currency/cost fields are readable or runtime-confirmed, purchase authority is known, duplicate currency stack behavior is understood, ship inventory remains untouched unless explicitly proven as the source, and the first package changes one tiny vendor target. Clay should be tested first as an existing vanilla sale/comparator, not as proof that TradeNetwork can add new stock.
 
 ## Next Discovery Slice
 
@@ -203,7 +205,8 @@ Targeted export or inspection is needed for these exact assets before any staged
 
 - Install sessions and gameplay test sessions must be separate.
 - First gameplay proof should use a controlled private/local session.
-- For the v005 visual helper, record `tn cockpit`, a target-specific `tn report-*`, `tn mark before_visual_apply`, the matching `tn apply-*`, `mesh-step-begin/end`, crash/no-crash status, `tn restore`, and `tn handoff`.
+- The v005 Resources visual helper proved the mesh-step path can complete without crashing, but the body did not visually change. Do not call the visual proof successful yet.
+- Use the default Clay sale as the next dedicated economy baseline to test Piastre/Guinea consumption, delivery timer behavior, order-size boxes, take-from-trader behavior, opened box output, duplicate stacks, ship inventory behavior, and purchase authority without changing stock.
 - Test at least one vendor expected to sell each resource group.
 - Record item names, quantities, prices, purchase success, crash status, and rollback result.
 - Record which currency item or wallet source was consumed, whether duplicate currency stacks changed, and whether ship inventory stayed unchanged.

@@ -1,5 +1,18 @@
 # Changelog
 
+## v010-resources-mesh-baseline - 2026-05-20
+
+- Recorded the v005 Resources booth visual test: `SetSkeletalMesh` completed with `changed=0`, no crash, no visible drowned body change, and booth interaction still worked.
+- Recorded that default Clay purchase consumed Piastre as player-observed baseline evidence, while keeping duplicate stacks, ship inventory, and purchase authority unresolved.
+- Recorded the Natural Resources trader order flow from the user-provided screenshot: available orders, order-size buttons, delivery timer/current state, delayed cargo pickup, and Clay boxes that open into 50 Clay split as 40 plus 10.
+- Added a session summary under `sessions/2026-05-20_TradeNetwork_v005_resources_mesh_baseline/`.
+
+## v009-clay-baseline-note - 2026-05-20
+
+- Reframed Clay 01 as an existing default-sale baseline for observing purchase mechanics, not as the first item TradeNetwork needs to add.
+- Added the next post-v005 economy test focus: Piastre/Guinea consumption, duplicate currency stacks, ship inventory behavior, and purchase authority.
+- Kept the economy package blocked until a controlled baseline session and exact R5BusinessRules field proof exist.
+
 ## v008-polish-scope-marker - 2026-05-17
 
 - Clarified that `isInstallable=true` currently applies only to the staged drowned-merchant visual lab helper.

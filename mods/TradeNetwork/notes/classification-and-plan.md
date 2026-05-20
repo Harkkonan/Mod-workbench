@@ -59,6 +59,7 @@ Current lab visual proof:
 - Safety controls: startup apply off by default, mesh-only first apply, composite params off by default, material override off by default, render refresh/rebuild methods off by default, `F8` log status, `F9` manual apply, `F10` report, `F11` restore current-run visual fields, `F7` disable further apply passes, `F12` reserved for Steam screenshots, read-only trade UI portrait scout, and allowlisted `tn` dashboard commands.
 - Bridge policy: Mobile/LAN is limited to read-only or log-label commands such as cockpit, status, assets, report, and portrait/UI scout. Visual mutation commands such as apply, rebuild, restore, disable, and enable are desktop-only lab actions.
 - Default animation choice: preserve passive buyer standing idle. `ABP_Drowned` is configured but disabled until a controlled test proves it does not require AI-side state.
+- Latest result: 2026-05-20 Resources booth v005 test completed `SetSkeletalMesh` with `changed=0`, no crash, no visible body change, and booth interaction still worked. Treat this as a safe mesh-step/no-visual-change proof, not a visual success.
 - Explicit non-target: do not use `BP_Mob_Drowned_Naked` as the booth child actor because that full mob class carries AI, combat, faction, death, movement, and loot behavior.
 
 ## Drowned Merchant Booth Visual Route - 2026-05-17
@@ -233,9 +234,9 @@ Required findings:
 - Price or trade-value source: candidate found, `/R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01`; exact price/quantity fields are not readable in the current export set.
 - Output or quantity source: candidate found, `/R5BusinessRules/LootTables/ConsumableContainer/TradeGoods/DA_LT_TradeOutpost_ClayT01`, class `R5BLLootParams` from prior runtime scout evidence; exact fields are not readable in the current export set.
 - Progression/unlock sources: linked readable exports found for `/Game/Gameplay/Scenario/Player/RecipeOutpostProgression/SC_RecipeOutpostProgression_Giver` and `/Game/Gameplay/Scenario/Player/RecipeLootUnlock/SC_RecipeLootUnlock_Researcher`.
-- Currency/cost proof: unresolved. Piastre and Guinea are confirmed save-facing item paths, but the Trade Outpost purchase path still needs proof of cost item, cost quantity field, source inventory group, output inventory group, and duplicate-stack behavior.
+- Currency/cost proof: unresolved. Piastre and Guinea are confirmed save-facing item paths, but the Trade Outpost purchase path still needs proof of cost item, cost quantity field, source inventory group, output inventory group, and duplicate-stack behavior. Project-owner note on 2026-05-20 says the merchants already sell Clay by default, so Clay should be used as the first vanilla purchase baseline rather than described as the first item TradeNetwork needs to add.
 - Authority proof: unresolved. Static exports show trade UI and replicated UI/marker evidence, but not the authoritative purchase validation path.
-- Tiny test target: candidate is clay, `/R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01`, paired with `/R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01`.
+- Vanilla baseline target: Clay, `/R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01`, paired with `/R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01`. Use it to observe default Piastre/Guinea or wallet consumption, stack behavior, ship-inventory behavior, and purchase authority before choosing the first actual replacement/addition target.
 
 Output:
 
@@ -243,7 +244,29 @@ Output:
 - Add relationship records to `notes/asset-name-relationship-targets.md`.
 - Keep confidence at `candidate` until static links or runtime evidence justify promotion.
 
-Discovery Pass 1 status: strengthened but still blocked from build. The exact outpost UI, trader building, progression, and unlock assets are now linked from readable exports. The individual R5BusinessRules item, recipe, items-creator, build-recipe, loot-table, and currency/cost fields are still not readable in the current export set, duplicate currency stack behavior is unknown, ship-inventory behavior is unknown, and authority is not proven. Do not build yet.
+Discovery Pass 1 status: strengthened but still blocked from build. The exact outpost UI, trader building, progression, and unlock assets are now linked from readable exports. The individual R5BusinessRules item, recipe, items-creator, build-recipe, loot-table, and currency/cost fields are still not readable in the current export set, duplicate currency stack behavior is unknown, ship-inventory behavior is unknown, and authority is not proven. Clay is now framed as an existing default sale/comparator, not as an added-stock proof. Do not build yet.
+
+## Post-v005 Economy Baseline - 2026-05-20
+
+Once the v005 drowned merchant visual helper test is complete or paused with a handoff, run a no-mod/default-economy Clay purchase baseline before building any economy package.
+
+Purpose:
+
+- Confirm the actual player-facing purchase surface for an existing default sale.
+- Prove whether the purchase consumes Piastre, Guinea, another DID item, a wallet-like value, or recipe cost fields.
+- Observe duplicate currency stack behavior without merging, normalizing, topping up, or editing stacks.
+- Record whether ship inventory changes or remains untouched.
+- Look for purchase authority evidence from logs, UI route, host/client behavior, or bounded read-only scouts.
+
+Clay remains useful because it is already available by default. That makes it a safe comparator for the transaction path, not the first TradeNetwork item to add.
+
+Update after the first v005 Resources run:
+
+- Player observed a Clay purchase consumed Piastre after `tn mark before_visual_apply`.
+- The visual helper logs do not contain before/after currency stack, ship inventory, or authority evidence because that helper is not an economy scout.
+- User-provided screenshot showed the Natural Resources merchant order UI has an `Available orders` list, `Order size` choices, a delivery timer, an `Another order in progress` blocker, and a `Current state` panel for en-route cargo. This means the default route is a timed order/container flow, not instant item delivery.
+- User observation for Clay: delivered cargo arrives back in the trader UI as boxes. One Clay box opens into 50 Clay and currently appears as a stack of 40 plus a stack of 10; ordering 10 boxes yields 50 Clay each time a box is opened. Treat the 40/10 split as a likely stack-cap clue until a dedicated baseline confirms it.
+- A dedicated economy baseline still needs read-only before/after evidence.
 
 ## Targeted Export Needed
 
@@ -260,7 +283,7 @@ Before creating staged economy files, inspect or re-export these exact assets:
 - `/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Animals`
 - `/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Animals`
 
-The export goal is to identify the owning stock relationship, purchase cost fields, output quantity fields, build/progression gates, and whether the clay `_01` recipe is a safe tiny test row.
+The export goal is to identify the owning stock relationship, purchase cost fields, output quantity fields, build/progression gates, and whether the clay `_01` recipe is a safe default-sale comparator for the first transaction-path test.
 
 Currency comparison exports or runtime target checks:
 

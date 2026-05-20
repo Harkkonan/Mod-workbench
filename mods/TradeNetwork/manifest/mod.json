@@ -4,7 +4,7 @@
   "displayName": "TradeNetwork",
   "author": "Brian",
   "version": "0.1.0",
-  "workbenchBuild": "v007-apply-crash-guard",
+  "workbenchBuild": "v010-resources-mesh-baseline",
   "modType": "hybrid",
   "summary": "Planning workspace for making natural resources, animal products, and food purchasable from vendors, strengthened with currency/Character Editor target mapping plus a lab-only drowned trader booth visual proof and console/dashboard bridge.",
   "game": "Windrose",
@@ -12,7 +12,7 @@
   "releaseChannel": "lab",
   "confidence": "candidate",
   "createdUtc": "2026-05-16T00:00:00Z",
-  "updatedUtc": "2026-05-17T00:00:00Z",
+  "updatedUtc": "2026-05-20T00:00:00Z",
   "isInstallable": true,
   "packageReady": false,
   "installableScope": "staged-ue4ss-visual-lab-helper-only",
@@ -142,7 +142,7 @@
     {
       "assetPath": "/R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01",
       "class": "unknown-cache-only",
-      "changeSummary": "Candidate first tiny test target: clay trade-outpost purchase recipe/row for quantity tier 01. Needs readable export or runtime confirmation before build.",
+      "changeSummary": "Candidate default-sale baseline: project-owner note on 2026-05-20 says merchants already sell Clay by default, so use this row to observe vanilla purchase mechanics before choosing the first actual added/replacement target. Needs readable export or runtime confirmation before build.",
       "confidence": "candidate",
       "evidence": "ObjectInspectorAssetsCache PackageName match"
     },
@@ -618,7 +618,7 @@
       "Identify any progression, boss, permit, recipe, discovery, delivery timer, package/container, or opened-output fields involved in the target.",
       "Determine whether vendor purchase validation is host/server authoritative.",
       "Inspect or re-export the exact trade-outpost recipe, item, items-creator, and loot-table assets so fields and classes are known before editing.",
-      "Confirm DA_RD_CID_TradeOutpost_ClayT01_01 is safe as the first tiny vendor/item test target."
+      "Confirm DA_RD_CID_TradeOutpost_ClayT01_01 is safe as a default-sale baseline for Piastre/Guinea consumption, order timer behavior, delivered boxes, opened-box output, stack behavior, ship inventory behavior, and authority before choosing the first actual vendor/item build target. The 2026-05-20 visual session observed Clay consuming Piastre and user-reported Clay boxes opening into 50 Clay, but did not log stack, ship inventory, or authority evidence."
     ]
   },
   "dependencies": [],
@@ -644,7 +644,13 @@
       "reason": "A future cooked Blueprint visual override would conflict with other mods that override BP_AnimatedActor_Buyer_01, BP_AnimatedActor_Buyer_02, or BP_AnimatedActor_Buyer_03."
     }
   ],
-  "testSessions": [],
+  "testSessions": [
+    {
+      "sessionId": "2026-05-20_TradeNetwork_v005_resources_mesh_baseline",
+      "summaryPath": "mods/TradeNetwork/sessions/2026-05-20_TradeNetwork_v005_resources_mesh_baseline/summary.md",
+      "result": "v005 Resources SetSkeletalMesh completed with changed=0, no crash, no visible body change, booth still worked; Clay purchase consumed Piastre by player observation only; screenshot/user note shows timed order UI and Clay boxes opening into 50 Clay"
+    }
+  ],
   "knownRisks": [
     "The staged UE4SS files are only the lab drowned-merchant visual helper; the TradeNetwork economy package is still not package-ready.",
     "Do not build or publish economy files until sourceAssets contains build-approved cooked paths and one tiny vendor test target is selected.",
@@ -656,6 +662,7 @@
     "Ship inventory can contain currency-like stacks in Character Editor output; TradeNetwork must prove the purchase source before touching or relying on ship inventory.",
     "Character Editor research is mapping evidence only. Do not call the editor API, commit raw save dumps, or use save mutation as the TradeNetwork release route.",
     "Visible prices may be driven by Piastre/Guinea item paths, another currency item, a wallet-like component, recipe cost fields, or UI view models; the exact route is not proven.",
+    "Natural Resources trader purchases appear to be timed orders that deliver boxes back to the trader UI, not instant item grants; delivery timers, current-state cargo, take-from-trader behavior, unopened boxes, opened output, and stack splits need dedicated proof.",
     "The local FModel evidence root is an older/private project path outside this workspace; keep ignored Workbench settings deliberate or research requests will lose static coverage.",
     "Broad asset-request terms such as package, stock, and recipe are noisy against Unreal JSON metadata; prefer exact TradeOutpost, Trader, UI, and asset-name fragments.",
     "Adding new market rows may leave save or uninstall behavior unproven; first proof should replace one existing row.",

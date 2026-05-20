@@ -80,15 +80,27 @@ The first proof should answer this exact chain before any package:
 ```text
 visible market route: strongest current candidate is Trade Outpost/resource trader
 owning permit or contract:
-existing row to replace:
-original sold item:
+default baseline row: Clay, because the project owner reports merchants already sell it by default
+original sold item: Clay
+baseline purchase cost:
+baseline purchase quantity:
+order size options:
+delivery timer:
+current state / en-route cargo panel:
+take-from-trader step:
+delivered box item:
+opened box output and stack split:
+Piastre/Guinea/wallet/recipe cost source:
+duplicate currency stack behavior:
+ship inventory before/after:
+purchase authority evidence:
+existing row to replace after baseline:
 replacement sold item:
 price field:
 quantity or package output field:
 delivery or restock timing field:
 progression or unlock field:
-host/server authority evidence:
 rollback behavior:
 ```
 
-The first gameplay package should change one tiny existing row and be reversible by removing only listed files.
+The first economy test after v005 visual proof can be a no-mod Clay baseline. The first gameplay package should still change one tiny existing row and be reversible by removing only listed files. Because the Natural Resources route uses timed orders and delivered boxes, future tests must record both the order row and the post-timer cargo/container behavior.

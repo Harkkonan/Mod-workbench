@@ -123,7 +123,8 @@ permitOrUnlockGate:
 deliveryOrRestockFields:
 replacementRowCandidate:
 containerOrPackageOutput:
-tinyTestTarget:
+baselinePurchaseTarget:
+firstActualBuildTarget:
 confidence:
 nextAction:
 ```
@@ -135,6 +136,11 @@ vendorAsset: strongest current route is Trade Outpost/resource trader; generic m
 vendorAssetClass: R5BuildingItem and BlueprintGeneratedClass linked for trader building path
 vendorStockList: candidate chain: /Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources, /R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Resources, /R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_TradeContact_Resources, /R5BusinessRules/Recipes/Economy/HandymanNew/*, and /R5BusinessRules/LootTables/ConsumableContainer/TradeGoods/DA_LT_TradeOutpost_ClayT01
 stockRowsOrEntries: candidate clay entries include /R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01, _02, _05, and _10 from ObjectInspectorAssetsCache; candidate output/quantity table /R5BusinessRules/LootTables/ConsumableContainer/TradeGoods/DA_LT_TradeOutpost_ClayT01 from prior R5BLLootParams runtime evidence
+defaultSaleBaseline: project-owner note on 2026-05-20 says merchants already sell Clay by default; confirm in a controlled session and use Clay as a vanilla purchase-mechanics comparator, not as proof of added stock
+defaultClayPurchaseObserved: project-owner observed a Clay purchase consuming Piastre during the 2026-05-20 v005 Resources visual session; treat as player-observed baseline evidence only until before/after stacks and authority are recorded
+orderFlowObserved: user-provided screenshot on 2026-05-20 shows Merchant: Natural Resources with Available orders, Order size buttons, Price, Delivery time, Another order in progress, Current state, En Route to Collect Cargo, Cancel, and Take all UI surfaces
+delayedCargoModel: user observed Clay arrives later in the trader UI and must be taken from the merchant after the timer completes; not an instant inventory grant
+boxOutputObserved: user observed Clay arrives in boxes; each opened Clay box gives 50 Clay, displayed as 40 plus 10 when opened; ordering 10 boxes gives 50 per opened box
 itemPriceOrTradeValueSource: /R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01
 priceFieldsOrRows: unresolved; individual recipe JSON export was not present in the current FModel export set
 priceCurrencyItem: unresolved; compare against Piastre, Guinea, wallet-like components, and recipe cost fields
@@ -152,9 +158,59 @@ permitOrUnlockGate: linked unlock/progression sources are SC_RecipeOutpostProgre
 deliveryOrRestockFields: unresolved; delivery timer or restock timing may be separate from item/price rows
 replacementRowCandidate: unresolved; first build should replace one existing trade/contract row rather than adding a new row until save/remove behavior is proven
 containerOrPackageOutput: unresolved; if a sold item is a package/container, record both the sold container and the opened output/quantity
-tinyTestTarget: Clay 01 trade-outpost purchase candidate, /R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01 with item /R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01
+baselinePurchaseTarget: Clay 01 default trade-outpost purchase candidate, /R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01 with item /R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01
+firstActualBuildTarget: unresolved; choose after the Clay baseline proves cost fields, output fields, stack behavior, ship inventory behavior, and authority
 confidence: linked for outpost UI/building/progression assets; candidate for exact R5BusinessRules item/recipe/items-creator/loot-table fields
-nextAction: inspect or re-export the R5BusinessRules trade-outpost item/recipe/items-creator/loot-table assets, then run a bounded runtime/host-client authority check before building
+nextAction: after v005 visual testing, run a default Clay purchase baseline for Piastre/Guinea consumption, duplicate stacks, ship inventory behavior, and authority; inspect or re-export the R5BusinessRules trade-outpost item/recipe/items-creator/loot-table assets before building
+```
+
+## Default Clay Purchase Baseline - 2026-05-20
+
+Evidence label: `unverified` until captured in a controlled session.
+
+Project-owner note: merchants already sell Clay by default. Use this as the next economy test after the v005 visual helper, because it lets TradeNetwork observe the vanilla transaction path without changing stock.
+
+Record:
+
+```text
+visibleSurface:
+visibleClayListingName:
+visibleClayQuantity:
+visibleClayPrice:
+orderSizeOptions:
+deliveryTimer:
+currentStatePanel:
+arrivalPickupSurface:
+boxItemName:
+boxesPerOrderSize:
+openedBoxOutput:
+openedBoxStackSplit:
+priceConsumesPiastre:
+priceConsumesGuinea:
+priceConsumesOtherDidItem:
+priceConsumesWalletLikeValue:
+recipeCostFieldObserved:
+characterCurrencyStacksBeforeAfter:
+duplicateStackConsumptionBehavior:
+shipInventoryBeforeAfter:
+purchaseAuthorityEvidence:
+saveReloadResult:
+notes:
+```
+
+Current partial result:
+
+```text
+priceConsumesPiastre: player-observed yes during 2026-05-20 v005 Resources visual session
+deliveryTimer: user screenshot shows a timed order flow; exact Clay timer still needs item-selected baseline confirmation
+orderSizeOptions: screenshot shows x1, x2, x5, x10 order buttons
+arrivalPickupSurface: user observed delivered Clay boxes arrive in the trader UI and must be taken after the timer
+openedBoxOutput: user observed one Clay box opens into 50 Clay
+openedBoxStackSplit: user observed 50 Clay appears as 40 plus 10, likely revealing a stack cap; needs controlled confirmation
+characterCurrencyStacksBeforeAfter: unresolved; not logged by TradeNetworkDrownedMerchantVisual
+duplicateStackConsumptionBehavior: unresolved
+shipInventoryBeforeAfter: unresolved
+purchaseAuthorityEvidence: unresolved
 ```
 
 Runtime scout evidence target:
