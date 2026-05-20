@@ -6,6 +6,7 @@
 - PTD now accepts `message=`, `directMessage=`, `loreMessage=`, or `currencyLoreMessage=` from the market state file and uses it as the display-only tooltip lore line while preserving the normal trigger gate and paint route.
 - This is intended for Whale and Drowned Merchant integration: Whale can provide `Every ship is a whale until sunrise.` without PTD changing real currency, prices, saves, rewards, item data, or inventory.
 - Preserved the v0.57.1 disabled helmet scout, v0.56.1 stop-after-first-paint tooltip watch, disabled slot badge painter, and no-inventory-write posture.
+- Runtime-confirmed the Whale bridge: after `whale lore`, PTD used `pool=direct-market-state` and painted Piastre tooltip text with `Every ship is a whale until sunrise.`, ending at `display_paints=2`, `icon_paints=0`, and `no_inventory_writes=true`.
 
 ## v0.57.1-helmet-scout-disabled - 2026-05-20
 

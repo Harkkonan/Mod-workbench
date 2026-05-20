@@ -10,7 +10,7 @@
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
-  "confidence": "candidate",
+  "confidence": "runtime-confirmed",
   "createdUtc": "2026-05-14T00:00:00Z",
   "updatedUtc": "2026-05-20T00:00:00Z",
   "installTargets": [
@@ -512,7 +512,7 @@
     {
       "sessionId": "2026-05-20_PirateTreasureDelusion_v0.58_connected_lore_state",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-20_PirateTreasureDelusion_v0.58_connected_lore_state/summary.md",
-      "result": "prepared-pending-connected-lore-state-smoke-test"
+      "result": "loaded-whale-direct-lore-piastre-tooltip-completed-display-only"
     },
     {
       "sessionId": "2026-05-20_PirateTreasureDelusion_v0.57.1_helmet_crash_recovery",

@@ -58,7 +58,7 @@ Stop conditions:
 - Windrose crashes, stalls badly, or a new crash dump appears.
 
 Result:
-Partial in-game pass, bridge write not yet tested.
+Pass for the display-only PTD currency lore state bridge.
 
 Observed route:
 
@@ -66,7 +66,18 @@ Observed route:
 whale ping
 whale cockpit
 whale session v011 via Workbench bridge
+ptd effects
+ptd triggers
+hover Guinea
+ptd guinea
+ptd handoff
 whale handoff
+whale lore
+hover Piastre
+ptd piastre
+ptd handoff
+whale handoff
+Workbench Logs > Copy + Prepare Analysis
 ```
 
 Evidence:
@@ -75,17 +86,28 @@ Evidence:
 - The short session command succeeded through the Workbench bridge:
   `last=whale session v011 result=ok:session-set`.
 - Whale handoff completed with `session=v011`.
+- `whale lore` wrote the PTD-compatible state file:
+  `currency-lore-state written path=.../PirateTreasureDelusion/Scripts/CurrencyLoreMarketState.txt state=rareOffering offering=Every ship is a Whale message=Every ship is a whale until sunrise.`
+- Whale status/cockpit then reported:
+  `Currency lore bridge: status=written result=written`.
+- PTD v0.58 consumed the state through its connected-lore path:
+  `pool=direct-market-state id=WR_EveryShipIsAWhale message=Every ship is a whale until sunrise.`
+- The user visually confirmed the Piastre tooltip showed
+  `Every ship is a whale until sunrise.`
+- PTD's Piastre handoff reported
+  `display_paints=2`, `icon_paints=0`, and `paint_gate=allowed`.
+- PTD also logged `no_inventory_writes=true` and
+  `icon-count-paint skipped reason=disabled`.
 
-Not proven:
-- `whale lore` did not run in this copied log.
-- Whale reported `Currency lore bridge: status=not-run result=<none>`.
-- No `currency-lore-state written` marker appeared.
-- No PTD `direct-market-state` or `currency-lore direct-message` marker
-  appeared.
+Still not proven:
 - No `whale discover`, `whale ui`, `whale arm`, reward tracking, or grant path
-  was tested.
+  was tested in this pass.
+- The real Whale reward multiplier remains gated behind future stable
+  Piastre/Guinea UI correlation and tracked-slot evidence.
 
 Outcome:
-The v011 mod loaded and the short session label works. The actual PTD state-file
-bridge remains pending. The next focused test should queue or enter
-`whale lore`, confirm the state write, then run the PTD trigger/tooltip route.
+The v011 lore bridge is runtime-confirmed as display-only integration with PTD:
+Whale can write the state file and PTD can show the Whale line on a currency
+tooltip without reward grants, inventory writes, save edits, or slot badge
+paint. The next focused Whale step is `whale ui` correlation while hovering
+Piastre/Guinea; do not arm the reward path from this lore pass alone.

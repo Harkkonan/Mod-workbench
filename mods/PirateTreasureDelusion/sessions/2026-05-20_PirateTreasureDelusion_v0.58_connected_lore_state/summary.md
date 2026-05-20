@@ -48,7 +48,7 @@ Stop conditions:
 - Windrose crashes or stalls badly.
 
 Result:
-Partial in-game pass, not a full connected-lore pass.
+Pass for the display-only Whale connected-lore bridge.
 
 Observed route:
 
@@ -63,6 +63,11 @@ ptd effects
 ptd triggers
 hover Guinea
 ptd guinea
+ptd handoff
+whale handoff
+whale lore
+hover Piastre
+ptd piastre
 ptd handoff
 whale handoff
 Workbench Logs > Copy + Prepare Analysis
@@ -83,19 +88,37 @@ Evidence:
   `item=guinea target=1 roots=1 display_paints=1 icon_paints=0`.
 - The treasure watch stopped after the first paint:
   `treasure_hunt=idle ... successes=1 last=painted-stop`.
+- Whale later wrote the direct lore state:
+  `currency-lore-state written ... state=rareOffering offering=Every ship is a Whale message=Every ship is a whale until sunrise.`
+- `ptd piastre` then used the connected lore line with the trigger gate still
+  allowed:
+  `paint-gate allowed ... reason=trigger-observed target=piastre`.
+- PTD found two Piastre tooltip roots and painted both visible amount TextBlocks:
+  `target-tooltip-root 01 item=piastre`,
+  `target-tooltip-root 02 item=piastre`, and
+  `display-paint complete painted=2`.
+- The painted text stayed readable and appended the Whale line:
+  `9,999 - Every ship is a whale until sunrise.` and
+  `1,948 - Every ship is a whale until sunrise.`
+- PTD handoff reported:
+  `last_result=item=piastre_target=2_roots=2_display_paints=2_icon_paints=0 paint_gate=allowed`.
+- PTD status reported the connected-lore source:
+  `pool=direct-market-state id=WR_EveryShipIsAWhale message=Every ship is a whale until sunrise.`
+- The paint pass stayed display-only:
+  `ui scout mode=guarded-display-and-slot-paint target=piastre no_inventory_writes=true`
+  and `icon-count-paint skipped reason=disabled`.
 
 Connected-lore result:
-- The Whale-owned direct lore state was not proven in this run.
-- Whale's handoff reported `Currency lore bridge: status=not-run`, so
-  `whale lore` did not write `CurrencyLoreMarketState.txt`.
-- PTD used a normal theme message instead of the Whale line:
-  `pool=AmountTier:drowned_merchant_default:1.0.0` and
-  `message=Kings have sailed for less.`
-- No `direct-market-state` or `currency-lore direct-message` marker appeared
-  in the copied log.
+- Confirmed. Whale v011 wrote the state file, and PTD v0.58 consumed it through
+  the `direct-market-state` pool during a trigger-gated Piastre tooltip paint.
+- This did not arm Whale, track a reward, grant Piastre, edit saves, change
+  prices, change item data, or paint inventory slot badges.
+- The earlier Guinea result remains useful as a normal-theme control from the
+  same loaded PTD build.
 
 Outcome:
-PTD v0.58 preserved the v0.56/v0.55 low-impact behavior: trigger-gated,
-display-only, stop-after-first-paint tooltip painting still works with Guinea.
-The specific Whale direct-message bridge remains pending until a run queues or
-enters `whale lore` before the PTD tooltip paint.
+PTD v0.58 is runtime-confirmed for the first Whale/PTD display-only lore bridge:
+Whale can hand PTD a short temporary lore line, and PTD can show it on the
+Piastre tooltip through the existing status/effect gate without inventory or
+save mutation. This still does not prove direct helmet identity or Whale's real
+boarding reward grant path.

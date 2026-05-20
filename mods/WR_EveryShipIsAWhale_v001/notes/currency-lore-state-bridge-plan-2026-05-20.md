@@ -2,7 +2,7 @@
 
 Date: 2026-05-20
 
-Evidence label: `local-confirmed` for repo state and prior session summaries; `unverified` for the new v011 in-game behavior until tested.
+Evidence label: `local-confirmed` for repo state, prior session summaries, and the 2026-05-20 v011 lore-bridge pass.
 
 ## Decision
 
@@ -41,3 +41,17 @@ Every ship is a whale until sunrise.
 6. Confirm PTD logs `direct-market-state` and the tooltip displays the Whale line.
 7. Run `whale lore-clear` after the test if normal Drowned Merchant market lore should resume.
 8. Do not run `whale arm` unless the tracked Piastre slot evidence is separately clean.
+
+## 2026-05-20 Result
+
+`local-confirmed`: `whale lore` wrote the PTD-compatible
+`CurrencyLoreMarketState.txt` file with `Every ship is a whale until sunrise.`,
+and PTD v0.58 displayed that line on a Piastre tooltip through
+`pool=direct-market-state`.
+
+The pass stayed display-only: PTD logged `display_paints=2`, `icon_paints=0`,
+and `no_inventory_writes=true`. Whale did not run `whale arm`, did not track a
+boarding reward, and did not grant Piastre.
+
+The next Whale evidence gate is `whale ui` correlation while hovering
+Piastre/Guinea, not the reward grant path.

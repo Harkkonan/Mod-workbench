@@ -125,12 +125,13 @@ Bridge profile summary:
 - Current watched smoke actions: `ptd effects` when refreshing trigger evidence, then `ptd piastre` or `ptd guinea` while the matching tooltip is open.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and F4/F5/F6/F7 scout equivalents when you are actively watching the game. F8/`ptd classes` is deep diagnostic only.
 
-Current testing focus: recover from the v0.57 direct-helmet crash and keep the
-safe route stable. Do not rerun the direct equipment property scout for evidence.
-Use the console as the main control surface, label the run with
-`ptd session ptd_v0571_helm_crash_recovery`, use `ptd triggers` to review the
-gate state, and use `ptd effects` only when deliberately refreshing the proven
-status/effect signal. For gameplay-impact passes, start
+Current testing focus: keep the v0.58 connected-lore route stable while leaving
+the unsafe direct helmet scout retired. Do not rerun the direct equipment
+property scout for evidence. Use the console as the main control surface, label
+the run with `ptd session ptd_v058_connected_lore_state`, use `ptd triggers` to
+review the gate state, run `whale lore` when testing the Whale bridge, then
+hover Piastre and run `ptd piastre`. Use `ptd effects` only when deliberately
+refreshing the proven status/effect signal. For gameplay-impact passes, start
 `scripts/Start-PTDPerfCapture.ps1` from the repo root so Codex can compare
 CPU/memory samples against PTD log markers and any "this felt laggy" notes.
 Check `ptd cockpit` again after each scout. End with `ptd handoff`, then use
@@ -140,13 +141,14 @@ Workbench Logs > Copy + Prepare Analysis.
 
 1. Install the current staged build and restart Windrose.
 2. Start the optional CPU/memory watcher if this is a gameplay-impact pass:
-   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v0571_helm_crash_recovery -DurationSeconds 360`.
+   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v058_connected_lore_state -DurationSeconds 360`.
 3. Run `ptd ping`, then `ptd cockpit`.
-4. Run `ptd session ptd_v0571_helm_crash_recovery`.
+4. Run `ptd session ptd_v058_connected_lore_state`.
 5. Run `ptd triggers` to confirm the safe gate state.
 6. Optional comparison only: open Character Info and run `ptd effects`, then run `ptd triggers` again.
-7. If the trigger is allowed and you are checking the proven route, hover Piastre or Guinea and run `ptd piastre` or `ptd guinea`.
-8. Run `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
+7. For Whale integration, run `whale lore` before the tooltip paint.
+8. If the trigger is allowed and you are checking the proven route, hover Piastre or Guinea and run `ptd piastre` or `ptd guinea`.
+9. Run `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
 
 Current evidence gate:
 
@@ -194,10 +196,13 @@ Current evidence gate:
 - v0.58 implementation note: connected-mod direct lore state is display-only.
   Whale or Drowned Merchant can provide a message, but PTD still owns the
   tooltip paint, trigger gate, and no-inventory-write posture.
-- v0.58 test note: the latest copied log confirmed the normal status-gated
-  Guinea tooltip paint still works with `display_paints=1`, `icon_paints=0`,
-  and stop-after-first-paint behavior. The Whale direct-message bridge remains
-  pending because `whale lore` did not run in that session.
+- v0.58 test note: the connected Whale direct-message bridge is now
+  runtime-confirmed. Whale v011 wrote `CurrencyLoreMarketState.txt`; PTD used
+  `pool=direct-market-state` to paint the Piastre tooltip with
+  `Every ship is a whale until sunrise.`, ending at `display_paints=2`,
+  `icon_paints=0`, and `no_inventory_writes=true`. The same copied log also
+  preserves the earlier normal status-gated Guinea control with
+  `display_paints=1` and `icon_paints=0`.
 
 Published performance evidence to keep with PTD:
 

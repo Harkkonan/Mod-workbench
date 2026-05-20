@@ -98,8 +98,11 @@ Use `whale lore-clear` to remove a Whale-owned state file. It refuses to clear t
 
 Current evidence gate:
 
-- First prove `whale lore` can write the PTD state file and PTD can display the Whale line without changing inventory.
-- Then prove `whale ui` can correlate a hovered Piastre/Guinea tooltip to a stable slot badge without ambiguous matches.
+- The `whale lore` bridge is runtime-confirmed: Whale wrote the PTD state file
+  and PTD v0.58 displayed `Every ship is a whale until sunrise.` on a Piastre
+  tooltip with `display_paints=2`, `icon_paints=0`, and no inventory writes.
+- Next prove `whale ui` can correlate a hovered Piastre/Guinea tooltip to a
+  stable slot badge without ambiguous matches.
 - Keep `ENABLE_DEEP_DISCOVERY=false` and `ENABLE_STATIC_PIASTRE_LOOKUP=false`.
 - Treat Character Editor Agent Piastre evidence as target mapping, not proof that a live grant is safe.
 - Do not arm or rely on reward grants until the log proves a real tracked Piastre slot, not just visible UI amount text.

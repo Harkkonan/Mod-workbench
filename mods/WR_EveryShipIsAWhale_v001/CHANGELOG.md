@@ -6,6 +6,7 @@
 - Added `whale lore`, which writes a small Pirate Treasure Delusion-compatible `CurrencyLoreMarketState.txt` file so PTD can show the display-only line `Every ship is a whale until sunrise.` on Piastre/Guinea tooltips.
 - Added `whale lore-clear`, which removes only a Whale-owned state file and skips if another provider owns the file.
 - Kept the actual reward multiplier path gated behind the existing `whale ui` / tracked-slot evidence rules; this build does not add new inventory writes.
+- Runtime-confirmed the lore bridge: `whale lore` wrote the state file, and PTD v0.58 displayed the Whale line on a Piastre tooltip with no inventory write, reward tracking, or grant path.
 
 ## Stage 5 cooked-pak review - 2026-05-17
 
