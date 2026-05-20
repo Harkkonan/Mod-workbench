@@ -6,7 +6,7 @@
   "version": "0.58.0",
   "workbenchBuild": "v0.58-connected-lore-state",
   "modType": "ue4ss-lua",
-  "summary": "Keeps display-only Piastre/Guinea tooltip lore paint gated on the proven Conquistador status/effect UI signal, disables the v0.57 ptd helm direct equipment scout after it crashed Windrose, and reads connected-mod direct lore state such as Whale's CurrencyLoreMarketState.txt line. No inventory/save mutation is added.",
+  "summary": "Keeps display-only Piastre/Guinea tooltip lore paint gated on the proven Conquistador status/effect UI signal, disables the v0.57 ptd helm direct equipment scout after it crashed Windrose, reads connected-mod direct lore state such as Whale's CurrencyLoreMarketState.txt line, and prepares a v0.58 helmet-only blocked no-effects boundary test. No inventory/save mutation is added.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
@@ -27,12 +27,13 @@
   },
   "variants": {
     "runtimeTool": "connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
-    "triggerPlan": "status-effect-ui-gate-active-direct-helmet-property-walk-disabled-after-crash",
+    "triggerPlan": "status-effect-ui-gate-active-direct-helmet-property-walk-disabled-after-crash-next-pass-helmet-only-blocked-no-effects",
     "currencyTargets": "Piastre, Guinea",
     "connectedLoreState": "Reads CurrencyLoreMarketState.txt directMessage/message/provider fields for display-only connected-mod tooltip lines.",
     "bridgeCommands": [
       "ptd ping",
       "ptd cockpit",
+      "ptd session ptd_v058_helmet_only_blocked_no_effects",
       "ptd session ptd_v058_connected_lore_state",
       "ptd session ptd_v0571_helm_crash_recovery",
       "ptd triggers",
@@ -74,7 +75,8 @@
       "ptd equipment": "scout",
       "ptd panel": "scout",
       "ptd classes": "scout"
-    }
+    },
+    "nextTest": "ptd_v058_helmet_only_blocked_no_effects: fresh restart, only Conquistador helmet if practical, no ptd effects, ptd helm disabled marker, ptd piastre should block."
   },
   "runtimeMarkers": {
     "version": "v0.58-connected-lore-state",
@@ -229,7 +231,8 @@
       "v0.57.1-helmet-scout-disabled",
       "ptd session ptd_v0571_helm_crash_recovery",
       "helmet_identity_scout=false",
-      "helmet_identity_disabled_after_crash=true"
+      "helmet_identity_disabled_after_crash=true",
+      "ptd_v058_helmet_only_blocked_no_effects"
     ]
   },
   "files": [
@@ -237,8 +240,8 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
-      "sha256": "528A948AF166EE80C79D385E1D754973C36579FBA4AD17C8455D20C8AB882827",
-      "sizeBytes": 19761
+      "sha256": "E585D2850FDCC244CA6E19AE8CA7D8849D202C6FCA583F426BEF2F804359149C",
+      "sizeBytes": 20257
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
@@ -518,6 +521,11 @@
       "sessionId": "2026-05-20_PirateTreasureDelusion_v0.57.1_helmet_crash_recovery",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-20_PirateTreasureDelusion_v0.57.1_helmet_crash_recovery/summary.md",
       "result": "loaded-helmet-scout-disabled-recovery-route-completed"
+    },
+    {
+      "sessionId": "2026-05-20_PirateTreasureDelusion_v0.58_helmet_only_blocked_no_effects",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-20_PirateTreasureDelusion_v0.58_helmet_only_blocked_no_effects/summary.md",
+      "result": "prepared-pending-in-game-test"
     }
   ],
   "knownRisks": [
@@ -544,7 +552,8 @@
     "The v0.55 trigger gate is runtime-confirmed for an allowed Guinea tooltip-paint pass after Conquistador observation; it still needs a blocked pass after removing the trigger signal.",
     "The v0.56.1 smoke pass confirmed stop-after-first-paint for Piastre, but ptd effects remains manual/test-only because previous player-feel evidence showed it can visibly stall the UI.",
     "The v0.57 ptd helm direct equipment property walk crashed immediately after reaching R5PlayerEquipment; v0.57.1 disables that command as a scout and logs disabled-after-crash only. Do not promote direct Conquistador helmet detection until a safer static/UI route is proven.",
-    "The v0.58 connected lore state path is display-only and can show stale provider text until the provider clears or overwrites CurrencyLoreMarketState.txt; do not treat provider lore as loot, inventory, or economy proof."
+    "The v0.58 connected lore state path is display-only and can show stale provider text until the provider clears or overwrites CurrencyLoreMarketState.txt; do not treat provider lore as loot, inventory, or economy proof.",
+    "The prepared v0.58 helmet-only blocked no-effects pass must run before any ptd effects refresh in that game session; otherwise the status/effect gate state may no longer represent a fresh helmet-only boundary test."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",

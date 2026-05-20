@@ -1,5 +1,15 @@
 # Changelog
 
+## Test preparation - 2026-05-20
+
+- Prepared `ptd_v058_helmet_only_blocked_no_effects` as the next PTD boundary
+  pass: fresh restart, only Conquistador helmet if practical, no `ptd effects`,
+  `ptd helm` as disabled-after-crash marker only, then hovered Piastre with
+  `ptd piastre` expected to stay blocked.
+- Updated Workbench command dropdown and Copy + Prepare Analysis wording so the
+  next PTD pass is grouped separately from the already-confirmed v0.58 Whale
+  connected-lore paint route.
+
 ## v0.58-connected-lore-state - 2026-05-20
 
 - Added connected-mod direct lore state support for `CurrencyLoreMarketState.txt`.

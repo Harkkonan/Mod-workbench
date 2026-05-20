@@ -2,9 +2,10 @@
 
 Date: 2026-05-20
 
-Current goal: use the now-confirmed v0.56/v0.56.1 stop-after-first-paint route
-as the safe baseline while PTD investigates direct helmet-only trigger
-detection.
+Current goal: recover from the v0.57 direct helmet crash while keeping the
+now-confirmed v0.56/v0.56.1 stop-after-first-paint route as the safe tooltip
+baseline. The immediate next pass is a fresh v0.58 helmet-only blocked test
+that deliberately avoids `ptd effects`.
 
 ## Current State
 
@@ -18,9 +19,11 @@ presents the current smoke path before older lab scouts.
 The v0.56.1 smoke pass confirmed one successful Piastre tooltip paint followed
 by automatic disarm with `reason=painted`. The message disappeared after the
 player moved away and returned to the tooltip, matching the live-UI-only design.
-The next concern is making the trigger more useful without adding gameplay
-cost: direct helmet-only equipment identity should replace the current
-status-effect UI gate before this becomes a normal player-facing fantasy.
+The v0.57 slice attempted `ptd helm` direct Conquistador helmet identity
+detection on bounded local equipment evidence, but the test crashed Windrose
+immediately after reaching the live `R5PlayerEquipment` object. v0.57.1 keeps
+`ptd helm` as a disabled crash marker only. The paint gate still uses the proven
+status/effect UI signal.
 
 ## Key Investigation Rules
 
@@ -66,6 +69,21 @@ then line up that moment with the sampler CSV and PTD log markers.
 
 ## Test Route
 
+Next prepared pass:
+
+- Restart Windrose so PTD starts with no remembered status/effect observation.
+- Wear only the Conquistador helmet if practical, not the full Conquistador set.
+- Do not run `ptd effects` before or during this pass; that command is useful
+  evidence, but it can freeze the UI and would invalidate a no-effects blocked
+  gate test.
+- Run `ptd ping`, `ptd cockpit`,
+  `ptd session ptd_v058_helmet_only_blocked_no_effects`, `ptd triggers`,
+  `ptd helm`, hover Piastre, `ptd piastre`, and `ptd handoff`.
+- Expected result: `ptd helm` logs only `disabled-after-crash`, the paint gate
+  stays blocked with `reason=trigger-not-observed`, `ptd piastre` logs
+  `blocked-trigger-gate`, `display_paints=0`, `icon_paints=0`, and
+  `no_inventory_writes=true`.
+
 Baseline:
 
 - Open inventory/toolbelt with Piastre visible.
@@ -80,7 +98,19 @@ Blocked path:
 - Expected result: `blocked-trigger-gate`, `display_paints=0`,
   `icon_paints=0`, and no meaningful extra CPU/memory pressure.
 
-Allowed path:
+Retired direct helmet identity path:
+
+- Equip the Conquistador helmet. If practical, avoid the full set so the
+  status/effect signal stays separate.
+- Open inventory/equipment.
+- Run `ptd session ptd_helmet_identity_v057`.
+- Run `ptd helm`.
+- Observed result: Windrose crashed after PTD logged `helmet-identity-equipment`
+  for the live `R5PlayerEquipment` object.
+- v0.57.1 response: do not rerun this evidence path. `ptd helm` now logs
+  `disabled-after-crash` only and keeps `gated_for_paint=false`.
+
+Already-proven allowed paint path:
 
 - Observe the Conquistador trigger signal.
 - Hover Piastre in the toolbelt.
@@ -119,5 +149,9 @@ After the first gameplay-impact pass, the safer PTD direction is:
 Runtime code changes for v0.56 narrowed and shortened active behavior; v0.56.1
 cleaned up the commands that guide the test. The latest smoke pass confirmed
 one successful paint, automatic disarm, no inventory writes, no slot badge
-paint, and live-UI-only tooltip behavior. The next test/design step is direct
-helmet-only trigger evidence.
+paint, and live-UI-only tooltip behavior. v0.57 showed that direct live
+equipment property walking is crash-prone; helmet-only evidence should move to
+static or UI-only routes before any future trigger promotion. The prepared
+v0.58 helmet-only blocked pass is a boundary test: it should prove that a single
+helmet does not currently open the status/effect gate and that the retired helm
+command stays safe after restart.

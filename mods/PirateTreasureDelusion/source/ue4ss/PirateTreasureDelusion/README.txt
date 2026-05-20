@@ -31,7 +31,7 @@ active.
 Connected mod integration:
 The same state file may include message= or directMessage=. PTD will use that
 short line as display-only tooltip lore while keeping the trigger gate and
-no-inventory-write behavior. Whale v011 uses this to provide:
+no-inventory-write behavior. Whale v011/v012 uses this to provide:
 Every ship is a whale until sunrise.
 
 Fantasy:
@@ -102,6 +102,23 @@ but the Workbench and README should prefer the current smoke path first.
 `ptd helm` is accepted only to record that the v0.57 direct equipment property
 walk is disabled after a crash. It does not read helmet fields and does not
 change paint gating.
+
+Next prepared route:
+After a fresh restart, wear only the Conquistador helmet if practical and do not
+run `ptd effects`. Run:
+
+ptd ping
+ptd cockpit
+ptd session ptd_v058_helmet_only_blocked_no_effects
+ptd triggers
+ptd helm
+hover Piastre
+ptd piastre
+ptd handoff
+
+Expected result: `ptd helm` logs disabled-after-crash only, the paint gate stays
+blocked with reason=trigger-not-observed, `ptd piastre` logs
+blocked-trigger-gate, display_paints=0, icon_paints=0, and no_inventory_writes=true.
 
 Long inventory/equipment screen observation:
 If you stay in inventory/equipment for a long time, then return to normal play,
@@ -207,8 +224,8 @@ What v0.58 includes:
     static tooltip, currency, equipment, and status UI targets to the console
     and log as `console-research` markers.
 35. The Workbench dashboard command list now puts the current
-    `ptd_helmet_identity_v057` route first and keeps older scout commands as
-    lab-only compatibility choices.
+    `ptd_v058_helmet_only_blocked_no_effects` route first and keeps older scout
+    commands as lab-only compatibility choices.
 36. `ptd hunt` arms a short safe treasure watch that repeats the same guarded
     display-paint scan while you hover Piastre or Guinea.
 37. `ptd stop` disarms the treasure watch. The watch logs `treasure-hunt`
@@ -263,11 +280,11 @@ What v0.58 includes:
 53. v0.56.1 is command-surface cleanup only: command handlers stay available,
     while `ptd help`, `ptd route`, cockpit next steps, README docs, and the
     Workbench dropdown point at the current low-impact smoke path first.
-54. v0.57 adds `ptd helm`, a read-only direct helmet identity scout. It samples
-    the local player equipment object, a small set of likely head/equipment
-    fields, and bounded equipment arrays for the Conquistador helmet item path
-    and tags. The result logs `helmet-identity` markers and remains
-    `gated_for_paint=false` until a later tested build deliberately promotes it.
+54. v0.57 attempted `ptd helm`, a read-only direct helmet identity scout, but
+    the live equipment property walk crashed Windrose immediately after reaching
+    R5PlayerEquipment. v0.57.1 and v0.58 keep `ptd helm` as a
+    disabled-after-crash marker only. Helmet-only trigger work must move to
+    static, UI-only, or save/editor evidence before any future promotion.
 
 What v0.20 does not do:
 - No inventory mutation.
