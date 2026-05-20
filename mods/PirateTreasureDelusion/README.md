@@ -207,6 +207,13 @@ Current evidence gate:
   `icon_paints=0`, and `no_inventory_writes=true`. The same copied log also
   preserves the earlier normal status-gated Guinea control with
   `display_paints=1` and `icon_paints=0`.
+- v0.58 follow-up note: a later `lore_retry` pass with Whale
+  `v013-ui-count-parser-guard` loaded repeated the bridge on Dandinn's visible
+  `10` Piastre tooltip. It correctly blocked before `ptd effects`, then after
+  the Character Info trigger refresh painted `10 - Every ship is a whale until
+  sunrise.` with `display_paints=2`, `icon_paints=0`, and no Lua error. That
+  pass did not run `whale ui`/`whale ui 10`, so Whale v013 UI-count parsing
+  still needs its own focused proof.
 - Next prepared pass: `ptd_v058_helmet_only_blocked_no_effects` should run
   after a fresh restart with only the Conquistador helmet equipped if practical.
   It should not run `ptd effects`; `ptd helm` should log

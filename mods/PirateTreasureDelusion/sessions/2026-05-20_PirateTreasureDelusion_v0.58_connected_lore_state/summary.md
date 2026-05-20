@@ -122,3 +122,31 @@ Whale can hand PTD a short temporary lore line, and PTD can show it on the
 Piastre tooltip through the existing status/effect gate without inventory or
 save mutation. This still does not prove direct helmet identity or Whale's real
 boarding reward grant path.
+
+Follow-up validation:
+- Time: 2026-05-20 12:17-12:23 local log time.
+- Loaded builds: Whale `v013-ui-count-parser-guard`; PTD
+  `v0.58-connected-lore-state`.
+- Session label: `lore_retry`.
+- Whale wrote the direct lore state through `whale lore`:
+  `currency-lore-state written ... provider=WR_EveryShipIsAWhale ...
+  message=Every ship is a whale until sunrise.`
+- The first PTD attempt correctly stayed blocked because the trigger had not
+  been refreshed:
+  `paint-gate blocked ... reason=trigger-not-observed target=piastre`.
+- After `ptd stop`, opening Character Info, and running `ptd effects`, PTD
+  observed the status/effect trigger with `effects reports=32 rows=11` and
+  `status=Conquistador:|Conquistador:` plus the 15% damage-resistance
+  description.
+- Final handoff reported:
+  `last_result=item=piastre target=2 roots=2 display_paints=2 icon_paints=0`,
+  `paint_gate required=true state=allowed allowed=true`, and
+  `currency_lore=loaded ... pool=direct-market-state id=WR_EveryShipIsAWhale
+  message=Every ship is a whale until sunrise.`
+- The visible tooltip amount in this pass was `10`, and the display-only text
+  became `10 - Every ship is a whale until sunrise.` on the live tooltip text.
+- No `tonumber` Lua error, fatal, crash, reward grant, inventory write, save
+  mutation, slot badge paint, or `whale arm` marker appeared in the copied log.
+- This follow-up did not run `whale ui` or `whale ui 10`, so it revalidates
+  the Whale-to-PTD lore bridge but does not prove the Whale v013 UI count
+  parser guard.

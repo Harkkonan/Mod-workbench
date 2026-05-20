@@ -515,7 +515,7 @@
     {
       "sessionId": "2026-05-20_PirateTreasureDelusion_v0.58_connected_lore_state",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-20_PirateTreasureDelusion_v0.58_connected_lore_state/summary.md",
-      "result": "loaded-whale-direct-lore-piastre-tooltip-completed-display-only"
+      "result": "loaded-whale-direct-lore-piastre-tooltip-revalidated-with-v013-ten-piastre-display-only"
     },
     {
       "sessionId": "2026-05-20_PirateTreasureDelusion_v0.57.1_helmet_crash_recovery",
@@ -553,7 +553,8 @@
     "The v0.56.1 smoke pass confirmed stop-after-first-paint for Piastre, but ptd effects remains manual/test-only because previous player-feel evidence showed it can visibly stall the UI.",
     "The v0.57 ptd helm direct equipment property walk crashed immediately after reaching R5PlayerEquipment; v0.57.1 disables that command as a scout and logs disabled-after-crash only. Do not promote direct Conquistador helmet detection until a safer static/UI route is proven.",
     "The v0.58 connected lore state path is display-only and can show stale provider text until the provider clears or overwrites CurrencyLoreMarketState.txt; do not treat provider lore as loot, inventory, or economy proof.",
-    "The prepared v0.58 helmet-only blocked no-effects pass must run before any ptd effects refresh in that game session; otherwise the status/effect gate state may no longer represent a fresh helmet-only boundary test."
+    "The prepared v0.58 helmet-only blocked no-effects pass must run before any ptd effects refresh in that game session; otherwise the status/effect gate state may no longer represent a fresh helmet-only boundary test.",
+    "The 2026-05-20 lore_retry pass revalidated Whale-to-PTD direct lore with Whale v013 loaded, but it did not run whale ui or whale ui 10; keep Whale v013 UI-count parser proof separate."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",
