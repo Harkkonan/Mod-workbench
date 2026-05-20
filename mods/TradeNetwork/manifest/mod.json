@@ -4,7 +4,7 @@
   "displayName": "TradeNetwork",
   "author": "Brian",
   "version": "0.1.0",
-  "workbenchBuild": "v011-clay-order-baseline",
+  "workbenchBuild": "v012-scout-runtime-asset-pass",
   "modType": "hybrid",
   "summary": "Planning workspace for making natural resources, animal products, and food purchasable from vendors, strengthened with currency/Character Editor target mapping plus a lab-only drowned trader booth visual proof and console/dashboard bridge.",
   "game": "Windrose",
@@ -12,7 +12,7 @@
   "releaseChannel": "lab",
   "confidence": "candidate",
   "createdUtc": "2026-05-16T00:00:00Z",
-  "updatedUtc": "2026-05-20T21:00:00Z",
+  "updatedUtc": "2026-05-20T23:40:00Z",
   "isInstallable": true,
   "packageReady": false,
   "installableScope": "staged-ue4ss-visual-lab-helper-only",
@@ -99,94 +99,94 @@
     },
     {
       "assetPath": "/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_TradeContact_Resources",
-      "class": "unknown-cache-only",
-      "changeSummary": "Candidate resource trade contact/stock entry source from ObjectInspectorAssetsCache. Individual readable export not present in current FModel export set.",
-      "confidence": "candidate",
-      "evidence": "ObjectInspectorAssetsCache PackageName match"
+      "class": "R5BLInventoryItem",
+      "changeSummary": "Resource trade contact/stock entry source. Runtime scout confirmed the object class and readable inventory item UI/GPP fields, but exact stock ownership behavior remains unresolved.",
+      "confidence": "runtime-confirmed",
+      "evidence": "TradeNetworkScout 2026-05-20 F5 asset scout; previously ObjectInspectorAssetsCache PackageName match"
     },
     {
       "assetPath": "/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinPiastre_T02",
-      "class": "unknown-save-confirmed-item-path",
-      "changeSummary": "Piastre currency item path. Character Editor research confirms Piastre appears as a normal inventory stack item through item.itemParams with integer slot count; use as cost/currency comparison evidence, not as a save-mutation target.",
-      "confidence": "runtime-confirmed-in-character-editor-dump",
-      "evidence": "_analysis/windrose-character-editor-tool-analysis-2026-05-16.md and _analysis/windrose-currency-target-catalog-2026-05-16.md"
+      "class": "R5BLInventoryItem",
+      "changeSummary": "Piastre currency item path. Runtime scout confirmed the item class; Character Editor research confirms Piastre appears as a normal inventory stack item through item.itemParams with integer slot count. Use as cost/currency comparison evidence, not as a save-mutation target.",
+      "confidence": "runtime-confirmed",
+      "evidence": "TradeNetworkScout 2026-05-20 F5 asset scout; _analysis/windrose-character-editor-tool-analysis-2026-05-16.md; _analysis/windrose-currency-target-catalog-2026-05-16.md"
     },
     {
       "assetPath": "/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinGuinea_T03",
-      "class": "unknown-save-confirmed-item-path",
-      "changeSummary": "Guinea currency item path. Character Editor research confirms Guinea appears as a normal inventory stack item through item.itemParams with integer slot count; use as cost/currency comparison evidence, not as a save-mutation target.",
-      "confidence": "runtime-confirmed-in-character-editor-dump",
-      "evidence": "_analysis/windrose-character-editor-tool-analysis-2026-05-16.md and _analysis/windrose-currency-target-catalog-2026-05-16.md"
+      "class": "R5BLInventoryItem",
+      "changeSummary": "Guinea currency item path. Runtime scout confirmed the item class; Character Editor research confirms Guinea appears as a normal inventory stack item through item.itemParams with integer slot count. Use as cost/currency comparison evidence, not as a save-mutation target.",
+      "confidence": "runtime-confirmed",
+      "evidence": "TradeNetworkScout 2026-05-20 F5 asset scout; _analysis/windrose-character-editor-tool-analysis-2026-05-16.md; _analysis/windrose-currency-target-catalog-2026-05-16.md"
     },
     {
       "assetPath": "/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Piastre_Buy",
-      "class": "unknown-character-editor-reference",
-      "changeSummary": "Piastre buy recipe/data lead observed in Character Editor research. Compare against Trade Outpost recipe candidates to locate price/cost/output fields.",
-      "confidence": "candidate",
-      "evidence": "_analysis/windrose-character-editor-tool-analysis-2026-05-16.md"
+      "class": "R5BLRecipeData",
+      "changeSummary": "Piastre buy recipe/data lead. Runtime scout confirmed RecipeCost count=1, RecipeResult count=1, and RecipeOverrides count=0; exact struct entries remain unresolved.",
+      "confidence": "runtime-confirmed",
+      "evidence": "TradeNetworkScout 2026-05-20 F5 asset scout; _analysis/windrose-character-editor-tool-analysis-2026-05-16.md"
     },
     {
       "assetPath": "/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Guinea_Buy",
-      "class": "unknown-character-editor-reference",
-      "changeSummary": "Guinea buy recipe/data lead observed in Character Editor research. Compare against Trade Outpost recipe candidates to locate price/cost/output fields.",
-      "confidence": "candidate",
-      "evidence": "_analysis/windrose-character-editor-tool-analysis-2026-05-16.md"
+      "class": "R5BLRecipeData",
+      "changeSummary": "Guinea buy recipe/data lead. Runtime scout confirmed RecipeCost count=1, RecipeResult count=1, and RecipeOverrides count=0; exact struct entries remain unresolved.",
+      "confidence": "runtime-confirmed",
+      "evidence": "TradeNetworkScout 2026-05-20 F5 asset scout; _analysis/windrose-character-editor-tool-analysis-2026-05-16.md"
     },
     {
       "assetPath": "/R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01",
-      "class": "unknown-cache-only",
-      "changeSummary": "Candidate purchasable clay trade-outpost item source from ObjectInspectorAssetsCache. Individual readable export not present in current FModel export set.",
-      "confidence": "candidate",
-      "evidence": "ObjectInspectorAssetsCache PackageName match"
+      "class": "R5BLInventoryItem",
+      "changeSummary": "Purchasable Clay trade-outpost item source. Runtime scout confirmed the item class and readable inventory item UI/GPP fields; exact box/opened-output behavior remains unresolved.",
+      "confidence": "runtime-confirmed",
+      "evidence": "TradeNetworkScout 2026-05-20 F5 asset scout; previously ObjectInspectorAssetsCache PackageName match"
     },
     {
       "assetPath": "/R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01",
-      "class": "unknown-cache-only",
-      "changeSummary": "Candidate default-sale baseline: project-owner note and 2026-05-20 Clay baseline confirm merchants already sell Clay by default, so use this row to observe vanilla purchase mechanics before choosing the first actual added/replacement target. Needs readable export or exact runtime field confirmation before build.",
-      "confidence": "candidate",
-      "evidence": "ObjectInspectorAssetsCache PackageName match"
+      "class": "R5BLRecipeData",
+      "changeSummary": "Default-sale Clay baseline recipe. Runtime scout confirmed RecipeCost count=1, RecipeResult count=1, ResultLootTable, CraftRequirement, RecipeTag, UIData, and RecipeOverrides count=0. Use this row to observe vanilla purchase mechanics before choosing the first actual added/replacement target; exact cost/result struct entries remain unresolved.",
+      "confidence": "runtime-confirmed",
+      "evidence": "TradeNetworkScout 2026-05-20 F5 asset scout; ObjectInspectorAssetsCache PackageName match; 2026-05-20 Clay order baseline"
     },
     {
       "assetPath": "/R5BusinessRules/LootTables/ConsumableContainer/TradeGoods/DA_LT_TradeOutpost_ClayT01",
       "class": "R5BLLootParams",
-      "changeSummary": "Candidate trade-outpost clay loot/stock output table. May bridge recipe entries to item output or quantity behavior, but fields are not readable in the current FModel export set.",
+      "changeSummary": "Trade-outpost Clay loot/stock output table. Runtime scout confirmed LootTableType=1 and LootData count=1; exact loot entry fields and opened-output behavior remain unresolved.",
       "confidence": "runtime-confirmed",
-      "evidence": "Prior Windrose journal runtime scout found this path under R5BLLootParams; asset/test index also records it as a comparator package path. Treat as path/class evidence only, not build proof."
+      "evidence": "TradeNetworkScout 2026-05-20 F5 asset scout; prior Windrose journal runtime scout found this path under R5BLLootParams"
     },
     {
       "assetPath": "/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Resources",
-      "class": "unknown-cache-only",
-      "changeSummary": "Candidate resource trade outpost build/unlock recipe source. Individual readable export not present in current FModel export set.",
-      "confidence": "candidate",
-      "evidence": "Referenced by /Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources and present in ObjectInspectorAssetsCache"
+      "class": "R5BLRecipeData",
+      "changeSummary": "Resource trade outpost build/unlock recipe source. Runtime scout confirmed RecipeCost count=1, RecipeResult count=0, and readable recipe top-level fields.",
+      "confidence": "runtime-confirmed",
+      "evidence": "TradeNetworkScout 2026-05-20 F5 asset scout; referenced by /Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources and present in ObjectInspectorAssetsCache"
     },
     {
       "assetPath": "/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Resources",
-      "class": "unknown-cache-only",
-      "changeSummary": "Candidate items-creator source used by the resource trader building item. Individual readable export not present in current FModel export set.",
-      "confidence": "candidate",
-      "evidence": "Referenced by /Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources and present in ObjectInspectorAssetsCache"
+      "class": "R5BLItemsCreatorParams",
+      "changeSummary": "Items-creator source used by the resource trader building item. Runtime scout confirmed RecipesLists count=1, UnlockedByDefault=false, and readable UI/GPP data.",
+      "confidence": "runtime-confirmed",
+      "evidence": "TradeNetworkScout 2026-05-20 F5 asset scout; referenced by /Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources and present in ObjectInspectorAssetsCache"
     },
     {
       "assetPath": "/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources",
       "class": "R5BuildingItem",
-      "changeSummary": "Resource trader building item. Links the resource trader class, optional items creator, trade-outpost build recipe, localized resource-trader text keys, and recipe lock.",
-      "confidence": "linked",
-      "evidence": "FModel readable JSON export at Content/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources.json"
+      "changeSummary": "Resource trader building item. Links the resource trader class, optional items creator, trade-outpost build recipe, localized resource-trader text keys, and recipe lock. Runtime scout confirmed the class and readable optional inventory/craft/items-creator/build-cost fields.",
+      "confidence": "runtime-confirmed",
+      "evidence": "FModel readable JSON export at Content/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources.json; TradeNetworkScout 2026-05-20 F5 asset scout"
     },
     {
       "assetPath": "/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Food",
       "class": "R5BuildingItem",
-      "changeSummary": "Food trader building item. Confirms Food is a parallel trade-outpost family with its own items creator and build recipe.",
-      "confidence": "linked",
-      "evidence": "FModel readable JSON export at Content/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Food.json"
+      "changeSummary": "Food trader building item. Confirms Food is a parallel trade-outpost family with its own items creator and build recipe. Runtime scout confirmed the class and readable optional inventory/craft/items-creator/build-cost fields.",
+      "confidence": "runtime-confirmed",
+      "evidence": "FModel readable JSON export at Content/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Food.json; TradeNetworkScout 2026-05-20 F5 asset scout"
     },
     {
       "assetPath": "/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Animals",
       "class": "R5BuildingItem",
-      "changeSummary": "Animal-product trader building item. Confirms Animals is a parallel trade-outpost family with its own items creator and build recipe.",
-      "confidence": "linked",
-      "evidence": "FModel readable JSON export at Content/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Animals.json"
+      "changeSummary": "Animal-product trader building item. Confirms Animals is a parallel trade-outpost family with its own items creator and build recipe. Runtime scout confirmed the class and readable optional inventory/craft/items-creator/build-cost fields.",
+      "confidence": "runtime-confirmed",
+      "evidence": "FModel readable JSON export at Content/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Animals.json; TradeNetworkScout 2026-05-20 F5 asset scout"
     },
     {
       "assetPath": "/Game/Gameplay/Character/AI/NPC/Merchant/Merchant_Buyer/BP_AnimatedActor_Buyer_01",
@@ -399,6 +399,7 @@
       "installablePackage": false,
       "path": "source/ue4ss/TradeNetworkScout",
       "purpose": "Read-only runtime discovery for vendor/shop/recipe/price/quantity/currency relationships and authority signals, strengthened with Currency and Character Editor target vocabulary.",
+      "latestResult": "2026-05-20 runtime pass confirmed core Clay/outpost/currency target classes and top-level fields, found live outpost craft UI/view-model objects, and ended without a new crash dump; exact struct entries and authority remain unresolved.",
       "dedicatedLog": "Scripts/TradeNetworkScout.log",
       "logPrefix": "[TradeNetworkScout]",
       "hotkeys": [
@@ -617,8 +618,8 @@
       "Confirm whether the first build can replace one existing row instead of adding a new market entry.",
       "Identify any progression, boss, permit, recipe, discovery, delivery timer, package/container, or opened-output fields involved in the target.",
       "Determine whether vendor purchase validation is host/server authoritative.",
-      "Inspect or re-export the exact trade-outpost recipe, item, items-creator, and loot-table assets so fields and classes are known before editing.",
-      "Use DA_RD_CID_TradeOutpost_ClayT01_01 as the vanilla default-sale comparator. The 2026-05-20 Clay baseline confirmed character Piastre consumption, ship inventory not consumed, 70-minute order timer/current-state flow, delivered cargo pickup, and Clay box opening by project-owner observation, but exact recipe fields, duplicate-stack behavior, box/output asset paths, authority, and save/reload evidence remain unresolved."
+      "Expand the runtime-confirmed trade-outpost recipe, item, items-creator, craft UI, and loot-table struct entries so exact cost/result/output fields are known before editing.",
+      "Use DA_RD_CID_TradeOutpost_ClayT01_01 as the vanilla default-sale comparator. The 2026-05-20 Clay baseline confirmed character Piastre consumption, ship inventory not consumed, 70-minute order timer/current-state flow, delivered cargo pickup, and Clay box opening by project-owner observation. The 2026-05-20 scout pass confirmed target classes and top-level fields, but exact struct entries, duplicate-stack behavior, box/output asset paths, authority, and save/reload evidence remain unresolved."
     ]
   },
   "dependencies": [],
@@ -646,6 +647,11 @@
   ],
   "testSessions": [
     {
+      "sessionId": "2026-05-20_TradeNetworkScout_runtime_asset_pass",
+      "summaryPath": "mods/TradeNetwork/sessions/2026-05-20_TradeNetworkScout_runtime_asset_pass/summary.md",
+      "result": "read-only TradeNetworkScout pass runtime-confirmed core Clay/outpost/currency classes and top-level fields; live outpost craft UI/view-model route found; exact struct entries and authority remain unresolved"
+    },
+    {
       "sessionId": "2026-05-20_TradeNetwork_v005_resources_mesh_baseline",
       "summaryPath": "mods/TradeNetwork/sessions/2026-05-20_TradeNetwork_v005_resources_mesh_baseline/summary.md",
       "result": "v005 Resources SetSkeletalMesh completed with changed=0, no crash, no visible body change, booth still worked; Clay purchase consumed Piastre by player observation only; screenshot/user note shows timed order UI and Clay boxes opening into 50 Clay"
@@ -659,7 +665,7 @@
   "knownRisks": [
     "The staged UE4SS files are only the lab drowned-merchant visual helper; the TradeNetwork economy package is still not package-ready.",
     "Do not build or publish economy files until sourceAssets contains build-approved cooked paths and one tiny vendor test target is selected.",
-    "Candidate cooked vendor, shop, item, price, recipe, and loot data paths have been found, but their fields and override relationships are not proven yet.",
+    "Runtime scout evidence confirms core Clay/outpost/currency classes and top-level fields, but exact cost/result/loot/list struct entries and override relationships are not proven yet.",
     "Windrose is Early Access; cooked data paths and vendor systems may change after updates.",
     "Client/server authority for vendor stock and purchase prices is unverified.",
     "Piastre and Guinea are confirmed as normal save-facing inventory stack items, and currency can exist in more than one location; TradeNetwork must not assume a single canonical wallet.",
@@ -675,6 +681,7 @@
     "Any runtime discovery needed for internal names must stay lab-only, read-only, bounded, and separately documented.",
     "TradeNetworkScout is discovery source only and must not be copied into a release package.",
     "TradeNetworkScout.log is evidence output only; do not package or publish it.",
+    "The 2026-05-20 TradeNetworkScout pass found some static UI/scenario LoadAsset calls are game-thread limited and the broad authority scan cannot rely on class enumeration; future scouts should use narrow loaded-object and struct-entry expansion instead of broader scans.",
     "TradeNetworkDrownedMerchantVisual is a staged lab proof, not a cooked pak override or public release package.",
     "TradeNetworkDrownedMerchantVisual v005 keeps the Steam screenshot key unbound; old logs mentioning that key are stale evidence from earlier installed runs and must not be treated as current controls.",
     "The v003 Animal Products proof changed composite refs and hid weapons but missed the visible native Mesh property; v004 found the MeshComponent but crashed at 08:32 immediately after the apply-buyer step. v005 must be loaded after a game restart before judging the drowned world-booth body or trade-window portrait result.",

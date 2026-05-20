@@ -2,7 +2,7 @@
 
 Date: 2026-05-16
 
-Latest strengthening pass: 2026-05-17
+Latest strengthening pass: 2026-05-20
 
 Process update: Character Editor Agent evidence and UE4SS logger/debugging lessons are now part of the TradeNetwork gate. Agent outputs may prove currency/save/fleet facts, but they remain read-only mapping evidence. UE4SS helper work should prefer direct report/apply breadcrumbs and capped known-target scans over broad object/property discovery.
 
@@ -46,6 +46,7 @@ Current lab scout:
 - Log marker: `[TradeNetworkScout]`.
 - Dedicated evidence log: `Scripts/TradeNetworkScout.log` when installed under UE4SS.
 - Safety controls: safe mode on by default, guarded hotkey scan bodies, and `F8` disables further scans for the current run.
+- Latest result: 2026-05-20 runtime pass loaded cleanly and completed `F5`, `F6`, `F7`, and `F8` markers. It runtime-confirmed the core Clay/outpost/currency target classes and readable top-level fields, found live outpost craft UI/view-model objects, and did not produce a new crash dump. Exact recipe/cost/result/loot entries and authority remain unresolved because struct/array entries did not expand and F7 class enumeration was unavailable.
 
 Current lab visual proof:
 
@@ -244,7 +245,29 @@ Output:
 - Add relationship records to `notes/asset-name-relationship-targets.md`.
 - Keep confidence at `candidate` until static links or runtime evidence justify promotion.
 
-Discovery Pass 1 status: strengthened but still blocked from build. The exact outpost UI, trader building, progression, and unlock assets are now linked from readable exports. The individual R5BusinessRules item, recipe, items-creator, build-recipe, loot-table, and currency/cost fields are still not readable in the current export set, duplicate currency stack behavior is unknown, ship-inventory behavior has only one no-consumption baseline, and authority is not proven. Clay is now framed as an existing default sale/comparator, not as an added-stock proof. Do not build yet.
+Discovery Pass 1 status: strengthened but still blocked from build. The exact outpost UI, trader building, progression, and unlock assets are linked from readable exports, and the 2026-05-20 TradeNetworkScout pass runtime-confirmed the core R5BusinessRules classes and top-level fields for the Clay recipe, Clay item, Clay loot/output table, Resources contact/build/items-creator path, and Piastre/Guinea item/buy recipe targets. The exact cost item, cost quantity, result item/container, loot output entry, recipe-list entries, duplicate currency stack behavior, save/reload behavior, and purchase authority remain unresolved. Clay is now framed as an existing default sale/comparator, not as an added-stock proof. Do not build yet.
+
+## TradeNetworkScout Runtime Pass - 2026-05-20
+
+Session summary:
+
+```text
+mods/TradeNetwork/sessions/2026-05-20_TradeNetworkScout_runtime_asset_pass/summary.md
+```
+
+Result:
+
+- `F5` confirmed target classes and top-level fields for the Clay recipe/item/loot table, Resources trade contact/build recipe/items creator, Piastre/Guinea items, Piastre/Guinea buy recipes, and trader building items.
+- `F6` found the live outpost craft route: `DA_CraftParams_Outpost`, `R5ItemGroupRecipeListVM`, `R5ItemGroupCraftVM`, `R5CraftQueueVM`, and `R5CraftHandlerComponent` on trader and trade actors.
+- `F7` ended cleanly but did not produce authority evidence because class enumeration was unavailable.
+- Some static `LoadAsset` calls for UI/scenario assets failed from a game-thread restriction, while the live scan still found `DA_CraftParams_Outpost`.
+- No new crash dump appeared after the scout run.
+
+Design consequence:
+
+- Build remains blocked, but the target list is no longer just cache/path evidence.
+- Next code/testing slice should be a narrow struct-entry expansion pass for the runtime-confirmed objects, not a broad scan.
+- Do not run duplicate-stack, save/reload, or authority baseline testing until the field reader can identify the exact `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, and `CraftInventoriesData` values involved.
 
 ## Clay Economy Baseline - 2026-05-20
 
@@ -272,9 +295,9 @@ Update after the first controlled Clay baseline:
 - User observation for Clay: delivered cargo arrives back in the trader UI as boxes. One Clay box opens into 50 Clay and currently appears as a stack of 40 plus a stack of 10; ordering 10 boxes yields 50 Clay each time a box is opened. Treat the 40/10 split as a likely stack-cap clue until a dedicated baseline confirms it.
 - Follow-up proof still needs read-only before/after stack evidence, duplicate-stack coverage, save/reload evidence, and authority evidence.
 
-## Targeted Export Needed
+## Targeted Export Or Struct Inspection Needed
 
-Before creating staged economy files, inspect or re-export these exact assets:
+Before creating staged economy files, inspect, re-export, or runtime-expand these exact assets. The first scout pass has confirmed several classes and top-level fields, but exact struct entries still need to be readable:
 
 - `/R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01`
 - `/R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01`

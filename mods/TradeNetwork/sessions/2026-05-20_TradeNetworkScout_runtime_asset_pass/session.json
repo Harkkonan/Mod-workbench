@@ -1,0 +1,98 @@
+{
+  "sessionId": "2026-05-20_TradeNetworkScout_runtime_asset_pass",
+  "modId": "TradeNetwork",
+  "date": "2026-05-20",
+  "reviewerHat": "Log Triage / Release Gatekeeper",
+  "scope": "Read-only TradeNetworkScout runtime discovery after the Clay order baseline.",
+  "runtimeHelper": "TradeNetworkScout",
+  "runtimeVersion": "v003-currency-character-editor-targets",
+  "safeMode": true,
+  "mutatedGameplay": false,
+  "mutatedInventory": false,
+  "mutatedSave": false,
+  "logsInspected": [
+    "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Windrose\\R5\\Binaries\\Win64\\ue4ss\\Mods\\TradeNetworkScout\\Scripts\\TradeNetworkScout.log",
+    "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Windrose\\R5\\Binaries\\Win64\\ue4ss\\UE4SS.log"
+  ],
+  "markers": [
+    "16:14:48 session-start version=v003-currency-character-editor-targets safeMode=true",
+    "16:21:00 begin asset-scout",
+    "16:21:02 end asset-scout",
+    "16:21:27 begin trade-object-scout",
+    "16:21:30 end trade-object-scout",
+    "16:21:33 begin authority-function-scout",
+    "16:21:34 end authority-function-scout",
+    "16:21:36 disabled scans via F8"
+  ],
+  "runtimeConfirmedTargets": [
+    {
+      "assetPath": "/R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01",
+      "class": "R5BLRecipeData",
+      "evidence": "F5 asset scout"
+    },
+    {
+      "assetPath": "/R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01",
+      "class": "R5BLInventoryItem",
+      "evidence": "F5 asset scout"
+    },
+    {
+      "assetPath": "/R5BusinessRules/LootTables/ConsumableContainer/TradeGoods/DA_LT_TradeOutpost_ClayT01",
+      "class": "R5BLLootParams",
+      "evidence": "F5 asset scout; LootTableType=1; LootData count=1"
+    },
+    {
+      "assetPath": "/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_TradeContact_Resources",
+      "class": "R5BLInventoryItem",
+      "evidence": "F5 asset scout"
+    },
+    {
+      "assetPath": "/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Resources",
+      "class": "R5BLRecipeData",
+      "evidence": "F5 asset scout"
+    },
+    {
+      "assetPath": "/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Resources",
+      "class": "R5BLItemsCreatorParams",
+      "evidence": "F5 asset scout; RecipesLists count=1; UnlockedByDefault=false"
+    },
+    {
+      "assetPath": "/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinPiastre_T02",
+      "class": "R5BLInventoryItem",
+      "evidence": "F5 asset scout"
+    },
+    {
+      "assetPath": "/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinGuinea_T03",
+      "class": "R5BLInventoryItem",
+      "evidence": "F5 asset scout"
+    },
+    {
+      "assetPath": "/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Piastre_Buy",
+      "class": "R5BLRecipeData",
+      "evidence": "F5 asset scout"
+    },
+    {
+      "assetPath": "/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Guinea_Buy",
+      "class": "R5BLRecipeData",
+      "evidence": "F5 asset scout"
+    }
+  ],
+  "liveObjectFindings": [
+    "DA_CraftParams_Outpost live as R5BaseCraftUIParams",
+    "R5ItemGroupRecipeListVM list count=7",
+    "R5ItemGroupCraftVM exposes selected recipe, list, queue, reputation, and output inventory view-model fields",
+    "R5CraftHandlerComponent found on trader and buy/sell trade actors with DoUpdateCraft"
+  ],
+  "limitations": [
+    "Struct and array entries did not expand beyond LocalUnrealParam or RemoteUnrealParam handles.",
+    "Some static UI/scenario LoadAsset calls failed because LoadAsset must be called from the game thread.",
+    "Authority function scout reported class enumeration unavailable.",
+    "Duplicate currency stacks, save/reload, ship-inventory edge cases, and co-op authority were not tested."
+  ],
+  "crashResult": {
+    "newCrashAfterScout": false,
+    "latestDumpObserved": "crash_2026_05_20_12_29_19.0217529.dmp",
+    "latestDumpPredatesScout": true
+  },
+  "result": "runtime-confirmed target classes and top-level fields; build remains blocked pending exact field and authority proof",
+  "nextStep": "Add a narrow struct-entry expansion pass for RecipeCost, RecipeResult, LootData, RecipesLists, and CraftInventoriesData before duplicate-stack/save-reload tests."
+}

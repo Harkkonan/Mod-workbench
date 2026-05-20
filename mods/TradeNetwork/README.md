@@ -140,6 +140,7 @@ Current evidence gate:
 - v005 Resources booth visual helper test completed on 2026-05-20: `SetSkeletalMesh` reached `mesh-step-end` with `changed=0`, did not crash, left the booth visually unchanged, and booth interaction still worked.
 - Keep the economy route in FModel/Agent/UE4SS evidence mode until one exact vendor stock, price/cost, purchase authority, and currency source path is proven.
 - Controlled Clay baseline on 2026-05-20 confirmed the default Natural Resources Clay order path as a vanilla purchase-mechanics comparator, not as the first thing TradeNetwork is trying to add. Project-owner observation says the order consumed Piastre from character inventory, did not consume ship inventory currency, waited on a 70-minute delivery timer/current-state panel, delivered cargo back to the trader UI, and allowed the Clay box to be opened after pickup. Exact recipe fields, duplicate stack behavior, box/output asset paths, purchase authority, and save/reload behavior remain unresolved.
+- TradeNetworkScout runtime pass on 2026-05-20 confirmed the core Clay/outpost/currency target classes and readable top-level fields: Clay recipe `R5BLRecipeData`, Clay item `R5BLInventoryItem`, Clay loot table `R5BLLootParams`, Resources trade contact `R5BLInventoryItem`, Resources items creator `R5BLItemsCreatorParams`, Resources build recipe `R5BLRecipeData`, Piastre/Guinea items `R5BLInventoryItem`, and Piastre/Guinea buy recipes `R5BLRecipeData`. The pass also found live outpost craft UI/view-model objects, but exact cost/result/loot entries stayed hidden behind `LocalUnrealParam`/`RemoteUnrealParam` handles and authority remained unresolved.
 - Keep Agent currency evidence read-only; do not touch duplicate currency stacks, ship inventory, saves, or item counts as part of TradeNetwork.
 - Keep mobile-safe `tn` commands read-only/log-only. Apply, restore, rebuild, disable, and enable stay desktop-only lab actions.
 
@@ -184,7 +185,7 @@ Do not build until the trade-outpost item, recipe, items-creator, build-recipe, 
 
 ## Next Discovery Slice
 
-Targeted export or inspection is needed for these exact assets before any staged files are created:
+Targeted export or runtime struct inspection is still needed for these exact assets before any staged economy files are created. The 2026-05-20 scout pass confirms many classes and top-level fields, but the exact `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, and craft-inventory struct entries still need expansion:
 
 - `/R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01`
 - `/R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01`
@@ -206,7 +207,8 @@ Targeted export or inspection is needed for these exact assets before any staged
 - Install sessions and gameplay test sessions must be separate.
 - First gameplay proof should use a controlled private/local session.
 - The v005 Resources visual helper proved the mesh-step path can complete without crashing, but the body did not visually change. Do not call the visual proof successful yet.
-- The default Clay sale baseline now proves the timed order/cargo/open-box path and character Piastre consumption by project-owner observation. Next, use read-only static/runtime discovery to find exact price/cost/output fields and then test duplicate character Piastre stacks, save/reload, and authority without changing stock.
+- The default Clay sale baseline now proves the timed order/cargo/open-box path and character Piastre consumption by project-owner observation.
+- The scout pass now proves the target classes and top-level fields. Next, improve the read-only scout or use a one-off inspector to expand `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, and `CraftInventoriesData` entries before testing duplicate character Piastre stacks, save/reload, and authority without changing stock.
 - Test at least one vendor expected to sell each resource group.
 - Record item names, quantities, prices, purchase success, crash status, and rollback result.
 - Record which currency item or wallet source was consumed, whether duplicate currency stacks changed, and whether ship inventory stayed unchanged.

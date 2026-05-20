@@ -160,8 +160,8 @@ replacementRowCandidate: unresolved; first build should replace one existing tra
 containerOrPackageOutput: unresolved; if a sold item is a package/container, record both the sold container and the opened output/quantity
 baselinePurchaseTarget: Clay 01 default trade-outpost purchase candidate, /R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01 with item /R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01
 firstActualBuildTarget: unresolved; choose after the Clay baseline proves cost fields, output fields, stack behavior, ship inventory behavior, and authority
-confidence: linked for outpost UI/building/progression assets; candidate for exact R5BusinessRules item/recipe/items-creator/loot-table fields
-nextAction: after the 2026-05-20 Clay baseline, inspect or re-export the R5BusinessRules trade-outpost item/recipe/items-creator/loot-table assets and run read-only TradeNetworkScout evidence for exact price, cost, output, duplicate stack behavior, authority, and save/reload before building
+confidence: runtime-confirmed for core R5BusinessRules target classes and top-level fields after the 2026-05-20 TradeNetworkScout pass; linked for outpost UI/building/progression assets; candidate/unresolved for exact struct entry values, duplicate-stack behavior, save/reload, and authority
+nextAction: improve the read-only scout or use a one-off inspector to expand R5BLRecipeData RecipeCost/RecipeResult, R5BLLootParams LootData, R5BLItemsCreatorParams RecipesLists, and R5BaseCraftUIParams CraftInventoriesData before duplicate-stack/save-reload/authority testing or any build work
 ```
 
 ## Default Clay Purchase Baseline - 2026-05-20
@@ -231,7 +231,63 @@ expectedEvidence: class names, readable price/cost/stock/output fields, loaded t
 expectedEvidenceExtra: Piastre/Guinea item and recipe references, itemParams/count slot vocabulary, source/output inventory groups, market/contract/permit route, delivery timer/restock fields, unlock/boss/flag fields, package/container/opened-output links, localization/building-name references
 expectedMarkers: session-start, loaded, begin asset-scout, end asset-scout, begin trade-object-scout, end trade-object-scout, begin authority-function-scout, end authority-function-scout, CoinPiastre, CoinGuinea, itemParams, count, warning, skip, disabled scans
 safetyDefaults: safe mode on, scan caps reduced, no startup scan, no gameplay mutation, F8 disables further scans
-status: source-only lab helper hardened for first runtime pass; no TradeNetworkScout.log or UE4SS.log findings recorded yet
+status: first runtime pass recorded 2026-05-20; target classes and top-level fields confirmed, exact struct entries and authority unresolved
+```
+
+## Runtime Scout Pass - 2026-05-20
+
+Evidence label: `local-confirmed` for the installed helper load, hotkey marker sequence, target classes, top-level reflected fields, and no-new-crash result. Raw logs were inspected from the local game folder and not copied into the repo.
+
+Session summary:
+
+```text
+sessionSummary: mods/TradeNetwork/sessions/2026-05-20_TradeNetworkScout_runtime_asset_pass/summary.md
+scoutVersion: v003-currency-character-editor-targets
+modControl: ConsoleEnablerMod=1, TradeNetworkDrownedMerchantVisual=0, TradeNetworkScout=1
+markers: F5 asset scout begin/end, F6 trade-object scout begin/end, F7 authority-function scout begin/end, F8 disabled scans
+crashResult: no new crash dump after the 16:21 scout run
+```
+
+Runtime-confirmed target classes:
+
+```text
+clayRecipe: /R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01, class R5BLRecipeData, RecipeCost count=1, RecipeResult count=1, RecipeOverrides count=0
+clayTradeOutpostItem: /R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01, class R5BLInventoryItem
+clayLootOutputTable: /R5BusinessRules/LootTables/ConsumableContainer/TradeGoods/DA_LT_TradeOutpost_ClayT01, class R5BLLootParams, LootTableType=1, LootData count=1
+resourcesTradeContact: /R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_TradeContact_Resources, class R5BLInventoryItem
+resourcesBuildRecipe: /R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Resources, class R5BLRecipeData, RecipeCost count=1, RecipeResult count=0
+resourcesItemsCreator: /R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Resources, class R5BLItemsCreatorParams, RecipesLists count=1, UnlockedByDefault=false
+piastreItem: /R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinPiastre_T02, class R5BLInventoryItem
+guineaItem: /R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinGuinea_T03, class R5BLInventoryItem
+piastreBuyRecipe: /R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Piastre_Buy, class R5BLRecipeData, RecipeCost count=1, RecipeResult count=1
+guineaBuyRecipe: /R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Guinea_Buy, class R5BLRecipeData, RecipeCost count=1, RecipeResult count=1
+resourceFoodAnimalTraderItems: /Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources, _Food, and _Animals, class R5BuildingItem
+```
+
+Live UI/object route findings:
+
+```text
+outpostCraftParamsLive: /Game/UI/META/Crafting/Generic/DA_CraftParams_Outpost, class R5BaseCraftUIParams
+outpostCraftParamsFields: BaseRecipeListData readable, CraftInventoriesData readable, OutputInventoryParams readable and points to /Game/UI/META/Inventory/Params/Production/DA_CraftOutput_IP
+recipeListVm: R5ItemGroupRecipeListVM live objects found, List count=7
+craftVm: R5ItemGroupCraftVM live objects found, selected recipe panel/list/queue/reputation/output inventory fields readable
+craftQueueVm: R5CraftQueueVM live objects found, List count=1
+craftHandler: R5CraftHandlerComponent found on resource/animals trader and buy/sell trade actors; CraftView and OutputInventoryView readable; DoUpdateCraft function listed
+```
+
+Unresolved after this pass:
+
+```text
+exactCostItemPath: unresolved; RecipeCost entry stayed LocalUnrealParam
+exactCostQuantityField: unresolved
+exactRecipeResultItemOrContainer: unresolved; RecipeResult entry stayed LocalUnrealParam
+exactLootOutputEntry: unresolved; LootData entry stayed LocalUnrealParam
+recipesListEntries: unresolved; RecipesLists entry stayed LocalUnrealParam
+sourceInventoryGroupRuntimeValue: unresolved; CraftInventoriesData was readable as a struct but not expanded
+outputInventoryGroupRuntimeValue: unresolved; OutputInventoryParams path found, exact output transaction path still unresolved
+purchaseAuthorityEvidence: unresolved; F7 reported authority-hunt class enumeration unavailable
+duplicateCurrencyStackBehavior: unresolved
+saveReloadResult: unresolved
 ```
 
 ## Currency And Character Editor Targets - 2026-05-17

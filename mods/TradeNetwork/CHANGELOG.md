@@ -1,5 +1,14 @@
 # Changelog
 
+## v012-scout-runtime-asset-pass - 2026-05-20
+
+- Recorded a clean read-only `TradeNetworkScout` runtime pass after the Clay order baseline.
+- Runtime-confirmed the Clay recipe, Clay trade-outpost item, Clay loot/output table, Resources trade contact, Resources build recipe, Resources items creator, Piastre/Guinea items, and Piastre/Guinea buy recipes with their reflected classes.
+- Confirmed top-level recipe, loot, items-creator, craft UI, recipe-list VM, craft VM, craft queue, and craft handler fields are readable at runtime.
+- Kept exact cost/result/loot entries unresolved because array entries still appeared as `LocalUnrealParam` or `RemoteUnrealParam` handles.
+- Recorded that the broad F7 authority scan ended cleanly but did not produce authority data because class enumeration was unavailable.
+- Added a dedicated session summary under `sessions/2026-05-20_TradeNetworkScout_runtime_asset_pass/`.
+
 ## v011-clay-order-baseline - 2026-05-20
 
 - Recorded a controlled vanilla Natural Resources Clay order baseline using `tn` markers only.
