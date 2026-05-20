@@ -247,6 +247,38 @@ Output:
 
 Discovery Pass 1 status: strengthened but still blocked from build. The exact outpost UI, trader building, progression, and unlock assets are linked from readable exports, and the 2026-05-20 TradeNetworkScout pass runtime-confirmed the core R5BusinessRules classes and top-level fields for the Clay recipe, Clay item, Clay loot/output table, Resources contact/build/items-creator path, and Piastre/Guinea item/buy recipe targets. The exact cost item, cost quantity, result item/container, loot output entry, recipe-list entries, duplicate currency stack behavior, save/reload behavior, and purchase authority remain unresolved. Clay is now framed as an existing default sale/comparator, not as an added-stock proof. Do not build yet.
 
+## Public Catalog Cross-Check - 2026-05-20
+
+Source note:
+
+```text
+_analysis/windrose-public-modding-research-update-2026-05-20.md
+```
+
+Public-source status: `community-claim` until locally proven against the current installed build.
+
+Useful WindrosePlus catalog findings:
+
+- Public `items_full.json` and `item_usage.json` from WindrosePlus contain an 840-item catalog snapshot generated 2026-05-08.
+- The catalog lists 35 `DA_CID_TradeOutpost_*` container items and 140 `DA_RD_CID_TradeOutpost_*` recipes.
+- All 140 Trade Outpost recipes found in that catalog use `durationSeconds=4200`.
+- Station split in the public catalog: Resources trader `28` recipes, Food trader `68`, Animals trader `44`.
+- Clay public-catalog route:
+  - `DA_CID_TradeOutpost_ClayT01`, tag `ConsData.SeaTrade.TradeOutpost.ClayT01`, description says the crate opens into 50 Clay.
+  - `DA_RD_CID_TradeOutpost_ClayT01_01`: 10 Piastre -> 1 Clay crate.
+  - `DA_RD_CID_TradeOutpost_ClayT01_02`: 20 Piastre -> 2 Clay crates.
+  - `DA_RD_CID_TradeOutpost_ClayT01_05`: 50 Piastre -> 5 Clay crates.
+  - `DA_RD_CID_TradeOutpost_ClayT01_10`: 100 Piastre -> 10 Clay crates.
+- `DA_DID_Misc_TradeContact_Resources` appears as a 100 Piastre vendor purchase and as a construction input for `DA_BI_Employee_Trader_Resources` through `DA_RD_BuildObject_TradeOutpost_Resources`.
+- Food and Animals trade contacts have parallel public-catalog construction routes.
+- Public catalog currency exchange leads match current Workbench leads: `DA_RD_Guinea_Buy` and `DA_RD_Piastre_Buy`.
+
+Design consequence:
+
+- Use the public catalog as a narrowing/index source before more runtime scouting, not as release evidence.
+- Next scout/export pass should verify the catalog's exact fields locally instead of broad-scanning for whether the relationships exist.
+- The next TradeNetwork helper can produce a candidate table by joining public catalog facts with local FModel/runtime evidence, but it must not copy public catalog JSON, icons, third-party files, or raw game assets into this repo.
+
 ## TradeNetworkScout Runtime Pass - 2026-05-20
 
 Session summary:
