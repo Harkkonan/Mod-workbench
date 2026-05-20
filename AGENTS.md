@@ -30,14 +30,18 @@ For a specific mod, also read its `README.md`, `CHANGELOG.md`, `manifest/mod.jso
 
 ## Git Checkpoint Rules
 
-- At the end of a meaningful documentation, Workbench, or mod-edit slice, tell the project owner whether the repo is ready for a checkpoint commit.
+- At the end of a meaningful documentation, Workbench, or mod-edit slice, decide whether the completed work is ready for a checkpoint commit.
+- Codex has standing permission to create local checkpoint commits for completed, meaningful Windrose work when the relevant reviewer hat says it is proper and the required safety checks pass.
+- Do not merely recommend that the project owner ask for a commit again. If the safe next step is a local checkpoint commit, stage and commit the completed slice.
 - Explain Git state in plain language when relevant:
   - `dirty`: there are local file changes not yet committed.
   - `ahead`: local commits exist that have not been pushed.
   - `behind`: remote commits exist that have not been pulled.
-- Do not stage, commit, push, reset, or pull automatically unless the user explicitly asks for that action.
-- If the user asks for a commit, stage only the files that belong to the completed task and list any unrelated dirty files that were left alone.
-- Before recommending a commit, run or report the appropriate checks for the change type, then suggest a concise commit message.
+- Stage only the files that belong to the completed task. List unrelated dirty files that were left alone.
+- Never push automatically. Do not pull, reset, clean, or rewrite history unless the user explicitly asks for that action.
+- Do not auto-commit generated packages, local settings, logs, crash dumps, extracted game assets, private saves, secrets, unclear WIP, failed checks, or changes whose ownership is unclear.
+- If a commit is not safe, explain the blocker plainly and suggest the next safe action.
+- Before committing or deciding not to commit, run or report the appropriate checks for the change type and use a concise commit message.
 
 ## Windrose Modding Rules
 
