@@ -65,6 +65,18 @@ Do not turn ChatGPT output, Discord messages, or web counts into durable project
 
 This repo does not currently define repo-scoped skills, subagents, `.codex/config.toml`, or background automations. Treat role names such as Standards Reviewer, Windrose Researcher, Compatibility Analyst, Release Gatekeeper, Log Triage, and Source Policy Reviewer as manual-run workflows described in `_analysis/windrose-agent-research-and-standards-workflow-2026-05-19.md`.
 
+## Reviewer Hat Trigger Rules
+
+When a task clearly matches a reviewer role, briefly name the reviewer hat you are taking and why, then continue. If the review would be larger than the current task, recommend a separate reviewer pass instead of burying it inside implementation.
+
+- New mod idea, folder creation, manifest shape, or release-state decision: use Standards Reviewer and Release Gatekeeper.
+- UE version, UnrealPak, `repak`, `retoc`, UE4SS, FModel, IoStore, install path, dependencies, or conflicts: use Compatibility Analyst.
+- Discord, ChatGPT, web research, mod counts, community claims, or changing a project rule from outside evidence: use Windrose Researcher.
+- Nexus/CurseForge imports, third-party mods, asset permissions, source trust, save data, or anti-cheat/server-boundary questions: use Source Policy Reviewer.
+- Crash, fatal error, UE4SS log, game log, dump file, dashboard command marker, or test-session evidence: use Log Triage.
+- Publishing, calling something stable, promoting from lab/scout, or packaging for other players: use Release Gatekeeper.
+- Contradictory docs, old guidance, duplicated standards, or future-chat discoverability: use Standards Reviewer.
+
 ## Verification
 
 For documentation-only changes, run `git diff --check` and targeted `rg` checks. For dashboard or runtime source changes, also run the Workbench edit guard and the syntax/runtime checks named in the community standard and release workflow.

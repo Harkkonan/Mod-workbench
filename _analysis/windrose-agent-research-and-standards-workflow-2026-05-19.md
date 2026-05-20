@@ -43,6 +43,28 @@ These are roles for a focused chat or task, not installed agents or scheduled au
 | Log Triage | Reads UE4SS/game logs, crash notes, and session evidence before runtime changes. | session template, community standard, mod sessions. |
 | Source Policy Reviewer | Checks whether a source, asset, platform, or research method is allowed. | ethical policy, save/cloud safety notes, FModel guide. |
 
+## Reviewer Hat Trigger Rules
+
+When a task clearly matches one of these triggers, Codex should briefly name the reviewer hat it is taking and why. Keep the note short, then continue with the work. If the review would be larger than the current task, recommend a separate reviewer pass.
+
+| Trigger | Reviewer Hat |
+| --- | --- |
+| New mod idea, new mod folder, manifest shape, standards impact, or release-state decision. | Standards Reviewer, Release Gatekeeper |
+| UE version, UnrealPak, `repak`, `retoc`, UE4SS, FModel, IoStore, install path, dependencies, or conflicts. | Compatibility Analyst |
+| Discord, ChatGPT output, web research, mod counts, community claims, or converting outside research into project rules. | Windrose Researcher |
+| Nexus/CurseForge import, third-party mod review, asset permissions, source trust, private data, save data, anti-cheat, or public-server boundary. | Source Policy Reviewer |
+| Crash, fatal error, UE4SS log, game log, dump file, dashboard command marker, or test-session evidence. | Log Triage |
+| Publishing, stable/scout/lab promotion, release archive, package validation, uninstall proof, or sharing with other players. | Release Gatekeeper |
+| Contradictory docs, stale guidance, duplicated standards, or future-chat discoverability. | Standards Reviewer |
+
+Suggested phrasing:
+
+```text
+Reviewer hat: Compatibility Analyst, because this task depends on engine/tool/package compatibility.
+```
+
+Do not turn every tiny command into ceremony. Use the hat when it changes the quality of the decision or prevents a likely mistake.
+
 ## Source Policy
 
 - Manual reading of user-provided Discord context is allowed when the user asks for it, but do not scrape, bot, or archive Discord channels.
