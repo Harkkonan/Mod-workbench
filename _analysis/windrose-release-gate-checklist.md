@@ -11,6 +11,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - `CHANGELOG.md` exists.
 - README lists every in-game control, hotkey, scout key, or toggle, including the exact search/scan target and useful result markers.
 - README lists every console or dashboard bridge command, including the console prefix, dashboard profile, command risk level, and whether each command is mobile-safe.
+- README includes a plain-language `How It Works` or `Reviewer Notes` section for release-shaped mods, explaining the main behavior, main files to inspect, safety boundaries, and proof evidence.
 - Release channel is set: `stable`, `scout`, or `lab`.
 - Research, compatibility, and source claims use evidence labels from `_analysis/windrose-agent-research-and-standards-workflow-2026-05-19.md`.
 
@@ -57,6 +58,8 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Save/inventory tools preserve unknown fields, bags, slots, ship modules, item levels, and item data by default.
 - Runtime tools avoid unbounded polling, broad repeated scans, and unsafe object/property access.
 - Runtime tools log warnings with stable prefixes instead of silently failing.
+- Runtime source comments explain non-obvious or risky sections without restating every line.
+- Large runtime scripts have a README code map or reviewer note rather than excessive inline commentary.
 - Hotkey/scout behavior in README matches config, script, manifest markers, and session notes, including what each key searches for.
 - F12 is not bound as a runtime hotkey, fallback key, kill switch, scout key, or dashboard command alias; it stays free for Steam screenshots unless the user explicitly overrides that rule.
 - Workbench file operations are manifest-listed and path-validated.
@@ -89,6 +92,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Raw performance CSVs, full logs, dumps, private paths, and machine-specific
   captures are excluded from public packages unless deliberately sanitized.
 - UE4SS crash protection pattern is documented for any runtime tool that scouts, reads live objects, touches UI widgets, changes gameplay values, or mutates state.
+- Pak/IoStore mods explain changed cooked assets, rows, tables, sidecars, target choice, proof evidence, and removal expectations in README, notes, or release docs.
 - Risky runtime work has kill switches, protected calls where practical, `nil`/missing-field checks, and stable begin/end/warning markers.
 - Safe-by-default behavior is explicit: startup mutation is off, repeated loops are off, and a safe mode exists for first boot in new environments.
 - A kill switch hotkey exists for any risky runtime features and prints a stable "disabled" marker when used.

@@ -1,6 +1,6 @@
 # Windrose Community Mod Standard
 
-Last updated: 2026-05-18
+Last updated: 2026-05-20
 
 Purpose: define stable rules and workflows for Windrose mods so files made by Windrose Mod Workbench can be understood by other modders, server hosts, mod managers, and future chats.
 
@@ -14,6 +14,29 @@ This standard complements `WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md`. That legacy-
 - Every installed mod should be removable without guessing what it changed.
 - Every shared mod should record what game version, install target, and test workflow it was validated against.
 - Every toolchain, source, compatibility, dependency, and conflict claim should be traceable to local evidence, an official source, a dated community claim, or an explicit `unverified` label.
+
+## Transparency And Reviewer Notes
+
+Windrose mods should be understandable to curious players and newer modders, not only to expert reviewers reading Git diffs.
+
+Before sharing a release-shaped mod, add a plain-language `How It Works` or `Reviewer Notes` section to the mod README. It should explain:
+
+- what the mod changes and what it deliberately does not change
+- the main files or packages a reviewer should inspect first
+- the main flow of the Lua tool or cooked-data override
+- safety boundaries, risky commands, disabled features, and rollback expectations
+- the proof or test evidence behind any claim that the mod works
+
+For UE4SS Lua mods, keep code comments kind rather than noisy:
+
+- Comment the non-obvious or risky sections: broad searches, mutation, UI writes, dashboard bridge handling, crash guards, caps, fallbacks, and rollback behavior.
+- Explain why a section exists or why it is constrained.
+- Do not comment every assignment, every helper, or self-explanatory control flow.
+- If the script is large, prefer a README code map over heavy inline commentary.
+
+For pak or IoStore mods, the README or notes should explain the changed cooked assets, rows, tables, or sidecar groups; why those targets were chosen; what evidence proves the route; and how removal restores vanilla behavior.
+
+Truthfulness matters more than polish. Mark unproven behavior as `unverified`, keep lab work labeled as lab, and do not write around uncertainty to make a mod sound more complete than it is.
 
 ## Request Reflection Rule
 
@@ -755,10 +778,12 @@ preflight scan -> narrow patch -> syntax/guard check -> runtime install verifica
 - After runtime source/stage edits, reinstall or copy the runtime mod deliberately
   and verify the installed `Scripts/main.lua` and `Scripts/config.txt` match the
   intended build.
-- After a meaningful completed edit slice, Codex should recommend a checkpoint
-  commit when the diff is coherent and checks have passed, but it must not stage,
-  commit, push, pull, reset, or otherwise change Git state unless the user
-  explicitly asks for that action.
+- After a meaningful completed edit slice, Codex should decide whether the work
+  is checkpoint-worthy. If the diff is coherent, checks pass, and the relevant
+  reviewer hat says the slice is proper, Codex may stage only the completed task
+  files and create a local checkpoint commit. Codex must still never push, pull,
+  reset, clean, or rewrite history unless the user explicitly asks for that
+  specific action.
 - When describing Git status, use plain language: `dirty` means local uncommitted
   changes, `ahead` means local commits not pushed, and `behind` means remote
   commits not pulled.

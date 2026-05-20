@@ -49,6 +49,7 @@ For a specific mod, also read its `README.md`, `CHANGELOG.md`, `manifest/mod.jso
 - Do not claim a mod works until a test session proves the intended behavior, not just package presence.
 - Keep save, inventory, economy, progression, spawning, ownership, and server-authority work lab-only until backed by backups and explicit proof.
 - For pak or IoStore work, record package provenance before packaging or publishing.
+- For release-shaped mods, keep the work transparent: add README `How It Works` or `Reviewer Notes` sections and use concise code comments for non-obvious or risky Lua/pak behavior.
 - Current local evidence says Windrose reported Unreal Engine `5.6.1` metadata on 2026-05-18. Do not require UE `4.27` for Windrose unless a later test proves that exact need.
 - Treat UE `5.7.x` packaging tools as unverified for Windrose `5.6.x` until a package-load session proves compatibility.
 - Keep F12 free for Steam screenshots unless the project owner explicitly overrides that rule.
