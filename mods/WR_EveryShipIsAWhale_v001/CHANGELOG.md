@@ -1,5 +1,14 @@
 # Every ship is a Whale! Changelog
 
+## 0.2.11 - 2026-05-20
+
+- Added `v013-ui-count-parser-guard`.
+- Guarded Whale's visible-count parser after the v012 `whale ui` pass hit a
+  `tonumber` range error while testing a level 1 Dandinn character with `10`
+  Piastre.
+- Clarified that `whale ui 1948` was only an example; focused UI correlation
+  should use the visible tooltip amount, such as `whale ui 10`.
+
 ## 0.2.10 - 2026-05-20
 
 - Added `v012-narrow-ui-correlation`.

@@ -1,5 +1,5 @@
 local MOD_NAME = "WR_EveryShipIsAWhale"
-local MOD_VERSION = "v012-narrow-ui-correlation"
+local MOD_VERSION = "v013-ui-count-parser-guard"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -206,16 +206,25 @@ local function bool_enabled(value, fb)
     return fb
 end
 
-local function to_int(v, fb)
-    return math.floor(tonumber(v) or fb)
-end
-
 local function config_bool(k, fb)
     return bool_enabled(config[k], fb)
 end
 
 local function safe_call(fn, ...)
     return pcall(fn, ...)
+end
+
+local function safe_number(value)
+    local ok, result = pcall(tonumber, value)
+    if ok and type(result) == "number" and result == result
+        and result ~= math.huge and result ~= -math.huge then
+        return result
+    end
+    return nil
+end
+
+local function to_int(v, fb)
+    return math.floor(safe_number(v) or fb)
 end
 
 local function truncate(value, max_len)
@@ -410,17 +419,33 @@ local function object_short_name(obj)
     return tostring(full or ""):match("([^%.:]+)$") or tostring(full or "")
 end
 
+local function compact_count_token(number_text, max_value)
+    local compact = tostring(number_text or ""):gsub(",", "")
+    if compact == "" or not compact:match("^%d+$") then return nil end
+    compact = compact:gsub("^0+", "")
+    if compact == "" then compact = "0" end
+
+    local max_text = tostring(math.floor(safe_number(max_value) or 999999999))
+    if #compact > #max_text then
+        return nil
+    end
+
+    local value = safe_number(compact)
+    if not value then return nil end
+    return compact, value
+end
+
 local function numeric_text_in_range(text_values, minimum, maximum)
-    local low = tonumber(minimum) or 0
-    local high = tonumber(maximum) or 999999999
+    local low = safe_number(minimum) or 0
+    local high = safe_number(maximum) or 999999999
     for _, item in ipairs(text_values or {}) do
         local text = trim(item.text or "")
         local number_text = text:match("^%s*([%d,]+)%s*$")
             or text:match("^%s*([%d,]+)%s*%-")
         if number_text then
-            local value = tonumber(number_text:gsub(",", ""))
+            local compact, value = compact_count_token(number_text, high)
             if value and value >= low and value <= high then
-                return number_text, item.source, value
+                return compact, item.source, value
             end
         end
     end
@@ -432,11 +457,8 @@ local function normalize_count_token(value)
     if text == "" then return nil end
     local number_text = text:match("^%s*([%d,]+)")
     if not number_text then return nil end
-    local compact = number_text:gsub(",", "")
-    if compact == "" or not compact:match("^%d+$") then return nil end
-    local value_number = tonumber(compact)
-    if not value_number then return nil end
-    return tostring(value_number)
+    local compact = compact_count_token(number_text, 999999999)
+    return compact
 end
 
 local function count_map_size(map)
@@ -1418,10 +1440,10 @@ local function route_lines()
         "Recommended Whale bridge route:",
         "1. whale ping",
         "2. whale cockpit",
-        "3. whale session v012",
+        "3. whale session v013",
         "4. whale discover while in-game with inventory loaded",
         "5. hover Piastre or Guinea, then whale ui while inventory/currency UI is visible",
-        "6. if multiple tooltip counts are visible, rerun with the visible amount, for example whale ui 1948",
+        "6. if multiple tooltip counts are visible, rerun with the visible amount, for example whale ui 10",
         "7. whale lore to write PTD's CurrencyLoreMarketState.txt with the Whale boarding message.",
         "8. In PTD, use the proven trigger route and hover Piastre/Guinea to confirm the display-only lore line.",
         "9. Start boarding as host/listen-host only after a writable slot is found.",
@@ -1470,7 +1492,7 @@ local function cockpit_lines()
         lines[#lines + 1] = tostring(next_index) .. ". " .. text
         next_index = next_index + 1
     end
-    if state.session_label == "default" then step("whale session v012") end
+    if state.session_label == "default" then step("whale session v013") end
     if not state.discovery_ran or #state.piastre_slots == 0 then step("whale discover") end
     if state.last_ui_currency_guard_result ~= "single" then step("hover Piastre or Guinea, run whale ui, and rerun with visible amount if multiple counts appear") end
     if state.currency_lore_bridge_status ~= "written" then step("whale lore to hand PTD the Whale currency message") end

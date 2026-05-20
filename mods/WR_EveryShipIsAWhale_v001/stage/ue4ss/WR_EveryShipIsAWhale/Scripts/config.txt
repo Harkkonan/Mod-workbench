@@ -1,14 +1,14 @@
-# WR Every ship is a Whale! - v012 Runtime Boarding Bonus + Narrow UI Correlation
+# WR Every ship is a Whale! - v013 Runtime Boarding Bonus + UI Count Parser Guard
 #
 # Host-side UE4SS mod that multiplies Piastre received from boarding.
 # Read-only scout approach failed (cooked pak loot tables don't control
 # the live boarding reward). This mod monitors inventory at runtime and
 # grants bonus Piastre when a boarding reward is detected.
-# v012 keeps discovery safe-shallow, disables static Piastre asset lookup,
+# v013 keeps discovery safe-shallow, disables static Piastre asset lookup,
 # uses Character Editor currency identifiers, keeps the display-only PTD
-# CurrencyLoreMarketState.txt bridge, and narrows the guarded read-only UI
-# correlation scout so it reads fewer TextBlocks after the v011 broad pass felt
-# laggy and ended ambiguous.
+# CurrencyLoreMarketState.txt bridge, narrows the guarded read-only UI
+# correlation scout, and guards visible-count parsing after a small-count test
+# hit a tonumber range error from unrelated UI text.
 #
 # IMPORTANT: Host/listen-host only. Does not work as client-only.
 
@@ -68,9 +68,9 @@ ENABLE_STATIC_PIASTRE_LOOKUP=false
 # Safe UI-only scout. This does not mutate inventory. Run `whale ui` with the
 # inventory/currency UI open if normal discover still finds zero writable slots.
 # For the guarded pass, hover Piastre or Guinea first so the live tooltip is
-# visible. v012 only reads tooltip item-name/amount and inventory-slot amount
+# visible. v013 only reads tooltip item-name/amount and inventory-slot amount
 # TextBlocks. If several tooltip counts are present, run whale ui with the
-# visible amount, for example: whale ui 1948.
+# visible amount, for example: whale ui 10.
 ENABLE_UI_CURRENCY_SCOUT=true
 UI_CURRENCY_CLASSES=TextBlock
 UI_CURRENCY_TEXT_FILTER=piastre,guinea

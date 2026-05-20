@@ -1,4 +1,4 @@
-Every ship is a Whale! - v012 Runtime Boarding Piastre Bonus
+Every ship is a Whale! - v013 Runtime Boarding Piastre Bonus
 =============================================================
 
 Host-side UE4SS mod that multiplies Piastre earned from boarding ships.
@@ -13,9 +13,11 @@ deduplicates matching slots, tracks one best player/default-looking Piastre slot
 and adds the Workbench dashboard command bridge for repeatable in-game testing.
 It also borrows the PTD v0.51 guarded UI pattern: hover Piastre or Guinea,
 run `whale ui`, and the mod correlates tooltip amount text with matching
-inventory slot amount badges without writing anything. The v012 UI pass is
+inventory slot amount badges without writing anything. The v012 UI pass was
 narrowed after the first v011 pass scanned too broadly, felt laggy, and skipped
-as ambiguous. `whale discover` uses safe-shallow discovery by default after deep
+as ambiguous. v013 guards numeric parsing after a small-count test with `10`
+Piastre hit a `tonumber` range error from unrelated UI text. `whale discover`
+uses safe-shallow discovery by default after deep
 pawn property probing crashed while piloting a ship. Static Piastre asset lookup
 is also disabled by default after it crashed during live discover output. v011
 added a display-only Pirate Treasure Delusion lore-state bridge: `whale lore` writes a
@@ -83,11 +85,11 @@ CURRENCY_LORE_MESSAGE — Message written by whale lore (default Every ship is a
 USAGE
 -----
 1. Start Windrose as host (solo or listen-host).
-2. Run whale cockpit and confirm v012 is loaded.
+2. Run whale cockpit and confirm v013 is loaded.
 3. Run whale discover.
 4. If no Piastre slot is found, hover Piastre or Guinea in inventory and run whale ui.
    If the log says multiple tooltip counts are visible, rerun with the amount
-   you see in the tooltip, for example: whale ui 1948.
+   you see in the tooltip, for example: whale ui 10.
 5. Run whale lore, then use PTD's proven trigger route and hover Piastre/Guinea
    to confirm the display-only Whale line.
 6. Only after a believable tracked Piastre slot exists, engage an enemy ship for boarding.
