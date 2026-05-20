@@ -67,6 +67,12 @@ Observed runtime evidence:
 - No `tonumber` error appeared in the v013 crash window, so the v013 parser
   guard fixed the Lua conversion failure but did not make the live UI scan
   safe to repeat.
+- UE4SS wrote a matching minidump beside the runtime folder:
+  `C:\Program Files (x86)\Steam\steamapps\common\Windrose\R5\Binaries\Win64\ue4ss\crash_2026_05_20_12_29_19.0217529.dmp`.
+  The minidump metadata shows exception code `0xC0000005` at
+  `UE4SS.dll+0x922cd9`, with access-violation parameters `0x0` and
+  `0xffffffffffffffff`. That supports native invalid memory access inside
+  UE4SS during the live UI scan, not a catchable Lua error.
 
 Outcome:
 This route remains unsafe even though it is read-only. The likely failure shape

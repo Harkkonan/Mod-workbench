@@ -17,6 +17,12 @@ Crash evidence:
   mode=narrow focus_count=<none>` and `ui-currency-class begin
   class=TextBlock`, then the game crashed before an end marker, Lua traceback,
   or `tonumber` error.
+- UE4SS minidump:
+  `C:\Program Files (x86)\Steam\steamapps\common\Windrose\R5\Binaries\Win64\ue4ss\crash_2026_05_20_12_29_19.0217529.dmp`.
+  Parsed metadata: exception code `0xC0000005`, exception address
+  `UE4SS.dll+0x922cd9`, access-violation parameters `0x0` and
+  `0xffffffffffffffff`. This confirms a native access violation in UE4SS, not
+  the earlier Lua `tonumber` parser error.
 
 Change:
 - Bumped runtime marker to `v014-ui-scout-disabled-after-repeat-crash`.
