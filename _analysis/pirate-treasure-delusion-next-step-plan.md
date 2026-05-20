@@ -2,9 +2,9 @@
 
 Date: 2026-05-20
 
-Current goal: prove the v0.56/v0.56.1 stop-after-first-paint route stays
-low-impact for players before PTD expands beyond the current tooltip-only
-direction.
+Current goal: use the now-confirmed v0.56/v0.56.1 stop-after-first-paint route
+as the safe baseline while PTD investigates direct helmet-only trigger
+detection.
 
 ## Current State
 
@@ -15,11 +15,12 @@ stack count, price, recipe, or toolbar writes. The focused treasure watch stops
 after the first successful tooltip paint by default, and the command surface now
 presents the current smoke path before older lab scouts.
 
-The next concern is not whether PTD can paint a tooltip. It is whether the
-player feels any extra cost while using a real inventory layout where Piastre is
-often kept in the toolbelt. Because Windrose can already push this machine's CPU
-near 95-100%, subjective feel is important evidence and should be correlated
-with PTD log timestamps and process samples.
+The v0.56.1 smoke pass confirmed one successful Piastre tooltip paint followed
+by automatic disarm with `reason=painted`. The message disappeared after the
+player moved away and returned to the tooltip, matching the live-UI-only design.
+The next concern is making the trigger more useful without adding gameplay
+cost: direct helmet-only equipment identity should replace the current
+status-effect UI gate before this becomes a normal player-facing fantasy.
 
 ## Key Investigation Rules
 
@@ -116,6 +117,7 @@ After the first gameplay-impact pass, the safer PTD direction is:
   scanning during inventory dragging or transfer actions.
 
 Runtime code changes for v0.56 narrowed and shortened active behavior; v0.56.1
-cleaned up the commands that guide the test. The next test should confirm one
-successful paint, automatic disarm, no inventory writes, and no new noticeable
-responsiveness cost.
+cleaned up the commands that guide the test. The latest smoke pass confirmed
+one successful paint, automatic disarm, no inventory writes, no slot badge
+paint, and live-UI-only tooltip behavior. The next test/design step is direct
+helmet-only trigger evidence.

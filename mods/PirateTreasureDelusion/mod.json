@@ -466,12 +466,12 @@
     {
       "sessionId": "2026-05-20_PirateTreasureDelusion_v0.56_low_impact_tooltip_watch",
       "summaryPath": "",
-      "result": "patched-installed-pending-stop-after-first-paint-smoke-test"
+      "result": "runtime-confirmed-by-v0.56.1-piastre-stop-after-first-paint-pass"
     },
     {
       "sessionId": "2026-05-20_PirateTreasureDelusion_v0.56.1_command_surface_cleanup",
-      "summaryPath": "",
-      "result": "patched-installed-pending-current-command-surface-smoke-test"
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-20_PirateTreasureDelusion_v0.56.1_command_surface_cleanup/summary.md",
+      "result": "loaded-piastre-stop-after-first-paint-completed-display-only"
     }
   ],
   "knownRisks": [
@@ -496,8 +496,8 @@
     "Amount tiers use the displayed tooltip amount only; PTD still does not define or assume Piastre-to-Guinea exchange rates.",
     "Mask of the First Navigator is backlog-only until it is found in exported item data or a Character Editor catalog query.",
     "The v0.55 trigger gate is runtime-confirmed for an allowed Guinea tooltip-paint pass after Conquistador observation; it still needs a blocked pass after removing the trigger signal.",
-    "The v0.56 watch stops after first successful paint by default, but still needs an in-game smoke test to prove automatic disarm and player feel.",
-    "The v0.56.1 command cleanup changes help/route/dropdown wording only; behavior still needs the same low-impact tooltip smoke test after install."
+    "The current v0.56.1 allowed trigger is still status-effect UI evidence, not direct helmet-only equipment identity; direct Conquistador helmet detection remains the next proof gap.",
+    "The v0.56.1 smoke pass confirmed stop-after-first-paint for Piastre, but ptd effects remains manual/test-only because previous player-feel evidence showed it can visibly stall the UI."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",

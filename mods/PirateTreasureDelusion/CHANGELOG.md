@@ -13,6 +13,10 @@
 - Updated `ptd route`, cockpit next-step wording, and the Workbench dropdown so
   future tests start from the v0.56 stop-after-first-paint route instead of
   older history-first command lists.
+- Runtime-confirmed the focused Piastre path after install: `paint_gate`
+  allowed, `display_paints=1`, `icon_paints=0`, `no_inventory_writes=true`,
+  and the treasure watch disarmed with `reason=painted` after one successful
+  tooltip paint.
 
 ## v0.56-low-impact-tooltip-watch - 2026-05-20
 

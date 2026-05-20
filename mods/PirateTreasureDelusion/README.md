@@ -143,6 +143,12 @@ Current evidence gate:
   `icon_paints=0`, and `no_inventory_writes=true`. The performance capture did
   not show an obvious CPU or memory penalty from the active watch compared with
   the earlier inventory-open baseline.
+- The v0.56.1 command-surface smoke pass completed the current focused Piastre
+  route with `paint_gate allowed`, `stop_after_paint=true`, `display_paints=1`,
+  `icon_paints=0`, `no_inventory_writes=true`, and
+  `treasure-hunt disarmed reason=painted`. Player observation matched the
+  design: after moving away and returning to the tooltip, the message was gone,
+  proving live UI text only rather than persistent item state.
 - Player-feel evidence from the same pass says `ptd effects` caused a visible
   UI freeze for about two seconds. The log supports that timing: the two effects
   scouts took about `1.98s` and `2.88s`. Keep `ptd effects` manual/test-only and
@@ -151,8 +157,7 @@ Current evidence gate:
 - Pass the recovery smoke test when the Conquistador trigger is observed, the Piastre or Guinea tooltip keeps the visible amount readable, appends a lore message, `ptd cockpit` reports `currency_lore=loaded themes=1` or higher, `icon-count-paint skipped reason=disabled` appears, the game does not crash, and the log still includes `no_inventory_writes=true`. Pass the blocked smoke test when the trigger is not observed and paint logs `blocked-trigger-gate`.
 - Do not re-enable the guarded badge path until a new narrow v0.52-style selector is written and tested from a throwaway plan.
 - Next design direction: keep Piastre-in-toolbelt testing tooltip-only and
-  prove the new stop-after-first-paint behavior before changing trigger
-  behavior.
+  move trigger work toward direct helmet-only equipment identity detection.
 - Trigger direction note: the current status/effects gate is not a final
   single-item equipment trigger. In the active Piastre pass, the gate did not
   open from the early two-piece setup and only became reliable after all five
