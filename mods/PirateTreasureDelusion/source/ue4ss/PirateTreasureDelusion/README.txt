@@ -1,7 +1,7 @@
 Pirate Treasure Delusion
 
 Current build:
-v0.56.1-command-surface-cleanup
+v0.58-connected-lore-state
 
 Purpose:
 This is a tiny, separate UE4SS mod for finding whether Windrose exposes
@@ -27,6 +27,12 @@ Scripts\CurrencyLoreMarketState.txt with key=value lines such as state=active,
 offeringName=Black Salt Ledger, and timeRemaining=4m. Market messages take
 priority only while that state is present or a configured market window is
 active.
+
+Connected mod integration:
+The same state file may include message= or directMessage=. PTD will use that
+short line as display-only tooltip lore while keeping the trigger gate and
+no-inventory-write behavior. Whale v011 uses this to provide:
+Every ship is a whale until sunrise.
 
 Fantasy:
 The pirate does not understand money as accounting. Gold and silver are simply
@@ -66,6 +72,7 @@ ptd ping      - prove the console path is alive and log a command event
 ptd cockpit   - show loaded state, safety, evidence, and next commands
 ptd session X - label this test run in log markers
 ptd triggers  - show trigger targets, paint gate state, and last status signal
+ptd helm      - disabled after the v0.57 crash; logs disabled-after-crash only
 ptd effects   - manual trigger prep; safe shallow Character Info effects scout
 ptd piastre   - current low-impact Piastre tooltip watch; stops after first paint
 ptd guinea    - matching Guinea control watch; stops after first paint
@@ -92,6 +99,9 @@ ptd now/next/awesome - cockpit aliases kept for older notes and quick typing
 
 PTD command bridge allowlist still accepts the old command names for compatibility,
 but the Workbench and README should prefer the current smoke path first.
+`ptd helm` is accepted only to record that the v0.57 direct equipment property
+walk is disabled after a crash. It does not read helmet fields and does not
+change paint gating.
 
 Long inventory/equipment screen observation:
 If you stay in inventory/equipment for a long time, then return to normal play,
@@ -119,10 +129,12 @@ What v0.20 keeps from v0.13:
 9. Optionally prints a tiny property-name catalog only if explicitly enabled in
    Scripts\config.txt.
 
-What v0.56/v0.56.1 includes:
-1. F5 is now a marker-only read-only equipment check after v0.20 froze during
+What v0.58 includes:
+1. Connected mods can provide message= or directMessage= through
+   CurrencyLoreMarketState.txt for display-only currency tooltip lore.
+2. F5 is now a marker-only read-only equipment check after v0.20 froze during
    deep equipment probing.
-2. It follows the local player to R5PlayerEquipment and prints only short
+3. It follows the local player to R5PlayerEquipment and prints only short
    controller, pawn, equipment, and array summary markers.
 3. F6 reports equipment panel presence and custom slot/widget class counts after
    v0.21 froze during widget text/candidate probing.
@@ -144,6 +156,10 @@ What v0.56/v0.56.1 includes:
     during ST_CharacterBuff probing.
 11. F8 remains a read-only deep diagnostic class/function hunt for equipment,
     head slot, slot, and item names. It is not part of normal smoke tests.
+12. The v0.57 `ptd helm` direct equipment property walk is disabled after it
+    crashed Windrose immediately after reaching the live R5PlayerEquipment
+    object. Keep helmet-only trigger work out of live equipment property reads
+    until a safer static/UI route exists.
 12. F6 no longer runs the noisy broad UI/view-model scan after the panel scan.
 13. F5 no longer recursively walks the full 267-entry EquipmentSlotsView array
    or prints nested focused-value/equipment-value blocks.
@@ -191,8 +207,8 @@ What v0.56/v0.56.1 includes:
     static tooltip, currency, equipment, and status UI targets to the console
     and log as `console-research` markers.
 35. The Workbench dashboard command list now puts the current
-    `ptd_toolbelt_v056_stop_after_paint` route first and keeps older scout
-    commands as lab-only compatibility choices.
+    `ptd_helmet_identity_v057` route first and keeps older scout commands as
+    lab-only compatibility choices.
 36. `ptd hunt` arms a short safe treasure watch that repeats the same guarded
     display-paint scan while you hover Piastre or Guinea.
 37. `ptd stop` disarms the treasure watch. The watch logs `treasure-hunt`
@@ -247,6 +263,11 @@ What v0.56/v0.56.1 includes:
 53. v0.56.1 is command-surface cleanup only: command handlers stay available,
     while `ptd help`, `ptd route`, cockpit next steps, README docs, and the
     Workbench dropdown point at the current low-impact smoke path first.
+54. v0.57 adds `ptd helm`, a read-only direct helmet identity scout. It samples
+    the local player equipment object, a small set of likely head/equipment
+    fields, and bounded equipment arrays for the Conquistador helmet item path
+    and tags. The result logs `helmet-identity` markers and remains
+    `gated_for_paint=false` until a later tested build deliberately promotes it.
 
 What v0.20 does not do:
 - No inventory mutation.
@@ -273,22 +294,28 @@ Install:
 5. Open inventory, trade, chest, or another screen where money/treasure counts
    are visible.
 
-6. Run `ptd effects` once as manual trigger prep, then put the pointer over
-   Piastre or Guinea and press F4 or run `ptd piastre`/`ptd guinea`. The focused
-   watch should stop after the first successful tooltip paint.
+6. For the next direct-helmet proof, run `ptd session ptd_helmet_identity_v057`,
+   equip the Conquistador helmet, open inventory/equipment, and run `ptd helm`.
+   Use `ptd effects` only as a comparison against the older status/effect route.
 
 7. Copy/export UE4SS.log and search for:
    [PirateTreasureDelusion]
 
 Head equipment scout:
 1. Start Windrose and load your world.
-2. Run `ptd triggers` to review the active Conquistador's Helmet target.
-3. Open the Character Info status/stat screen and press F7 once, or run
-   `ptd effects`.
-4. Run `ptd triggers` again and confirm the observation changed from not-run
-   or not-found to the Conquistador/Bulwark status signal.
-5. Rerun F5/F6 only if the worn head item or equipment screen evidence changed.
-6. Update/copy UE4SS.log and search for:
+2. Run `ptd session ptd_helmet_identity_v057`.
+3. Equip the Conquistador helmet. If practical, avoid the full set so helmet
+   identity stays separate from the set-bonus status effect.
+4. Open inventory/equipment and run `ptd helm`.
+5. Run `ptd triggers` to compare direct helmet identity with the older
+   status/effect observation.
+6. Use `ptd effects` only as an optional comparison pass from the Character Info
+   screen. It can visibly stall the UI.
+7. Rerun F5/F6 only if the direct helm scout needs extra equipment screen
+   context.
+8. Update/copy UE4SS.log and search for:
+   helmet-identity
+   helmet-identity-candidate
    head-trigger-candidate
    trigger-observed
    console-triggers
@@ -304,9 +331,9 @@ Head equipment scout:
 Deep diagnostic:
 F8 / `ptd classes` is no longer a normal smoke-test step. Use it only when a new
 class/function search is explicitly needed. The current Conquistador/effects
-route is covered by `ptd triggers` and `ptd effects`, with item and currency
-context supplied by FModel exports, Character Editor catalogs, and currency
-research.
+route is covered by `ptd triggers` and `ptd effects`; the new direct identity
+route is covered by `ptd helm`. Item and currency context is supplied by FModel
+exports, Character Editor catalogs, and currency research.
 
 Stack-size display text:
 The visible number is controlled in Scripts\config.txt:

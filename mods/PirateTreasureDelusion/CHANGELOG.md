@@ -1,5 +1,47 @@
 # Changelog
 
+## v0.58-connected-lore-state - 2026-05-20
+
+- Added connected-mod direct lore state support for `CurrencyLoreMarketState.txt`.
+- PTD now accepts `message=`, `directMessage=`, `loreMessage=`, or `currencyLoreMessage=` from the market state file and uses it as the display-only tooltip lore line while preserving the normal trigger gate and paint route.
+- This is intended for Whale and Drowned Merchant integration: Whale can provide `Every ship is a whale until sunrise.` without PTD changing real currency, prices, saves, rewards, item data, or inventory.
+- Preserved the v0.57.1 disabled helmet scout, v0.56.1 stop-after-first-paint tooltip watch, disabled slot badge painter, and no-inventory-write posture.
+
+## v0.57.1-helmet-scout-disabled - 2026-05-20
+
+- Disabled the v0.57 direct helmet identity property walk after the
+  `ptd_helmet_identity_v057` test crashed Windrose immediately after
+  `ptd helm` reached the live `R5PlayerEquipment` object.
+- Kept `ptd helm` / `ptd helmet` as accepted commands, but they now log a
+  `disabled-after-crash` marker instead of reading equipment fields.
+- Runtime-confirmed the recovery command route: `ptd ping`, `ptd cockpit`,
+  `ptd session ptd_v0571_helm_crash_recovery`, `ptd triggers`, and
+  `ptd handoff` completed on the loaded v0.57.1 build.
+- Preserved the proven v0.55 status/effect paint gate, v0.56.1
+  stop-after-first-paint tooltip route, disabled slot badge painter, and no
+  inventory/save mutation posture.
+- Moved helmet-only trigger work back to static/UI evidence until a safer
+  low-impact route is designed.
+
+## v0.57-helmet-identity-scout - 2026-05-20
+
+- Added `ptd helm` / `ptd helmet` as a read-only direct helmet identity scout.
+- Kept the existing v0.55 status/effect paint gate in place; the new helmet
+  identity result is `gated_for_paint=false` until an in-game test proves it is
+  stable enough to promote.
+- The scout samples the local player equipment object, a small list of likely
+  head/equipment fields, and bounded equipment-array entries for the active
+  Conquistador helmet item path and tags.
+- Added `helmet-identity`, `helmet-identity-candidate`,
+  `helmet-identity-array`, and `console-helmet` markers so Copy + Prepare
+  Analysis can separate direct equipment evidence from status-effect UI
+  evidence.
+- Updated the next evidence route to `ptd session ptd_helmet_identity_v057`,
+  `ptd helm`, `ptd triggers`, optional `ptd effects` comparison, and `ptd
+  handoff`.
+- Preserved the v0.56.1 stop-after-first-paint Piastre route, disabled slot
+  badge painter, and no inventory/save mutation posture.
+
 ## v0.56.1-command-surface-cleanup - 2026-05-20
 
 - Kept the existing console command handlers for compatibility with older

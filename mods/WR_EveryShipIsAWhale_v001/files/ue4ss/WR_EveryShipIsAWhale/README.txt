@@ -1,4 +1,4 @@
-Every ship is a Whale! - v010 Runtime Boarding Piastre Bonus
+Every ship is a Whale! - v011 Runtime Boarding Piastre Bonus
 =============================================================
 
 Host-side UE4SS mod that multiplies Piastre earned from boarding ships.
@@ -7,7 +7,7 @@ Background: Cooked pak overrides of ship boarding loot tables were proven
 NOT to control the live boarding reward. The game grants Piastre through
 a runtime business-rule path at boarding completion. This mod monitors
 the player's inventory and grants bonus Piastre when a reward is detected.
-v010 runs the repeated inventory poll on the game thread, recognizes
+v011 runs the repeated inventory poll on the game thread, recognizes
 Piastre UObject references by reflected names and Character Editor identifiers,
 deduplicates matching slots, tracks one best player/default-looking Piastre slot,
 and adds the Workbench dashboard command bridge for repeatable in-game testing.
@@ -16,7 +16,11 @@ run `whale ui`, and the mod correlates tooltip amount text with matching
 inventory slot amount badges without writing anything. `whale discover`
 uses safe-shallow discovery by default after deep pawn property probing
 crashed while piloting a ship. Static Piastre asset lookup is also disabled
-by default after it crashed during live discover output.
+by default after it crashed during live discover output. v011 adds a
+display-only Pirate Treasure Delusion lore-state bridge: `whale lore` writes a
+small CurrencyLoreMarketState.txt file so PTD can show "Every ship is a whale
+until sunrise." on Piastre/Guinea tooltips without changing inventory, prices,
+rewards, saves, or item data.
 
 Character Editor evidence used by this build:
   Piastre key:  DA_DID_Misc_CoinPiastre_T02
@@ -45,6 +49,8 @@ Open the UE/Windrose console and type:
   whale status
   whale discover
   whale ui
+  whale lore
+  whale lore-clear
   whale arm
   whale disarm
   whale route
@@ -70,24 +76,30 @@ ENABLE_STATIC_PIASTRE_LOOKUP — Enable StaticFindObject Piastre lookup (default
 ENABLE_UI_CURRENCY_SCOUT — Enable read-only visible currency UI scan (default true)
 ENABLE_GUARDED_UI_CURRENCY_CORRELATION — Correlate hovered tooltip and slot amounts (default true)
 ENABLE_CHARACTER_EDITOR_CURRENCY_HINTS — Use Character Editor Piastre identifiers (default true)
+ENABLE_CURRENCY_LORE_STATE_BRIDGE — Enable display-only PTD state-file bridge (default true)
+CURRENCY_LORE_MESSAGE — Message written by whale lore (default Every ship is a whale until sunrise.)
 
 USAGE
 -----
 1. Start Windrose as host (solo or listen-host).
-2. Run whale cockpit and confirm v010 is loaded.
+2. Run whale cockpit and confirm v011 is loaded.
 3. Run whale discover.
 4. If no Piastre slot is found, hover Piastre or Guinea in inventory and run whale ui.
-5. Only after a believable tracked Piastre slot exists, engage an enemy ship for boarding.
-6. Press F9 before completing the crew kill quota.
-7. Complete the boarding.
-8. The mod detects the Piastre increase and grants bonus automatically.
-9. Check UE4SS.log or WR_EveryShipIsAWhale.log for details.
+5. Run whale lore, then use PTD's proven trigger route and hover Piastre/Guinea
+   to confirm the display-only Whale line.
+6. Only after a believable tracked Piastre slot exists, engage an enemy ship for boarding.
+7. Press F9 before completing the crew kill quota.
+8. Complete the boarding.
+9. The mod detects the Piastre increase and grants bonus automatically.
+10. Check UE4SS.log or WR_EveryShipIsAWhale.log for details.
 
 SAFETY
 ------
 - Host-side only. The host is authoritative for inventory state.
 - Does NOT modify saves directly. Grants go through the live UObject.
 - Read-only until F9 is armed. No mutation occurs without arming.
+- `whale lore` writes only a small display-state text file for PTD. It does
+  not change currency, loot, saves, item definitions, prices, or rewards.
 - If the grant fails (inventory structure unknown), it logs the failure
   and does not corrupt anything.
 

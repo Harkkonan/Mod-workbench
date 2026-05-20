@@ -2,7 +2,7 @@
 
 Pirate Treasure Delusion is a UE4SS Lua runtime tool for Windrose.
 
-Current workbench build: `v0.56.1-command-surface-cleanup`
+Current workbench build: `v0.58-connected-lore-state`
 
 ## Purpose
 
@@ -25,6 +25,21 @@ gate result instead of painting.
 behavior by default. `ptd piastre`, `ptd guinea`, and `ptd hunt` now stop after
 the first successful tooltip paint unless `TREASURE_HUNT_STOP_AFTER_PAINT=false`
 is set for a deliberate lab long-watch pass.
+
+`v0.57` attempted a read-only direct helmet identity scout through `ptd helm`.
+The `ptd_helmet_identity_v057` test crashed Windrose immediately after the
+command reached the live `R5PlayerEquipment` object, so `v0.57.1` disables that
+property walk. The command name remains accepted, but it only logs
+`disabled-after-crash` evidence. The active paint gate stays on the proven
+status/effects UI signal.
+
+`v0.58` adds connected-mod direct lore state support. If another installed mod
+writes `Scripts\CurrencyLoreMarketState.txt` with `message=` or
+`directMessage=`, PTD can use that short line as the display-only tooltip lore
+message while preserving the current trigger gate, no-inventory-write posture,
+and stop-after-first-paint behavior. The first intended provider is Every ship
+is a Whale!, which can write `Every ship is a whale until sunrise.` through
+`whale lore`.
 
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
@@ -63,6 +78,7 @@ Current smoke-test commands:
 - `ptd cockpit`: show loaded state, safety posture, evidence already captured, and the next best commands.
 - `ptd session <short-test-name>`: label the current test run in log markers.
 - `ptd triggers`: show the trigger registry, paint gate state, and last observed Character Info status signal.
+- `ptd helm`: disabled after the v0.57 crash; logs a `disabled-after-crash` marker only.
 - `ptd effects`: manual trigger prep; safe shallow Character Info effects scout. Use once when trigger evidence needs refreshing.
 - `ptd piastre`: current low-impact Piastre tooltip watch. It should stop after the first successful tooltip paint.
 - `ptd guinea`: matching Guinea control watch. It should also stop after the first successful tooltip paint.
@@ -91,11 +107,12 @@ Lab-only or legacy-compatible commands:
 
 The PTD command bridge can execute allowlisted commands once a Workbench bridge
 profile queues them. The current in-game PTD bridge allowlist accepts `ping`,
-`status`, `cockpit`, `goals`, `research`, `currency`, `triggers`, `hunt`, `piastre`,
-`guinea`, `stop`, `paint`, `equipment`, `panel`, `effects`, `classes`, `route`,
-`session`, `mark`, `handoff`, `config`, and `safe`. The shared Workbench
-dashboard command list now puts the current v0.56 smoke path first and keeps
-older scout commands available as lab-only compatibility choices.
+`status`, `cockpit`, `goals`, `research`, `currency`, `triggers`, `helm`,
+`helmet`, `hunt`, `piastre`, `guinea`, `stop`, `paint`, `equipment`, `panel`,
+`effects`, `classes`, `route`, `session`, `mark`, `handoff`, `config`, and
+`safe`. The shared Workbench dashboard command list keeps the current safe
+status/effect and tooltip route first; the old v0.57 direct helmet command is
+kept only as a disabled crash-evidence marker.
 
 Bridge profile summary:
 
@@ -108,11 +125,12 @@ Bridge profile summary:
 - Current watched smoke actions: `ptd effects` when refreshing trigger evidence, then `ptd piastre` or `ptd guinea` while the matching tooltip is open.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and F4/F5/F6/F7 scout equivalents when you are actively watching the game. F8/`ptd classes` is deep diagnostic only.
 
-Current testing focus: prove the Piastre-in-toolbelt path has negligible
-gameplay impact before changing PTD behavior again. Use the console as the main
-control surface, label the run with `ptd session <short-test-name>`, use
-`ptd mark` before important in-game changes, then run the relevant scout
-command. For gameplay-impact passes, start
+Current testing focus: recover from the v0.57 direct-helmet crash and keep the
+safe route stable. Do not rerun the direct equipment property scout for evidence.
+Use the console as the main control surface, label the run with
+`ptd session ptd_v0571_helm_crash_recovery`, use `ptd triggers` to review the
+gate state, and use `ptd effects` only when deliberately refreshing the proven
+status/effect signal. For gameplay-impact passes, start
 `scripts/Start-PTDPerfCapture.ps1` from the repo root so Codex can compare
 CPU/memory samples against PTD log markers and any "this felt laggy" notes.
 Check `ptd cockpit` again after each scout. End with `ptd handoff`, then use
@@ -122,12 +140,12 @@ Workbench Logs > Copy + Prepare Analysis.
 
 1. Install the current staged build and restart Windrose.
 2. Start the optional CPU/memory watcher if this is a gameplay-impact pass:
-   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_toolbelt_baseline -DurationSeconds 360`.
+   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v0571_helm_crash_recovery -DurationSeconds 360`.
 3. Run `ptd ping`, then `ptd cockpit`.
-4. Run `ptd session ptd_toolbelt_v056_stop_after_paint`.
-5. Run `ptd triggers` to review the active Conquistador's Helmet registry target.
-6. If the trigger is not observed, open Character Info and press `F7` once, or run `ptd effects`, then run `ptd triggers` again.
-7. Hover Piastre and run `ptd piastre`. Expected result: one successful tooltip paint, then automatic disarm with `reason=painted`. If the trigger is not observed, the correct result is `blocked-trigger-gate`.
+4. Run `ptd session ptd_v0571_helm_crash_recovery`.
+5. Run `ptd triggers` to confirm the safe gate state.
+6. Optional comparison only: open Character Info and run `ptd effects`, then run `ptd triggers` again.
+7. If the trigger is allowed and you are checking the proven route, hover Piastre or Guinea and run `ptd piastre` or `ptd guinea`.
 8. Run `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
 
 Current evidence gate:
@@ -158,13 +176,28 @@ Current evidence gate:
 - Do not re-enable the guarded badge path until a new narrow v0.52-style selector is written and tested from a throwaway plan.
 - Next design direction: keep Piastre-in-toolbelt testing tooltip-only and
   move trigger work toward direct helmet-only equipment identity detection.
+- v0.57.1 implementation note: `ptd helm` is disabled after the v0.57 crash.
+  It logs `disabled-after-crash` and keeps `gated_for_paint=false`; do not use
+  direct equipment property walking as a trigger route.
+- v0.57.1 recovery proof: `ptd ping`, `ptd cockpit`,
+  `ptd session ptd_v0571_helm_crash_recovery`, `ptd triggers`, and
+  `ptd handoff` completed on the loaded patched build. The route did not run
+  direct helmet evidence and kept the paint gate blocked until the proven
+  status/effect trigger is deliberately refreshed.
 - Trigger direction note: the current status/effects gate is not a final
-  single-item equipment trigger. In the active Piastre pass, the gate did not
-  open from the early two-piece setup and only became reliable after all five
-  Conquistador pieces exposed the status rows.
+  single-item equipment trigger. `Conquistador` is a set-bonus status that can
+  appear with at least two Conquistador pieces, while `Bulwark` appears at four
+  or more pieces; neither row proves PTD found the equipped helmet itself.
 - v0.56 implementation note: focused treasure watches now use
   `TREASURE_HUNT_STOP_AFTER_PAINT=true` by default. Longer repeated watches are
   lab-only by changing that config deliberately.
+- v0.58 implementation note: connected-mod direct lore state is display-only.
+  Whale or Drowned Merchant can provide a message, but PTD still owns the
+  tooltip paint, trigger gate, and no-inventory-write posture.
+- v0.58 test note: the latest copied log confirmed the normal status-gated
+  Guinea tooltip paint still works with `display_paints=1`, `icon_paints=0`,
+  and stop-after-first-paint behavior. The Whale direct-message bridge remains
+  pending because `whale lore` did not run in that session.
 
 Published performance evidence to keep with PTD:
 
@@ -199,6 +232,20 @@ writes `Scripts/CurrencyLoreMarketState.txt` with `state=openingSoon`,
 `state=active`, `state=rareOffering`, or `state=endingSoon`, PTD will use the
 matching market pool. If that file is missing, disabled, or empty, normal
 currency lore continues.
+
+Connected mods may also provide one direct display-only line:
+
+```text
+provider=WR_EveryShipIsAWhale
+state=rareOffering
+offeringName=Every ship is a Whale
+message=Every ship is a whale until sunrise.
+timeRemaining=until sunrise
+```
+
+PTD still only paints live tooltip text through the normal trigger-gated route.
+The state file does not grant currency, alter prices, edit saves, or change
+item data.
 
 Theme authoring documentation and examples are packaged in
 `Scripts/Config/CurrencyLoreTooltip/README.md`. The built-in active theme is

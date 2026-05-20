@@ -89,6 +89,20 @@ offeringName=Wreck-Born Compass
 timeRemaining=01:30
 ```
 
+Connected mods may provide one direct display-only line:
+
+```text
+provider=WR_EveryShipIsAWhale
+state=rareOffering
+offeringName=Every ship is a Whale
+message=Every ship is a whale until sunrise.
+timeRemaining=until sunrise
+```
+
+PTD still only changes live tooltip text through the normal trigger-gated paint
+route. This file does not change real currency, prices, rewards, saves, item
+data, or inventory.
+
 Supported states:
 
 - `inactive`

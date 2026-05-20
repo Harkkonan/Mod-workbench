@@ -2,7 +2,7 @@
 
 Host-side Windrose UE4SS Lua mod.
 
-Current workbench build: `v010-guarded-ui-currency-correlation`
+Current workbench build: `v011-currency-lore-state-bridge`
 
 ## Purpose
 
@@ -12,6 +12,7 @@ The first cooked pak attempt changed 31 ship boarding loot tables, but repeated 
 
 Current implemented mode:
 
+- `currencyLoreStateBridge`: display-only integration with Pirate Treasure Delusion. `whale lore` writes a small `CurrencyLoreMarketState.txt` state file for PTD so Piastre/Guinea tooltips can show a Whale boarding line without changing real currency.
 - `runtimeInventoryMonitor`: direct `10x` Piastre payout during a manually armed boarding window.
 
 Planned future modes:
@@ -27,7 +28,7 @@ The future timed/corruption modes need fresh runtime scouting for world time, bo
 - `F9`: arm or disarm the boarding bonus window. Press before completing the boarding crew kill quota.
 - `F10`: print the current Whale status block to the log.
 - `F11`: run inventory discovery if `F9` cannot find the Piastre slot.
-- Console/dashboard bridge: `whale cockpit`, `whale status`, `whale discover`, `whale ui`, `whale arm`, `whale disarm`, `whale route`, `whale handoff`.
+- Console/dashboard bridge: `whale cockpit`, `whale status`, `whale discover`, `whale ui`, `whale lore`, `whale lore-clear`, `whale arm`, `whale disarm`, `whale route`, `whale handoff`.
 
 Bridge profile summary:
 
@@ -36,7 +37,7 @@ Bridge profile summary:
 - Command file: `Scripts/dashboard-command.txt`
 - Ack file: `Scripts/dashboard-command-ack.txt`
 - Mobile-safe commands: help/ping/cockpit/goals/route/status/config/safe/session/mark/handoff plus read-only `whale ui` after hovering visible currency.
-- Desktop-only or in-game-only lab actions: `whale discover`, `whale arm`, `whale disarm`, and `whale poll`, because they can affect runtime discovery or the reward-grant window.
+- Desktop-only or in-game-only lab actions: `whale discover`, `whale lore`, `whale lore-clear`, `whale arm`, `whale disarm`, and `whale poll`, because they can affect runtime discovery, cross-mod display state, or the reward-grant window.
 
 ## Settings
 
@@ -54,6 +55,24 @@ Edit `stage/ue4ss/WR_EveryShipIsAWhale/Scripts/config.txt` before install if nee
 - `ENABLE_UI_CURRENCY_SCOUT=true`: enables `whale ui`, a read-only visible currency widget scout.
 - `ENABLE_GUARDED_UI_CURRENCY_CORRELATION=true`: while Piastre/Guinea is hovered, correlates the live tooltip amount with matching slot amount badges and skips if ambiguous.
 - `ENABLE_CHARACTER_EDITOR_CURRENCY_HINTS=true`: uses the Character Editor Piastre identifiers (`DA_DID_Misc_CoinPiastre_T02`, `did_misc_coinpiastre_t02`, `ItemData.Misc.CoinPiastre.T02`) during runtime discovery.
+- `ENABLE_CURRENCY_LORE_STATE_BRIDGE=true`: enables `whale lore`, a display-only state-file bridge for Pirate Treasure Delusion.
+- `CURRENCY_LORE_MESSAGE=Every ship is a whale until sunrise.`: the PTD tooltip line Whale writes for the integrated lore smoke test.
+
+## Pirate Treasure Delusion Integration
+
+`whale lore` writes a small key/value file into the installed Pirate Treasure Delusion `Scripts` folder:
+
+```text
+CurrencyLoreMarketState.txt
+```
+
+PTD remains responsible for detecting and repainting the visible Piastre/Guinea tooltip. Whale only provides the temporary lore state and message:
+
+```text
+Every ship is a whale until sunrise.
+```
+
+Use `whale lore-clear` to remove a Whale-owned state file. It refuses to clear the file if another provider wrote it, so a future Drowned Merchant market state is not wiped accidentally.
 
 ## Install Target
 
@@ -66,19 +85,21 @@ Edit `stage/ue4ss/WR_EveryShipIsAWhale/Scripts/config.txt` before install if nee
 
 1. Install this mod through the Workbench or copy the staged `stage/ue4ss/WR_EveryShipIsAWhale` folder into the UE4SS `Mods` folder.
 2. Start Windrose fresh as host.
-3. Confirm the log contains `v010-guarded-ui-currency-correlation loaded`.
+3. Confirm the log contains `v011-currency-lore-state-bridge loaded`.
 4. From the Workbench bridge, queue `whale cockpit`, then `whale discover`.
 5. If discover still reports `piastre-slots-found: 0`, hover Piastre or Guinea in the inventory/currency UI and queue `whale ui`.
-6. Start boarding an enemy ship.
-7. Press `F9` or queue `whale arm` before completing the crew quota.
-8. Finish boarding and record the visible Piastre reward.
-9. Queue `whale status` and `whale handoff`.
-10. Check `WR_EveryShipIsAWhale.log` for `dashboard-bridge command-ack`, `REWARD-DETECTED`, and `grant-success`.
+6. Queue `whale lore`.
+7. With Pirate Treasure Delusion installed, use the proven PTD trigger route and hover Piastre/Guinea to confirm the display-only Whale line.
+8. Start boarding an enemy ship only after the UI/slot evidence is clean.
+9. Press `F9` or queue `whale arm` before completing the crew quota.
+10. Finish boarding and record the visible Piastre reward.
+11. Queue `whale status` and `whale handoff`.
+12. Check `WR_EveryShipIsAWhale.log` for `currency-lore-state written`, `dashboard-bridge command-ack`, `REWARD-DETECTED`, and `grant-success`.
 
 Current evidence gate:
 
-- Do not change code before the v010 guarded UI-currency test.
-- First prove `whale ui` can correlate a hovered Piastre/Guinea tooltip to a stable slot badge without ambiguous matches.
+- First prove `whale lore` can write the PTD state file and PTD can display the Whale line without changing inventory.
+- Then prove `whale ui` can correlate a hovered Piastre/Guinea tooltip to a stable slot badge without ambiguous matches.
 - Keep `ENABLE_DEEP_DISCOVERY=false` and `ENABLE_STATIC_PIASTRE_LOOKUP=false`.
 - Treat Character Editor Agent Piastre evidence as target mapping, not proof that a live grant is safe.
 - Do not arm or rely on reward grants until the log proves a real tracked Piastre slot, not just visible UI amount text.

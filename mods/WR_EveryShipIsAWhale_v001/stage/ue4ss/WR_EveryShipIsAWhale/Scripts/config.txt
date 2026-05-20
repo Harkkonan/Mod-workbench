@@ -1,12 +1,13 @@
-# WR Every ship is a Whale! - v010 Runtime Boarding Bonus
+# WR Every ship is a Whale! - v011 Runtime Boarding Bonus + Lore State Bridge
 #
 # Host-side UE4SS mod that multiplies Piastre received from boarding.
 # Read-only scout approach failed (cooked pak loot tables don't control
 # the live boarding reward). This mod monitors inventory at runtime and
 # grants bonus Piastre when a boarding reward is detected.
-# v010 keeps discovery safe-shallow, disables static Piastre asset lookup,
+# v011 keeps discovery safe-shallow, disables static Piastre asset lookup,
 # uses Character Editor currency identifiers, and adds a guarded read-only UI
-# correlation scout borrowed from the PTD v0.51 safety pattern.
+# correlation scout borrowed from the PTD v0.51 safety pattern. It also adds
+# a display-only PTD CurrencyLoreMarketState.txt bridge for integrated tests.
 #
 # IMPORTANT: Host/listen-host only. Does not work as client-only.
 
@@ -40,6 +41,7 @@ ENABLE_FILE_LOG=true
 #   whale cockpit
 #   whale status
 #   whale discover
+#   whale lore
 #   whale arm
 #   whale handoff
 ENABLE_CONSOLE_INTERFACE=true
@@ -86,3 +88,16 @@ MAX_UI_CURRENCY_GUARDED_CANDIDATES=1
 # Character Editor currency hints. These are read-only target identifiers used
 # to recognize Piastre slots more reliably: item key, slug, item tag, and path.
 ENABLE_CHARACTER_EDITOR_CURRENCY_HINTS=true
+
+# Display-only PTD currency lore bridge. `whale lore` writes a small key/value
+# state file into the Pirate Treasure Delusion Scripts folder so PTD can show a
+# Whale boarding line on Piastre/Guinea tooltips. It does not change inventory,
+# prices, saves, rewards, or item data. `whale lore-clear` removes only a state
+# file whose provider is WR_EveryShipIsAWhale.
+ENABLE_CURRENCY_LORE_STATE_BRIDGE=true
+CURRENCY_LORE_PROVIDER_MOD=PirateTreasureDelusion
+CURRENCY_LORE_STATE_FILE=CurrencyLoreMarketState.txt
+CURRENCY_LORE_STATE=rareOffering
+CURRENCY_LORE_OFFERING_NAME=Every ship is a Whale
+CURRENCY_LORE_MESSAGE=Every ship is a whale until sunrise.
+CURRENCY_LORE_TIME_REMAINING=until sunrise

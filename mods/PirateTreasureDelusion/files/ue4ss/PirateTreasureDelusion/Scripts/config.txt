@@ -1,13 +1,16 @@
 # Pirate Treasure Delusion - UI/text scout config
 #
-# v0.56 keeps the visible Character Info effects text/row scan shallow, keeps
-# v0.55 trigger-gated Piastre/Guinea tooltip paint, and makes focused treasure
-# watches stop after the first successful tooltip paint by default. The row-field scout,
-# buff-widget scout, and ST_CharacterBuff struct probe stay disabled by default
-# after a crash dump proved the struct probe can take down Windrose. The in-game
-# console remains a repeatable evidence workflow with session labels, markers,
-# loaded-mod goals, a test cockpit command, routes, trigger reports, handoff
-# markers, a dashboard command bridge, and an F11 no-console fallback.
+# v0.58 keeps the v0.56 stop-after-first-paint tooltip route, accepts a
+# connected-mod direct lore line from CurrencyLoreMarketState.txt, and disables the
+# v0.57 direct helmet identity scout after `ptd helm` crashed Windrose while
+# walking the live Equipment object. The proven status/effect paint gate remains
+# active; direct helmet-only work moves back to static/UI evidence until a safer
+# route exists. The row-field scout, buff-widget scout, and ST_CharacterBuff
+# struct probe stay disabled by default after a crash dump proved the struct
+# probe can take down Windrose. The in-game console remains a repeatable evidence
+# workflow with session labels, markers, loaded-mod goals, a test cockpit
+# command, routes, trigger reports, handoff markers, a dashboard command bridge,
+# and an F11 no-console fallback.
 # Core display paint remains active for the tooltip and CurrencyLoreTooltipFramework
 # only after the Conquistador trigger is observed. The guarded matching
 # inventory slot badge remains disabled by default after the v0.51 Piastre crash.
@@ -27,6 +30,7 @@ SCAN_KEY=F4
 #   ptd research
 #   ptd currency
 #   ptd triggers
+#   ptd helm        (disabled-after-crash marker only)
 #   ptd route
 #   ptd session <short-test-name>
 #   ptd mark <label>
@@ -141,6 +145,10 @@ CURRENCY_LORE_DEBUG_LOGGING=false
 # state=active
 # offeringName=Black Salt Ledger
 # timeRemaining=4m
+# Connected mods such as Whale may also write:
+# provider=WR_EveryShipIsAWhale
+# state=rareOffering
+# message=Every ship is a whale until sunrise.
 ENABLE_DROWNED_MERCHANT_INTEGRATION=true
 CURRENCY_LORE_MARKET_MESSAGE_PRIORITY=true
 DROWNED_MERCHANT_STATE_FILE=CurrencyLoreMarketState.txt
@@ -215,11 +223,20 @@ MAX_STATUS_EFFECT_TEXT_REPORTS=40
 MAX_STATUS_EFFECT_ROWS=16
 
 # Trigger target. v0.55 gates tooltip paint on the proven
-# Conquistador/Bulwark Character Info status row by default.
+# Conquistador/Bulwark Character Info status row by default. The v0.57 direct
+# helmet identity property scout crashed after entering `ptd helm`, so v0.57.1
+# keeps that command disabled unless a future lab build deliberately reenables a
+# safer route.
 TRIGGER_TARGET_ID=conquistador_helmet
 TRIGGER_REQUIRE_FOR_PAINT=true
 TRIGGER_STATUS_NAME_FILTER=conquistador,bulwark
 TRIGGER_STATUS_DESCRIPTION_FILTER=damage resistance,bulwark
+ENABLE_HELMET_IDENTITY_SCOUT=false
+HELMET_IDENTITY_TARGET_FILTER=conquistador,DA_EID_Armor_Conquistador_Base_Head,EquipData.Armor.Conquistador.Base.Head,Inventory.ItemType.Armor.Head
+HELMET_IDENTITY_PROPERTY_FILTER=Head,HeadSlot,HeadItem,Hat,Helmet,Mask,EquipmentItems,EquipmentSlotsView,Item,ItemDef,ItemDefinition,ItemData,InventoryItem,InventoryItemData,InventoryItemUIData,InventoryItemGppData,EquippedItem,EquippableItem,Definition,Data,RowName,ID,Id,ItemId,ItemID,ItemName,DisplayName,Name,Slot,SlotName,EquipmentSlot,SlotType,Type
+MAX_HELMET_IDENTITY_ARRAY_ENTRIES=16
+MAX_HELMET_IDENTITY_CANDIDATES=24
+HELMET_IDENTITY_ARRAY_INDEX_WINDOW=37-50
 
 STATUS_BUFF_WIDGET_CLASSES=WBP_CharacterBuff_C,WBP_CharacterBuffDescription_C
 STATUS_BUFF_WIDGET_FILTER=hunger,conquistador,bulwark,effect,status,buff,characterbuff,characterstats,damage resistance,health

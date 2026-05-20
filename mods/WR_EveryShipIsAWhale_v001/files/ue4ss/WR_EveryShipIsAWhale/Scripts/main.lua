@@ -1,5 +1,5 @@
 local MOD_NAME = "WR_EveryShipIsAWhale"
-local MOD_VERSION = "v010-guarded-ui-currency-correlation"
+local MOD_VERSION = "v011-currency-lore-state-bridge"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -36,6 +36,13 @@ local config = {
     UI_CURRENCY_VALUE_MAX = "9999",
     MAX_UI_CURRENCY_GUARDED_CANDIDATES = "1",
     ENABLE_CHARACTER_EDITOR_CURRENCY_HINTS = "true",
+    ENABLE_CURRENCY_LORE_STATE_BRIDGE = "true",
+    CURRENCY_LORE_PROVIDER_MOD = "PirateTreasureDelusion",
+    CURRENCY_LORE_STATE_FILE = "CurrencyLoreMarketState.txt",
+    CURRENCY_LORE_STATE = "rareOffering",
+    CURRENCY_LORE_OFFERING_NAME = "Every ship is a Whale",
+    CURRENCY_LORE_MESSAGE = "Every ship is a whale until sunrise.",
+    CURRENCY_LORE_TIME_REMAINING = "until sunrise",
 }
 
 local key_lookup = {
@@ -73,6 +80,9 @@ local state = {
     last_dashboard_poll_time = "",
     last_ui_currency_matches = 0,
     last_ui_currency_reports = 0,
+    currency_lore_bridge_status = "not-run",
+    currency_lore_state_path = "",
+    last_currency_lore_result = "",
 }
 
 local PIASTRE_TARGET = {
@@ -221,6 +231,59 @@ local function split_csv(value, lower)
         if item ~= "" then result[#result + 1] = item end
     end
     return result
+end
+
+local function safe_mod_folder(value, fallback)
+    local text = trim(tostring(value or ""))
+    if text == "" then text = fallback end
+    if not text:match("^[%w_%-]+$") then return fallback end
+    return text
+end
+
+local function safe_state_file(value, fallback)
+    local text = trim(tostring(value or ""))
+    if text == "" then text = fallback end
+    text = text:gsub("[/\\:]+", "_")
+    text = text:gsub("[^%w%._%-]", "_")
+    if text == "" then text = fallback end
+    return text
+end
+
+local function ue4ss_mods_root()
+    local dir = script_dir():gsub("\\", "/")
+    local root = dir:match("^(.*)/[^/]+/Scripts/?$")
+    if root and root ~= "" then return root .. "/" end
+    return nil
+end
+
+local function currency_lore_state_path()
+    local mods_root = ue4ss_mods_root()
+    local target_mod = safe_mod_folder(config.CURRENCY_LORE_PROVIDER_MOD, "PirateTreasureDelusion")
+    local state_file = safe_state_file(config.CURRENCY_LORE_STATE_FILE, "CurrencyLoreMarketState.txt")
+    if mods_root then
+        return mods_root .. target_mod .. "/Scripts/" .. state_file
+    end
+    return script_dir() .. state_file
+end
+
+local function state_field(value, max_len)
+    local text = tostring(value or ""):gsub("[%c\r\n\t]", " ")
+    text = trim(text):gsub("%s+", " ")
+    text = text:gsub("=", "-")
+    return truncate(text, max_len or 160)
+end
+
+local function read_key_value_file(path, max_bytes)
+    local f = io.open(path, "r")
+    if not f then return nil end
+    local text = f:read(max_bytes or 4096) or ""
+    f:close()
+    local values = {}
+    for line in text:gmatch("[^\r\n]+") do
+        local key, value = line:gsub("#.*$", ""):match("^%s*([%w_]+)%s*=%s*(.-)%s*$")
+        if key then values[key] = trim(value) end
+    end
+    return values
 end
 
 local function matches_any(text, patterns)
@@ -690,6 +753,91 @@ local function grant_piastre(amount)
         log_info(string.format("grant-verify-failed expected=%d got=%s source=%s", new_count, tostring(verify_count), entry.source))
         return false
     end
+end
+
+-- ============================================================
+-- Shared Currency Lore State
+-- ============================================================
+
+local function write_currency_lore_state()
+    if not config_bool("ENABLE_CURRENCY_LORE_STATE_BRIDGE", true) then
+        state.currency_lore_bridge_status = "disabled"
+        state.last_currency_lore_result = "disabled"
+        log_info("currency-lore-state skipped reason=disabled")
+        return false
+    end
+
+    local path = currency_lore_state_path()
+    state.currency_lore_state_path = path
+    local f = io.open(path, "w")
+    if not f then
+        state.currency_lore_bridge_status = "write-failed"
+        state.last_currency_lore_result = "write-failed"
+        log_info("currency-lore-state write-failed path=" .. truncate(path, 240))
+        return false
+    end
+
+    local lore_state = state_field(config.CURRENCY_LORE_STATE, 80)
+    if lore_state == "" then lore_state = "rareOffering" end
+    local offering = state_field(config.CURRENCY_LORE_OFFERING_NAME, 120)
+    local message = state_field(config.CURRENCY_LORE_MESSAGE, 120)
+    local time_remaining = state_field(config.CURRENCY_LORE_TIME_REMAINING, 80)
+
+    f:write("# WHALE-CURRENCY-LORE-STATE v1\n")
+    f:write("provider=" .. MOD_NAME .. "\n")
+    f:write("providerVersion=" .. MOD_VERSION .. "\n")
+    f:write("state=" .. lore_state .. "\n")
+    f:write("offeringName=" .. offering .. "\n")
+    f:write("currentOfferingName=" .. offering .. "\n")
+    f:write("message=" .. message .. "\n")
+    f:write("directMessage=" .. message .. "\n")
+    f:write("timeRemaining=" .. time_remaining .. "\n")
+    f:write("session=" .. state_field(state.session_label, 80) .. "\n")
+    f:write("updatedLocal=" .. os.date("%Y-%m-%d %H:%M:%S") .. "\n")
+    f:close()
+
+    state.currency_lore_bridge_status = "written"
+    state.last_currency_lore_result = "written"
+    log_info("currency-lore-state written path=" .. truncate(path, 240)
+        .. " state=" .. state_field(lore_state, 80)
+        .. " offering=" .. state_field(offering, 120)
+        .. " message=" .. state_field(message, 120))
+    return true
+end
+
+local function clear_currency_lore_state()
+    local path = currency_lore_state_path()
+    state.currency_lore_state_path = path
+    local values = read_key_value_file(path, 4096)
+    if not values then
+        state.currency_lore_bridge_status = "clear-missing"
+        state.last_currency_lore_result = "clear-missing"
+        log_info("currency-lore-state clear-missing path=" .. truncate(path, 240))
+        return true
+    end
+
+    if values.provider ~= MOD_NAME then
+        state.currency_lore_bridge_status = "clear-skipped"
+        state.last_currency_lore_result = "clear-skipped-provider"
+        log_info("currency-lore-state clear-skipped reason=provider-mismatch provider="
+            .. state_field(values.provider or "<none>", 80)
+            .. " path=" .. truncate(path, 240))
+        return false
+    end
+
+    local ok, err = os.remove(path)
+    if ok then
+        state.currency_lore_bridge_status = "cleared"
+        state.last_currency_lore_result = "cleared"
+        log_info("currency-lore-state cleared path=" .. truncate(path, 240))
+        return true
+    end
+
+    state.currency_lore_bridge_status = "clear-failed"
+    state.last_currency_lore_result = "clear-failed"
+    log_info("currency-lore-state clear-failed path=" .. truncate(path, 240)
+        .. " error=" .. tostring(err))
+    return false
 end
 
 -- ============================================================
@@ -1164,6 +1312,9 @@ local function status_lines()
             .. " discovery_ran=" .. tostring(state.discovery_ran),
         "UI currency scout: matches=" .. tostring(state.last_ui_currency_matches)
             .. " reports=" .. tostring(state.last_ui_currency_reports),
+        "Currency lore bridge: status=" .. tostring(state.currency_lore_bridge_status)
+            .. " result=" .. tostring(state.last_currency_lore_result ~= "" and state.last_currency_lore_result or "<none>")
+            .. " path=" .. tostring(state.currency_lore_state_path ~= "" and state.currency_lore_state_path or currency_lore_state_path()),
         "Config: multiplier=" .. tostring(config.MULTIPLIER)
             .. " poll_ms=" .. tostring(config.POLL_MS)
             .. " window_seconds=" .. tostring(config.BOARDING_WINDOW_SECONDS)
@@ -1203,12 +1354,13 @@ end
 local function goal_lines()
     return {
         "Whale test goals:",
-        "1. Confirm v010 loads and the dashboard bridge is watching.",
+        "1. Confirm v011 loads and the dashboard bridge is watching.",
         "2. Run whale discover near the player inventory and confirm safe discovery completes.",
         "3. Hover Piastre or Guinea in inventory/currency UI and run whale ui to capture a guarded tooltip/slot correlation.",
-        "4. Start a host/listen-host boarding test and run whale arm before the crew quota finishes after a slot is found.",
-        "5. Finish boarding and capture REWARD-DETECTED plus grant-success, or grant-failed evidence.",
-        "6. Run whale handoff, then use Workbench Logs > Copy + Prepare Analysis.",
+        "4. Run whale lore to hand PTD a display-only currency lore state, then confirm PTD can show the Whale line on a currency tooltip.",
+        "5. Start a host/listen-host boarding test only after the UI/slot evidence is clean, then run whale arm before the crew quota finishes.",
+        "6. Finish boarding and capture REWARD-DETECTED plus grant-success, or grant-failed evidence.",
+        "7. Run whale handoff, then use Workbench Logs > Copy + Prepare Analysis.",
     }
 end
 
@@ -1225,16 +1377,18 @@ local function route_lines()
         "Recommended Whale bridge route:",
         "1. whale ping",
         "2. whale cockpit",
-        "3. whale session boarding_v010",
+        "3. whale session v011",
         "4. whale discover while in-game with inventory loaded",
         "5. hover Piastre or Guinea, then whale ui while inventory/currency UI is visible",
-        "6. Start boarding as host/listen-host after a writable slot is found.",
-        "7. whale arm before the boarding crew quota completes.",
-        "8. whale mark before_reward",
-        "9. Finish boarding and wait for the Piastre reward.",
-        "10. whale status",
-        "11. whale disarm if still armed.",
-        "12. whale handoff, then Workbench Logs > Copy + Prepare Analysis.",
+        "6. whale lore to write PTD's CurrencyLoreMarketState.txt with the Whale boarding message.",
+        "7. In PTD, use the proven trigger route and hover Piastre/Guinea to confirm the display-only lore line.",
+        "8. Start boarding as host/listen-host only after a writable slot is found.",
+        "9. whale arm before the boarding crew quota completes.",
+        "10. whale mark before_reward",
+        "11. Finish boarding and wait for the Piastre reward.",
+        "12. whale status",
+        "13. whale disarm if still armed, then whale lore-clear if you want normal PTD market lore again.",
+        "14. whale handoff, then Workbench Logs > Copy + Prepare Analysis.",
     }
 end
 
@@ -1258,6 +1412,8 @@ local function cockpit_lines()
         "UI: currency_matches=" .. tostring(state.last_ui_currency_matches)
             .. " currency_reports=" .. tostring(state.last_ui_currency_reports),
         "Tracking: " .. tracked_source(),
+        "Currency lore bridge: status=" .. tostring(state.currency_lore_bridge_status)
+            .. " result=" .. tostring(state.last_currency_lore_result ~= "" and state.last_currency_lore_result or "<none>"),
         "Safety: host-side only; no save edit; mutation only after whale arm/F9 and only on tracked Piastre count.",
         "Dashboard bridge: " .. tostring(state.dashboard_bridge_status)
             .. " command_file=" .. tostring(state.dashboard_command_file ~= "" and state.dashboard_command_file or "<not-started>")
@@ -1270,9 +1426,10 @@ local function cockpit_lines()
         lines[#lines + 1] = tostring(next_index) .. ". " .. text
         next_index = next_index + 1
     end
-    if state.session_label == "default" then step("whale session boarding_v010") end
+    if state.session_label == "default" then step("whale session v011") end
     if not state.discovery_ran or #state.piastre_slots == 0 then step("whale discover") end
     if state.last_ui_currency_matches <= 0 then step("hover Piastre or Guinea in inventory/currency UI, then whale ui") end
+    if state.currency_lore_bridge_status ~= "written" then step("whale lore to hand PTD the Whale currency message") end
     if not state.armed then step("whale arm before the boarding reward lands") end
     step("whale status after reward")
     step("whale handoff")
@@ -1306,6 +1463,8 @@ local function console_help(output_device)
         command .. " mark <label>",
         command .. " discover",
         command .. " ui",
+        command .. " lore",
+        command .. " lore-clear",
         command .. " arm",
         command .. " disarm",
         command .. " poll",
@@ -1330,6 +1489,10 @@ local function console_config(output_device)
         "dashboard_bridge=" .. tostring(config.ENABLE_DASHBOARD_COMMAND_BRIDGE)
             .. " dashboard_poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS)
             .. " file_log=" .. tostring(config.ENABLE_FILE_LOG),
+        "currency_lore_state_bridge=" .. tostring(config.ENABLE_CURRENCY_LORE_STATE_BRIDGE)
+            .. " provider_mod=" .. tostring(config.CURRENCY_LORE_PROVIDER_MOD)
+            .. " state_file=" .. tostring(config.CURRENCY_LORE_STATE_FILE)
+            .. " message=" .. tostring(config.CURRENCY_LORE_MESSAGE),
     }
     for _, line in ipairs(lines) do
         console_log(output_device, line)
@@ -1342,6 +1505,8 @@ local function console_safe(output_device)
     local lines = {
         "startup_scan=false save_mutation=false client_only_supported=false",
         "inventory_mutation=only-while-armed tracked_slot=" .. tracked_source(),
+        "currency_lore_state_bridge=display-only-file provider_mod=" .. tostring(config.CURRENCY_LORE_PROVIDER_MOD)
+            .. " clear_only_own_provider=true",
         "dashboard_actions=discover,arm,disarm,poll,status; use arm only when intentionally testing a boarding reward.",
     }
     for _, line in ipairs(lines) do
@@ -1463,6 +1628,22 @@ local function handle_console_command(full_command, params, output_device)
         queue_game_thread_action(output_device, "discover", run_discovery)
     elseif command == "ui" or command == "currency" or command == "currency-ui" then
         queue_game_thread_action(output_device, "ui-currency", run_ui_currency_scout)
+    elseif command == "lore" or command == "currency-lore" or command == "market" then
+        if write_currency_lore_state() then
+            console_log(output_device, "currency lore state written for PTD")
+            state.last_result = "lore-written"
+        else
+            console_log(output_device, "currency lore state not written: " .. tostring(state.last_currency_lore_result))
+            state.last_result = tostring(state.last_currency_lore_result ~= "" and state.last_currency_lore_result or "lore-failed")
+        end
+    elseif command == "lore-clear" or command == "clear-lore" or command == "market-clear" then
+        if clear_currency_lore_state() then
+            console_log(output_device, "currency lore state cleared or already missing")
+            state.last_result = tostring(state.last_currency_lore_result ~= "" and state.last_currency_lore_result or "lore-cleared")
+        else
+            console_log(output_device, "currency lore state not cleared: " .. tostring(state.last_currency_lore_result))
+            state.last_result = tostring(state.last_currency_lore_result ~= "" and state.last_currency_lore_result or "lore-clear-failed")
+        end
     elseif command == "arm" or command == "f9" then
         queue_game_thread_action(output_device, "arm", arm_boarding)
     elseif command == "disarm" then
@@ -1506,6 +1687,12 @@ local dashboard_allowed_commands = {
     f11 = true,
     ui = true,
     currency = true,
+    lore = true,
+    ["currency-lore"] = true,
+    market = true,
+    ["lore-clear"] = true,
+    ["clear-lore"] = true,
+    ["market-clear"] = true,
     arm = true,
     f9 = true,
     disarm = true,
@@ -1742,7 +1929,7 @@ local function start_dashboard_bridge()
     log_info("dashboard-bridge watching command_file=" .. state.dashboard_command_file
         .. " ack_file=" .. state.dashboard_ack_file
         .. " poll_ms=" .. tostring(to_int(config.DASHBOARD_COMMAND_POLL_MS, 1000))
-        .. " allowed=help,ping,cockpit,goals,route,session,mark,handoff,status,config,safe,discover,ui,arm,disarm,poll")
+        .. " allowed=help,ping,cockpit,goals,route,session,mark,handoff,status,config,safe,discover,ui,lore,lore-clear,arm,disarm,poll")
     schedule_dashboard_bridge_poll(to_int(config.DASHBOARD_COMMAND_POLL_MS, 1000))
 end
 

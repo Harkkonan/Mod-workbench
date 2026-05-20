@@ -3,10 +3,10 @@
   "id": "PirateTreasureDelusion",
   "displayName": "Pirate Treasure Delusion",
   "author": "Brian",
-  "version": "0.56.1",
-  "workbenchBuild": "v0.56.1-command-surface-cleanup",
+  "version": "0.58.0",
+  "workbenchBuild": "v0.58-connected-lore-state",
   "modType": "ue4ss-lua",
-  "summary": "Keeps display-only Piastre/Guinea tooltip lore paint gated on the proven Conquistador helmet status signal, with treasure watches stopping after the first successful tooltip paint by default. v0.56.1 cleans up ptd help, route, README, and Workbench dropdown wording so current smoke commands are first and older scouts are clearly lab-only. No inventory/save mutation is added.",
+  "summary": "Keeps display-only Piastre/Guinea tooltip lore paint gated on the proven Conquistador status/effect UI signal, disables the v0.57 ptd helm direct equipment scout after it crashed Windrose, and reads connected-mod direct lore state such as Whale's CurrencyLoreMarketState.txt line. No inventory/save mutation is added.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
@@ -26,13 +26,15 @@
     "mustLoadBefore": []
   },
   "variants": {
-    "runtimeTool": "low-impact-trigger-gated-currency-lore-tooltip-framework-display-only-command-surface-cleanup",
-    "triggerPlan": "trigger-gated-conquistador-helmet-status-trigger",
+    "runtimeTool": "connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
+    "triggerPlan": "status-effect-ui-gate-active-direct-helmet-property-walk-disabled-after-crash",
     "currencyTargets": "Piastre, Guinea",
+    "connectedLoreState": "Reads CurrencyLoreMarketState.txt directMessage/message/provider fields for display-only connected-mod tooltip lines.",
     "bridgeCommands": [
       "ptd ping",
       "ptd cockpit",
-      "ptd session ptd_toolbelt_v056_stop_after_paint",
+      "ptd session ptd_v058_connected_lore_state",
+      "ptd session ptd_v0571_helm_crash_recovery",
       "ptd triggers",
       "ptd effects",
       "ptd piastre",
@@ -44,6 +46,7 @@
       "ptd route",
       "ptd currency",
       "ptd research",
+      "ptd helm",
       "ptd paint",
       "ptd hunt",
       "ptd equipment",
@@ -55,9 +58,10 @@
       "ptd cockpit": "read-only",
       "ptd session": "read-only",
       "ptd triggers": "scout",
-      "ptd effects": "manual-scout",
-      "ptd piastre": "scout-current",
-      "ptd guinea": "scout-control",
+      "ptd helm": "read-only",
+      "ptd effects": "scout",
+      "ptd piastre": "scout",
+      "ptd guinea": "scout",
       "ptd handoff": "read-only",
       "ptd stop": "read-only",
       "ptd safe": "read-only",
@@ -65,15 +69,15 @@
       "ptd route": "read-only",
       "ptd currency": "read-only",
       "ptd research": "read-only",
-      "ptd paint": "lab-scout",
-      "ptd hunt": "lab-scout",
-      "ptd equipment": "lab-scout",
-      "ptd panel": "lab-scout",
-      "ptd classes": "deep-diagnostic"
+      "ptd paint": "scout",
+      "ptd hunt": "scout",
+      "ptd equipment": "scout",
+      "ptd panel": "scout",
+      "ptd classes": "scout"
     }
   },
   "runtimeMarkers": {
-    "version": "v0.56.1-command-surface-cleanup",
+    "version": "v0.58-connected-lore-state",
     "consoleCommand": "ptd",
     "important": [
       "console-interface registered",
@@ -161,6 +165,12 @@
       "theme_dir",
       "currency_lore_last",
       "CurrencyLoreMarketState",
+      "v0.58-connected-lore-state",
+      "currency-lore direct-message",
+      "direct-market-state",
+      "currency_lore_market_provider",
+      "direct_message=yes",
+      "provider=WR_EveryShipIsAWhale",
       "CurrencyLoreTooltipMessages",
       "fallback=original-tooltip-amount",
       "icon-count-paint skipped reason=disabled",
@@ -203,7 +213,23 @@
       "ptd_toolbelt_v056_stop_after_paint",
       "ptd piastre - current low-impact Piastre tooltip watch",
       "Lab-only/manual scouts",
-      "Lab only: ptd paint, ptd hunt, ptd equipment, ptd panel, ptd classes"
+      "Lab only: ptd paint, ptd hunt, ptd equipment, ptd panel, ptd classes",
+      "v0.57-helmet-identity-scout",
+      "ptd helm",
+      "ptd helmet",
+      "ptd session ptd_helmet_identity_v057",
+      "helmet-identity",
+      "helmet_identity",
+      "helmet-identity-equipment",
+      "helmet-identity-array",
+      "helmet-identity-candidate",
+      "helmet_identity_gated_for_paint=false",
+      "console-helmet",
+      "gated_for_paint=false",
+      "v0.57.1-helmet-scout-disabled",
+      "ptd session ptd_v0571_helm_crash_recovery",
+      "helmet_identity_scout=false",
+      "helmet_identity_disabled_after_crash=true"
     ]
   },
   "files": [
@@ -211,22 +237,22 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
-      "sha256": "972398639D6E047070690C8F4CC86AC5DFB292D3D639D96914797077FAACDC5A",
-      "sizeBytes": 18170
+      "sha256": "528A948AF166EE80C79D385E1D754973C36579FBA4AD17C8455D20C8AB882827",
+      "sizeBytes": 19761
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
       "installRole": "ue4ss-lua-main",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "CA9BAE398DC4CC3A04A1CADDE249B635F0031B1E4DF8598203DDBB825AB99335",
-      "sizeBytes": 223299
+      "sha256": "BF59952194C83329D2B4A2DFA0C95D38968C1A919FF7FE6F8E90A6DDDDEE81DE",
+      "sizeBytes": 240410
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/config.txt",
       "installRole": "ue4ss-config",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "42EF34179A9B81FD12C952A84E95CA0900C590C3DB6062776FB11D74AE7BF8A2",
-      "sizeBytes": 12904
+      "sha256": "9805CEAD11CBA266ADD77C39313BEFD3438AAF21BCA029537172EFAECAE8161F",
+      "sizeBytes": 14134
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/CurrencyLoreTooltipMessages.json",
@@ -239,8 +265,8 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/README.md",
       "installRole": "ue4ss-lore-theme-docs",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip",
-      "sha256": "699960486A7DC6A1B9FE3586739D2504CAAF88C8A977F499523CCAD82B9D4B0B",
-      "sizeBytes": 3581
+      "sha256": "84CF1C80AB0235608C3E2F21F2C3D00161A0722215F3A53F76484847DD5349B8",
+      "sizeBytes": 3987
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/settings.json",
@@ -472,6 +498,26 @@
       "sessionId": "2026-05-20_PirateTreasureDelusion_v0.56.1_command_surface_cleanup",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-20_PirateTreasureDelusion_v0.56.1_command_surface_cleanup/summary.md",
       "result": "loaded-piastre-stop-after-first-paint-completed-display-only"
+    },
+    {
+      "sessionId": "2026-05-20_PirateTreasureDelusion_v0.57_helmet_identity_scout",
+      "summaryPath": "",
+      "result": "failed-direct-equipment-scout-crashed-retired-by-v0.57.1"
+    },
+    {
+      "sessionId": "2026-05-20_PirateTreasureDelusion_v0.57_helmet_identity_crash",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-20_PirateTreasureDelusion_v0.57_helmet_identity_crash/summary.md",
+      "result": "failed-crashed-after-ptd-helm-reached-r5-player-equipment"
+    },
+    {
+      "sessionId": "2026-05-20_PirateTreasureDelusion_v0.58_connected_lore_state",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-20_PirateTreasureDelusion_v0.58_connected_lore_state/summary.md",
+      "result": "prepared-pending-connected-lore-state-smoke-test"
+    },
+    {
+      "sessionId": "2026-05-20_PirateTreasureDelusion_v0.57.1_helmet_crash_recovery",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-20_PirateTreasureDelusion_v0.57.1_helmet_crash_recovery/summary.md",
+      "result": "loaded-helmet-scout-disabled-recovery-route-completed"
     }
   ],
   "knownRisks": [
@@ -496,8 +542,9 @@
     "Amount tiers use the displayed tooltip amount only; PTD still does not define or assume Piastre-to-Guinea exchange rates.",
     "Mask of the First Navigator is backlog-only until it is found in exported item data or a Character Editor catalog query.",
     "The v0.55 trigger gate is runtime-confirmed for an allowed Guinea tooltip-paint pass after Conquistador observation; it still needs a blocked pass after removing the trigger signal.",
-    "The current v0.56.1 allowed trigger is still status-effect UI evidence, not direct helmet-only equipment identity; direct Conquistador helmet detection remains the next proof gap.",
-    "The v0.56.1 smoke pass confirmed stop-after-first-paint for Piastre, but ptd effects remains manual/test-only because previous player-feel evidence showed it can visibly stall the UI."
+    "The v0.56.1 smoke pass confirmed stop-after-first-paint for Piastre, but ptd effects remains manual/test-only because previous player-feel evidence showed it can visibly stall the UI.",
+    "The v0.57 ptd helm direct equipment property walk crashed immediately after reaching R5PlayerEquipment; v0.57.1 disables that command as a scout and logs disabled-after-crash only. Do not promote direct Conquistador helmet detection until a safer static/UI route is proven.",
+    "The v0.58 connected lore state path is display-only and can show stale provider text until the provider clears or overwrites CurrencyLoreMarketState.txt; do not treat provider lore as loot, inventory, or economy proof."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",

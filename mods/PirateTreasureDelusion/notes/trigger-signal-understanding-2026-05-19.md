@@ -46,6 +46,25 @@ gated by observed game state, but it is not the final ideal trigger. The
 Conquistador/Bulwark signal depends on set-bonus behavior, so a player may need
 multiple Conquistador armor pieces before the status appears.
 
+## 2026-05-20 Set-Bonus Clarification
+
+During the v0.58 connected-lore testing, the project owner confirmed the
+visible status rows are tiered armor-set effects, not direct helmet identity:
+
+- `Conquistador` with the damage-resistance description can occur with at least
+  two Conquistador armor pieces.
+- `Bulwark` with the "first few hits" style description occurs with at least
+  four Conquistador armor pieces.
+- If `Bulwark` is present, the lower Conquistador status can also be present,
+  because the player is wearing enough set pieces to satisfy both tiers.
+- Seeing either row in `ptd triggers` / `ptd effects` does not prove PTD found
+  the equipped Conquistador helmet. It proves the status/effects UI exposed a
+  Conquistador-set signal.
+
+This reinforces the current interpretation: the v0.55-v0.58 trigger route is a
+safe status-effect UI gate, while helmet-only behavior still needs a separate
+direct equipment, static asset, save/editor, or custom status route.
+
 Future PTD trigger work should separate these cases:
 
 - status-signal gate: useful proof path and possible optional route.

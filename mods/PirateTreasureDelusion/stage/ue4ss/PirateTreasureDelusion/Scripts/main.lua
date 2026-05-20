@@ -1,5 +1,5 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.56.1-command-surface-cleanup"
+local MOD_VERSION = "v0.58-connected-lore-state"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -84,6 +84,12 @@ local config = {
     TRIGGER_REQUIRE_FOR_PAINT = "true",
     TRIGGER_STATUS_NAME_FILTER = "conquistador,bulwark",
     TRIGGER_STATUS_DESCRIPTION_FILTER = "damage resistance,bulwark",
+    ENABLE_HELMET_IDENTITY_SCOUT = "false",
+    HELMET_IDENTITY_TARGET_FILTER = "conquistador,DA_EID_Armor_Conquistador_Base_Head,EquipData.Armor.Conquistador.Base.Head,Inventory.ItemType.Armor.Head",
+    HELMET_IDENTITY_PROPERTY_FILTER = "Head,HeadSlot,HeadItem,Hat,Helmet,Mask,EquipmentItems,EquipmentSlotsView,Item,ItemDef,ItemDefinition,ItemData,InventoryItem,InventoryItemData,InventoryItemUIData,InventoryItemGppData,EquippedItem,EquippableItem,Definition,Data,RowName,ID,Id,ItemId,ItemID,ItemName,DisplayName,Name,Slot,SlotName,EquipmentSlot,SlotType,Type",
+    MAX_HELMET_IDENTITY_ARRAY_ENTRIES = "16",
+    MAX_HELMET_IDENTITY_CANDIDATES = "24",
+    HELMET_IDENTITY_ARRAY_INDEX_WINDOW = "37-50",
     STATUS_BUFF_WIDGET_CLASSES = "WBP_CharacterBuff_C,WBP_CharacterBuffDescription_C",
     STATUS_BUFF_WIDGET_FILTER = "hunger,conquistador,bulwark,effect,status,buff,characterbuff,characterstats,damage resistance,health",
     STATUS_BUFF_PROPERTY_FILTER = "effect,status,buff,gameplay,ge,data,asset,row,name,description,text,icon,image,brush,count,stack,source,owner,equipment,set,duration,time,level,amount,value,stat,resistance,health",
@@ -169,6 +175,13 @@ local runtime_state = {
     trigger_last_scan = "",
     trigger_last_seen = "",
     trigger_last_result = "not-run",
+    helmet_identity_observed = false,
+    helmet_identity_source = "not-run",
+    helmet_identity_last_scan = "",
+    helmet_identity_last_seen = "",
+    helmet_identity_last_result = "not-run",
+    helmet_identity_matches = 0,
+    helmet_identity_candidates = 0,
     last_paint_gate = "not-run",
     last_paint_gate_reason = "",
     dashboard_bridge_status = "not-started",
@@ -189,6 +202,8 @@ local runtime_state = {
     currency_lore_last_id = "",
     currency_lore_last_message = "",
     currency_lore_market_state = "inactive",
+    currency_lore_market_provider = "",
+    currency_lore_direct_message = "",
     currency_lore_loaded_themes = 0,
     currency_lore_invalid_themes = 0,
     currency_lore_active_themes = "",
@@ -381,6 +396,14 @@ local function load_config()
     config.TRIGGER_REQUIRE_FOR_PAINT = tostring(config.TRIGGER_REQUIRE_FOR_PAINT or "false"):lower()
     config.TRIGGER_STATUS_NAME_PATTERNS = split_csv(config.TRIGGER_STATUS_NAME_FILTER, true)
     config.TRIGGER_STATUS_DESCRIPTION_PATTERNS = split_csv(config.TRIGGER_STATUS_DESCRIPTION_FILTER, true)
+    config.ENABLE_HELMET_IDENTITY_SCOUT = tostring(config.ENABLE_HELMET_IDENTITY_SCOUT or "false"):lower()
+    config.HELMET_IDENTITY_TARGET_PATTERNS = split_csv(config.HELMET_IDENTITY_TARGET_FILTER, true)
+    config.HELMET_IDENTITY_PROPERTY_LIST = split_csv(config.HELMET_IDENTITY_PROPERTY_FILTER, false)
+    config.MAX_HELMET_IDENTITY_ARRAY_ENTRIES = tonumber(config.MAX_HELMET_IDENTITY_ARRAY_ENTRIES) or 16
+    config.MAX_HELMET_IDENTITY_CANDIDATES = tonumber(config.MAX_HELMET_IDENTITY_CANDIDATES) or 24
+    config.HELMET_IDENTITY_ARRAY_INDEX_WINDOW_START, config.HELMET_IDENTITY_ARRAY_INDEX_WINDOW_END = tostring(config.HELMET_IDENTITY_ARRAY_INDEX_WINDOW or ""):match("^(%d+)%s*%-%s*(%d+)$")
+    config.HELMET_IDENTITY_ARRAY_INDEX_WINDOW_START = tonumber(config.HELMET_IDENTITY_ARRAY_INDEX_WINDOW_START) or 0
+    config.HELMET_IDENTITY_ARRAY_INDEX_WINDOW_END = tonumber(config.HELMET_IDENTITY_ARRAY_INDEX_WINDOW_END) or 0
     runtime_state.trigger_target_id = config.TRIGGER_TARGET_ID
     config.STATUS_BUFF_WIDGET_CLASS_LIST = split_csv(config.STATUS_BUFF_WIDGET_CLASSES, false)
     config.STATUS_BUFF_WIDGET_PATTERNS = split_csv(config.STATUS_BUFF_WIDGET_FILTER, true)
@@ -1317,7 +1340,7 @@ end
 local function drowned_merchant_market_state()
     local settings = currency_lore_config.settings
     if not settings.enableDrownedMerchantIntegration then
-        return { state = "inactive", currentOfferingId = "", currentOfferingName = "", timeRemaining = "" }
+        return { state = "inactive", currentOfferingId = "", currentOfferingName = "", timeRemaining = "", provider = "", directMessage = "" }
     end
 
     local state_file = tostring(settings.marketStateFile or config.DROWNED_MERCHANT_STATE_FILE or "")
@@ -1329,12 +1352,14 @@ local function drowned_merchant_market_state()
                 currentOfferingId = tostring(values.currentOfferingId or values.offeringId or ""),
                 currentOfferingName = tostring(values.currentOfferingName or values.offeringName or values.offering or ""),
                 timeRemaining = tostring(values.timeRemaining or values.timeUntilMarketChange or ""),
+                provider = tostring(values.provider or values.source or ""),
+                directMessage = tostring(values.directMessage or values.message or values.loreMessage or values.currencyLoreMessage or ""),
             }
         end
     end
 
     return market_state_from_windows()
-        or { state = "inactive", currentOfferingId = "", currentOfferingName = "", timeRemaining = "" }
+        or { state = "inactive", currentOfferingId = "", currentOfferingName = "", timeRemaining = "", provider = "", directMessage = "" }
 end
 
 local function amount_tier_for(amount_text)
@@ -1566,10 +1591,33 @@ local function currency_lore_tooltip_text(item_name, amount_text, fallback_text)
         currentOfferingName = market.currentOfferingName or "",
         timeRemaining = market.timeRemaining or "",
         timeRemainingSeconds = parse_seconds(market.timeRemaining),
+        marketProvider = market.provider or "",
+        directMessage = market.directMessage or "",
         originalTooltipText = tostring(fallback_text or amount_text or ""),
         themeSignature = tostring(currency_lore_config.loadedThemeSignature or ""),
     }
     runtime_state.currency_lore_market_state = context.marketState
+    runtime_state.currency_lore_market_provider = context.marketProvider
+    runtime_state.currency_lore_direct_message = context.directMessage
+
+    if trim(context.directMessage or "") ~= "" and context.marketState ~= "inactive" then
+        local lore = format_lore_message({
+            id = "market_state_direct_message",
+            text = context.directMessage,
+            maxMessageLength = tonumber(settings.maxMessageLength) or 80,
+        }, context)
+        local amount = tostring(amount_text or fallback_text or "")
+        local text = amount ~= "" and (amount .. tostring(settings.messageSeparator or " - ") .. lore) or lore
+        runtime_state.currency_lore_last_pool = "direct-market-state"
+        runtime_state.currency_lore_last_id = tostring(context.marketProvider ~= "" and context.marketProvider or "market_state_file")
+        runtime_state.currency_lore_last_message = lore
+        if settings.debugLogging then
+            log_info("currency-lore direct-message provider=" .. tostring(context.marketProvider ~= "" and context.marketProvider or "<none>")
+                .. " market=" .. tostring(context.marketState)
+                .. " message=" .. tostring(lore))
+        end
+        return text
+    end
 
     local pool_key, pool = select_lore_pool(context)
     if not pool_key or not pool then
@@ -2650,6 +2698,243 @@ local function find_player_equipment()
     return nil, "not-found", nil
 end
 
+function add_identity_pattern(out, seen, value)
+    local text = trim(tostring(value or ""))
+    if text == "" or text == "<none>" then return end
+    local lower = text:lower()
+    if not seen[lower] then
+        seen[lower] = true
+        out[#out + 1] = lower
+    end
+end
+
+function active_helmet_identity_patterns()
+    local out = {}
+    local seen = {}
+    local target = active_trigger_target and active_trigger_target() or nil
+    if target then
+        add_identity_pattern(out, seen, target.id)
+        add_identity_pattern(out, seen, target.name)
+        add_identity_pattern(out, seen, target.item_params)
+        add_identity_pattern(out, seen, tostring(target.item_params or ""):match("([^/%.]+)$"))
+        add_identity_pattern(out, seen, target.item_tag)
+        add_identity_pattern(out, seen, target.slot_tag)
+    end
+    for _, pattern in ipairs(config.HELMET_IDENTITY_TARGET_PATTERNS or {}) do
+        add_identity_pattern(out, seen, pattern)
+    end
+    return out
+end
+
+function helmet_identity_property_list()
+    if type(config.HELMET_IDENTITY_PROPERTY_LIST) == "table" and #config.HELMET_IDENTITY_PROPERTY_LIST > 0 then
+        return config.HELMET_IDENTITY_PROPERTY_LIST
+    end
+    return head_trigger_properties
+end
+
+function helmet_identity_signal(value)
+    local parts = {}
+    local function add(value_text)
+        local text = trim(tostring(value_text or ""))
+        if text ~= "" and text ~= "nil" and text ~= "<userdata>" and text ~= "<table>" then
+            parts[#parts + 1] = text
+        end
+    end
+
+    add(describe_value(value))
+    add(safe_fullname(value))
+    add(safe_fname(value))
+    add(safe_class_name(value))
+    return table.concat(parts, " | ")
+end
+
+function helmet_identity_score(context, prop_name, value, patterns)
+    local signal = helmet_identity_signal(value)
+    local haystack = (tostring(context or "") .. " " .. tostring(prop_name or "") .. " " .. tostring(signal or "")):lower()
+    local score = 0
+    for _, pattern in ipairs(patterns or {}) do
+        local p = tostring(pattern or ""):lower()
+        if p ~= "" and haystack:find(p, 1, true) then
+            if p:find("base_head", 1, true) or p:find("base.head", 1, true) then
+                score = score + 60
+            elseif p:find("da_eid_armor_conquistador", 1, true) then
+                score = score + 50
+            elseif p:find("armor.conquistador", 1, true) then
+                score = score + 45
+            elseif p:find("armor.head", 1, true) or p == "helmet" or p == "head" then
+                score = score + 25
+            elseif p == "conquistador" then
+                score = score + 15
+            else
+                score = score + 10
+            end
+        end
+    end
+    if haystack:find("head", 1, true) or haystack:find("helmet", 1, true) or haystack:find("mask", 1, true) then
+        score = score + 10
+    end
+    return score, signal
+end
+
+function helmet_identity_indexes(num, context)
+    local out = {}
+    local seen = {}
+    local max_entries = math.max(1, tonumber(config.MAX_HELMET_IDENTITY_ARRAY_ENTRIES) or 16)
+    local function add(index)
+        index = tonumber(index)
+        if not index or index < 1 or index > num or seen[index] then return end
+        seen[index] = true
+        out[#out + 1] = index
+    end
+
+    for i = 1, math.min(num, max_entries) do add(i) end
+    local lower_context = tostring(context or ""):lower()
+    local window_start = tonumber(config.HELMET_IDENTITY_ARRAY_INDEX_WINDOW_START) or 0
+    local window_end = tonumber(config.HELMET_IDENTITY_ARRAY_INDEX_WINDOW_END) or 0
+    if lower_context:find("slots", 1, true) and window_start > 0 and window_end >= window_start then
+        for i = window_start, window_end do add(i) end
+    end
+    return out
+end
+
+function scan_helmet_identity_value(stats, context, prop_name, value, depth)
+    if value == nil then return end
+    if stats.candidates >= (tonumber(config.MAX_HELMET_IDENTITY_CANDIDATES) or 24) then return end
+    stats.candidates = stats.candidates + 1
+    local score, signal = helmet_identity_score(context, prop_name, value, stats.patterns)
+    local useful = score > 0
+    if useful then
+        stats.matches = stats.matches + 1
+        if score >= 45 then
+            stats.observed = true
+            runtime_state.helmet_identity_last_seen = runtime_state.helmet_identity_last_scan
+        end
+        print(string.format(
+            "%s       helmet-identity-candidate %02d score=%d context=%s prop=%s class=%s value=%s",
+            LOG_PREFIX,
+            stats.matches,
+            score,
+            tostring(context),
+            tostring(prop_name),
+            safe_class_name(value),
+            truncate(signal ~= "" and signal or describe_value(value), config.MAX_VALUE_LENGTH)
+        ))
+    end
+
+    local array_count = safe_array_num(value)
+    if array_count and depth < 1 then
+        local indexes = helmet_identity_indexes(array_count, tostring(context) .. "." .. tostring(prop_name))
+        print(string.format(
+            "%s       helmet-identity-array context=%s prop=%s count=%d sampled=%d",
+            LOG_PREFIX,
+            tostring(context),
+            tostring(prop_name),
+            array_count,
+            #indexes
+        ))
+        for _, index in ipairs(indexes) do
+            if stats.candidates >= (tonumber(config.MAX_HELMET_IDENTITY_CANDIDATES) or 24) then break end
+            local entry, ok = safe_array_value(value, index)
+            if ok then
+                scan_helmet_identity_value(stats, tostring(context) .. "." .. tostring(prop_name) .. "[" .. tostring(index) .. "]", "<self>", entry, depth + 1)
+                if stats.candidates >= (tonumber(config.MAX_HELMET_IDENTITY_CANDIDATES) or 24) then break end
+                for _, child_prop in ipairs(helmet_identity_property_list()) do
+                    if stats.candidates >= (tonumber(config.MAX_HELMET_IDENTITY_CANDIDATES) or 24) then break end
+                    local child, child_ok = safe_property(entry, child_prop)
+                    if child_ok then
+                        scan_helmet_identity_value(stats, tostring(context) .. "." .. tostring(prop_name) .. "[" .. tostring(index) .. "]", child_prop, child, depth + 1)
+                    end
+                end
+            end
+        end
+    end
+end
+
+function scan_helmet_identity()
+    runtime_state.last_action = "helmet-identity"
+    runtime_state.last_result = "running"
+    runtime_state.helmet_identity_observed = false
+    runtime_state.helmet_identity_source = "direct-equipment"
+    runtime_state.helmet_identity_last_scan = os.date("%H:%M:%S")
+    runtime_state.helmet_identity_last_result = "running"
+    runtime_state.helmet_identity_matches = 0
+    runtime_state.helmet_identity_candidates = 0
+
+    local target = active_trigger_target and active_trigger_target() or nil
+    if not bool_enabled(config.ENABLE_HELMET_IDENTITY_SCOUT) then
+        runtime_state.helmet_identity_source = "disabled-after-crash"
+        runtime_state.helmet_identity_last_result = "disabled-after-crash"
+        runtime_state.last_result = "helmet_identity disabled-after-crash"
+        runtime_state.last_scan_time = runtime_state.helmet_identity_last_scan
+        log_info("helmet-identity disabled-after-crash observed=false source=direct-equipment target="
+            .. tostring(target and target.id or config.TRIGGER_TARGET_ID)
+            .. " reason=ptd-helm-crashed-2026-05-20")
+        print(string.format(
+            "%s ==== helmet identity scout disabled-after-crash target=%s gated_for_paint=false ====",
+            LOG_PREFIX,
+            tostring(target and target.id or config.TRIGGER_TARGET_ID)
+        ))
+        return
+    end
+
+    local equipment, source, owner = find_player_equipment()
+    print(string.format("%s ==== helmet identity scout begin target=%s ====", LOG_PREFIX, tostring(target and target.id or config.TRIGGER_TARGET_ID)))
+    if not is_live_object(equipment) then
+        runtime_state.helmet_identity_last_result = "equipment-missing"
+        runtime_state.last_result = "helmet-identity equipment-missing"
+        runtime_state.last_scan_time = runtime_state.helmet_identity_last_scan
+        log_info("helmet-identity observed=false source=direct-equipment reason=equipment-missing")
+        print(string.format("%s ==== helmet identity scout end observed=false reason=equipment-missing ====", LOG_PREFIX))
+        return
+    end
+
+    print(string.format(
+        "%s       helmet-identity-equipment source=%s owner=%s equipment=%s",
+        LOG_PREFIX,
+        tostring(source),
+        owner and (safe_fullname(owner) or "<owner>") or "<fallback>",
+        safe_fullname(equipment) or "<equipment>"
+    ))
+
+    local stats = {
+        patterns = active_helmet_identity_patterns(),
+        observed = false,
+        matches = 0,
+        candidates = 0,
+    }
+    scan_helmet_identity_value(stats, "equipment", "<self>", equipment, 0)
+    for _, prop_name in ipairs(helmet_identity_property_list()) do
+        if stats.candidates >= (tonumber(config.MAX_HELMET_IDENTITY_CANDIDATES) or 24) then break end
+        local value, ok = safe_property(equipment, prop_name)
+        if ok then
+            scan_helmet_identity_value(stats, "equipment", prop_name, value, 0)
+        end
+    end
+
+    runtime_state.helmet_identity_observed = stats.observed
+    runtime_state.helmet_identity_matches = stats.matches
+    runtime_state.helmet_identity_candidates = stats.candidates
+    runtime_state.helmet_identity_last_result = stats.observed and "observed" or "not-found"
+    runtime_state.last_result = "helmet_identity observed=" .. (stats.observed and "true" or "false")
+        .. " matches=" .. tostring(stats.matches)
+        .. " candidates=" .. tostring(stats.candidates)
+        .. " gated_for_paint=false"
+    runtime_state.last_scan_time = runtime_state.helmet_identity_last_scan
+    log_info("helmet-identity observed=" .. (stats.observed and "true" or "false")
+        .. " source=direct-equipment target=" .. tostring(target and target.id or config.TRIGGER_TARGET_ID)
+        .. " matches=" .. tostring(stats.matches)
+        .. " candidates=" .. tostring(stats.candidates)
+        .. " gated_for_paint=false")
+    print(string.format(
+        "%s ==== helmet identity scout end observed=%s matches=%d candidates=%d gated_for_paint=false ====",
+        LOG_PREFIX,
+        stats.observed and "true" or "false",
+        stats.matches,
+        stats.candidates
+    ))
+end
+
 local function collect_status_roots()
     local objects = {}
     local seen = {}
@@ -3181,6 +3466,17 @@ function trigger_status_line()
         .. " require_for_paint=" .. tostring(config.TRIGGER_REQUIRE_FOR_PAINT)
 end
 
+function helmet_identity_line()
+    return "helmet_identity observed=" .. (runtime_state.helmet_identity_observed and "true" or "false")
+        .. " source=" .. tostring(runtime_state.helmet_identity_source ~= "" and runtime_state.helmet_identity_source or "<none>")
+        .. " matches=" .. tostring(runtime_state.helmet_identity_matches)
+        .. " candidates=" .. tostring(runtime_state.helmet_identity_candidates)
+        .. " last_scan=" .. tostring(runtime_state.helmet_identity_last_scan ~= "" and runtime_state.helmet_identity_last_scan or "<none>")
+        .. " last_seen=" .. tostring(runtime_state.helmet_identity_last_seen ~= "" and runtime_state.helmet_identity_last_seen or "<none>")
+        .. " result=" .. tostring(runtime_state.helmet_identity_last_result ~= "" and runtime_state.helmet_identity_last_result or "<none>")
+        .. " gated_for_paint=false"
+end
+
 function paint_gate_state()
     if not bool_enabled(config.TRIGGER_REQUIRE_FOR_PAINT) then
         runtime_state.last_paint_gate = "report-only"
@@ -3644,6 +3940,7 @@ local function status_lines()
         "effects reports=" .. tostring(runtime_state.last_effect_reports)
             .. " rows=" .. tostring(runtime_state.last_effect_rows),
         trigger_status_line(),
+        helmet_identity_line(),
         paint_gate_line(),
         "dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status)
             .. " last_id=" .. tostring(runtime_state.last_dashboard_command_id ~= "" and runtime_state.last_dashboard_command_id or "<none>")
@@ -3903,6 +4200,7 @@ local function console_help(output_device)
     console_log(output_device, "ptd cockpit   - show loaded state, safety, evidence, and next commands")
     console_log(output_device, "ptd session X - label this test session in logs")
     console_log(output_device, "ptd triggers  - show trigger targets, gate state, and last observed status row")
+    console_log(output_device, "ptd helm      - disabled after v0.57 crash; logs a disabled marker only")
     console_log(output_device, "ptd effects   - manual trigger prep; shallow Character Info effects scout")
     console_log(output_device, "ptd piastre   - current low-impact Piastre tooltip watch; stops after first paint")
     console_log(output_device, "ptd guinea    - matching Guinea control watch; stops after first paint")
@@ -3938,16 +4236,16 @@ local function console_goal_lines()
         "1. Prove the ptd console is alive and loggable with ptd ping and ptd cockpit.",
         "2. Label the run with ptd session <short-test-name> before the meaningful test action.",
         "3. Use ptd triggers to review the current Conquistador trigger registry before testing.",
-        "4. Open Character Info and use ptd effects once only if trigger evidence needs refreshing; this can visibly stall the UI and must not become a normal gameplay refresh.",
-        "5. Hover Piastre and use ptd piastre for the current low-impact tooltip watch; it stops after the first successful paint by default.",
-        "6. Use ptd guinea only as the matching currency control, and ptd hunt only for a deliberate broad Piastre/Guinea lab pass.",
-        "7. Keep longer watch behavior as lab-only by changing TREASURE_HUNT_STOP_AFTER_PAINT=false deliberately.",
-        "8. Treat ptd paint, ptd equipment, ptd panel, and ptd classes as manual/lab scouts, not the normal smoke path.",
+        "4. Do not run the old direct helmet property scout; ptd helm now records disabled-after-crash only.",
+        "5. Open Character Info and use ptd effects only for the proven status/effect route; this can visibly stall the UI and must not become a normal gameplay refresh.",
+        "6. Hover Piastre and use ptd piastre only when confirming the already-proven low-impact tooltip watch; it stops after the first successful paint by default.",
+        "7. Use ptd guinea only as the matching currency control, and ptd hunt only for a deliberate broad Piastre/Guinea lab pass.",
+        "8. Keep longer watch behavior as lab-only by changing TREASURE_HUNT_STOP_AFTER_PAINT=false deliberately.",
         "9. Use ptd currency when you need the save-facing item path and safety map behind the display-only route.",
         "10. Use ptd research when you need the static UI/equipment/status targets behind the current route.",
         "11. For long inventory/equipment holds, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up separately.",
         "12. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
-        "Decision gate: v0.56.1 keeps v0.56 behavior and makes the command surface current-first instead of history-first.",
+        "Decision gate: v0.57.1 retires the direct helmet property walk after a crash and keeps paint gated on the proven status/effect signal.",
     }
     if enabled_mods.WR_EveryShipIsAWhale then
         lines[#lines + 1] = "Loaded companion goal: Every ship is a Whale - as host, press F9 before the final boarding crew kill and look for ARMED, piastre-tracking, REWARD-DETECTED, and grant-success."
@@ -3983,7 +4281,7 @@ local function research_lines()
         "Status targets remain WBP_CharacterStats_ScreenBig_C, WBP_CharacterBuff_C, WBP_CharacterBuffDescription_C, and ST_CharacterBuff",
         "Trigger target: Conquistador's Helmet itemParams /R5BusinessRules/InventoryItems/Equipments/Armor/DA_EID_Armor_Conquistador_Base_Head.DA_EID_Armor_Conquistador_Base_Head",
         "Trigger status evidence: v0.27/v0.29 Character Info rows showed Conquistador, Bulwark, and 15% damage resistance text.",
-        "Safe next proof: run ptd effects only if trigger evidence needs refreshing, hover Piastre, run ptd piastre, then confirm paint-gate, target-tooltip-root, display-paint, automatic disarm, and icon-count skipped lines.",
+        "Safe next proof: do not use direct equipment property walks; use the status/effect route for paint and investigate helmet-only detection from static/UI evidence first.",
     }
 end
 
@@ -4034,6 +4332,7 @@ function trigger_lines()
         "Active slot tag: " .. tostring(target.slot_tag),
         "Active status text: " .. tostring(target.status_names) .. " / " .. tostring(target.status_descriptions),
         "Current observation: " .. trigger_status_line(),
+        "Direct helmet identity: " .. helmet_identity_line(),
         "Gating: " .. paint_gate_line(),
     }
     for _, item in ipairs(trigger_targets) do
@@ -4056,6 +4355,7 @@ function console_triggers(output_device)
         target = runtime_state.trigger_target_id,
         observed = runtime_state.trigger_observed and "true" or "false",
         source = runtime_state.trigger_source,
+        helmet_identity_observed = runtime_state.helmet_identity_observed and "true" or "false",
     })
 end
 
@@ -4103,6 +4403,7 @@ local function cockpit_lines()
             .. " display_paints=" .. tostring(runtime_state.last_display_paints)
             .. " icon_paints=" .. tostring(runtime_state.last_icon_paints),
         "Trigger: " .. trigger_status_line(),
+        "Helmet identity: " .. helmet_identity_line(),
         "Paint gate: " .. paint_gate_line(),
         "Research route: WBP_Tooltip_Item_C txt_ItemName -> txt_Amount; run ptd research for static targets.",
         "Dashboard bridge: " .. tostring(runtime_state.dashboard_bridge_status)
@@ -4128,23 +4429,27 @@ local function cockpit_lines()
     if not has_named_session then
         append_cockpit_step(lines, step, "ptd session <short-test-name>")
     end
-    if runtime_state.last_equipment_status == "not-run" then
-        append_cockpit_step(lines, step, "ptd triggers to review the proven Conquistador target before testing")
+    if runtime_state.helmet_identity_last_result == "not-run" then
+        append_cockpit_step(lines, step, "skip ptd helm; it is disabled after the v0.57 crash")
+    elseif runtime_state.helmet_identity_observed then
+        append_cockpit_step(lines, step, "ptd mark helmet_identity_ok")
+    else
+        append_cockpit_step(lines, step, "ptd triggers to review the proven status/effect gate")
     end
     if tonumber(runtime_state.last_panel_reports or 0) <= 0 then
-        append_cockpit_step(lines, step, "skip ptd panel for normal v0.56.1 smoke; use it only for equipment UI lab evidence")
+        append_cockpit_step(lines, step, "skip ptd panel unless we deliberately start a new UI-only equipment evidence pass")
     else
         append_cockpit_step(lines, step, "ptd mark panel_ok")
     end
     if tonumber(runtime_state.last_effect_rows or 0) <= 0 and tonumber(runtime_state.last_effect_reports or 0) <= 0 then
-            append_cockpit_step(lines, step, "open Character Info effects, then ptd effects once as manual test prep")
+            append_cockpit_step(lines, step, "optional comparison: open Character Info effects, then ptd effects once")
     elseif not runtime_state.trigger_observed then
         append_cockpit_step(lines, step, "ptd triggers to review why the Conquistador status trigger was not observed; paint should stay blocked")
     else
         append_cockpit_step(lines, step, "ptd mark trigger_ok")
     end
     if tonumber(runtime_state.last_target_matches or 0) <= 0 and tonumber(runtime_state.last_display_paints or 0) <= 0 then
-        append_cockpit_step(lines, step, "after trigger_ok, hover Piastre in WBP_Tooltip_Item, then ptd piastre; it should stop after first paint")
+        append_cockpit_step(lines, step, "already-proven paint check: after trigger_ok, hover Piastre, then ptd piastre")
         if not runtime_state.treasure_hunt_armed then
             append_cockpit_step(lines, step, "keep longer hunts lab-only with TREASURE_HUNT_STOP_AFTER_PAINT=false")
         end
@@ -4170,6 +4475,7 @@ local function console_cockpit(output_device)
         panel_reports = runtime_state.last_panel_reports,
         effects_rows = runtime_state.last_effect_rows,
         trigger_observed = runtime_state.trigger_observed and "true" or "false",
+        helmet_identity_observed = runtime_state.helmet_identity_observed and "true" or "false",
         tooltip_matches = runtime_state.last_target_matches,
     })
 end
@@ -4192,12 +4498,18 @@ local function console_config(output_device)
     console_log(output_device, "currency_lore_last pool=" .. tostring(runtime_state.currency_lore_last_pool ~= "" and runtime_state.currency_lore_last_pool or "<none>")
         .. " id=" .. tostring(runtime_state.currency_lore_last_id ~= "" and runtime_state.currency_lore_last_id or "<none>")
         .. " market=" .. tostring(runtime_state.currency_lore_market_state)
+        .. " provider=" .. tostring(runtime_state.currency_lore_market_provider ~= "" and runtime_state.currency_lore_market_provider or "<none>")
+        .. " direct_message=" .. tostring(runtime_state.currency_lore_direct_message ~= "" and "yes" or "no")
         .. " theme_dir=" .. tostring(currency_lore_config.settings.themeDirectory or "<none>")
         .. " state_file=" .. tostring(currency_lore_config.settings.marketStateFile or "<none>"))
     console_log(output_device, "trigger_target=" .. tostring(config.TRIGGER_TARGET_ID)
         .. " trigger_require_for_paint=" .. tostring(config.TRIGGER_REQUIRE_FOR_PAINT)
         .. " trigger_names=" .. tostring(config.TRIGGER_STATUS_NAME_FILTER)
         .. " trigger_descriptions=" .. tostring(config.TRIGGER_STATUS_DESCRIPTION_FILTER))
+    console_log(output_device, "helmet_identity_enabled=" .. tostring(config.ENABLE_HELMET_IDENTITY_SCOUT)
+        .. " target_filter=" .. tostring(config.HELMET_IDENTITY_TARGET_FILTER)
+        .. " max_candidates=" .. tostring(config.MAX_HELMET_IDENTITY_CANDIDATES)
+        .. " gated_for_paint=false")
     console_log(output_device, paint_gate_line())
     console_log(output_device, "console_command=" .. tostring(config.CONSOLE_COMMAND)
         .. " status_key=" .. tostring(config.CONSOLE_STATUS_KEY))
@@ -4218,6 +4530,9 @@ local function console_safe(output_device)
         .. " report_only=" .. tostring(not bool_enabled(config.TRIGGER_REQUIRE_FOR_PAINT))
         .. " active_target=" .. tostring(config.TRIGGER_TARGET_ID)
         .. " observed=" .. tostring(runtime_state.trigger_observed))
+    console_log(output_device, "helmet_identity_scout=" .. tostring(bool_enabled(config.ENABLE_HELMET_IDENTITY_SCOUT) and "enabled" or "disabled-after-crash")
+        .. " observed=" .. tostring(runtime_state.helmet_identity_observed)
+        .. " gated_for_paint=false")
     console_event("safe", {
         startup_scan = "false",
         inventory_mutation = "false",
@@ -4226,6 +4541,7 @@ local function console_safe(output_device)
         icon_count_paint = config.ENABLE_ICON_COUNT_PAINT,
         trigger_gating = tostring(bool_enabled(config.TRIGGER_REQUIRE_FOR_PAINT)),
         trigger_observed = runtime_state.trigger_observed and "true" or "false",
+        helmet_identity_observed = runtime_state.helmet_identity_observed and "true" or "false",
         effects_row_fields = config.ENABLE_STATUS_ROW_FIELD_SCOUT,
         effects_buff_widgets = config.ENABLE_STATUS_BUFF_WIDGET_SCOUT,
         effects_struct_probe = config.ENABLE_STATUS_STRUCT_PROBE,
@@ -4237,15 +4553,14 @@ local function console_route(output_device)
         "Recommended PTD evidence route:",
         "1. ptd ping",
         "2. ptd cockpit",
-        "3. ptd session ptd_toolbelt_v056_stop_after_paint",
-        "4. ptd triggers",
-        "5. if the trigger is not observed, open Character Info and run: ptd effects once",
-        "6. ptd triggers",
-        "7. hover Piastre in the toolbelt or inventory",
-        "8. ptd piastre",
-        "9. expect one successful tooltip paint and treasure-hunt disarmed reason=painted",
-        "10. ptd cockpit",
-        "11. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
+        "3. ptd session ptd_v0571_helm_crash_recovery",
+        "4. Do not rerun ptd helm for evidence; it is disabled after the v0.57 crash.",
+        "5. Use ptd triggers to review the current gate state.",
+        "6. If continuing the proven route, open Character Info and run ptd effects once, then ptd triggers.",
+        "7. Only after trigger_ok: hover Piastre or Guinea, then use ptd piastre or ptd guinea.",
+        "8. ptd cockpit",
+        "9. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
+        "Already proven route: hover Piastre, ptd piastre, one successful tooltip paint, then disarm reason=painted",
         "Reference only: ptd goals/status/config/safe/currency/research/mark/stop",
         "Lab only: ptd paint, ptd hunt, ptd equipment, ptd panel, ptd classes",
         "If inventory/equipment stayed open a long time, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up as environment evidence",
@@ -4275,6 +4590,7 @@ local function console_handoff(output_device)
     for _, line in ipairs(trigger_lines()) do
         log_info("console-triggers " .. line)
     end
+    log_info("console-helmet " .. helmet_identity_line())
     log_info("console-handoff session=" .. console_token(runtime_state.session_label)
         .. " last_command_id=" .. console_token(runtime_state.last_command_id)
         .. " last_action=" .. console_token(runtime_state.last_action)
@@ -4327,8 +4643,10 @@ local function handle_console_command(full_command, params, output_device)
         console_research(output_device)
     elseif command == "currency" or command == "currencies" or command == "coins" or command == "wallet" then
         console_currency(output_device)
-    elseif command == "trigger" or command == "triggers" or command == "helm" then
+    elseif command == "trigger" or command == "triggers" then
         console_triggers(output_device)
+    elseif command == "helm" or command == "helmet" or command == "head" then
+        run_console_action(output_device, "helmet-identity", scan_helmet_identity)
     elseif command == "route" or command == "plan" then
         console_route(output_device)
     elseif command == "session" then
@@ -4401,6 +4719,8 @@ local dashboard_allowed_commands = {
     trigger = true,
     triggers = true,
     helm = true,
+    helmet = true,
+    head = true,
     hunt = true,
     piastre = true,
     piastres = true,
@@ -4665,7 +4985,7 @@ local function start_dashboard_bridge()
     log_info("dashboard-bridge watching command_file=" .. runtime_state.dashboard_command_file
         .. " ack_file=" .. runtime_state.dashboard_ack_file
         .. " poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS)
-        .. " allowed=help,ping,cockpit,goals,research,currency,triggers,hunt,piastre,guinea,stop,paint,equipment,panel,effects,classes,route,session,mark,handoff,status,config,safe")
+        .. " allowed=help,ping,cockpit,goals,research,currency,triggers,helm,helmet,hunt,piastre,guinea,stop,paint,equipment,panel,effects,classes,route,session,mark,handoff,status,config,safe")
     schedule_dashboard_bridge_poll(config.DASHBOARD_COMMAND_POLL_MS)
 end
 
@@ -4754,4 +5074,4 @@ RegisterKeyBind(console_goals_key, function()
     end)
 end)
 
-    log_info("loaded " .. MOD_VERSION .. " key=" .. tostring(config.SCAN_KEY) .. " equipment_status_key=" .. tostring(config.STATUS_SCAN_KEY) .. " equipment_ui_key=" .. tostring(config.EQUIPMENT_UI_SCAN_KEY) .. " status_effect_ui_key=" .. tostring(config.STATUS_EFFECT_UI_KEY) .. " equipment_class_key=" .. tostring(config.STATUS_CLASS_HUNT_KEY) .. " console_status_key=" .. tostring(config.CONSOLE_STATUS_KEY) .. " console_goals_key=" .. tostring(config.CONSOLE_GOALS_KEY) .. " console_command=" .. tostring(config.CONSOLE_COMMAND) .. " dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status) .. " dashboard_poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS) .. " treasure_hunt_ticks=" .. tostring(config.TREASURE_HUNT_TICKS) .. " treasure_hunt_interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS) .. " startup_scan=false inventory_mutation=false focused_equipment=true head_trigger_candidate=true trigger_target=" .. tostring(config.TRIGGER_TARGET_ID) .. " trigger_require_for_paint=" .. tostring(config.TRIGGER_REQUIRE_FOR_PAINT) .. " trigger_registry=true equipment_panel_widget_tree=true status_effect_ui=true status_row_field_scout=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT) .. " status_buff_widget_scout=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT) .. " struct_field_probe=" .. tostring(config.ENABLE_STATUS_STRUCT_PROBE) .. " console_interface=true display_paint=" .. tostring(config.ENABLE_DISPLAY_PAINT) .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT) .. " CurrencyLoreTooltipFramework=true currency_lore=" .. tostring(runtime_state.currency_lore_status) .. " currency_lore_themes=" .. tostring(runtime_state.currency_lore_loaded_themes) .. " activeThemeIds=" .. tostring(runtime_state.currency_lore_active_themes ~= "" and runtime_state.currency_lore_active_themes or "<none>") .. " drowned_market_integration=" .. tostring(currency_lore_config.settings.enableDrownedMerchantIntegration) .. " file_log=" .. tostring(config.ENABLE_FILE_LOG))
+    log_info("loaded " .. MOD_VERSION .. " key=" .. tostring(config.SCAN_KEY) .. " equipment_status_key=" .. tostring(config.STATUS_SCAN_KEY) .. " equipment_ui_key=" .. tostring(config.EQUIPMENT_UI_SCAN_KEY) .. " status_effect_ui_key=" .. tostring(config.STATUS_EFFECT_UI_KEY) .. " equipment_class_key=" .. tostring(config.STATUS_CLASS_HUNT_KEY) .. " console_status_key=" .. tostring(config.CONSOLE_STATUS_KEY) .. " console_goals_key=" .. tostring(config.CONSOLE_GOALS_KEY) .. " console_command=" .. tostring(config.CONSOLE_COMMAND) .. " dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status) .. " dashboard_poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS) .. " treasure_hunt_ticks=" .. tostring(config.TREASURE_HUNT_TICKS) .. " treasure_hunt_interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS) .. " startup_scan=false inventory_mutation=false focused_equipment=true head_trigger_candidate=true helmet_identity_scout=" .. tostring(config.ENABLE_HELMET_IDENTITY_SCOUT) .. " helmet_identity_disabled_after_crash=" .. tostring(not bool_enabled(config.ENABLE_HELMET_IDENTITY_SCOUT)) .. " helmet_identity_gated_for_paint=false trigger_target=" .. tostring(config.TRIGGER_TARGET_ID) .. " trigger_require_for_paint=" .. tostring(config.TRIGGER_REQUIRE_FOR_PAINT) .. " trigger_registry=true equipment_panel_widget_tree=true status_effect_ui=true status_row_field_scout=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT) .. " status_buff_widget_scout=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT) .. " struct_field_probe=" .. tostring(config.ENABLE_STATUS_STRUCT_PROBE) .. " console_interface=true display_paint=" .. tostring(config.ENABLE_DISPLAY_PAINT) .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT) .. " CurrencyLoreTooltipFramework=true currency_lore=" .. tostring(runtime_state.currency_lore_status) .. " currency_lore_themes=" .. tostring(runtime_state.currency_lore_loaded_themes) .. " activeThemeIds=" .. tostring(runtime_state.currency_lore_active_themes ~= "" and runtime_state.currency_lore_active_themes or "<none>") .. " drowned_market_integration=" .. tostring(currency_lore_config.settings.enableDrownedMerchantIntegration) .. " file_log=" .. tostring(config.ENABLE_FILE_LOG))
