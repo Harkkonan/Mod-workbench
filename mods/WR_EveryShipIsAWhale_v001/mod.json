@@ -3,10 +3,10 @@
   "id": "WR_EveryShipIsAWhale_v001",
   "displayName": "Every ship is a Whale!",
   "author": "Brian",
-  "version": "0.2.9",
-  "workbenchBuild": "v011-currency-lore-state-bridge",
+  "version": "0.2.10",
+  "workbenchBuild": "v012-narrow-ui-correlation",
   "modType": "ue4ss-lua",
-  "summary": "Host-side UE4SS mod that multiplies Piastre earned from boarding by 10x. Monitors one best player/default-looking Piastre inventory slot at runtime, exposes the whale console/dashboard bridge, keeps unsafe discovery paths disabled by default, uses Character Editor currency identifiers, adds a PTD-inspired guarded read-only UI currency correlation scout, and can write a display-only Pirate Treasure Delusion currency lore state.",
+  "summary": "Host-side UE4SS mod that multiplies Piastre earned from boarding by 10x. Monitors one best player/default-looking Piastre inventory slot at runtime, exposes the whale console/dashboard bridge, keeps unsafe discovery paths disabled by default, uses Character Editor currency identifiers, keeps the display-only Pirate Treasure Delusion lore-state bridge, and narrows the guarded read-only UI currency correlation scout after the v011 broad pass was ambiguous and laggy.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "lab",
@@ -27,7 +27,7 @@
   "variants": {
     "rewardMode": "runtimeInventoryMonitor",
     "piastreMultiplier": "10x",
-    "scope": "runtime boarding reward detection via safe-shallow inventory polling, Character Editor Piastre identifiers, dashboard console bridge testing, guarded read-only UI currency correlation, and display-only Pirate Treasure Delusion lore-state bridge",
+    "scope": "runtime boarding reward detection via safe-shallow inventory polling, Character Editor Piastre identifiers, dashboard console bridge testing, narrowed guarded read-only UI currency correlation, and display-only Pirate Treasure Delusion lore-state bridge",
     "currencyLoreStateBridge": "whale lore writes a PTD-compatible CurrencyLoreMarketState.txt line; whale lore-clear removes only a Whale-owned state file.",
     "bridgeCommands": [
       "whale ping",
@@ -104,7 +104,7 @@
     }
   },
   "runtimeMarkers": {
-    "version": "v011-currency-lore-state-bridge",
+    "version": "v012-narrow-ui-correlation",
     "consoleCommand": "whale",
     "important": [
       "console-interface registered command=whale",
@@ -133,7 +133,12 @@
       "direct-market-state",
       "REWARD-DETECTED",
       "grant-success",
-      "grant-failed"
+      "grant-failed",
+      "v012-narrow-ui-correlation",
+      "ui-currency-tooltip-root",
+      "mode=narrow",
+      "multiple-tooltip-counts",
+      "focus-count-not-visible"
     ]
   },
   "files": [
@@ -141,22 +146,22 @@
       "relativePath": "stage/ue4ss/WR_EveryShipIsAWhale/Scripts/main.lua",
       "installRole": "ue4ss-script",
       "targetFolder": "ue4ss/Mods/WR_EveryShipIsAWhale/Scripts",
-      "sha256": "13CA6C52B938B8A43650701ABFEFB6923C199CB4F1909B7CEF90489BBE3CD41C",
-      "sizeBytes": 83149
+      "sha256": "512BB151C49F87CCF9344DAB1B9497B38118994E788D90486E59463EBA0D9270",
+      "sizeBytes": 85132
     },
     {
       "relativePath": "stage/ue4ss/WR_EveryShipIsAWhale/Scripts/config.txt",
       "installRole": "ue4ss-config",
       "targetFolder": "ue4ss/Mods/WR_EveryShipIsAWhale/Scripts",
-      "sha256": "F8873928E4CC08C6512A3860C15E8493D04517CFA039F3A8A466DB4158CA01A5",
-      "sizeBytes": 4545
+      "sha256": "11F7C77F04EFB4AD39EC41F542EBD067F7763C06E9E960D0E646D55C9DBA865E",
+      "sizeBytes": 4635
     },
     {
       "relativePath": "stage/ue4ss/WR_EveryShipIsAWhale/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/WR_EveryShipIsAWhale",
-      "sha256": "4D86761A6E681B924697BCDD7DFF2107C32F31FD52492AA7B6DD4A617E6EEC25",
-      "sizeBytes": 5751
+      "sha256": "8C0AF7110216F60C7392614ACD6503C8B452BBE1BBB186EFA463885876A6D1C5",
+      "sizeBytes": 5999
     }
   ],
   "sourceAssets": [
@@ -210,6 +215,11 @@
     "backupRequired": true
   },
   "testSessions": [
+    {
+      "sessionId": "2026-05-20_WR_EveryShipIsAWhale_v012_narrow_ui_correlation",
+      "summaryPath": "mods/WR_EveryShipIsAWhale_v001/sessions/2026-05-20_WR_EveryShipIsAWhale_v012_narrow_ui_correlation/summary.md",
+      "result": "installed-pending-in-game-test"
+    },
     {
       "sessionId": "2026-05-20_WR_EveryShipIsAWhale_v011_currency_lore_state_bridge",
       "summaryPath": "mods/WR_EveryShipIsAWhale_v001/sessions/2026-05-20_WR_EveryShipIsAWhale_v011_currency_lore_state_bridge/summary.md",
@@ -273,6 +283,7 @@
     "Character Editor evidence shows multiple Piastre stacks can exist; runtime tracking must prefer player/default inventory and avoid ship/action copies.",
     "Guarded UI currency correlation is read-only evidence; matching a visible amount widget does not prove a writable runtime Piastre slot.",
     "The first v011 whale ui pass while hovering Piastre scanned 701 TextBlocks, matched 525, skipped as ambiguous with 3 guarded candidates, and felt laggy for about one second. Do not use it to justify whale arm until the scout is narrowed.",
+    "v012 narrows whale ui after the first v011 Piastre hover pass was ambiguous and laggy, but it still remains read-only evidence and must not justify whale arm until a writable tracked Piastre slot is proven.",
     "The v011 PTD lore-state bridge is display-only and should be proven with whale lore plus PTD tooltip evidence before any armed boarding test.",
     "whale lore writes into the sibling PirateTreasureDelusion UE4SS mod folder only when that installed folder exists; missing PTD should log write-failed instead of changing game state.",
     "whale lore-clear removes only a Whale-owned state file and skips files owned by another provider to avoid clobbering Drowned Merchant or future market providers.",

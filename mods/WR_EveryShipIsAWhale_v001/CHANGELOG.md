@@ -1,5 +1,13 @@
 # Every ship is a Whale! Changelog
 
+## 0.2.10 - 2026-05-20
+
+- Added `v012-narrow-ui-correlation`.
+- Narrowed `whale ui` so it reads tooltip item-name/amount TextBlocks and inventory-slot amount TextBlocks instead of collecting text from the broad TextBlock population.
+- Added leading-number parsing for PTD-painted tooltip amounts such as `9,999 - Every ship is a whale until sunrise.`
+- Added optional focused amount syntax such as `whale ui 1948` for cases where several Piastre/Guinea tooltip counts are alive in the UI.
+- Updated cockpit/status output so ambiguous UI evidence does not point directly to `whale arm`; reward grants still require a proven writable tracked Piastre slot.
+
 ## 0.2.9 - 2026-05-20
 
 - Added `v011-currency-lore-state-bridge`.

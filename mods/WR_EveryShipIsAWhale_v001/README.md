@@ -2,7 +2,7 @@
 
 Host-side Windrose UE4SS Lua mod.
 
-Current workbench build: `v011-currency-lore-state-bridge`
+Current workbench build: `v012-narrow-ui-correlation`
 
 ## Purpose
 
@@ -52,8 +52,8 @@ Edit `stage/ue4ss/WR_EveryShipIsAWhale/Scripts/config.txt` before install if nee
 - `ENABLE_DASHBOARD_COMMAND_BRIDGE=true`: lets the Workbench queue allowlisted Whale test commands.
 - `ENABLE_DEEP_DISCOVERY=false`: keeps `whale discover` on the safe-shallow path. Leave this off while piloting.
 - `ENABLE_STATIC_PIASTRE_LOOKUP=false`: keeps StaticFindObject Piastre lookup out of live tests after a crash.
-- `ENABLE_UI_CURRENCY_SCOUT=true`: enables `whale ui`, a read-only visible currency widget scout.
-- `ENABLE_GUARDED_UI_CURRENCY_CORRELATION=true`: while Piastre/Guinea is hovered, correlates the live tooltip amount with matching slot amount badges and skips if ambiguous.
+- `ENABLE_UI_CURRENCY_SCOUT=true`: enables `whale ui`, a read-only visible currency widget scout. v012 reads only tooltip item-name/amount and inventory-slot amount TextBlocks instead of logging a broad TextBlock sample.
+- `ENABLE_GUARDED_UI_CURRENCY_CORRELATION=true`: while Piastre/Guinea is hovered, correlates the live tooltip amount with matching slot amount badges and skips if ambiguous. If several tooltip counts are present, run `whale ui <visible amount>`, for example `whale ui 1948`.
 - `ENABLE_CHARACTER_EDITOR_CURRENCY_HINTS=true`: uses the Character Editor Piastre identifiers (`DA_DID_Misc_CoinPiastre_T02`, `did_misc_coinpiastre_t02`, `ItemData.Misc.CoinPiastre.T02`) during runtime discovery.
 - `ENABLE_CURRENCY_LORE_STATE_BRIDGE=true`: enables `whale lore`, a display-only state-file bridge for Pirate Treasure Delusion.
 - `CURRENCY_LORE_MESSAGE=Every ship is a whale until sunrise.`: the PTD tooltip line Whale writes for the integrated lore smoke test.
@@ -85,7 +85,7 @@ Use `whale lore-clear` to remove a Whale-owned state file. It refuses to clear t
 
 1. Install this mod through the Workbench or copy the staged `stage/ue4ss/WR_EveryShipIsAWhale` folder into the UE4SS `Mods` folder.
 2. Start Windrose fresh as host.
-3. Confirm the log contains `v011-currency-lore-state-bridge loaded`.
+3. Confirm the log contains `v012-narrow-ui-correlation loaded`.
 4. From the Workbench bridge, queue `whale cockpit`, then `whale discover`.
 5. If discover still reports `piastre-slots-found: 0`, hover Piastre or Guinea in the inventory/currency UI and queue `whale ui`.
 6. Queue `whale lore`.
@@ -106,9 +106,10 @@ Current evidence gate:
   three slot amount candidates matched the visible tooltip counts. It scanned
   `701` TextBlocks, matched `525`, produced `reports=40`, and the player felt
   about a one-second UI lag.
-- Next narrow `whale ui` before any grant test so it can correlate one hovered
-  Piastre/Guinea tooltip to one stable slot badge without ambiguity or a
-  noticeable UI stall.
+- v012 narrows `whale ui` before any grant test: it avoids broad text logging,
+  reads only tooltip item-name/amount and inventory-slot amount TextBlocks, and
+  accepts an optional visible amount such as `whale ui 1948` when multiple
+  tooltip counts are alive.
 - Keep `ENABLE_DEEP_DISCOVERY=false` and `ENABLE_STATIC_PIASTRE_LOOKUP=false`.
 - Treat Character Editor Agent Piastre evidence as target mapping, not proof that a live grant is safe.
 - Do not arm or rely on reward grants until the log proves a real tracked

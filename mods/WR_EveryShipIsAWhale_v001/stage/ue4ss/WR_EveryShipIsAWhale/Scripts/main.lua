@@ -1,5 +1,5 @@
 local MOD_NAME = "WR_EveryShipIsAWhale"
-local MOD_VERSION = "v011-currency-lore-state-bridge"
+local MOD_VERSION = "v012-narrow-ui-correlation"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -24,8 +24,8 @@ local config = {
     UI_CURRENCY_CLASSES = "TextBlock",
     UI_CURRENCY_TEXT_FILTER = "piastre,guinea",
     UI_CURRENCY_PATH_FILTER = "currency,coin,inventory,tooltip,amount,wallet,money,txt_amount",
-    MAX_UI_CURRENCY_OBJECTS = "700",
-    MAX_UI_CURRENCY_REPORTS = "40",
+    MAX_UI_CURRENCY_OBJECTS = "900",
+    MAX_UI_CURRENCY_REPORTS = "8",
     ENABLE_GUARDED_UI_CURRENCY_CORRELATION = "true",
     UI_CURRENCY_TARGET_TEXT_FILTER = "piastre,guinea",
     UI_CURRENCY_TOOLTIP_PATH_FILTER = "wbp_tooltip_item,txt_itemname,txt_amount",
@@ -80,6 +80,8 @@ local state = {
     last_dashboard_poll_time = "",
     last_ui_currency_matches = 0,
     last_ui_currency_reports = 0,
+    last_ui_currency_guard_result = "not-run",
+    last_ui_currency_guarded_candidates = 0,
     currency_lore_bridge_status = "not-run",
     currency_lore_state_path = "",
     last_currency_lore_result = "",
@@ -413,15 +415,28 @@ local function numeric_text_in_range(text_values, minimum, maximum)
     local high = tonumber(maximum) or 999999999
     for _, item in ipairs(text_values or {}) do
         local text = trim(item.text or "")
-        local compact = text:gsub(",", "")
-        if compact:match("^%d+$") then
-            local value = tonumber(compact)
+        local number_text = text:match("^%s*([%d,]+)%s*$")
+            or text:match("^%s*([%d,]+)%s*%-")
+        if number_text then
+            local value = tonumber(number_text:gsub(",", ""))
             if value and value >= low and value <= high then
-                return text, item.source, value
+                return number_text, item.source, value
             end
         end
     end
     return nil, nil, nil
+end
+
+local function normalize_count_token(value)
+    local text = trim(tostring(value or ""))
+    if text == "" then return nil end
+    local number_text = text:match("^%s*([%d,]+)")
+    if not number_text then return nil end
+    local compact = number_text:gsub(",", "")
+    if compact == "" or not compact:match("^%d+$") then return nil end
+    local value_number = tonumber(compact)
+    if not value_number then return nil end
+    return tostring(value_number)
 end
 
 local function count_map_size(map)
@@ -1040,20 +1055,18 @@ local function run_discovery()
     state.discovery_ran = true
 end
 
-local function run_ui_currency_scout()
+local function run_ui_currency_scout(focus_count_arg)
     if not config_bool("ENABLE_UI_CURRENCY_SCOUT", true) then
         log_info("ui-currency-scout skipped reason=disabled")
         return
     end
 
-    log_info("==== UI CURRENCY SCOUT BEGIN ====")
+    local focus_count = normalize_count_token(focus_count_arg)
+    local started = os.clock()
+    log_info("==== UI CURRENCY SCOUT BEGIN mode=narrow focus_count=" .. tostring(focus_count or "<none>") .. " ====")
     local class_list = split_csv(config.UI_CURRENCY_CLASSES, false)
-    local text_patterns = split_csv(config.UI_CURRENCY_TEXT_FILTER, true)
-    local path_patterns = split_csv(config.UI_CURRENCY_PATH_FILTER, true)
     local max_objects = to_int(config.MAX_UI_CURRENCY_OBJECTS, 700)
     local max_reports = to_int(config.MAX_UI_CURRENCY_REPORTS, 40)
-    local target_text_patterns = split_csv(config.UI_CURRENCY_TARGET_TEXT_FILTER, true)
-    local tooltip_path_patterns = split_csv(config.UI_CURRENCY_TOOLTIP_PATH_FILTER, true)
     local amount_name_patterns = split_csv(config.UI_CURRENCY_AMOUNT_NAME_FILTER, true)
     local amount_path_patterns = split_csv(config.UI_CURRENCY_AMOUNT_PATH_FILTER, true)
     local amount_exclude_patterns = split_csv(config.UI_CURRENCY_AMOUNT_EXCLUDE_PATH_FILTER, true)
@@ -1063,69 +1076,69 @@ local function run_ui_currency_scout()
     local guarded_enabled = config_bool("ENABLE_GUARDED_UI_CURRENCY_CORRELATION", true)
     local total_matches = 0
     local total_reports = 0
-    local target_roots = {}
-    local seen_target_roots = {}
+    local tooltip_by_root = {}
+    local tooltip_order = {}
     local tooltip_counts = {}
-    local tooltip_amount_candidates = {}
     local amount_candidates = {}
+    local guard_result = "not-run"
+    local guarded_candidate_count = 0
+
+    local function tooltip_entry(root)
+        local entry = tooltip_by_root[root]
+        if not entry then
+            entry = { root = root, item = "", amounts = {}, amount_order = {} }
+            tooltip_by_root[root] = entry
+            tooltip_order[#tooltip_order + 1] = entry
+        end
+        return entry
+    end
 
     for _, cls in ipairs(class_list) do
         log_info("ui-currency-class begin class=" .. tostring(cls))
         local ok, instances = safe_call(function() return FindAllOf(cls) end)
         local scanned = 0
-        local matched = 0
+        local relevant = 0
         if ok and instances then
             for _, obj in pairs(instances) do
                 scanned = scanned + 1
                 if scanned > max_objects then break end
                 local full = safe_name(obj)
-                local values = collect_text_values(obj)
-                local text = text_signature(values)
-                local text_match = matches_any(text, text_patterns)
-                local path_match = matches_any(full, path_patterns)
-                local target_text_match = matches_any(text, target_text_patterns)
-                local tooltip_path_match = matches_any(full, tooltip_path_patterns)
                 local root = ui_tooltip_root(full)
-                if guarded_enabled and target_text_match and tooltip_path_match and root and not seen_target_roots[root] then
-                    local item_name = ui_target_item_from_text(text)
-                    if item_name ~= "" then
-                        seen_target_roots[root] = item_name
-                        target_roots[#target_roots + 1] = { root = root, item = item_name }
-                        log_info(string.format(
-                            "ui-currency-target %02d item=%s root=%s text=%s",
-                            #target_roots,
-                            item_name,
-                            truncate(root, 220),
-                            truncate(text ~= "" and text or "<no-text>", 180)
-                        ))
-                    end
-                end
+                local name = object_short_name(obj):lower()
+                local is_tooltip_item_name = root and name:find("txt_itemname", 1, true) ~= nil
+                local is_tooltip_amount = root and name:find("txt_amount", 1, true) ~= nil
+                local name_match = matches_any(name, amount_name_patterns)
+                local amount_path_match = matches_any(full, amount_path_patterns)
+                local exclude_match = matches_any(full, amount_exclude_patterns)
+                local is_slot_amount = guarded_enabled and name_match and amount_path_match and not exclude_match
 
-                if guarded_enabled and root then
-                    local name = object_short_name(obj):lower()
-                    local name_match = matches_any(name, amount_name_patterns)
-                    local amount_path_match = matches_any(full, tooltip_path_patterns)
-                    if name_match and amount_path_match then
-                        local old_text, old_source = numeric_text_in_range(values, min_amount, max_amount)
-                        if old_text then
-                            tooltip_amount_candidates[#tooltip_amount_candidates + 1] = {
-                                root = root,
-                                count = old_text:gsub(",", ""),
-                                display = old_text,
-                                source = old_source,
-                                name = name,
-                                full = full,
-                            }
+                if guarded_enabled and (is_tooltip_item_name or is_tooltip_amount or is_slot_amount) then
+                    relevant = relevant + 1
+                    local values = collect_text_values(obj)
+                    local text = text_signature(values)
+                    if is_tooltip_item_name then
+                        local item_name = ui_target_item_from_text(text)
+                        if item_name ~= "" then
+                            tooltip_entry(root).item = item_name
                         end
                     end
-                end
-
-                if guarded_enabled then
-                    local name = object_short_name(obj):lower()
-                    local name_match = matches_any(name, amount_name_patterns)
-                    local amount_path_match = matches_any(full, amount_path_patterns)
-                    local exclude_match = matches_any(full, amount_exclude_patterns)
-                    if name_match and amount_path_match and not exclude_match then
+                    if is_tooltip_amount then
+                        local old_text, old_source = numeric_text_in_range(values, min_amount, max_amount)
+                        if old_text then
+                            local compact = old_text:gsub(",", "")
+                            local entry = tooltip_entry(root)
+                            if not entry.amounts[compact] then
+                                entry.amounts[compact] = {
+                                    display = old_text,
+                                    source = old_source,
+                                    name = name,
+                                    full = full,
+                                }
+                                entry.amount_order[#entry.amount_order + 1] = compact
+                            end
+                        end
+                    end
+                    if is_slot_amount then
                         local old_text, old_source = numeric_text_in_range(values, min_amount, max_amount)
                         if old_text then
                             amount_candidates[#amount_candidates + 1] = {
@@ -1139,77 +1152,97 @@ local function run_ui_currency_scout()
                         end
                     end
                 end
-
-                if text_match or (path_match and text ~= "") then
-                    matched = matched + 1
-                    total_matches = total_matches + 1
-                    if total_reports < max_reports then
-                        total_reports = total_reports + 1
-                        log_info(string.format(
-                            "ui-currency-match %02d class=%s reason=%s text=%s full=%s",
-                            total_reports,
-                            tostring(cls),
-                            text_match and "text" or "path",
-                            truncate(text ~= "" and text or "<no-text>", 180),
-                            truncate(full, 220)
-                        ))
-                        for index, item in ipairs(values) do
-                            if index > 4 then break end
-                            log_info(string.format(
-                                "ui-currency-text %02d.%d source=%s text=%s",
-                                total_reports,
-                                index,
-                                tostring(item.source),
-                                truncate(item.text, 180)
-                            ))
-                        end
-                    end
-                end
             end
         elseif not ok then
             log_info("ui-currency-class failed class=" .. tostring(cls))
         end
-        log_info(string.format("ui-currency-class end class=%s scanned=%d matched=%d", tostring(cls), scanned, matched))
+        log_info(string.format(
+            "ui-currency-class end class=%s scanned=%d relevant=%d amount_candidates=%d",
+            tostring(cls),
+            scanned,
+            relevant,
+            #amount_candidates
+        ))
     end
 
-    state.last_ui_currency_matches = total_matches
-    state.last_ui_currency_reports = total_reports
+    local active_tooltips = {}
     if guarded_enabled then
-        for _, entry in ipairs(tooltip_amount_candidates) do
-            local item_name = seen_target_roots[entry.root]
-            if item_name then
+        local filtered_tooltips = 0
+        for _, entry in ipairs(tooltip_order) do
+            local count = entry.amount_order[1]
+            local amount = count and entry.amounts[count] or nil
+            if entry.item ~= "" and amount then
+                if not focus_count or count == focus_count then
+                    active_tooltips[#active_tooltips + 1] = {
+                        root = entry.root,
+                        item = entry.item,
+                        count = count,
+                        display = amount.display,
+                        source = amount.source,
+                        name = amount.name,
+                        full = amount.full,
+                    }
+                else
+                    filtered_tooltips = filtered_tooltips + 1
+                end
+            end
+        end
+
+        for index, entry in ipairs(active_tooltips) do
+            if index <= max_reports then
                 tooltip_counts[entry.count] = true
                 log_info(string.format(
-                    "ui-currency-tooltip-amount item=%s count=%s source=%s name=%s full=%s",
-                    item_name,
+                    "ui-currency-tooltip-root %02d item=%s count=%s source=%s root=%s amount=%s",
+                    index,
+                    entry.item,
                     entry.display,
                     tostring(entry.source or "<source>"),
-                    truncate(entry.name, 80),
+                    truncate(entry.root, 220),
                     truncate(entry.full, 220)
                 ))
             end
         end
+        total_matches = #active_tooltips
+        total_reports = math.min(#active_tooltips, max_reports)
+
         local guarded = {}
-        for _, candidate in ipairs(amount_candidates) do
-            if count_map_size(tooltip_counts) > 0 and tooltip_counts[candidate.count] then
-                guarded[#guarded + 1] = candidate
+        if count_map_size(tooltip_counts) == 1 then
+            for _, candidate in ipairs(amount_candidates) do
+                if tooltip_counts[candidate.count] then
+                    guarded[#guarded + 1] = candidate
+                end
             end
         end
         log_info(string.format(
-            "ui-currency-guarded-summary targets=%d tooltip_counts=%s amount_candidates=%d guarded_candidates=%d max=%d",
-            #target_roots,
+            "ui-currency-guarded-summary mode=narrow targets=%d filtered_targets=%d tooltip_counts=%s amount_candidates=%d guarded_candidates=%d max=%d focus_count=%s",
+            #active_tooltips,
+            filtered_tooltips,
             count_map_size(tooltip_counts) > 0 and count_map_signature(tooltip_counts) or "<none>",
             #amount_candidates,
             #guarded,
-            max_guarded_candidates
+            max_guarded_candidates,
+            tostring(focus_count or "<none>")
         ))
-        if #target_roots == 0 then
+        guarded_candidate_count = #guarded
+        if #active_tooltips == 0 and focus_count then
+            guard_result = "focus-count-not-visible"
+            log_info("ui-currency-guarded-skip reason=focus-count-not-visible count=" .. tostring(focus_count))
+        elseif #active_tooltips == 0 then
+            guard_result = "no-tooltip"
             log_info("ui-currency-guarded-skip reason=no-piastre-or-guinea-tooltip hover Piastre/Guinea then run whale ui")
         elseif count_map_size(tooltip_counts) == 0 then
+            guard_result = "no-tooltip-amount"
             log_info("ui-currency-guarded-skip reason=no-tooltip-amount")
+        elseif count_map_size(tooltip_counts) > 1 then
+            guard_result = "multiple-tooltip-counts"
+            log_info("ui-currency-guarded-skip reason=multiple-tooltip-counts counts="
+                .. tostring(count_map_signature(tooltip_counts))
+                .. " use=whale ui <visible_amount>")
         elseif #guarded == 0 then
+            guard_result = "no-matching-slot-amount"
             log_info("ui-currency-guarded-skip reason=no-matching-slot-amount")
         elseif #guarded > max_guarded_candidates then
+            guard_result = "ambiguous"
             log_info("ui-currency-guarded-skip reason=ambiguous candidates=" .. tostring(#guarded)
                 .. " tooltip_counts=" .. tostring(count_map_signature(tooltip_counts)))
             for index, candidate in ipairs(guarded) do
@@ -1224,6 +1257,7 @@ local function run_ui_currency_scout()
                 ))
             end
         else
+            guard_result = "single"
             local candidate = guarded[1]
             log_info(string.format(
                 "ui-currency-guarded-candidate 01 status=single count=%s source=%s name=%s full=%s text=%s",
@@ -1235,7 +1269,12 @@ local function run_ui_currency_scout()
             ))
         end
     end
-    log_info(string.format("ui-currency-scout complete matches=%d reports=%d", total_matches, total_reports))
+    state.last_ui_currency_matches = total_matches
+    state.last_ui_currency_reports = total_reports
+    state.last_ui_currency_guard_result = guard_result
+    state.last_ui_currency_guarded_candidates = guarded_candidate_count
+    local elapsed_ms = math.floor(((os.clock() - started) * 1000) + 0.5)
+    log_info(string.format("ui-currency-scout complete mode=narrow matches=%d reports=%d elapsed_ms=%d", total_matches, total_reports, elapsed_ms))
     log_info("==== UI CURRENCY SCOUT END ====")
 end
 
@@ -1311,7 +1350,9 @@ local function status_lines()
             .. " source=" .. tracked_source()
             .. " discovery_ran=" .. tostring(state.discovery_ran),
         "UI currency scout: matches=" .. tostring(state.last_ui_currency_matches)
-            .. " reports=" .. tostring(state.last_ui_currency_reports),
+            .. " reports=" .. tostring(state.last_ui_currency_reports)
+            .. " guarded=" .. tostring(state.last_ui_currency_guard_result)
+            .. " candidates=" .. tostring(state.last_ui_currency_guarded_candidates),
         "Currency lore bridge: status=" .. tostring(state.currency_lore_bridge_status)
             .. " result=" .. tostring(state.last_currency_lore_result ~= "" and state.last_currency_lore_result or "<none>")
             .. " path=" .. tostring(state.currency_lore_state_path ~= "" and state.currency_lore_state_path or currency_lore_state_path()),
@@ -1354,9 +1395,9 @@ end
 local function goal_lines()
     return {
         "Whale test goals:",
-        "1. Confirm v011 loads and the dashboard bridge is watching.",
+        "1. Confirm v012 loads and the dashboard bridge is watching.",
         "2. Run whale discover near the player inventory and confirm safe discovery completes.",
-        "3. Hover Piastre or Guinea in inventory/currency UI and run whale ui to capture a guarded tooltip/slot correlation.",
+        "3. Hover Piastre or Guinea in inventory/currency UI and run whale ui to capture the narrowed guarded tooltip/slot correlation.",
         "4. Run whale lore to hand PTD a display-only currency lore state, then confirm PTD can show the Whale line on a currency tooltip.",
         "5. Start a host/listen-host boarding test only after the UI/slot evidence is clean, then run whale arm before the crew quota finishes.",
         "6. Finish boarding and capture REWARD-DETECTED plus grant-success, or grant-failed evidence.",
@@ -1377,18 +1418,19 @@ local function route_lines()
         "Recommended Whale bridge route:",
         "1. whale ping",
         "2. whale cockpit",
-        "3. whale session v011",
+        "3. whale session v012",
         "4. whale discover while in-game with inventory loaded",
         "5. hover Piastre or Guinea, then whale ui while inventory/currency UI is visible",
-        "6. whale lore to write PTD's CurrencyLoreMarketState.txt with the Whale boarding message.",
-        "7. In PTD, use the proven trigger route and hover Piastre/Guinea to confirm the display-only lore line.",
-        "8. Start boarding as host/listen-host only after a writable slot is found.",
-        "9. whale arm before the boarding crew quota completes.",
-        "10. whale mark before_reward",
-        "11. Finish boarding and wait for the Piastre reward.",
-        "12. whale status",
-        "13. whale disarm if still armed, then whale lore-clear if you want normal PTD market lore again.",
-        "14. whale handoff, then Workbench Logs > Copy + Prepare Analysis.",
+        "6. if multiple tooltip counts are visible, rerun with the visible amount, for example whale ui 1948",
+        "7. whale lore to write PTD's CurrencyLoreMarketState.txt with the Whale boarding message.",
+        "8. In PTD, use the proven trigger route and hover Piastre/Guinea to confirm the display-only lore line.",
+        "9. Start boarding as host/listen-host only after a writable slot is found.",
+        "10. whale arm before the boarding crew quota completes.",
+        "11. whale mark before_reward",
+        "12. Finish boarding and wait for the Piastre reward.",
+        "13. whale status",
+        "14. whale disarm if still armed, then whale lore-clear if you want normal PTD market lore again.",
+        "15. whale handoff, then Workbench Logs > Copy + Prepare Analysis.",
     }
 end
 
@@ -1410,7 +1452,9 @@ local function cockpit_lines()
             .. " grants=" .. tostring(state.grant_count)
             .. " total_bonus=" .. tostring(state.total_bonus_granted),
         "UI: currency_matches=" .. tostring(state.last_ui_currency_matches)
-            .. " currency_reports=" .. tostring(state.last_ui_currency_reports),
+            .. " currency_reports=" .. tostring(state.last_ui_currency_reports)
+            .. " guarded=" .. tostring(state.last_ui_currency_guard_result)
+            .. " guarded_candidates=" .. tostring(state.last_ui_currency_guarded_candidates),
         "Tracking: " .. tracked_source(),
         "Currency lore bridge: status=" .. tostring(state.currency_lore_bridge_status)
             .. " result=" .. tostring(state.last_currency_lore_result ~= "" and state.last_currency_lore_result or "<none>"),
@@ -1426,11 +1470,15 @@ local function cockpit_lines()
         lines[#lines + 1] = tostring(next_index) .. ". " .. text
         next_index = next_index + 1
     end
-    if state.session_label == "default" then step("whale session v011") end
+    if state.session_label == "default" then step("whale session v012") end
     if not state.discovery_ran or #state.piastre_slots == 0 then step("whale discover") end
-    if state.last_ui_currency_matches <= 0 then step("hover Piastre or Guinea in inventory/currency UI, then whale ui") end
+    if state.last_ui_currency_guard_result ~= "single" then step("hover Piastre or Guinea, run whale ui, and rerun with visible amount if multiple counts appear") end
     if state.currency_lore_bridge_status ~= "written" then step("whale lore to hand PTD the Whale currency message") end
-    if not state.armed then step("whale arm before the boarding reward lands") end
+    if #state.piastre_slots > 0 and not state.armed then
+        step("whale arm before the boarding reward lands")
+    else
+        step("do not arm yet; no writable tracked Piastre slot is proven")
+    end
     step("whale status after reward")
     step("whale handoff")
     return lines
@@ -1627,7 +1675,8 @@ local function handle_console_command(full_command, params, output_device)
     elseif command == "discover" or command == "discovery" or command == "scan" or command == "f11" then
         queue_game_thread_action(output_device, "discover", run_discovery)
     elseif command == "ui" or command == "currency" or command == "currency-ui" then
-        queue_game_thread_action(output_device, "ui-currency", run_ui_currency_scout)
+        local focus_count = console_param(params, arg_start)
+        queue_game_thread_action(output_device, "ui-currency", function() run_ui_currency_scout(focus_count) end)
     elseif command == "lore" or command == "currency-lore" or command == "market" then
         if write_currency_lore_state() then
             console_log(output_device, "currency lore state written for PTD")
