@@ -1,0 +1,123 @@
+{
+  "schemaVersion": "1.0",
+  "id": "AlphaGoatProject_first_proof_goatf_health",
+  "status": "source-spec-only",
+  "createdUtc": "2026-05-20T07:13:00Z",
+  "releaseChannel": "lab",
+  "isInstallable": false,
+  "packageReady": false,
+  "proofGoal": "Prove a tiny cooked-data override can change goat health through CT_CharactersAttributes before touching aggression, damage, or population data.",
+  "targetRoute": {
+    "plannedGeneratedModType": "pak-iostore",
+    "packagingTool": "retoc-candidate",
+    "engineEvidence": "Windrose local metadata reported UE 5.6.1 on 2026-05-18; UE4SS 06474186 generated R5-5.6.1-0+UE5-06474186.usmap on 2026-05-19.",
+    "blockedUntil": [
+      "Confirm the original cooked asset source container and sidecar group for CT_CharactersAttributes.",
+      "Confirm a reviewed cooked asset edit route for CT_CharactersAttributes or its owning package.",
+      "Configure local encrypted package access or another lawful cooked-source route without storing keys in tracked files.",
+      "Build only a local throwaway candidate, then verify package load before any dedicated-server or public package claim."
+    ]
+  },
+  "primaryTarget": {
+    "assetPath": "/Game/Gameplay/Character/Player/Parameters/CT_CharactersAttributes",
+    "class": "CurveTable",
+    "reason": "Goat default attribute effects read health and max health from rows in this curve table."
+  },
+  "linkingEffects": [
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Goat/GoatF/Parameters/GE_Mob_GoatF_DefaultAttributes",
+      "class": "GameplayEffect",
+      "reason": "Local FModel JSON links female goat default health to GoatF rows in CT_CharactersAttributes."
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Goat/GoatM/Parametrs/GE_Mob_GoatM_DefaultAttributes",
+      "class": "GameplayEffect",
+      "reason": "Kept as a same-table control for this first proof. Path spelling is Parametrs in shipped assets."
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/AI/Mob/Goat/GoatMega/Parameters/GE_Mob_GoatMega_DefaultAttributes",
+      "class": "GameplayEffect",
+      "reason": "Kept as a same-table control for this first proof."
+    }
+  ],
+  "proposedRows": [
+    {
+      "rowName": "GoatF_Health",
+      "vanillaValue": 720.0,
+      "proofValue": 1440.0,
+      "intent": "Double female goat current health for a clear local hit-count or time-to-kill proof."
+    },
+    {
+      "rowName": "GoatF_MaxHealth",
+      "vanillaValue": 720.0,
+      "proofValue": 1440.0,
+      "intent": "Keep current and maximum health aligned so the proof does not create a partial-health artifact."
+    }
+  ],
+  "controlRows": [
+    {
+      "rowName": "GoatM_Health",
+      "vanillaValue": 1520.0,
+      "proofValue": "unchanged",
+      "reason": "Male goat health should stay vanilla during the first female-goat-only proof."
+    },
+    {
+      "rowName": "GoatM_MaxHealth",
+      "vanillaValue": 1520.0,
+      "proofValue": "unchanged",
+      "reason": "Male goat max health should stay vanilla during the first female-goat-only proof."
+    },
+    {
+      "rowName": "GoatBig_Health",
+      "vanillaValue": 2560.0,
+      "proofValue": "unchanged",
+      "reason": "Mega goat health should stay vanilla during the first female-goat-only proof."
+    },
+    {
+      "rowName": "GoatBig_MaxHealth",
+      "vanillaValue": 2560.0,
+      "proofValue": "unchanged",
+      "reason": "Mega goat max health should stay vanilla during the first female-goat-only proof."
+    },
+    {
+      "rowName": "GoatF_AttackPwr",
+      "vanillaValue": 200.0,
+      "proofValue": "unchanged",
+      "reason": "Do not mix attack tuning into the first package-load proof."
+    }
+  ],
+  "localEvidence": [
+    {
+      "label": "local-confirmed",
+      "path": "C:\\Dev\\Fmodel Exports\\Exports\\R5\\Content\\Gameplay\\Character\\Player\\Parameters\\CT_CharactersAttributes.json",
+      "summary": "Rows GoatF_Health and GoatF_MaxHealth both export as 720.0; GoatM and GoatBig health rows export as 1520.0 and 2560.0."
+    },
+    {
+      "label": "local-confirmed",
+      "path": "C:\\Dev\\Fmodel Exports\\Exports\\R5\\Content\\Gameplay\\Character\\AI\\Mob\\Goat\\GoatF\\Parameters\\GE_Mob_GoatF_DefaultAttributes.json",
+      "summary": "Female goat default attributes are linked to GoatF rows in CT_CharactersAttributes."
+    },
+    {
+      "label": "local-confirmed",
+      "path": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Windrose\\R5\\Content\\Paks",
+      "summary": "Installed game package layout includes pak/ucas/utoc sidecars. Direct UnrealPak list of the large game pak failed without an encryption key in the local shell."
+    }
+  ],
+  "testPlan": [
+    "Build a local-only cooked-data candidate from reviewed cooked asset source, not from FModel JSON bodies.",
+    "Install only the generated local sidecar group into R5/Content/Paks/~mods.",
+    "Start Windrose fresh with unrelated runtime scouts disabled where practical.",
+    "Find a female goat and record expected higher hit-count or longer time-to-kill.",
+    "Check a male or mega goat remains vanilla as a control if one is available.",
+    "Remove generated pak-iostore files and confirm future female goats return to vanilla behavior.",
+    "Only after local proof, repeat on a dedicated server with explicit client/server install notes."
+  ],
+  "forbidden": [
+    "Do not copy extracted FModel JSON bodies into stage or dist.",
+    "Do not mark this package installable before a package-load session proves it.",
+    "Do not mutate live spawners or actors for this first proof.",
+    "Do not change aggression, melee damage, or population data in the first package-load proof.",
+    "Do not store AES keys, raw cooked assets, generated pak files, logs, dumps, or private FModel output in Git."
+  ],
+  "rollback": "Remove only the generated local pak-iostore sidecar group for this proof. No save or runtime mutation should be required."
+}

@@ -210,6 +210,14 @@ Related hit-damage GameplayEffects:
 
 Do not continue by broadening the v003 runtime bridge. The next real mod pass should be a source-only PAK target list plus one tiny cooked-data build attempt.
 
+2026-05-20 first proof preflight:
+
+- Source-only spec added at `mods/AlphaGoatProject/source/cooked-data/first-proof-goatf-health.json`.
+- First proof target narrowed to `GoatF_Health` and `GoatF_MaxHealth`: `720.0` -> `1440.0`.
+- `GoatM_*`, `GoatBig_*`, and attack rows stay unchanged as controls.
+- Package build was blocked before install because FModel JSON is research evidence, not a reviewed cooked asset source for repacking; the active shell also lacked encrypted package access variables and no local `repak.exe` or `retoc.exe` was found under `C:\Dev`.
+- No AlphaGoat package should be marked installable from this preflight.
+
 Packaging/toolchain check:
 
 - 2026-05-18 correction: local Windrose executable metadata reports UE 5.6.1, not UE 4.27.

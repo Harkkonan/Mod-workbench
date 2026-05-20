@@ -2,8 +2,8 @@
 
 Windrose goat balance mod research track.
 
-Current workspace version: `0.4.1`
-Current workbench build: `v004-research-tool-pak-targets`
+Current workspace version: `0.4.2`
+Current workbench build: `v005-first-strength-pak-preflight`
 
 ## Purpose
 
@@ -14,6 +14,10 @@ The v003 runtime pass remains a lab-only prototype and bridge test. It is useful
 The current research-tool pass found exact cooked goat assets for the PAK route. The main dossier is:
 
 - `_analysis/WindroseAssetLibrary/requests/20260517-063143-AlphaGoatProject_goat_spawner_pak_targets.md`
+
+The first source-only package proof spec is:
+
+- `mods/AlphaGoatProject/source/cooked-data/first-proof-goatf-health.json`
 
 The dedicated-server candidate route should tune:
 
@@ -65,7 +69,8 @@ Aggression and attacks:
 Current evidence gate:
 
 - The next real implementation should be a cooked-data PAK/IoStore candidate, not another UE4SS runtime mutation pass.
-- Build one tiny strength or aggression change first; do not start with broad population/spawner distribution.
+- The first proof is narrowed to `GoatF_Health` and `GoatF_MaxHealth` in `CT_CharactersAttributes`: `720.0` -> `1440.0`.
+- The 2026-05-20 package preflight is blocked until a reviewed cooked asset edit/repack route exists for `CT_CharactersAttributes`; FModel JSON remains evidence only.
 - Keep the v003 UE4SS bridge as lab evidence only unless a future plan deliberately reopens that route.
 - Record source cooked paths, local install proof, dedicated-server status, and rollback before calling any AlphaGoat package server-ready.
 

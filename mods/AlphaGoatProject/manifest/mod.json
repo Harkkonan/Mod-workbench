@@ -3,8 +3,8 @@
   "id": "AlphaGoatProject",
   "displayName": "Alpha Goat Project",
   "author": "Brian",
-  "version": "0.4.1",
-  "workbenchBuild": "v004-research-tool-pak-targets",
+  "version": "0.4.2",
+  "workbenchBuild": "v005-first-strength-pak-preflight",
   "modType": "pak-iostore",
   "legacyLabModType": "ue4ss-lua",
   "summary": "Research-backed Alpha Goat Project workspace. The current target is a PAK/IoStore cooked-data override for goat population, strength, aggression, and damage. The existing UE4SS files are retained only as a deprecated v003 local lab bridge artifact.",
@@ -13,7 +13,7 @@
   "releaseChannel": "lab",
   "confidence": "candidate",
   "createdUtc": "2026-05-17T00:00:00Z",
-  "updatedUtc": "2026-05-17T00:00:00Z",
+  "updatedUtc": "2026-05-20T07:13:00Z",
   "isInstallable": false,
   "packageReady": false,
   "planningInstallTarget": "workbench-only",
@@ -31,9 +31,10 @@
   "variants": {
     "scope": "goat actors and goat-related spawners",
     "mode": "more plentiful stronger aggressive goats",
-    "implementation": "current v004 workspace is pak-iostore planning; v003 runtime bridge retained as lab artifact only",
+    "implementation": "current v005 workspace is source-only pak-iostore proof planning; v003 runtime bridge retained as lab artifact only",
     "dedicatedServerTarget": "pak-iostore installed on the dedicated server content path",
     "researchDossier": "_analysis/WindroseAssetLibrary/requests/20260517-063143-AlphaGoatProject_goat_spawner_pak_targets.md",
+    "firstStrengthProof": "source/cooked-data/first-proof-goatf-health.json",
     "labRuntimeArtifact": "dist/AlphaGoatProject_v003.zip",
     "labHotkeys": "F8 apply, F9 report, F10 class hunt, F11 bridge status",
     "labConsoleCommand": "agp",
@@ -212,12 +213,18 @@
       "sessionId": "2026-05-17_AlphaGoatProject_v003",
       "summaryPath": "mods/AlphaGoatProject/sessions/2026-05-17_AlphaGoatProject_v003/summary.md",
       "result": "superseded-by-v004-research-tool-pak-targets"
+    },
+    {
+      "sessionId": "2026-05-20_AlphaGoatProject_first_strength_pak_attempt",
+      "summaryPath": "mods/AlphaGoatProject/sessions/2026-05-20_AlphaGoatProject_first_strength_pak_attempt/summary.md",
+      "result": "blocked-before-package-build"
     }
   ],
   "knownRisks": [
     "The v003 UE4SS runtime artifact is not a dedicated-server release and is not known to work on dedicated servers.",
     "The dedicated-server target is now pak-iostore cooked-data override work, but no PAK/IoStore build has been created or tested yet.",
-    "isInstallable=false and packageReady=false are intentional: tracked v003 UE4SS source/stage files are lab reference only and no current v004 installable package exists.",
+    "isInstallable=false and packageReady=false are intentional: tracked v003 UE4SS source/stage files are lab reference only and no current v005 installable package exists.",
+    "The 2026-05-20 first strength proof is source-spec-only; FModel JSON evidence is not a reviewed cooked asset source for repacking.",
     "FModel JSON exports are research evidence, not directly installable game assets.",
     "Changing IslandGenerator spawner collections or foliage placement constraints can affect world generation, spawn density, and save behavior.",
     "Female goats currently map the aggressive state to fear behavior; making them truly attack may require state-tree or behavior remapping, not only numeric tuning.",
@@ -227,7 +234,7 @@
   ],
   "uninstall": {
     "strategy": "remove-listed-files",
-    "notes": "No v004 installable files exist yet. If the deprecated v003 lab runtime was installed, remove the UE4SS AlphaGoatProject mod folder and remove or disable AlphaGoatProject : 1 in mods.txt."
+    "notes": "No v005 installable files exist yet. If the deprecated v003 lab runtime was installed, remove the UE4SS AlphaGoatProject mod folder and remove or disable AlphaGoatProject : 1 in mods.txt."
   },
   "links": {
     "source": "",

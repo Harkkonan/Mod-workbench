@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2 - first-strength-pak-preflight - 2026-05-20
+
+- Added a source-only first proof spec for doubling `GoatF_Health` and `GoatF_MaxHealth` through `CT_CharactersAttributes`.
+- Recorded the 2026-05-20 first strength PAK attempt as blocked before package build because the workspace has FModel JSON evidence but no reviewed cooked asset edit/repack route for the target table.
+- Captured local toolchain blockers: missing active-shell encrypted package settings, no local `repak.exe` or `retoc.exe` found under `C:\Dev`, and UE 5.7 packaging tools still unverified for observed Windrose UE 5.6.1.
+- Noted that the fresh 2026-05-20 UE4SS crash was not AlphaGoat evidence because no AlphaGoat pak or runtime folder was installed.
+
 ## 0.4.1 - safety-default-polish - 2026-05-17
 
 - Kept the old v003 UE4SS runtime artifact manual-first by default if the lab path is reopened.
