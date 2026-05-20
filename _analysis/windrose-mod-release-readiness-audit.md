@@ -1,7 +1,7 @@
 # Windrose Mod Release Readiness Audit
 
 Created: 2026-05-16
-Last updated: 2026-05-19
+Last updated: 2026-05-20
 
 Purpose: make each current `mods/` folder's release state visible without reading the whole journal.
 
@@ -35,4 +35,5 @@ Legend:
 - Command access tiers are now release evidence. `read-only` and bounded `scout` commands may be shared when documented; `mutating-lab` commands stay desktop-confirmed and local; `server-risk` commands stay out of public packages and normal Workbench routing.
 - Post-migration safety baseline is pushed through the Stage 5 decision work. Continue to treat ignored local evidence, generated packages, FModel exports, Steam paths, save data, and the old OneDrive workspace as outside the tracked release surface.
 - AlphaGoatProject and WR_EveryShipIsAWhale_v001 now have explicit standards decisions that prevent accidental promotion of older lab artifacts. Revisit those decisions only in dedicated mod-review work.
+- WR_DrownedEnemyDirector_v001 was reconciled against its current v0.2.0 README, changelog, manifest, source files, and target catalog on 2026-05-20. It remains lab/candidate: source-only first proof spec plus read-only scouts, no installable package, no behavior proof, and no publishable gameplay change.
 - Re-run this audit after each batch of mod promotions, retirements, or manifest backfills.
