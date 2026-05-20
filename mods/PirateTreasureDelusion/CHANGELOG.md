@@ -1,5 +1,18 @@
 # Changelog
 
+## Test evidence - 2026-05-20
+
+- Revalidated the Whale-to-PTD direct lore bridge with Whale
+  `v014-ui-scout-disabled-after-repeat-crash` loaded.
+- Confirmed Whale `whale ui` stayed disabled before the PTD pass: no retired
+  `ui-currency-class begin class=TextBlock` scan marker appeared.
+- PTD session `whale_v014` painted one hovered Piastre tooltip with
+  `Every ship is a whale until sunrise.`, then stopped after the first paint:
+  `display_paints=1`, `icon_paints=0`, `no_inventory_writes=true`, and
+  `pool=direct-market-state`.
+- Recorded the windowed-mode Alt+Tab stale-hover tooltip observation as UI focus
+  behavior, not PTD item persistence.
+
 ## Test preparation - 2026-05-20
 
 - Prepared `ptd_v058_helmet_only_blocked_no_effects` as the next PTD boundary

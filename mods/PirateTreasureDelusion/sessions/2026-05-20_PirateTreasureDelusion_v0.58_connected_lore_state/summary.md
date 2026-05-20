@@ -150,3 +150,37 @@ Follow-up validation:
 - This follow-up did not run `whale ui` or `whale ui 10`, so it revalidates
   the Whale-to-PTD lore bridge but does not prove the Whale v013 UI count
   parser guard.
+
+v014 follow-up validation:
+- Time: 2026-05-20 13:26-13:36 local log time.
+- Loaded builds: Whale `v014-ui-scout-disabled-after-repeat-crash`; PTD
+  `v0.58-connected-lore-state`.
+- Whale v014 confirmed that `whale ui` is now a disabled crash-evidence marker:
+  `ui-currency-scout skipped reason=disabled-after-repeat-crash` and
+  `result=disabled-after-repeat-crash`.
+- Post-pass checks found `0` occurrences of
+  `ui-currency-class begin class=TextBlock` in both the Whale file log and the
+  current UE4SS log, so the retired live TextBlock scan did not start.
+- Whale `whale lore` wrote the direct PTD message
+  `Every ship is a whale until sunrise.`
+- PTD session `whale_v014` observed the existing status/effect gate through
+  `ptd effects`: `effects reports=25 rows=7` and
+  `trigger target=conquistador_helmet observed=true source=status-effect-ui`.
+- PTD `ptd triggers` reported
+  `paint_gate required=true state=allowed allowed=true reason=trigger-observed`.
+- PTD `ptd piastre` painted one visible Piastre tooltip root:
+  `item=piastre target=1 roots=1 display_paints=1 icon_paints=0`.
+- The low-impact watch stopped after the first paint:
+  `treasure-hunt disarmed reason=painted target=piastre successes=1`.
+- PTD status reported the connected lore source:
+  `pool=direct-market-state id=WR_EveryShipIsAWhale message=Every ship is a whale until sunrise.`
+- The pass stayed display-only:
+  `ui scout mode=guarded-display-and-slot-paint target=piastre no_inventory_writes=true`
+  and `icon-count-paint skipped reason=disabled`.
+- Player observation: in windowed mode, while the Piastre tooltip was showing
+  the correct Whale line, Alt+Tab away and back left the tooltip visually
+  attached to the mouse until `Esc` closed/refreshed the Windrose console UI.
+  This is recorded as a window-focus/stale-hover UI observation, not as
+  evidence that PTD persisted item text. It should be retested only if it
+  survives `Esc`, paints the wrong item, causes lag/crash, or repeats after the
+  stop-after-first-paint watch has disarmed.

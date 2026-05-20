@@ -1,5 +1,14 @@
 # Every ship is a Whale! Changelog
 
+## Test evidence - 2026-05-20
+
+- Runtime-confirmed v014's disabled UI scout marker: `whale ui` logged
+  `disabled-after-repeat-crash`, no `ui-currency-class begin class=TextBlock`
+  marker appeared after the pass, and no crash occurred.
+- Confirmed the safe bridge path still works: `whale lore` wrote the PTD
+  direct lore state and PTD v0.58 displayed `Every ship is a whale until
+  sunrise.` on a hovered Piastre tooltip.
+
 ## 0.2.12 - 2026-05-20
 
 - Added `v014-ui-scout-disabled-after-repeat-crash`.

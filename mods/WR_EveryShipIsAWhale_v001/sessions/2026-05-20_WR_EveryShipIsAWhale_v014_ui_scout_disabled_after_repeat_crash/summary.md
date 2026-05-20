@@ -58,9 +58,36 @@ Pass criteria:
 - No `whale arm`, `REWARD-DETECTED`, `grant-success`, inventory write, or save
   mutation occurs.
 
-Result:
-Prepared and installed locally after the v013 crash. Runtime verification
-pending restart.
+Observed route:
+
+```text
+whale ping
+whale cockpit
+whale session v014
+whale ui
+whale lore
+whale handoff
+Workbench Logs > Copy + Prepare Analysis
+```
+
+Runtime result:
+Pass.
+
+Evidence:
+- Whale loaded as `v014-ui-scout-disabled-after-repeat-crash`.
+- `whale cockpit` reported `guarded=disabled-after-repeat-crash` after the
+  disabled marker pass.
+- `whale ui` logged
+  `ui-currency-scout skipped reason=disabled-after-repeat-crash` and ended with
+  `result=disabled-after-repeat-crash`.
+- Exact phrase check after the pass found `0` matches for
+  `ui-currency-class begin class=TextBlock` in both the Whale file log and the
+  current UE4SS log, so v014 did not start the retired live TextBlock scan.
+- `whale lore` wrote the PTD display-only state file with
+  `message=Every ship is a whale until sunrise.`
+- `whale handoff` completed with `armed=-`, `piastre=0`, and `grants=0`.
+- No `whale arm`, `REWARD-DETECTED`, `grant-success`, inventory write, save
+  mutation, Lua error, or crash marker appeared in this pass.
 
 Outcome:
 Whale stays `lab`. The display-only PTD lore bridge remains usable; the reward

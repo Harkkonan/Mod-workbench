@@ -214,6 +214,15 @@ Current evidence gate:
   sunrise.` with `display_paints=2`, `icon_paints=0`, and no Lua error. That
   pass did not run `whale ui`/`whale ui 10`, so Whale v013 UI-count parsing
   still needs its own focused proof.
+- v0.58/v014 follow-up note: Whale `v014-ui-scout-disabled-after-repeat-crash`
+  proved `whale ui` now logs `disabled-after-repeat-crash` without starting the
+  retired `TextBlock` scan, then `whale lore` again handed PTD the direct Whale
+  line. PTD session `whale_v014` painted one hovered Piastre tooltip with
+  `Every ship is a whale until sunrise.`, stopped after the first paint, and
+  reported `display_paints=1`, `icon_paints=0`, `no_inventory_writes=true`, and
+  `pool=direct-market-state`. A windowed-mode Alt+Tab left the live tooltip
+  visually attached to the mouse until `Esc` refreshed the Windrose UI; record
+  this as a stale-hover/window-focus observation, not as item persistence.
 - Next prepared pass: `ptd_v058_helmet_only_blocked_no_effects` should run
   after a fresh restart with only the Conquistador helmet equipped if practical.
   It should not run `ptd effects`; `ptd helm` should log

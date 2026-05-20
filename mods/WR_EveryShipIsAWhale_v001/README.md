@@ -112,6 +112,11 @@ Current evidence gate:
   class=TextBlock`, with no Lua `tonumber` error or normal `console-action`
   failure marker. v014 disables `whale ui` by default and records
   `disabled-after-repeat-crash` instead of scanning live UI objects.
+- v014 is runtime-confirmed for the disabled UI scout safety marker:
+  `whale ui` logged `ui-currency-scout skipped reason=disabled-after-repeat-crash`,
+  exact log checks found zero `ui-currency-class begin class=TextBlock` lines
+  after the pass, no crash occurred, and `whale lore` still wrote the PTD
+  display-only state file.
 - Keep `ENABLE_DEEP_DISCOVERY=false` and `ENABLE_STATIC_PIASTRE_LOOKUP=false`.
 - Treat Character Editor Agent Piastre evidence as target mapping, not proof that a live grant is safe.
 - Do not arm or rely on reward grants until the log proves a real tracked

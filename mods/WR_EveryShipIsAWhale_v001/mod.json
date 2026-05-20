@@ -231,7 +231,7 @@
     {
       "sessionId": "2026-05-20_WR_EveryShipIsAWhale_v014_ui_scout_disabled_after_repeat_crash",
       "summaryPath": "mods/WR_EveryShipIsAWhale_v001/sessions/2026-05-20_WR_EveryShipIsAWhale_v014_ui_scout_disabled_after_repeat_crash/summary.md",
-      "result": "installed-pending-runtime-disabled-marker-test"
+      "result": "loaded-disabled-ui-scout-marker-and-lore-bridge-pass"
     },
     {
       "sessionId": "2026-05-20_WR_EveryShipIsAWhale_v013_ui_count_parser_guard",
