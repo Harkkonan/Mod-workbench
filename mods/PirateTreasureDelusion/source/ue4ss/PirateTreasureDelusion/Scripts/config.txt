@@ -1,7 +1,8 @@
 # Pirate Treasure Delusion - UI/text scout config
 #
-# v0.55 keeps the visible Character Info effects text/row scan shallow and adds
-# trigger-gated Piastre/Guinea tooltip paint. The row-field scout,
+# v0.56 keeps the visible Character Info effects text/row scan shallow, keeps
+# v0.55 trigger-gated Piastre/Guinea tooltip paint, and makes focused treasure
+# watches stop after the first successful tooltip paint by default. The row-field scout,
 # buff-widget scout, and ST_CharacterBuff struct probe stay disabled by default
 # after a crash dump proved the struct probe can take down Windrose. The in-game
 # console remains a repeatable evidence workflow with session labels, markers,
@@ -59,11 +60,14 @@ DASHBOARD_COMMAND_MAX_BYTES=4096
 
 # Treasure hunt watch. `ptd hunt` arms a short general window. `ptd piastre`
 # and `ptd guinea` arm the same safe watch but only count and paint matching
-# tooltip roots. It remains UI-only: the slot badge painter only runs after a
-# live matching tooltip is found and skips ambiguous badge candidates.
+# tooltip roots. By default the watch stops after the first successful tooltip
+# paint to reduce repeated UI scans. Set TREASURE_HUNT_STOP_AFTER_PAINT=false
+# only for a deliberate lab long-watch pass. It remains UI-only: the slot badge
+# painter only runs after a live matching tooltip is found and skips ambiguous
+# badge candidates.
 TREASURE_HUNT_TICKS=15
 TREASURE_HUNT_INTERVAL_MS=1000
-TREASURE_HUNT_STOP_AFTER_PAINT=false
+TREASURE_HUNT_STOP_AFTER_PAINT=true
 
 # Keep this small. Press F4 only while an inventory/trade/chest UI is open.
 SCAN_CLASSES=TextBlock

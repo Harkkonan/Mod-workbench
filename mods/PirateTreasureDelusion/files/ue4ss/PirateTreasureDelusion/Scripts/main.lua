@@ -1,5 +1,5 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.55-trigger-gated-tooltip-paint"
+local MOD_VERSION = "v0.56.1-command-surface-cleanup"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -128,7 +128,7 @@ local config = {
     DASHBOARD_COMMAND_MAX_BYTES = "4096",
     TREASURE_HUNT_TICKS = "15",
     TREASURE_HUNT_INTERVAL_MS = "1000",
-    TREASURE_HUNT_STOP_AFTER_PAINT = "false",
+    TREASURE_HUNT_STOP_AFTER_PAINT = "true",
 }
 
 local key_lookup = {
@@ -3860,14 +3860,21 @@ local function console_treasure_hunt(output_device, target)
     runtime_state.treasure_hunt_target = hunt_target
     runtime_state.treasure_hunt_last = "armed"
     local hover_text = hunt_target == "any" and "Piastre or Guinea" or hunt_target
+    local stop_after_paint = bool_enabled(config.TREASURE_HUNT_STOP_AFTER_PAINT)
+    local stop_note = stop_after_paint and "; stops after first successful paint" or "; lab long-watch mode"
     console_log(output_device, "treasure hunt armed: hover " .. hover_text .. "; ticks=" .. tostring(runtime_state.treasure_hunt_remaining)
-        .. " interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS))
+        .. " interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS) .. stop_note)
     log_info("treasure-hunt armed ticks=" .. tostring(runtime_state.treasure_hunt_remaining)
         .. " target=" .. tostring(hunt_target)
         .. " interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS)
         .. " stop_after_paint=" .. tostring(config.TREASURE_HUNT_STOP_AFTER_PAINT)
         .. " paint_gate=" .. tostring(gate_state))
-    console_event("treasure-hunt", { result = "armed", target = hunt_target, ticks = runtime_state.treasure_hunt_remaining })
+    console_event("treasure-hunt", {
+        result = "armed",
+        target = hunt_target,
+        ticks = runtime_state.treasure_hunt_remaining,
+        stop_after_paint = stop_after_paint and "true" or "false",
+    })
     schedule_treasure_hunt_tick(50)
 end
 
@@ -3891,32 +3898,34 @@ end
 
 local function console_help(output_device)
     console_log(output_device, "Pirate Treasure Delusion console")
-    console_log(output_device, "ptd help      - show commands")
+    console_log(output_device, "Current smoke path:")
     console_log(output_device, "ptd ping      - prove the console command path is alive")
     console_log(output_device, "ptd cockpit   - show loaded state, safety, evidence, and next commands")
-    console_log(output_device, "ptd now       - alias for ptd cockpit")
-    console_log(output_device, "ptd goals     - show the current testing goals for this loaded build")
-    console_log(output_device, "ptd research  - show static research targets behind tooltip/equipment/status routes")
-    console_log(output_device, "ptd currency  - show promoted Piastre/Guinea item paths and safety gates")
-    console_log(output_device, "ptd triggers  - show trigger targets, gate state, and last observed status row")
-    console_log(output_device, tostring(config.CONSOLE_GOALS_KEY or "F11") .. "          - no-console fallback; write goals to the log")
-    console_log(output_device, "ptd route     - show the recommended evidence route")
     console_log(output_device, "ptd session X - label this test session in logs")
-    console_log(output_device, "ptd mark X    - write a timestamped marker into logs")
+    console_log(output_device, "ptd triggers  - show trigger targets, gate state, and last observed status row")
+    console_log(output_device, "ptd effects   - manual trigger prep; shallow Character Info effects scout")
+    console_log(output_device, "ptd piastre   - current low-impact Piastre tooltip watch; stops after first paint")
+    console_log(output_device, "ptd guinea    - matching Guinea control watch; stops after first paint")
     console_log(output_device, "ptd handoff   - print status plus Workbench handoff markers")
+    console_log(output_device, tostring(config.CONSOLE_GOALS_KEY or "F11") .. "          - no-console fallback; write goals to the log")
+    console_log(output_device, "Reference and evidence helpers:")
     console_log(output_device, "ptd status    - show current mod state")
+    console_log(output_device, "ptd goals     - show the current testing goals for this loaded build")
+    console_log(output_device, "ptd route     - show the recommended evidence route")
+    console_log(output_device, "ptd mark X    - write a timestamped marker into logs")
+    console_log(output_device, "ptd currency  - show promoted Piastre/Guinea item paths and safety gates")
+    console_log(output_device, "ptd research  - show static research targets behind tooltip/equipment/status routes")
     console_log(output_device, "ptd config    - show key safety settings")
     console_log(output_device, "ptd safe      - show mutation/safety switches")
-    console_log(output_device, "ptd hunt      - arm a gated safe treasure paint watch while you hover coins")
-    console_log(output_device, "ptd piastre   - arm the same gated watch but only count Piastre tooltip roots")
-    console_log(output_device, "ptd guinea    - arm the same gated watch but only count Guinea tooltip roots")
     console_log(output_device, "ptd stop      - stop the treasure hunt watch")
-    console_log(output_device, "dashboard bridge accepts: ping/status/cockpit/goals/research/currency/triggers/hunt/piastre/guinea/stop/paint/equipment/panel/effects/classes/route/session/mark/handoff/config/safe")
+    console_log(output_device, "Aliases still accepted: ptd now, ptd next, ptd awesome, ptd currencies, ptd coins, ptd wallet, ptd targets, ptd evidence")
+    console_log(output_device, "Lab-only/manual scouts:")
     console_log(output_device, "ptd paint     - same as F4; requires observed Conquistador trigger by default")
+    console_log(output_device, "ptd hunt      - broad Piastre/Guinea watch; prefer ptd piastre for current smoke")
     console_log(output_device, "ptd equipment - same as F5, focused equipment marker")
     console_log(output_device, "ptd panel     - same as F6, equipment panel scout")
-    console_log(output_device, "ptd effects   - safe shallow Character Info effects scout")
     console_log(output_device, "ptd classes   - deep diagnostic F8 class/function hunt")
+    console_log(output_device, "dashboard bridge accepts these commands for compatibility; prefer the smoke path first")
 end
 
 local function console_goal_lines()
@@ -3926,19 +3935,19 @@ local function console_goal_lines()
         "Current PTD testing goals for the loaded game:",
         "Loaded build: " .. MOD_VERSION .. " session=" .. tostring(runtime_state.session_label),
         "Enabled UE4SS mods: " .. (#enabled_names > 0 and table.concat(enabled_names, ", ") or "unavailable from mods.txt"),
-        "1. Prove the ptd console is alive and loggable with ptd ping, ptd goals, and ptd status.",
-        "2. Use the proven Conquistador's Helmet route; rerun ptd equipment only when the worn head item actually changed.",
-        "3. Use ptd triggers to review the current trigger target registry before testing.",
-        "4. Open Character Info and use ptd effects once to refresh the Conquistador/Bulwark trigger signal; this stays shallow after a struct-probe crash.",
-        "5. Hover Piastre or Guinea in inventory and use ptd paint after the trigger is observed; blocked paint is expected without the trigger.",
-        "6. Use ptd piastre to arm a Piastre-only gated watch, then hover Piastre during the watch window.",
-        "7. Use ptd hunt for the general Piastre/Guinea watch after the focused pass is proven.",
-        "8. Use ptd cockpit after each scout to see what is proven and what should happen next.",
+        "1. Prove the ptd console is alive and loggable with ptd ping and ptd cockpit.",
+        "2. Label the run with ptd session <short-test-name> before the meaningful test action.",
+        "3. Use ptd triggers to review the current Conquistador trigger registry before testing.",
+        "4. Open Character Info and use ptd effects once only if trigger evidence needs refreshing; this can visibly stall the UI and must not become a normal gameplay refresh.",
+        "5. Hover Piastre and use ptd piastre for the current low-impact tooltip watch; it stops after the first successful paint by default.",
+        "6. Use ptd guinea only as the matching currency control, and ptd hunt only for a deliberate broad Piastre/Guinea lab pass.",
+        "7. Keep longer watch behavior as lab-only by changing TREASURE_HUNT_STOP_AFTER_PAINT=false deliberately.",
+        "8. Treat ptd paint, ptd equipment, ptd panel, and ptd classes as manual/lab scouts, not the normal smoke path.",
         "9. Use ptd currency when you need the save-facing item path and safety map behind the display-only route.",
         "10. Use ptd research when you need the static UI/equipment/status targets behind the current route.",
         "11. For long inventory/equipment holds, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up separately.",
         "12. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
-        "Decision gate: v0.55 gates tooltip paint on the observed Conquistador trigger by default; config can disable the gate for lab passes.",
+        "Decision gate: v0.56.1 keeps v0.56 behavior and makes the command surface current-first instead of history-first.",
     }
     if enabled_mods.WR_EveryShipIsAWhale then
         lines[#lines + 1] = "Loaded companion goal: Every ship is a Whale - as host, press F9 before the final boarding crew kill and look for ARMED, piastre-tracking, REWARD-DETECTED, and grant-success."
@@ -3974,7 +3983,7 @@ local function research_lines()
         "Status targets remain WBP_CharacterStats_ScreenBig_C, WBP_CharacterBuff_C, WBP_CharacterBuffDescription_C, and ST_CharacterBuff",
         "Trigger target: Conquistador's Helmet itemParams /R5BusinessRules/InventoryItems/Equipments/Armor/DA_EID_Armor_Conquistador_Base_Head.DA_EID_Armor_Conquistador_Base_Head",
         "Trigger status evidence: v0.27/v0.29 Character Info rows showed Conquistador, Bulwark, and 15% damage resistance text.",
-        "Safe next proof: run ptd effects until the trigger is observed, hover Piastre or Guinea, run ptd paint, then confirm paint-gate, target-tooltip-root, display-paint, and guarded icon-count-paint lines.",
+        "Safe next proof: run ptd effects only if trigger evidence needs refreshing, hover Piastre, run ptd piastre, then confirm paint-gate, target-tooltip-root, display-paint, automatic disarm, and icon-count skipped lines.",
     }
 end
 
@@ -4120,24 +4129,24 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd session <short-test-name>")
     end
     if runtime_state.last_equipment_status == "not-run" then
-        append_cockpit_step(lines, step, "ptd triggers to review the proven Conquistador target; rerun ptd equipment only if head gear changed")
+        append_cockpit_step(lines, step, "ptd triggers to review the proven Conquistador target before testing")
     end
     if tonumber(runtime_state.last_panel_reports or 0) <= 0 then
-        append_cockpit_step(lines, step, "open inventory/equipment, then ptd panel")
+        append_cockpit_step(lines, step, "skip ptd panel for normal v0.56.1 smoke; use it only for equipment UI lab evidence")
     else
         append_cockpit_step(lines, step, "ptd mark panel_ok")
     end
     if tonumber(runtime_state.last_effect_rows or 0) <= 0 and tonumber(runtime_state.last_effect_reports or 0) <= 0 then
-        append_cockpit_step(lines, step, "open Character Info effects, then ptd effects")
+            append_cockpit_step(lines, step, "open Character Info effects, then ptd effects once as manual test prep")
     elseif not runtime_state.trigger_observed then
         append_cockpit_step(lines, step, "ptd triggers to review why the Conquistador status trigger was not observed; paint should stay blocked")
     else
         append_cockpit_step(lines, step, "ptd mark trigger_ok")
     end
     if tonumber(runtime_state.last_target_matches or 0) <= 0 and tonumber(runtime_state.last_display_paints or 0) <= 0 then
-        append_cockpit_step(lines, step, "after trigger_ok, hover Piastre in WBP_Tooltip_Item, then ptd piastre")
+        append_cockpit_step(lines, step, "after trigger_ok, hover Piastre in WBP_Tooltip_Item, then ptd piastre; it should stop after first paint")
         if not runtime_state.treasure_hunt_armed then
-            append_cockpit_step(lines, step, "ptd hunt remains available for the general Piastre/Guinea watch")
+            append_cockpit_step(lines, step, "keep longer hunts lab-only with TREASURE_HUNT_STOP_AFTER_PAINT=false")
         end
     else
         append_cockpit_step(lines, step, "ptd mark tooltip_ok")
@@ -4228,24 +4237,18 @@ local function console_route(output_device)
         "Recommended PTD evidence route:",
         "1. ptd ping",
         "2. ptd cockpit",
-        "3. ptd goals",
-        "4. ptd session <short-test-name>",
-        "5. ptd status",
-        "6. ptd mark before_equipment",
-        "7. equip or change the test item/state",
-        "8. ptd equipment",
-        "9. open inventory/equipment and run: ptd panel",
-        "10. if staying in inventory/equipment for a long pass, run: ptd mark before_inventory_hold",
-        "11. open Character Info effects and run: ptd effects",
-        "12. ptd triggers",
-        "13. ptd research",
-        "14. ptd currency",
-        "15. with the trigger observed, hover Piastre/Guinea in WBP_Tooltip_Item and run: ptd paint",
-        "16. ptd piastre, then hover Piastre during the gated watch window",
-        "17. ptd cockpit",
-        "18. if inventory/equipment stayed open a long time, exit to play and run: ptd mark after_inventory_exit",
-        "19. record any rapid day/night brightness or weather catch-up as environment evidence",
-        "20. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
+        "3. ptd session ptd_toolbelt_v056_stop_after_paint",
+        "4. ptd triggers",
+        "5. if the trigger is not observed, open Character Info and run: ptd effects once",
+        "6. ptd triggers",
+        "7. hover Piastre in the toolbelt or inventory",
+        "8. ptd piastre",
+        "9. expect one successful tooltip paint and treasure-hunt disarmed reason=painted",
+        "10. ptd cockpit",
+        "11. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
+        "Reference only: ptd goals/status/config/safe/currency/research/mark/stop",
+        "Lab only: ptd paint, ptd hunt, ptd equipment, ptd panel, ptd classes",
+        "If inventory/equipment stayed open a long time, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up as environment evidence",
     }
     for _, line in ipairs(lines) do
         console_log(output_device, line)

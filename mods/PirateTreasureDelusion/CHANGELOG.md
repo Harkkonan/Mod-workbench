@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.56.1-command-surface-cleanup - 2026-05-20
+
+- Kept the existing console command handlers for compatibility with older
+  Workbench sessions and notes, but reorganized `ptd help` and README command
+  docs around the current low-impact smoke path.
+- Promoted `ptd ping`, `ptd cockpit`, `ptd session`, `ptd triggers`,
+  manual `ptd effects`, `ptd piastre`/`ptd guinea`, and `ptd handoff` as the
+  normal current route.
+- Demoted `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and
+  `ptd classes` to lab-only/manual scout wording.
+- Updated `ptd route`, cockpit next-step wording, and the Workbench dropdown so
+  future tests start from the v0.56 stop-after-first-paint route instead of
+  older history-first command lists.
+
+## v0.56-low-impact-tooltip-watch - 2026-05-20
+
+- Changed `TREASURE_HUNT_STOP_AFTER_PAINT` to `true` by default so
+  `ptd piastre`, `ptd guinea`, and `ptd hunt` disarm after the first successful
+  tooltip paint.
+- Kept long repeated treasure watches available only as deliberate lab behavior
+  by setting `TREASURE_HUNT_STOP_AFTER_PAINT=false`.
+- Updated console help, cockpit/goals/route wording, README, staged README, and
+  manifest metadata so v0.56 is visible in the Workbench.
+- Preserved the v0.55 Conquistador trigger gate, display-only tooltip path,
+  disabled slot badge painter, and no inventory/save mutation safety posture.
+- Kept `ptd effects` as manual test prep because the toolbelt performance pass
+  showed it can visibly freeze the UI for about two seconds.
+
 ## Test support - 2026-05-20
 
 - Added a gameplay-impact investigation route for the common Piastre-in-toolbelt

@@ -3,16 +3,16 @@
   "id": "PirateTreasureDelusion",
   "displayName": "Pirate Treasure Delusion",
   "author": "Brian",
-  "version": "0.55.0",
-  "workbenchBuild": "v0.55-trigger-gated-tooltip-paint",
+  "version": "0.56.1",
+  "workbenchBuild": "v0.56.1-command-surface-cleanup",
   "modType": "ue4ss-lua",
-  "summary": "Gates display-only Piastre/Guinea tooltip lore paint on the proven Conquistador helmet status signal by default. ptd effects observes the Conquistador/Bulwark row, ptd triggers reports the gate state, and F4/ptd paint plus treasure watches block with blocked-trigger-gate until the trigger is observed. No inventory/save mutation is added.",
+  "summary": "Keeps display-only Piastre/Guinea tooltip lore paint gated on the proven Conquistador helmet status signal, with treasure watches stopping after the first successful tooltip paint by default. v0.56.1 cleans up ptd help, route, README, and Workbench dropdown wording so current smoke commands are first and older scouts are clearly lab-only. No inventory/save mutation is added.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
   "confidence": "candidate",
   "createdUtc": "2026-05-14T00:00:00Z",
-  "updatedUtc": "2026-05-19T00:00:00Z",
+  "updatedUtc": "2026-05-20T00:00:00Z",
   "installTargets": [
     "client",
     "ue4ss-runtime"
@@ -26,28 +26,54 @@
     "mustLoadBefore": []
   },
   "variants": {
-    "runtimeTool": "trigger-gated-currency-lore-tooltip-framework-display-only",
+    "runtimeTool": "low-impact-trigger-gated-currency-lore-tooltip-framework-display-only-command-surface-cleanup",
     "triggerPlan": "trigger-gated-conquistador-helmet-status-trigger",
     "currencyTargets": "Piastre, Guinea",
     "bridgeCommands": [
+      "ptd ping",
+      "ptd cockpit",
+      "ptd session ptd_toolbelt_v056_stop_after_paint",
       "ptd triggers",
-      "ptd session conquistador_trigger",
-      "ptd safe",
-      "ptd paint",
+      "ptd effects",
       "ptd piastre",
-      "ptd guinea"
+      "ptd guinea",
+      "ptd handoff",
+      "ptd stop",
+      "ptd safe",
+      "ptd config",
+      "ptd route",
+      "ptd currency",
+      "ptd research",
+      "ptd paint",
+      "ptd hunt",
+      "ptd equipment",
+      "ptd panel",
+      "ptd classes"
     ],
     "bridgeCommandAccess": {
-      "ptd triggers": "scout",
+      "ptd ping": "read-only",
+      "ptd cockpit": "read-only",
       "ptd session": "read-only",
+      "ptd triggers": "scout",
+      "ptd effects": "manual-scout",
+      "ptd piastre": "scout-current",
+      "ptd guinea": "scout-control",
+      "ptd handoff": "read-only",
+      "ptd stop": "read-only",
       "ptd safe": "read-only",
-      "ptd paint": "scout",
-      "ptd piastre": "scout",
-      "ptd guinea": "scout"
+      "ptd config": "read-only",
+      "ptd route": "read-only",
+      "ptd currency": "read-only",
+      "ptd research": "read-only",
+      "ptd paint": "lab-scout",
+      "ptd hunt": "lab-scout",
+      "ptd equipment": "lab-scout",
+      "ptd panel": "lab-scout",
+      "ptd classes": "deep-diagnostic"
     }
   },
   "runtimeMarkers": {
-    "version": "v0.55-trigger-gated-tooltip-paint",
+    "version": "v0.56.1-command-surface-cleanup",
     "consoleCommand": "ptd",
     "important": [
       "console-interface registered",
@@ -161,12 +187,23 @@
       "Damage resistance",
       "ptd session conquistador_trigger",
       "v0.55-trigger-gated-tooltip-paint",
+      "v0.56-low-impact-tooltip-watch",
       "paint-gate",
       "paint_gate",
       "blocked-trigger-gate",
       "trigger_gating=true",
       "trigger_require_for_paint=true",
-      "TRIGGER_REQUIRE_FOR_PAINT=true"
+      "TRIGGER_REQUIRE_FOR_PAINT=true",
+      "TREASURE_HUNT_STOP_AFTER_PAINT=true",
+      "stop_after_paint=true",
+      "treasure-hunt disarmed reason=painted",
+      "v0.56.1-command-surface-cleanup",
+      "command-surface cleanup",
+      "Current smoke path",
+      "ptd_toolbelt_v056_stop_after_paint",
+      "ptd piastre - current low-impact Piastre tooltip watch",
+      "Lab-only/manual scouts",
+      "Lab only: ptd paint, ptd hunt, ptd equipment, ptd panel, ptd classes"
     ]
   },
   "files": [
@@ -174,22 +211,22 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
-      "sha256": "475B9429ADAF17BD3EC61CBB196A98F68CD6A9F0BCAF5F6DDD1E191DBCE77B78",
-      "sizeBytes": 16950
+      "sha256": "972398639D6E047070690C8F4CC86AC5DFB292D3D639D96914797077FAACDC5A",
+      "sizeBytes": 18170
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
       "installRole": "ue4ss-lua-main",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "040A491A7FA16EDDC22C28E894964414DD92C58603EA902246C97189B0049847",
-      "sizeBytes": 222933
+      "sha256": "CA9BAE398DC4CC3A04A1CADDE249B635F0031B1E4DF8598203DDBB825AB99335",
+      "sizeBytes": 223299
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/config.txt",
       "installRole": "ue4ss-config",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "344DDA1612FF77805975DFB70C6B10EB45401D0BFC13F5BBC731398E248A904C",
-      "sizeBytes": 12619
+      "sha256": "42EF34179A9B81FD12C952A84E95CA0900C590C3DB6062776FB11D74AE7BF8A2",
+      "sizeBytes": 12904
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/CurrencyLoreTooltipMessages.json",
@@ -280,7 +317,7 @@
     {
       "id": "ConsoleEnablerMod",
       "required": false,
-      "notes": "Needed for the visible in-game console. PTD v0.55 keeps F11 as a log-only goals fallback if the visible console is unavailable; PTD commands include ptd triggers, ptd effects, paint-gate status, CurrencyLoreTooltipFramework status, focused Piastre/Guinea treasure watches, and ptd currency for the research-backed target dossier. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
+      "notes": "Needed for the visible in-game console. PTD v0.56.1 keeps F11 as a log-only goals fallback if the visible console is unavailable; PTD commands now present the current smoke path first: ptd ping, ptd cockpit, ptd session, ptd triggers, manual ptd effects, focused Piastre/Guinea treasure watches that stop after the first successful paint by default, and ptd handoff. Older paint/equipment/panel/classes commands remain lab-only compatibility choices. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
     }
   ],
   "conflicts": [
@@ -425,6 +462,16 @@
       "sessionId": "2026-05-19_PirateTreasureDelusion_v0.55_guinea_trigger_gated_tooltip_paint",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-19_PirateTreasureDelusion_v0.55_guinea_trigger_gated_tooltip_paint/summary.md",
       "result": "loaded-dandinn-guinea-trigger-gated-paint-completed-display-only"
+    },
+    {
+      "sessionId": "2026-05-20_PirateTreasureDelusion_v0.56_low_impact_tooltip_watch",
+      "summaryPath": "",
+      "result": "patched-installed-pending-stop-after-first-paint-smoke-test"
+    },
+    {
+      "sessionId": "2026-05-20_PirateTreasureDelusion_v0.56.1_command_surface_cleanup",
+      "summaryPath": "",
+      "result": "patched-installed-pending-current-command-surface-smoke-test"
     }
   ],
   "knownRisks": [
@@ -448,7 +495,9 @@
     "Theme pack loading is explicit through activeThemeIds; community themes must be added to settings.json or CURRENCY_LORE_ACTIVE_THEME_IDS before they are active.",
     "Amount tiers use the displayed tooltip amount only; PTD still does not define or assume Piastre-to-Guinea exchange rates.",
     "Mask of the First Navigator is backlog-only until it is found in exported item data or a Character Editor catalog query.",
-    "The v0.55 trigger gate is runtime-confirmed for an allowed Guinea tooltip-paint pass after Conquistador observation; it still needs a blocked pass after removing the trigger signal."
+    "The v0.55 trigger gate is runtime-confirmed for an allowed Guinea tooltip-paint pass after Conquistador observation; it still needs a blocked pass after removing the trigger signal.",
+    "The v0.56 watch stops after first successful paint by default, but still needs an in-game smoke test to prove automatic disarm and player feel.",
+    "The v0.56.1 command cleanup changes help/route/dropdown wording only; behavior still needs the same low-impact tooltip smoke test after install."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",

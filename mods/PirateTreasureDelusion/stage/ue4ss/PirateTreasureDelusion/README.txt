@@ -1,7 +1,7 @@
 Pirate Treasure Delusion
 
 Current build:
-v0.55-trigger-gated-tooltip-paint
+v0.56.1-command-surface-cleanup
 
 Purpose:
 This is a tiny, separate UE4SS mod for finding whether Windrose exposes
@@ -61,34 +61,37 @@ Open the Windrose/UE console and type:
 
 ptd help
 
-Useful commands:
+Current smoke-test commands:
 ptd ping      - prove the console path is alive and log a command event
 ptd cockpit   - show loaded state, safety, evidence, and next commands
-ptd now       - alias for ptd cockpit
-ptd awesome   - alias for ptd cockpit
-ptd goals     - show goals for this loaded build and known loaded companions
-ptd research  - show static research targets behind tooltip/equipment/status routes
-ptd currency  - show promoted Piastre/Guinea item paths and safety gates
-ptd triggers  - show trigger targets, paint gate state, and last status signal
-ptd route     - show the recommended evidence route
 ptd session X - label this test run in log markers
-ptd mark X    - add a timestamped marker before or after an in-game action
+ptd triggers  - show trigger targets, paint gate state, and last status signal
+ptd effects   - manual trigger prep; safe shallow Character Info effects scout
+ptd piastre   - current low-impact Piastre tooltip watch; stops after first paint
+ptd guinea    - matching Guinea control watch; stops after first paint
 ptd handoff   - print compact status and Workbench handoff markers
+
+Reference and evidence helpers:
 ptd status    - show current mod state, last scan, paint result, and log path
+ptd goals     - show goals for this loaded build and known loaded companions
+ptd route     - show the recommended evidence route
+ptd mark X    - add a timestamped marker before or after an in-game action
+ptd currency  - show promoted Piastre/Guinea item paths and safety gates
+ptd research  - show static research targets behind tooltip/equipment/status routes
 ptd config    - show key safety/config toggles plus currency lore status
 ptd safe      - show mutation/safety switches
-PTD command bridge allowlist: ping, status, cockpit, goals, research, currency,
-triggers, paint, equipment, panel, effects, classes, hunt, piastre, guinea,
-stop, route, session, mark, handoff, config, and safe.
-ptd paint     - same as F4; requires observed Conquistador trigger by default
-ptd hunt      - arm a short gated paint watch; hover Piastre/Guinea during it
-ptd piastre   - arm the same gated watch but only count Piastre tooltip roots
-ptd guinea    - arm the same gated watch but only count Guinea tooltip roots
 ptd stop      - stop the treasure hunt watch
+
+Lab-only or legacy-compatible commands:
+ptd paint     - same as F4; requires observed Conquistador trigger by default
+ptd hunt      - broad Piastre/Guinea watch; prefer ptd piastre for current smoke
 ptd equipment - same as F5
 ptd panel     - same as F6
-ptd effects   - safe shallow F7 status/effects scout
 ptd classes   - deep diagnostic only; same as F8
+ptd now/next/awesome - cockpit aliases kept for older notes and quick typing
+
+PTD command bridge allowlist still accepts the old command names for compatibility,
+but the Workbench and README should prefer the current smoke path first.
 
 Long inventory/equipment screen observation:
 If you stay in inventory/equipment for a long time, then return to normal play,
@@ -116,7 +119,7 @@ What v0.20 keeps from v0.13:
 9. Optionally prints a tiny property-name catalog only if explicitly enabled in
    Scripts\config.txt.
 
-What v0.55 includes:
+What v0.56/v0.56.1 includes:
 1. F5 is now a marker-only read-only equipment check after v0.20 froze during
    deep equipment probing.
 2. It follows the local player to R5PlayerEquipment and prints only short
@@ -149,9 +152,9 @@ What v0.55 includes:
 16. The old deep probes remain config-gated for lab-only work, not normal tests.
 17. File logging writes PirateTreasureDelusion.log next to main.lua using the
     script directory path and prints a file-log enabled/failed startup marker.
-18. The `ptd` console interface exposes status/config plus the bounded F4-F7
-    normal scout actions and the diagnostic F8 class hunt through the in-game
-    console.
+18. The `ptd` console interface exposes the current smoke path first, then
+    keeps status/config/reference commands and bounded F4-F8 scouts available
+    for manual lab work through the in-game console.
 19. F9 prints a compact status summary to the UE4SS console/log.
 20. `ptd ping`, `ptd route`, `ptd session`, `ptd mark`, and `ptd handoff`
     emit stable console-event/console-mark/console-handoff markers for
@@ -173,8 +176,10 @@ What v0.55 includes:
 29. The dashboard can send allowlisted console commands through
     Scripts\dashboard-command.txt. PTD polls that file, executes only the
     allowlisted commands, and writes Scripts\dashboard-command-ack.txt.
-30. The dashboard bridge includes the bounded live UI scan/action commands
-    `paint`, `equipment`, `panel`, `effects`, and `classes`.
+30. The dashboard bridge still includes the bounded live UI scan/action
+    commands `paint`, `equipment`, `panel`, `effects`, and `classes` for
+    compatibility, but current smoke tests should prefer `triggers`, manual
+    `effects`, and the focused `piastre`/`guinea` watch commands.
 31. The Workbench dashboard keeps one pending bridge command at a time. It will
     not replace an unacknowledged command unless the user deliberately clears it.
 32. The Workbench Asset Research Request dossier confirmed the main inventory
@@ -185,9 +190,9 @@ What v0.55 includes:
 34. `ptd research` prints the current local research dossier path plus the
     static tooltip, currency, equipment, and status UI targets to the console
     and log as `console-research` markers.
-35. The Workbench dashboard command list now includes `ptd paint`,
-    `ptd equipment`, `ptd panel`, `ptd effects`, diagnostic `ptd classes`, and
-    `ptd session research_targets` as first-class choices.
+35. The Workbench dashboard command list now puts the current
+    `ptd_toolbelt_v056_stop_after_paint` route first and keeps older scout
+    commands as lab-only compatibility choices.
 36. `ptd hunt` arms a short safe treasure watch that repeats the same guarded
     display-paint scan while you hover Piastre or Guinea.
 37. `ptd stop` disarms the treasure watch. The watch logs `treasure-hunt`
@@ -232,6 +237,16 @@ What v0.55 includes:
 50. Route/docs now call out long inventory/equipment holds: mark before and
     after the hold, then record rapid day/night brightness or weather catch-up
     as environment evidence separate from PTD behavior.
+51. v0.56 makes the treasure watch low-impact by default:
+    `TREASURE_HUNT_STOP_AFTER_PAINT=true`, so `ptd piastre`, `ptd guinea`, and
+    `ptd hunt` disarm after the first successful tooltip paint. Longer repeated
+    watch behavior stays available only as deliberate lab config.
+52. `ptd effects` remains manual test prep. The v0.55 toolbelt performance pass
+    showed it can visibly freeze the UI for about two seconds, so it should not
+    become a normal gameplay-time trigger refresh.
+53. v0.56.1 is command-surface cleanup only: command handlers stay available,
+    while `ptd help`, `ptd route`, cockpit next steps, README docs, and the
+    Workbench dropdown point at the current low-impact smoke path first.
 
 What v0.20 does not do:
 - No inventory mutation.
@@ -258,8 +273,9 @@ Install:
 5. Open inventory, trade, chest, or another screen where money/treasure counts
    are visible.
 
-6. Run `ptd effects` until the Conquistador trigger is observed, then put the
-   pointer over Piastre or Guinea and press F4.
+6. Run `ptd effects` once as manual trigger prep, then put the pointer over
+   Piastre or Guinea and press F4 or run `ptd piastre`/`ptd guinea`. The focused
+   watch should stop after the first successful tooltip paint.
 
 7. Copy/export UE4SS.log and search for:
    [PirateTreasureDelusion]
@@ -305,6 +321,8 @@ Activation:
 The current test is hotkey-driven and trigger-gated. The Conquistador trigger
 must be observed before painting treasure counts unless
 `TRIGGER_REQUIRE_FOR_PAINT=false` is set for a deliberate lab pass.
+Focused treasure watches also stop after the first successful paint unless
+`TREASURE_HUNT_STOP_AFTER_PAINT=false` is set for a deliberate lab pass.
 
 Removal:
 Remove or disable:
@@ -315,7 +333,8 @@ or delete the PirateTreasureDelusion mod folder, then restart the game. Since
 this build only changes live UI text, it leaves no persistent changes behind.
 
 Expected result:
-If the visible tooltip amount widget and matching slot badge are detected, both
-should show the configured full-stack number until the UI refreshes or the game
-session ends. If the slot badge does not change, the log should show whether the
-guard found no candidate or skipped because multiple counters matched.
+If the visible tooltip amount widget is detected after the trigger is observed,
+the tooltip should show the configured lore/full-stack text until the UI
+refreshes or the game session ends. A focused watch should log one successful
+paint and then disarm with `reason=painted`. The retired slot badge path remains
+disabled by default.
