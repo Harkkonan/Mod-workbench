@@ -1,0 +1,53 @@
+{
+  "sessionId": "2026-05-20_TradeNetwork_clay_order_baseline",
+  "modId": "TradeNetwork",
+  "component": "vanilla-natural-resources-clay-order",
+  "markerHelper": "TradeNetworkDrownedMerchantVisual",
+  "versionObserved": "v005-apply-crash-guard",
+  "date": "2026-05-20",
+  "releaseChannel": "lab",
+  "confidence": "runtime-confirmed-with-player-observation",
+  "installTarget": "ue4ss-runtime-marker-helper",
+  "result": "vanilla-clay-order-completed-through-timer-cargo-and-open-box",
+  "evidenceLabel": "local-confirmed",
+  "rawLogsCopied": false,
+  "screenshotsCopied": false,
+  "summaryPath": "mods/TradeNetwork/sessions/2026-05-20_TradeNetwork_clay_order_baseline/summary.md",
+  "logMarkers": {
+    "orderSession": "clay_order_baseline_v001",
+    "orderMarkers": [
+      "before_open_trader",
+      "after_take_cargo",
+      "waiting_for_delivery_70min"
+    ],
+    "cargoSession": "default",
+    "cargoMarkers": [
+      "beforecargo",
+      "aftercargo",
+      "openbox"
+    ],
+    "note": "The after_take_cargo marker in the order segment was used early by mistake and is interpreted as after order placed."
+  },
+  "observations": {
+    "clayOrderPlaced": true,
+    "piastreConsumed": true,
+    "piastreConsumedFromCharacterInventory": true,
+    "shipInventoryCurrencyConsumed": false,
+    "guineaConsumed": false,
+    "timerCurrentStateObserved": true,
+    "deliveryTimerMinutesObserved": 70,
+    "arrivesInTraderUiCargo": true,
+    "cargoTakenFromTraderUi": true,
+    "clayBoxOpened": true,
+    "clayBoxOpenedWithoutProblem": true,
+    "clayBoxOutputObservedPreviously": "50 Clay, displayed as 40 plus 10 by project-owner observation",
+    "exactVisiblePriceLogged": false,
+    "exactCurrencyStackBeforeAfterLogged": false,
+    "duplicateStackConsumptionBehaviorKnown": false,
+    "deliveredBoxAssetPathKnown": false,
+    "openedOutputAssetPathKnown": false,
+    "purchaseAuthorityChecked": false,
+    "saveReloadChecked": false,
+    "newTradeNetworkCrashObserved": false
+  }
+}

@@ -1,5 +1,13 @@
 # Changelog
 
+## v011-clay-order-baseline - 2026-05-20
+
+- Recorded a controlled vanilla Natural Resources Clay order baseline using `tn` markers only.
+- Confirmed by project-owner observation that the Clay order consumed Piastre from character inventory and did not consume ship inventory currency.
+- Recorded the timed delivery flow: 70-minute order wait, current-state/timer panel, cargo pickup from the trader UI, and Clay box opening after pickup.
+- Kept exact price fields, duplicate-stack behavior, box/output asset paths, authority, and save/reload behavior unresolved until a read-only discovery pass proves them.
+- Added a dedicated session summary under `sessions/2026-05-20_TradeNetwork_clay_order_baseline/`.
+
 ## v010-resources-mesh-baseline - 2026-05-20
 
 - Recorded the v005 Resources booth visual test: `SetSkeletalMesh` completed with `changed=0`, no crash, no visible drowned body change, and booth interaction still worked.

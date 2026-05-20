@@ -139,7 +139,7 @@ Current evidence gate:
 - Do not build the economy package yet.
 - v005 Resources booth visual helper test completed on 2026-05-20: `SetSkeletalMesh` reached `mesh-step-end` with `changed=0`, did not crash, left the booth visually unchanged, and booth interaction still worked.
 - Keep the economy route in FModel/Agent/UE4SS evidence mode until one exact vendor stock, price/cost, purchase authority, and currency source path is proven.
-- Project-owner note on 2026-05-20 says merchants already sell Clay by default, and the v005 visual session observed a Clay purchase consuming Piastre. Treat `DA_RD_CID_TradeOutpost_ClayT01_01` as a vanilla purchase-mechanics comparator, not as the first thing TradeNetwork is trying to add. The purchase route is a timed order/container flow, not instant inventory delivery: order size creates boxes, the order waits behind a delivery timer, the boxes arrive in the trader UI, and the player must take/open them. Duplicate stack behavior, ship inventory behavior, and authority remain unresolved.
+- Controlled Clay baseline on 2026-05-20 confirmed the default Natural Resources Clay order path as a vanilla purchase-mechanics comparator, not as the first thing TradeNetwork is trying to add. Project-owner observation says the order consumed Piastre from character inventory, did not consume ship inventory currency, waited on a 70-minute delivery timer/current-state panel, delivered cargo back to the trader UI, and allowed the Clay box to be opened after pickup. Exact recipe fields, duplicate stack behavior, box/output asset paths, purchase authority, and save/reload behavior remain unresolved.
 - Keep Agent currency evidence read-only; do not touch duplicate currency stacks, ship inventory, saves, or item counts as part of TradeNetwork.
 - Keep mobile-safe `tn` commands read-only/log-only. Apply, restore, rebuild, disable, and enable stay desktop-only lab actions.
 
@@ -206,7 +206,7 @@ Targeted export or inspection is needed for these exact assets before any staged
 - Install sessions and gameplay test sessions must be separate.
 - First gameplay proof should use a controlled private/local session.
 - The v005 Resources visual helper proved the mesh-step path can complete without crashing, but the body did not visually change. Do not call the visual proof successful yet.
-- Use the default Clay sale as the next dedicated economy baseline to test Piastre/Guinea consumption, delivery timer behavior, order-size boxes, take-from-trader behavior, opened box output, duplicate stacks, ship inventory behavior, and purchase authority without changing stock.
+- The default Clay sale baseline now proves the timed order/cargo/open-box path and character Piastre consumption by project-owner observation. Next, use read-only static/runtime discovery to find exact price/cost/output fields and then test duplicate character Piastre stacks, save/reload, and authority without changing stock.
 - Test at least one vendor expected to sell each resource group.
 - Record item names, quantities, prices, purchase success, crash status, and rollback result.
 - Record which currency item or wallet source was consumed, whether duplicate currency stacks changed, and whether ship inventory stayed unchanged.

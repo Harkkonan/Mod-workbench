@@ -150,7 +150,7 @@ outputInventoryGroup: unresolved; DA_CraftParams_Outpost reports OutputInventori
 piastreOrGuineaUsed: unresolved; confirmed item targets are /R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinPiastre_T02 and /R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinGuinea_T03
 walletOrInventorySlotUsed: unresolved; do not assume a single wallet because save research shows currency can be normal inventory stacks in character and ship inventory modules
 duplicateCurrencyStackBehavior: unresolved; first proof must observe whether the game consumes one matching stack, multiple stacks, or a wallet/view-model value
-shipInventoryUnaffected: unresolved; first proof must record that ship inventory did not change unless the route explicitly uses it
+shipInventoryUnaffected: player-observed yes for the 2026-05-20 Clay baseline; still needs repeated proof with exact stack counts and save/reload evidence
 outputOrQuantitySource: /R5BusinessRules/LootTables/ConsumableContainer/TradeGoods/DA_LT_TradeOutpost_ClayT01, class R5BLLootParams from prior runtime scout evidence
 hostServerAuthorityEvidence: unresolved; static exports identify trade UI and recipe/list view classes but do not prove purchase validation authority
 marketOrContractRoute: strongest current static route is Trade Outpost/resource trader via BP_HFSM_Trade_Outpost, WBP_CraftTrade_Outpost_Screen, DA_CraftParams_Outpost, and DA_BI_Employee_Trader_Resources/Food/Animals
@@ -161,12 +161,12 @@ containerOrPackageOutput: unresolved; if a sold item is a package/container, rec
 baselinePurchaseTarget: Clay 01 default trade-outpost purchase candidate, /R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01 with item /R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01
 firstActualBuildTarget: unresolved; choose after the Clay baseline proves cost fields, output fields, stack behavior, ship inventory behavior, and authority
 confidence: linked for outpost UI/building/progression assets; candidate for exact R5BusinessRules item/recipe/items-creator/loot-table fields
-nextAction: after v005 visual testing, run a default Clay purchase baseline for Piastre/Guinea consumption, duplicate stacks, ship inventory behavior, and authority; inspect or re-export the R5BusinessRules trade-outpost item/recipe/items-creator/loot-table assets before building
+nextAction: after the 2026-05-20 Clay baseline, inspect or re-export the R5BusinessRules trade-outpost item/recipe/items-creator/loot-table assets and run read-only TradeNetworkScout evidence for exact price, cost, output, duplicate stack behavior, authority, and save/reload before building
 ```
 
 ## Default Clay Purchase Baseline - 2026-05-20
 
-Evidence label: `unverified` until captured in a controlled session.
+Evidence label: `local-confirmed` for the marker sequence and project-owner observations. The helper does not log exact inventory quantities.
 
 Project-owner note: merchants already sell Clay by default. Use this as the next economy test after the v005 visual helper, because it lets TradeNetwork observe the vanilla transaction path without changing stock.
 
@@ -201,16 +201,18 @@ notes:
 Current partial result:
 
 ```text
-priceConsumesPiastre: player-observed yes during 2026-05-20 v005 Resources visual session
-deliveryTimer: user screenshot shows a timed order flow; exact Clay timer still needs item-selected baseline confirmation
+sessionSummary: mods/TradeNetwork/sessions/2026-05-20_TradeNetwork_clay_order_baseline/summary.md
+priceConsumesPiastre: player-observed yes; 2026-05-20 Clay baseline says Piastre was consumed from character inventory
+deliveryTimer: 70 minutes by project-owner observation; user screenshot/markers showed timer/current-state flow
 orderSizeOptions: screenshot shows x1, x2, x5, x10 order buttons
-arrivalPickupSurface: user observed delivered Clay boxes arrive in the trader UI and must be taken after the timer
+arrivalPickupSurface: 2026-05-20 Clay baseline completed cargo pickup from the trader UI after the timer
 openedBoxOutput: user observed one Clay box opens into 50 Clay
-openedBoxStackSplit: user observed 50 Clay appears as 40 plus 10, likely revealing a stack cap; needs controlled confirmation
-characterCurrencyStacksBeforeAfter: unresolved; not logged by TradeNetworkDrownedMerchantVisual
+openedBoxStackSplit: earlier user observation says 50 Clay appears as 40 plus 10, likely revealing a stack cap; this helper did not log quantities
+characterCurrencyStacksBeforeAfter: player-observed character inventory consumed; exact stack counts not logged by TradeNetworkDrownedMerchantVisual
 duplicateStackConsumptionBehavior: unresolved
-shipInventoryBeforeAfter: unresolved
+shipInventoryBeforeAfter: player-observed ship inventory not consumed; exact stack counts not logged
 purchaseAuthorityEvidence: unresolved
+saveReloadResult: unresolved
 ```
 
 Runtime scout evidence target:
