@@ -1,4 +1,4 @@
-Every ship is a Whale! - v013 Runtime Boarding Piastre Bonus
+Every ship is a Whale! - v014 Runtime Boarding Piastre Bonus
 =============================================================
 
 Host-side UE4SS mod that multiplies Piastre earned from boarding ships.
@@ -11,12 +11,15 @@ v012 runs the repeated inventory poll on the game thread, recognizes
 Piastre UObject references by reflected names and Character Editor identifiers,
 deduplicates matching slots, tracks one best player/default-looking Piastre slot,
 and adds the Workbench dashboard command bridge for repeatable in-game testing.
-It also borrows the PTD v0.51 guarded UI pattern: hover Piastre or Guinea,
-run `whale ui`, and the mod correlates tooltip amount text with matching
-inventory slot amount badges without writing anything. The v012 UI pass was
-narrowed after the first v011 pass scanned too broadly, felt laggy, and skipped
-as ambiguous. v013 guards numeric parsing after a small-count test with `10`
-Piastre hit a `tonumber` range error from unrelated UI text. `whale discover`
+It also contains a now-disabled PTD-inspired guarded UI pattern. That route
+hovered Piastre or Guinea, ran `whale ui`, and correlated tooltip amount text
+with matching inventory slot amount badges without writing anything. The v012
+UI pass was narrowed after the first v011 pass scanned too broadly, felt
+laggy, and skipped as ambiguous. v013 guarded numeric parsing after a
+small-count test with `10` Piastre hit a `tonumber` range error from unrelated
+UI text, but a repeat v013 `whale ui` pass crashed mid-TextBlock scan. v014
+therefore disables `whale ui` by default; the command logs a disabled marker
+and does not scan live UI objects. `whale discover`
 uses safe-shallow discovery by default after deep
 pawn property probing crashed while piloting a ship. Static Piastre asset lookup
 is also disabled by default after it crashed during live discover output. v011
@@ -51,7 +54,7 @@ Open the UE/Windrose console and type:
   whale cockpit
   whale status
   whale discover
-  whale ui
+  whale ui  (disabled after repeat live-UI crash)
   whale lore
   whale lore-clear
   whale arm
@@ -76,7 +79,7 @@ ENABLE_CONSOLE_INTERFACE — Register the whale console command (default true)
 ENABLE_DASHBOARD_COMMAND_BRIDGE — Poll dashboard-command.txt (default true)
 ENABLE_DEEP_DISCOVERY — Enable broad live property probing (default false)
 ENABLE_STATIC_PIASTRE_LOOKUP — Enable StaticFindObject Piastre lookup (default false)
-ENABLE_UI_CURRENCY_SCOUT — Enable read-only visible currency UI scan (default true)
+ENABLE_UI_CURRENCY_SCOUT — Enable read-only visible currency UI scan (default false; disabled after repeat crash)
 ENABLE_GUARDED_UI_CURRENCY_CORRELATION — Correlate hovered tooltip and slot amounts (default true)
 ENABLE_CHARACTER_EDITOR_CURRENCY_HINTS — Use Character Editor Piastre identifiers (default true)
 ENABLE_CURRENCY_LORE_STATE_BRIDGE — Enable display-only PTD state-file bridge (default true)
@@ -85,24 +88,22 @@ CURRENCY_LORE_MESSAGE — Message written by whale lore (default Every ship is a
 USAGE
 -----
 1. Start Windrose as host (solo or listen-host).
-2. Run whale cockpit and confirm v013 is loaded.
+2. Run whale cockpit and confirm v014 is loaded.
 3. Run whale discover.
-4. If no Piastre slot is found, hover Piastre or Guinea in inventory and run whale ui.
-   If the log says multiple tooltip counts are visible, rerun with the amount
-   you see in the tooltip, for example: whale ui 10.
+4. Do not use whale ui for slot proof; it is disabled after the repeat v013 crash.
 5. Run whale lore, then use PTD's proven trigger route and hover Piastre/Guinea
    to confirm the display-only Whale line.
-6. Only after a believable tracked Piastre slot exists, engage an enemy ship for boarding.
-7. Press F9 before completing the crew kill quota.
-8. Complete the boarding.
-9. The mod detects the Piastre increase and grants bonus automatically.
-10. Check UE4SS.log or WR_EveryShipIsAWhale.log for details.
+6. Do not arm the reward path until a non-crashy writable Piastre-slot route is proven.
+7. Check UE4SS.log or WR_EveryShipIsAWhale.log for details.
 
 SAFETY
 ------
 - Host-side only. The host is authoritative for inventory state.
 - Does NOT modify saves directly. Grants go through the live UObject.
 - Read-only until F9 is armed. No mutation occurs without arming.
+- `whale ui` is disabled by default after a repeat live UI scan crash. When
+  disabled, it logs a disabled-after-repeat-crash marker and does not touch
+  live TextBlock widgets.
 - `whale lore` writes only a small display-state text file for PTD. It does
   not change currency, loot, saves, item definitions, prices, or rewards.
 - If the grant fails (inventory structure unknown), it logs the failure

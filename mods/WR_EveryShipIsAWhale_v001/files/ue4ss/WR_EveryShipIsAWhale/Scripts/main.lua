@@ -1,5 +1,5 @@
 local MOD_NAME = "WR_EveryShipIsAWhale"
-local MOD_VERSION = "v013-ui-count-parser-guard"
+local MOD_VERSION = "v014-ui-scout-disabled-after-repeat-crash"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -20,7 +20,7 @@ local config = {
     DASHBOARD_COMMAND_MAX_BYTES = "4096",
     ENABLE_DEEP_DISCOVERY = "false",
     ENABLE_STATIC_PIASTRE_LOOKUP = "false",
-    ENABLE_UI_CURRENCY_SCOUT = "true",
+    ENABLE_UI_CURRENCY_SCOUT = "false",
     UI_CURRENCY_CLASSES = "TextBlock",
     UI_CURRENCY_TEXT_FILTER = "piastre,guinea",
     UI_CURRENCY_PATH_FILTER = "currency,coin,inventory,tooltip,amount,wallet,money,txt_amount",
@@ -1078,8 +1078,14 @@ local function run_discovery()
 end
 
 local function run_ui_currency_scout(focus_count_arg)
-    if not config_bool("ENABLE_UI_CURRENCY_SCOUT", true) then
-        log_info("ui-currency-scout skipped reason=disabled")
+    if not config_bool("ENABLE_UI_CURRENCY_SCOUT", false) then
+        state.last_ui_currency_matches = 0
+        state.last_ui_currency_reports = 0
+        state.last_ui_currency_guard_result = "disabled-after-repeat-crash"
+        state.last_ui_currency_guarded_candidates = 0
+        state.last_action = "ui-currency"
+        state.last_result = "disabled-after-repeat-crash"
+        log_info("ui-currency-scout skipped reason=disabled-after-repeat-crash last_safe_result=ambiguous candidates=2 tooltip_counts=10")
         return
     end
 
@@ -1417,13 +1423,12 @@ end
 local function goal_lines()
     return {
         "Whale test goals:",
-        "1. Confirm v012 loads and the dashboard bridge is watching.",
+        "1. Confirm v014 loads and the dashboard bridge is watching.",
         "2. Run whale discover near the player inventory and confirm safe discovery completes.",
-        "3. Hover Piastre or Guinea in inventory/currency UI and run whale ui to capture the narrowed guarded tooltip/slot correlation.",
+        "3. Do not use whale ui for slot proof; it is disabled after the v013 repeat live-UI crash.",
         "4. Run whale lore to hand PTD a display-only currency lore state, then confirm PTD can show the Whale line on a currency tooltip.",
-        "5. Start a host/listen-host boarding test only after the UI/slot evidence is clean, then run whale arm before the crew quota finishes.",
-        "6. Finish boarding and capture REWARD-DETECTED plus grant-success, or grant-failed evidence.",
-        "7. Run whale handoff, then use Workbench Logs > Copy + Prepare Analysis.",
+        "5. Hold boarding reward work until a non-crashy writable-slot route is designed.",
+        "6. Run whale handoff, then use Workbench Logs > Copy + Prepare Analysis.",
     }
 end
 
@@ -1440,19 +1445,15 @@ local function route_lines()
         "Recommended Whale bridge route:",
         "1. whale ping",
         "2. whale cockpit",
-        "3. whale session v013",
+        "3. whale session v014",
         "4. whale discover while in-game with inventory loaded",
-        "5. hover Piastre or Guinea, then whale ui while inventory/currency UI is visible",
-        "6. if multiple tooltip counts are visible, rerun with the visible amount, for example whale ui 10",
-        "7. whale lore to write PTD's CurrencyLoreMarketState.txt with the Whale boarding message.",
-        "8. In PTD, use the proven trigger route and hover Piastre/Guinea to confirm the display-only lore line.",
-        "9. Start boarding as host/listen-host only after a writable slot is found.",
-        "10. whale arm before the boarding crew quota completes.",
-        "11. whale mark before_reward",
-        "12. Finish boarding and wait for the Piastre reward.",
-        "13. whale status",
-        "14. whale disarm if still armed, then whale lore-clear if you want normal PTD market lore again.",
-        "15. whale handoff, then Workbench Logs > Copy + Prepare Analysis.",
+        "5. skip whale ui; it is disabled after the v013 repeat live-UI crash.",
+        "6. whale lore to write PTD's CurrencyLoreMarketState.txt with the Whale boarding message.",
+        "7. In PTD, use the proven trigger route and hover Piastre/Guinea to confirm the display-only lore line.",
+        "8. Do not run whale arm until a non-crashy writable Piastre-slot route is proven.",
+        "9. whale status",
+        "10. whale disarm if still armed, then whale lore-clear if you want normal PTD market lore again.",
+        "11. whale handoff, then Workbench Logs > Copy + Prepare Analysis.",
     }
 end
 
@@ -1492,9 +1493,13 @@ local function cockpit_lines()
         lines[#lines + 1] = tostring(next_index) .. ". " .. text
         next_index = next_index + 1
     end
-    if state.session_label == "default" then step("whale session v013") end
+    if state.session_label == "default" then step("whale session v014") end
     if not state.discovery_ran or #state.piastre_slots == 0 then step("whale discover") end
-    if state.last_ui_currency_guard_result ~= "single" then step("hover Piastre or Guinea, run whale ui, and rerun with visible amount if multiple counts appear") end
+    if config_bool("ENABLE_UI_CURRENCY_SCOUT", false) and state.last_ui_currency_guard_result ~= "single" then
+        step("hover Piastre or Guinea, run whale ui, and rerun with visible amount if multiple counts appear")
+    else
+        step("skip whale ui; it is disabled after the v013 repeat live-UI crash")
+    end
     if state.currency_lore_bridge_status ~= "written" then step("whale lore to hand PTD the Whale currency message") end
     if #state.piastre_slots > 0 and not state.armed then
         step("whale arm before the boarding reward lands")
@@ -1532,7 +1537,7 @@ local function console_help(output_device)
         command .. " session <short-test-name>",
         command .. " mark <label>",
         command .. " discover",
-        command .. " ui",
+        command .. " ui (disabled after repeat live-UI crash)",
         command .. " lore",
         command .. " lore-clear",
         command .. " arm",
@@ -1559,6 +1564,8 @@ local function console_config(output_device)
         "dashboard_bridge=" .. tostring(config.ENABLE_DASHBOARD_COMMAND_BRIDGE)
             .. " dashboard_poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS)
             .. " file_log=" .. tostring(config.ENABLE_FILE_LOG),
+        "ui_currency_scout=" .. tostring(config.ENABLE_UI_CURRENCY_SCOUT)
+            .. " default=false reason=disabled-after-repeat-crash",
         "currency_lore_state_bridge=" .. tostring(config.ENABLE_CURRENCY_LORE_STATE_BRIDGE)
             .. " provider_mod=" .. tostring(config.CURRENCY_LORE_PROVIDER_MOD)
             .. " state_file=" .. tostring(config.CURRENCY_LORE_STATE_FILE)
@@ -1575,9 +1582,10 @@ local function console_safe(output_device)
     local lines = {
         "startup_scan=false save_mutation=false client_only_supported=false",
         "inventory_mutation=only-while-armed tracked_slot=" .. tracked_source(),
+        "ui_currency_scout=disabled-after-repeat-crash; whale ui logs a disabled marker and does not scan live TextBlocks.",
         "currency_lore_state_bridge=display-only-file provider_mod=" .. tostring(config.CURRENCY_LORE_PROVIDER_MOD)
             .. " clear_only_own_provider=true",
-        "dashboard_actions=discover,arm,disarm,poll,status; use arm only when intentionally testing a boarding reward.",
+        "dashboard_actions=discover,lore,lore-clear,status,handoff; do not use whale arm until a non-crashy writable slot route is proven.",
     }
     for _, line in ipairs(lines) do
         console_log(output_device, line)
@@ -1698,7 +1706,12 @@ local function handle_console_command(full_command, params, output_device)
         queue_game_thread_action(output_device, "discover", run_discovery)
     elseif command == "ui" or command == "currency" or command == "currency-ui" then
         local focus_count = console_param(params, arg_start)
-        queue_game_thread_action(output_device, "ui-currency", function() run_ui_currency_scout(focus_count) end)
+        if not config_bool("ENABLE_UI_CURRENCY_SCOUT", false) then
+            run_ui_currency_scout(focus_count)
+            console_log(output_device, "ui-currency scout disabled after repeat live-UI crash; no live TextBlock scan ran")
+        else
+            queue_game_thread_action(output_device, "ui-currency", function() run_ui_currency_scout(focus_count) end)
+        end
     elseif command == "lore" or command == "currency-lore" or command == "market" then
         if write_currency_lore_state() then
             console_log(output_device, "currency lore state written for PTD")

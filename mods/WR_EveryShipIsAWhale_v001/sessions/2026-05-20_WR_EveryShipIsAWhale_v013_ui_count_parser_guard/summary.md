@@ -47,9 +47,30 @@ Pass criteria:
   mutation occurs.
 
 Result:
-Prepared and installed for the next in-game test. Runtime result pending.
+Failed repeat UI-scan safety test.
+
+Observed runtime evidence:
+- First `whale ui` run loaded as `v013-ui-count-parser-guard`, scanned
+  `596` TextBlocks, found `117` relevant widgets and `38` amount candidates,
+  then found two Piastre tooltip roots with visible count `10`.
+- Guarded correlation skipped with `reason=ambiguous candidates=2
+  tooltip_counts=10`. The two guarded candidates were both
+  `txt_ItemAmount` widgets under `WBP_InventorySlot_Default_C`, so the scout
+  did not prove one writable Piastre slot.
+- The first run completed with `ui-currency-scout complete mode=narrow
+  matches=2 reports=2 elapsed_ms=557` and `console-action-complete
+  action=ui-currency result=ok`.
+- The second `whale ui` run began at `12:29:18`, wrote `UI CURRENCY SCOUT
+  BEGIN mode=narrow focus_count=<none>` and `ui-currency-class begin
+  class=TextBlock`, then the game crashed before `ui-currency-class end`,
+  `ui-currency-scout complete`, or a Lua `console-action-failed` marker.
+- No `tonumber` error appeared in the v013 crash window, so the v013 parser
+  guard fixed the Lua conversion failure but did not make the live UI scan
+  safe to repeat.
 
 Outcome:
-This fix is still read-only UI correlation evidence. It does not prove the
-boarding reward grant path and should not be used to arm Whale until a writable
-tracked Piastre slot is proven.
+This route remains unsafe even though it is read-only. The likely failure shape
+is native UE4SS/live-widget access during the `TextBlock` scan, not an intended
+inventory or save mutation. Move to v014 by disabling `whale ui` by default and
+keep `whale lore` as the safe display-only PTD bridge path. Do not use `whale
+arm` until a non-crashy writable Piastre-slot route is proven.

@@ -1,5 +1,17 @@
 # Every ship is a Whale! Changelog
 
+## 0.2.12 - 2026-05-20
+
+- Added `v014-ui-scout-disabled-after-repeat-crash`.
+- Recorded that the first v013 `whale ui` pass found two Piastre tooltip roots
+  and two matching `10`-count slot amount candidates, then skipped as
+  ambiguous.
+- Disabled `whale ui` by default after a second v013 run crashed mid live
+  `TextBlock` scan, with no Lua `tonumber` error or normal action-failed
+  marker.
+- Updated route/cockpit/help text so `whale lore` remains the safe PTD bridge
+  path while reward arming waits for a non-crashy writable-slot route.
+
 ## 0.2.11 - 2026-05-20
 
 - Added `v013-ui-count-parser-guard`.

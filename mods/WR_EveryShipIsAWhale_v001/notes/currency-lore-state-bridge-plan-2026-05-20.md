@@ -28,7 +28,7 @@ Every ship is a whale until sunrise.
 
 - This bridge does not change inventory, saves, prices, rewards, item data, vendors, or loot tables.
 - `whale lore-clear` removes only a state file whose `provider` is `WR_EveryShipIsAWhale`.
-- The real reward multiplier path remains behind the existing `whale ui` and tracked-slot evidence gate.
+- The real reward multiplier path remains blocked until a non-crashy tracked-slot evidence route exists. The old `whale ui` route is disabled after the repeat v013 live UI crash.
 - Boarding reward authority research should move to narrow event/reward scouts such as Boarding Completion Scout, not broad inventory/property walking.
 
 ## Next Test
@@ -53,5 +53,10 @@ The pass stayed display-only: PTD logged `display_paints=2`, `icon_paints=0`,
 and `no_inventory_writes=true`. Whale did not run `whale arm`, did not track a
 boarding reward, and did not grant Piastre.
 
-The next Whale evidence gate is `whale ui` correlation while hovering
-Piastre/Guinea, not the reward grant path.
+Follow-up:
+
+`local-confirmed`: later v013 testing fixed the `tonumber` parser error, but
+the first `whale ui` pass remained ambiguous and the second repeat pass crashed
+mid `TextBlock` scan. v014 disables `whale ui` by default. The lore bridge
+remains the safe Whale/PTD integration; reward grant work needs a new
+non-crashy writable-slot route.

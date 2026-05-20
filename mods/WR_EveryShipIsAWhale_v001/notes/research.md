@@ -9,20 +9,20 @@ The player-facing goal is unchanged: make ship boarding feel like hitting a mone
 Current candidate:
 
 - Mod type: `ue4ss-lua`
-- Build: `v010-guarded-ui-currency-correlation`
+- Build: `v014-ui-scout-disabled-after-repeat-crash`
 - Reward mode: `runtimeInventoryMonitor`
 - Multiplier: configurable, default `10x`
 - Control: `F9` arms a limited boarding window before the crew quota completes
 - Diagnostic: `F11` or `whale discover` scans inventory structure and logs Piastre slot candidates
-- Bridge: dashboard queues `whale cockpit`, `whale status`, `whale discover`, `whale arm`, `whale disarm`, `whale route`, and `whale handoff`
+- Bridge: dashboard queues `whale cockpit`, `whale status`, `whale discover`, `whale lore`, `whale lore-clear`, `whale arm`, `whale disarm`, `whale route`, and `whale handoff`
 
 Current evidence gate:
 
-- Test `v010-guarded-ui-currency-correlation` before changing code.
+- Test `v014-ui-scout-disabled-after-repeat-crash` before changing code.
 - Keep `ENABLE_DEEP_DISCOVERY=false` and `ENABLE_STATIC_PIASTRE_LOOKUP=false`.
-- Use `whale ui` while Piastre or Guinea is hovered to prove a single guarded UI-to-slot candidate.
+- Keep `ENABLE_UI_CURRENCY_SCOUT=false`. `whale ui` is retained only as a disabled crash-evidence command after the repeat v013 live TextBlock scan crashed.
 - Treat Character Editor Agent data as mapping evidence only; it proves item paths, stack shape, and likely slots, not that a live runtime grant is safe.
-- Do not rely on `whale arm` until a real tracked Piastre slot is proven by runtime markers, not just visible TextBlock amount text.
+- Do not rely on `whale arm` until a real tracked Piastre slot is proven by a non-crashy route, not just visible TextBlock amount text.
 
 ## Cooked Pak Attempt
 
@@ -108,6 +108,13 @@ The export shows multiple Piastre locations: player default inventory slot `0`, 
 `v008-ui-currency-scout` keeps the safe-shallow discovery path and adds `whale ui`, a read-only TextBlock scout for visible Piastre/Guinea/currency widgets. This was added because `whale discover` completed with inventory open but still reported `piastre-slots-found: 0`; the visible UI may expose the next route even when writable inventory arrays are empty.
 
 `v010-guarded-ui-currency-correlation` borrows the PTD v0.51 guarded slot-badge pattern. It does not write UI or inventory values. Instead, when the player hovers Piastre or Guinea and runs `whale ui`, it logs the live tooltip root, tooltip amount text, matching inventory slot amount candidates, and skips if no single guarded candidate exists. The immediate goal is to distinguish a believable Piastre-visible slot from unrelated `txt_ItemAmount` widgets before any `whale arm` test.
+
+`v014-ui-scout-disabled-after-repeat-crash` retires that route from normal
+testing. The first v013 `whale ui` pass found two visible Piastre tooltip roots
+with count `10` and two matching slot amount candidates, then skipped as
+ambiguous. The second v013 pass crashed after `ui-currency-class begin
+class=TextBlock`, before an end marker or Lua traceback. The parser guard fixed
+the earlier `tonumber` error, but live UI scanning remains unsafe to repeat.
 
 `v007-no-static-lookup` keeps the safe-shallow discovery path and disables StaticFindObject Piastre lookup by default. The v006 route got through safe class scans, then crashed immediately after logging the first `StaticFindObject piastre` line, so static Piastre lookup is now skipped unless explicitly re-enabled with `ENABLE_STATIC_PIASTRE_LOOKUP=true`.
 

@@ -2,7 +2,7 @@
 
 Host-side Windrose UE4SS Lua mod.
 
-Current workbench build: `v013-ui-count-parser-guard`
+Current workbench build: `v014-ui-scout-disabled-after-repeat-crash`
 
 ## Purpose
 
@@ -28,7 +28,7 @@ The future timed/corruption modes need fresh runtime scouting for world time, bo
 - `F9`: arm or disarm the boarding bonus window. Press before completing the boarding crew kill quota.
 - `F10`: print the current Whale status block to the log.
 - `F11`: run inventory discovery if `F9` cannot find the Piastre slot.
-- Console/dashboard bridge: `whale cockpit`, `whale status`, `whale discover`, `whale ui`, `whale lore`, `whale lore-clear`, `whale arm`, `whale disarm`, `whale route`, `whale handoff`.
+- Console/dashboard bridge: `whale cockpit`, `whale status`, `whale discover`, `whale ui` (disabled crash-evidence marker), `whale lore`, `whale lore-clear`, `whale arm`, `whale disarm`, `whale route`, `whale handoff`.
 
 Bridge profile summary:
 
@@ -36,7 +36,7 @@ Bridge profile summary:
 - In-game console prefix: `whale`
 - Command file: `Scripts/dashboard-command.txt`
 - Ack file: `Scripts/dashboard-command-ack.txt`
-- Mobile-safe commands: help/ping/cockpit/goals/route/status/config/safe/session/mark/handoff plus read-only `whale ui` after hovering visible currency.
+- Mobile-safe commands: help/ping/cockpit/goals/route/status/config/safe/session/mark/handoff. `whale ui` is no longer a normal test command.
 - Desktop-only or in-game-only lab actions: `whale discover`, `whale lore`, `whale lore-clear`, `whale arm`, `whale disarm`, and `whale poll`, because they can affect runtime discovery, cross-mod display state, or the reward-grant window.
 
 ## Settings
@@ -52,8 +52,8 @@ Edit `stage/ue4ss/WR_EveryShipIsAWhale/Scripts/config.txt` before install if nee
 - `ENABLE_DASHBOARD_COMMAND_BRIDGE=true`: lets the Workbench queue allowlisted Whale test commands.
 - `ENABLE_DEEP_DISCOVERY=false`: keeps `whale discover` on the safe-shallow path. Leave this off while piloting.
 - `ENABLE_STATIC_PIASTRE_LOOKUP=false`: keeps StaticFindObject Piastre lookup out of live tests after a crash.
-- `ENABLE_UI_CURRENCY_SCOUT=true`: enables `whale ui`, a read-only visible currency widget scout. v013 keeps the v012 narrow scan and guards numeric parsing so unrelated large UI numbers are ignored.
-- `ENABLE_GUARDED_UI_CURRENCY_CORRELATION=true`: while Piastre/Guinea is hovered, correlates the live tooltip amount with matching slot amount badges and skips if ambiguous. If several tooltip counts are present, run `whale ui <visible amount>` using the amount you actually see, for example `whale ui 10`.
+- `ENABLE_UI_CURRENCY_SCOUT=false`: keeps `whale ui` disabled after the repeat v013 live-UI crash. With the default setting, `whale ui` logs `disabled-after-repeat-crash` and does not touch live TextBlocks.
+- `ENABLE_GUARDED_UI_CURRENCY_CORRELATION=true`: historical/lab-only setting for the disabled hover-tooltip-to-slot correlation route. Do not use it for normal testing until a safer route is designed.
 - `ENABLE_CHARACTER_EDITOR_CURRENCY_HINTS=true`: uses the Character Editor Piastre identifiers (`DA_DID_Misc_CoinPiastre_T02`, `did_misc_coinpiastre_t02`, `ItemData.Misc.CoinPiastre.T02`) during runtime discovery.
 - `ENABLE_CURRENCY_LORE_STATE_BRIDGE=true`: enables `whale lore`, a display-only state-file bridge for Pirate Treasure Delusion.
 - `CURRENCY_LORE_MESSAGE=Every ship is a whale until sunrise.`: the PTD tooltip line Whale writes for the integrated lore smoke test.
@@ -85,16 +85,14 @@ Use `whale lore-clear` to remove a Whale-owned state file. It refuses to clear t
 
 1. Install this mod through the Workbench or copy the staged `stage/ue4ss/WR_EveryShipIsAWhale` folder into the UE4SS `Mods` folder.
 2. Start Windrose fresh as host.
-3. Confirm the log contains `v013-ui-count-parser-guard loaded`.
+3. Confirm the log contains `v014-ui-scout-disabled-after-repeat-crash loaded`.
 4. From the Workbench bridge, queue `whale cockpit`, then `whale discover`.
-5. If discover still reports `piastre-slots-found: 0`, hover Piastre or Guinea in the inventory/currency UI and queue `whale ui`.
+5. Do not run `whale ui` for slot proof; it is disabled after the repeat v013 live-UI crash.
 6. Queue `whale lore`.
 7. With Pirate Treasure Delusion installed, use the proven PTD trigger route and hover Piastre/Guinea to confirm the display-only Whale line.
-8. Start boarding an enemy ship only after the UI/slot evidence is clean.
-9. Press `F9` or queue `whale arm` before completing the crew quota.
-10. Finish boarding and record the visible Piastre reward.
-11. Queue `whale status` and `whale handoff`.
-12. Check `WR_EveryShipIsAWhale.log` for `currency-lore-state written`, `dashboard-bridge command-ack`, `REWARD-DETECTED`, and `grant-success`.
+8. Do not run `whale arm` until a non-crashy writable Piastre-slot route is proven.
+9. Queue `whale status` and `whale handoff`.
+10. Check `WR_EveryShipIsAWhale.log` for `currency-lore-state written`, `dashboard-bridge command-ack`, and any disabled/crash markers.
 
 Current evidence gate:
 
@@ -110,6 +108,10 @@ Current evidence gate:
   `tonumber` range error occurred on a level 1 Dandinn test with only `10`
   Piastre. `whale ui <visible amount>` should use the current tooltip count,
   not a hardcoded example value.
+- The repeat v013 `whale ui` pass crashed after `ui-currency-class begin
+  class=TextBlock`, with no Lua `tonumber` error or normal `console-action`
+  failure marker. v014 disables `whale ui` by default and records
+  `disabled-after-repeat-crash` instead of scanning live UI objects.
 - Keep `ENABLE_DEEP_DISCOVERY=false` and `ENABLE_STATIC_PIASTRE_LOOKUP=false`.
 - Treat Character Editor Agent Piastre evidence as target mapping, not proof that a live grant is safe.
 - Do not arm or rely on reward grants until the log proves a real tracked
@@ -138,6 +140,7 @@ This can stack with other mods that grant Piastre or change inventory values. Di
 - Any Piastre increase while armed can trigger the bonus, not only boarding rewards.
 - Inventory field names are discovered at runtime, so a Windrose update may require another diagnostic pass.
 - Character Editor evidence says Piastre is a stack item, not a single wallet: player default inventory slot `0`, player action module, and ship inventory can all contain Piastre. Whale now prefers the player default target and downranks ship/action copies.
+- `whale ui` is disabled by default after the repeat v013 live-UI crash. Read-only UE4SS UI scans can still crash if they touch stale or unsafe widget objects.
 - Keep this in `lab` until an in-game test proves the grant path and uninstall path.
 
 ## Uninstall
