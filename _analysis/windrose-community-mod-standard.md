@@ -486,6 +486,33 @@ Minimum `summary.md` contents:
 - pass/fail result
 - known risks
 
+## Performance Evidence Publication Rule
+
+When a mod has gameplay-impact risk, its published README, changelog, or
+release notes should include a concise performance evidence summary. This is
+especially important for UE4SS runtime mods, UI scans, repeated watches, actor
+scouts, inventory/toolbelt interactions, or anything the player can feel while
+menus, combat, dragging, splitting, trading, looting, or storage are active.
+
+The publishable summary should include:
+
+- the tested scenario, such as normal play, inventory open, toolbelt hover,
+  combat, container UI, trade UI, or long menu hold;
+- the tested game version or test date;
+- whether the mod was idle, scanning, armed, painting, or actively changing
+  behavior;
+- plain-language player feel, including tooltip delay, input delay, stutter,
+  UI freeze, menu responsiveness, or no noticeable change;
+- summarized CPU, memory, thread, or sample-window findings when captured;
+- the design consequence, such as "kept manual only", "shortened watch",
+  "disabled by default", "no obvious added pressure", or "not release-ready".
+
+Raw performance CSVs, full UE4SS logs, crash dumps, screenshots with private
+details, save paths, and machine-specific captures stay local-only unless they
+are deliberately sanitized for support. The published product should carry the
+human-readable conclusion and enough test context to be honest, not bulky local
+evidence files.
+
 ## Log Handoff Rules
 
 If a mod uses `UE4SS.log` as part of its test, scout, debug, verification, install, or support workflow, the Workbench log handoff must be kept current with that mod.

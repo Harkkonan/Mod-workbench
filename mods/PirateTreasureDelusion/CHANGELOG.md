@@ -8,6 +8,22 @@
   so player feel notes can be compared with process samples and PTD log markers.
 - Recorded that toolbelt Piastre safety now includes responsiveness, CPU
   pressure, memory growth, and no toolbar/inventory mutation evidence.
+- Runtime-confirmed the active Piastre/toolbelt watch with the Conquistador
+  trigger allowed: `ptd piastre` completed 15/15 ticks with
+  `target=3`, `roots=3`, `display_paints=3`, `icon_paints=0`, and
+  `no_inventory_writes=true`.
+- Recorded that the status-effect trigger is not a final single-item trigger:
+  in this pass the gate did not open from the early two-piece setup and only
+  became reliable after all five Conquistador pieces exposed the status rows.
+- Recorded player-feel evidence that `ptd effects` froze the UI for about two
+  seconds; future normal-use trigger work should avoid gameplay-time
+  status/effects scans.
+- Added the narrative backlog idea "The Conquistador's Curse": once the helm is
+  worn, money talks through tooltip lore; a possible cure stays future-only
+  until trigger detection and save safety are proven.
+- Recorded the publication standard for PTD performance evidence: publish a
+  cleaned player-facing summary with the mod, while raw sampler CSVs and full
+  copied logs stay local-only unless sanitized for support.
 
 ## v0.55-trigger-gated-tooltip-paint - 2026-05-18
 

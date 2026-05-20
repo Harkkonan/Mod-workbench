@@ -25,6 +25,12 @@ The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
 still a backlog item until it is found in exported item data.
 
+Current narrative idea: The Conquistador's Curse. Once the helm of a
+Conquistador is worn, money begins to talk to the player through PTD's
+display-only tooltip lore. A cure is a future story hook only; no persistent
+curse, quest, item consumption, save change, or inventory mutation is planned
+until the trigger route is low-impact and explicitly save-safe.
+
 ## Install Target
 
 - Type: `ue4ss-lua`
@@ -118,12 +124,35 @@ Current evidence gate:
   display-only route. A copied handoff has also shown the blocked no-trigger
   route refusing to paint; promote that into a dedicated session note before
   using it as release-ready evidence.
+- The `ptd_toolbelt_allowed_piastre_restart` pass completed the active
+  Piastre-in-toolbelt watch with `target=3`, `roots=3`, `display_paints=3`,
+  `icon_paints=0`, and `no_inventory_writes=true`. The performance capture did
+  not show an obvious CPU or memory penalty from the active watch compared with
+  the earlier inventory-open baseline.
+- Player-feel evidence from the same pass says `ptd effects` caused a visible
+  UI freeze for about two seconds. The log supports that timing: the two effects
+  scouts took about `1.98s` and `2.88s`. Keep `ptd effects` manual/test-only and
+  do not use it as a normal gameplay-time trigger refresh.
 - v0.53 lore tooltip paint is the safe path; the guarded slot badge painter crashed during the first Piastre smoke test and remains disabled by default.
 - Pass the recovery smoke test when the Conquistador trigger is observed, the Piastre or Guinea tooltip keeps the visible amount readable, appends a lore message, `ptd cockpit` reports `currency_lore=loaded themes=1` or higher, `icon-count-paint skipped reason=disabled` appears, the game does not crash, and the log still includes `no_inventory_writes=true`. Pass the blocked smoke test when the trigger is not observed and paint logs `blocked-trigger-gate`.
 - Do not re-enable the guarded badge path until a new narrow v0.52-style selector is written and tested from a throwaway plan.
 - Next design direction: keep Piastre-in-toolbelt testing tooltip-only and
-  correlate player feel with CPU/memory samples before shortening the active
-  watch or changing trigger behavior.
+  shorten the active watch before changing trigger behavior.
+- Trigger direction note: the current status/effects gate is not a final
+  single-item equipment trigger. In the active Piastre pass, the gate did not
+  open from the early two-piece setup and only became reliable after all five
+  Conquistador pieces exposed the status rows.
+
+Published performance evidence to keep with PTD:
+
+- The active Piastre-in-toolbelt watch completed without an obvious CPU or
+  memory penalty compared with the earlier inventory-open baseline.
+- The same pass proved `ptd effects` can visibly freeze the UI for about two
+  seconds, so it stays manual/test-only and is not part of normal gameplay-time
+  trigger refresh.
+- PTD public notes should summarize these findings in player-facing language.
+  Raw sampler CSVs and full copied logs stay local-only unless deliberately
+  sanitized for support.
 
 Troubleshooting observation for long UI routes:
 
@@ -223,9 +252,26 @@ Guinea. After `ptd effects` observed the Conquistador status row,
 `ptd triggers` reported `paint_gate required=true state=allowed`, `ptd guinea`
 completed all 15 ticks through the display-only tooltip route, and the final
 cockpit/handoff markers reported `item=guinea`, `target=1`, `roots=1`,
-`display_paints=1`, and `icon_paints=0`. The next proof gap is gameplay-impact
-evidence for the common Piastre-in-toolbelt route, including CPU/memory samples
-and player feel notes.
+`display_paints=1`, and `icon_paints=0`.
+
+The `ptd_toolbelt_allowed_piastre_restart` run confirmed the active
+Piastre-in-toolbelt path. After the Conquistador status signal finally observed
+true, `ptd piastre` completed all 15 watch ticks with `item=piastre`,
+`target=3`, `roots=3`, `display_paints=3`, `icon_paints=0`, and
+`no_inventory_writes=true`. The performance capture did not show an obvious
+CPU or memory penalty from the active watch compared with the earlier
+inventory-open baseline. The same run also strengthened the trigger-design
+warning: this status/effects gate behaved like an all-set status signal, not a
+single Conquistador's Helmet identity check. The player also reported a
+noticeable UI freeze immediately after `ptd effects`; the log showed the two
+effects scouts lasting about `1.98s` and `2.88s`. Treat that as a real
+gameplay-impact finding: `ptd effects` stays manual/test-only, and future
+normal-use triggers should avoid this status-screen scan.
+
+The current narrative backlog name is The Conquistador's Curse: once the helm is
+worn, money starts talking. Keep this as tooltip-only flavor for now, with a
+possible cure route reserved for later after direct equipment detection and save
+safety are proven.
 
 `v0.27-status-effects-ui-scout` confirmed that the Character Info effects screen
 is readable through live UI text. Useful widget classes found so far:

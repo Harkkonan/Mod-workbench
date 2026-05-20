@@ -84,6 +84,14 @@ Allowed path:
 - Expected result: tooltip text only, no slot badge, no item movement, no count
   changes, and only short bounded CPU spikes if any.
 
+Reviewed result:
+
+- The active Piastre watch did not show an obvious CPU or memory penalty, but
+  `ptd effects` caused a visible UI freeze for about two seconds. The copied
+  log measured the two effects scouts at about `1.98s` and `2.88s`.
+- Treat `ptd effects` as a manual test-prep diagnostic only. Do not make it an
+  automatic or normal gameplay-time trigger refresh.
+
 Stress pass later:
 
 - First test drag/split/container transfer behavior while PTD is inactive.
@@ -91,15 +99,17 @@ Stress pass later:
 
 ## Direction After Evidence
 
-If the gameplay-impact pass is clean, the safer PTD direction is:
+After the first gameplay-impact pass, the safer PTD direction is:
 
 - make "stop after first successful paint" the normal player-facing behavior;
 - shorten repeated paint windows;
 - keep longer hunts as lab-only diagnostics;
 - improve debug wording so status/effect evidence, future direct equipment
   identity evidence, and tooltip paint evidence are not conflated;
+- avoid status/effects scans during normal play because `ptd effects` produced a
+  noticeable UI stall;
 - investigate direct single-item equipment detection separately, without
   scanning during inventory dragging or transfer actions.
 
-No runtime code should change until the first toolbelt/performance evidence pass
-has been reviewed.
+Runtime code changes should focus on narrowing and shortening active behavior,
+not on polling or repeating the current status/effects scan.

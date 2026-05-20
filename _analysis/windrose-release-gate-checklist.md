@@ -82,6 +82,12 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 
 - Scan counts, output lines, and repeat intervals are capped.
 - Heavy discovery scouts are lab-only or manual hotkey only.
+- Performance-sensitive runtime behavior has a publishable summary in the
+  README, changelog, release notes, or linked session summary.
+- The performance summary records the tested scenario, player feel, relevant
+  CPU/memory findings when captured, and the design consequence.
+- Raw performance CSVs, full logs, dumps, private paths, and machine-specific
+  captures are excluded from public packages unless deliberately sanitized.
 - UE4SS crash protection pattern is documented for any runtime tool that scouts, reads live objects, touches UI widgets, changes gameplay values, or mutates state.
 - Risky runtime work has kill switches, protected calls where practical, `nil`/missing-field checks, and stable begin/end/warning markers.
 - Safe-by-default behavior is explicit: startup mutation is off, repeated loops are off, and a safe mode exists for first boot in new environments.
@@ -105,6 +111,8 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Pending-command overwrite and clear behavior were tested when applicable.
 - Copy + Prepare Analysis captured bridge markers, command IDs, session labels, mobile/LAN mode, and mobile-safe status when applicable.
 - Gameplay result was checked, not just package presence.
+- Performance-impact result was checked for mods that scan, watch, poll, touch
+  UI, affect inventory/toolbelt interactions, or run during normal play.
 - Result confidence is recorded: `candidate`, `linked`, `runtime-confirmed`, or `mod-proven`.
 - Uninstall or rollback was tested when practical.
 - Crash logs and dump metadata are recorded if the result is crash/unsafe.

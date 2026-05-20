@@ -42,6 +42,39 @@ Pair three evidence types:
 When the player reports a bad-feeling moment, compare the approximate clock time
 to both PTD log markers and the CPU/memory sample row for that moment.
 
+## First Reviewed Result
+
+The active Piastre-in-toolbelt watch itself did not show an obvious CPU or
+memory penalty in the first allowed pass, but `ptd effects` caused a noticeable
+UI freeze for about two seconds. The copied log supports the report: the two
+effects scouts lasted about `1.98s` and `2.88s`.
+
+Design consequence: keep `ptd effects` as a manual test-prep diagnostic only.
+Do not make the status/effects scan an automatic or normal gameplay-time trigger
+refresh. Future trigger work should prefer direct equipment identity or a custom
+item/status route that does not require freezing the UI during play.
+
+## Publication Form
+
+Keep a cleaned performance summary with PTD's published README, changelog, or
+release notes when this mod is packaged for other players. The summary should
+say what was tested, what the player felt, what CPU/memory evidence showed, and
+what changed in the design because of it.
+
+For the first reviewed pass, the publishable version is:
+
+- Piastre in the toolbelt was tested as a normal player case.
+- The active tooltip watch completed 15/15 ticks, remained display-only, and
+  did not show an obvious CPU or memory penalty compared with the earlier
+  inventory-open baseline.
+- The status/effects scout caused a noticeable UI freeze of about two seconds,
+  so that command remains manual/test-only and should not be used as a normal
+  gameplay-time trigger refresh.
+
+Keep raw sampler CSVs, copied full logs, local file paths, and machine-specific
+captures out of public packages unless a support case specifically needs a
+sanitized excerpt.
+
 ## First Test Shape
 
 1. Baseline with Piastre visible in the toolbelt, no PTD paint command.
