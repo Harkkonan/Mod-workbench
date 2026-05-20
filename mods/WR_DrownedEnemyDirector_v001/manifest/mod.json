@@ -13,7 +13,7 @@
   "releaseChannel": "lab",
   "confidence": "candidate",
   "createdUtc": "2026-05-19T00:00:00Z",
-  "updatedUtc": "2026-05-20T03:20:00Z",
+  "updatedUtc": "2026-05-20T06:41:25Z",
   "isInstallable": false,
   "packageReady": false,
   "planningInstallTarget": "workbench-only",
@@ -198,7 +198,14 @@
       "reason": "Spawner and encounter edits can overlap with population, respawn, and quest-safety mods."
     }
   ],
-  "testSessions": [],
+  "testSessions": [
+    {
+      "sessionId": "2026-05-20_drowned_scout_reports",
+      "summaryPath": "mods/WR_DrownedEnemyDirector_v001/sessions/2026-05-20_drowned_scout_reports/summary.md",
+      "result": "partial-pass",
+      "notes": "BusinessRules scout found 19/19 configured targets; runtime Drowned/spawner class scout found 0/10 configured classes."
+    }
+  ],
   "knownRisks": [
     "No installable package exists yet.",
     "The first Naked Drowned health proof is a source-only spec, not a built cooked-data package.",
@@ -206,7 +213,7 @@
     "Direct UnrealPak listing of installed game paks failed because the encrypted pak key is unavailable.",
     "Drowned stats and aggression leads are linked, but cooked-data override and runtime proof are not complete.",
     "UE4SS Generate .usmap, Dump Objects, and SDK generation worked on 06474186; Dump All Actors crashed the game and is unsafe for normal workflow.",
-    "Source-only read-only UE4SS scouts exist for runtime proof, but they are not installed by this workspace and are not public packages.",
+    "Source-only read-only UE4SS scouts were installed locally for runtime proof, but they are not public packages.",
     "Actual BusinessRules loot table JSON and spawner/POI/encounter assets are not exported or mapped yet.",
     "Spawner and loot changes can affect multiplayer, save/world state, and server authority.",
     "Quest, recruit, tutorial, boss, and story-related spawners must stay excluded unless separately proven safe.",

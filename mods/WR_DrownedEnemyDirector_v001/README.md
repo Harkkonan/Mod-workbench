@@ -124,7 +124,16 @@ mods/WR_DrownedEnemyDirector_v001/source/ue4ss/WR_DrownedBusinessRulesScout
 mods/WR_DrownedEnemyDirector_v001/source/ue4ss/WR_DrownedRuntimeScout
 ```
 
-Run `drownedbr report` for hidden BusinessRules paths, or `drownedrt report` for capped loaded Drowned/spawner class summaries. Copy only useful resolved/missed or object-summary lines into the research notes. After that, continue the focused Drowned asset discovery pass and keep the target catalog separated by:
+The next in-game proof should be a visible-Drowned runtime pass:
+
+1. Load a throwaway/local world.
+2. Find a normal visible Drowned away from quest, recruit, tutorial, boss, or story locations.
+3. Stay near enough that the Drowned is active/loaded, then run `drownedrt report`.
+4. Use `Copy + Prepare Analysis` and keep only useful resolved/missed or `object-summary` lines in the research notes.
+
+Run `drownedbr report` again only if we need to re-check hidden BusinessRules path loading. Do not use full actor dumping for this pass. If the visible-Drowned `drownedrt report` still returns no objects, refine class names from Object Dump, the generated `.usmap`, or generated Lua types instead of broadening the scan.
+
+After that, continue the focused Drowned asset discovery pass and keep the target catalog separated by:
 
 - Drowned visible names and variants
 - Drowned Blueprint/runtime classes

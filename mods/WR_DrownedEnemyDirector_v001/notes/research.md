@@ -149,6 +149,14 @@ Evidence policy:
 - `target-miss` does not prove the asset is absent; it may mean the path, object suffix, plugin virtual path, or load context is wrong.
 - Keep the full UE4SS log local. Copy only the relevant `target-found`, `target-miss`, class, and property lines back into this note.
 
+2026-05-19 local / 2026-05-20 UTC report result:
+
+- `drownedbr report` completed with `targets=19 found=19 missed=0`.
+- Runtime-confirmed classes included `R5CharacterCustomizationPresetArchetype`, `R5CharacterCustomizationPresetParams`, `R5BLLootParams`, and `R5OverridesDeathLootParams`.
+- Drowned, Armored Drowned, and Crab Drowned loot table targets exposed `LootTableId`, `LootTableType`, and `LootData`.
+- Drowned, Armored Drowned, and Crab Drowned loot override targets exposed `LootModifiers`.
+- Evidence summary: `mods/WR_DrownedEnemyDirector_v001/sessions/2026-05-20_drowned_scout_reports/summary.md`.
+
 ## Runtime Drowned Class Scout
 
 Created on 2026-05-19:
@@ -176,6 +184,14 @@ Initial target classes:
 - `R5BLGameplaySpawner`
 - `R5BLGameplaySpawner_V0_8_0`
 - `R5BLGameplaySpawner_V0_9_0`
+
+2026-05-19 local / 2026-05-20 UTC report result:
+
+- `drownedrt report` completed without actor dumping or mutation.
+- Result was `classes=10 reported=0 errors=10`.
+- Treat this as inconclusive for live Drowned actor/spawner presence. It does not disprove the Drowned Blueprint paths or the `R5BLGameplaySpawner` class lead.
+- Next proof should use Object Dump names, generated `.usmap`/Lua type output, or a visible Drowned test location rather than full actor dumping.
+- Current chosen next in-game step: find a normal visible Drowned in a throwaway/local world, avoid quest/story-critical areas, stay close enough for it to be loaded, run `drownedrt report`, then use `Copy + Prepare Analysis` to bring back only the useful runtime lines.
 
 Next Drowned research needs:
 

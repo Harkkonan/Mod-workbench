@@ -20,8 +20,8 @@ Confidence legend:
 | Naked Drowned composite params | `/Game/Gameplay/Character/AI/Mob/Drowned/CompositeMesh/DA_Mob_Regular_Drowned_Naked_CompositeMeshComponentParams` | DataAsset | linked | Visual/composite lead only. |
 | Drowned body type params | `/Game/Gameplay/Character/AI/Mob/Drowned/CompositeMesh/DA_Mob_Regular_Drowned_BodyTypesParams` | DataAsset | linked | Visual/composite lead only. |
 | Drowned morph params | `/Game/Gameplay/Character/AI/Mob/Drowned/CompositeMesh/DA_Mob_Regular_Drowned_Naked_MorphParams` | DataAsset | linked | Visual/composite lead only. |
-| Drowned customization preset, older note | `/R5BusinessRules/Character/Customization/AI/Drowned/Preset/DA_Mob_Regular_Drowned_CompositeMeshComponentPresetParams` | DataAsset | candidate | Prior BusinessRules customization lead from earlier notes. Not present in the current local `R5BusinessRules` export, and raw container scan suggests this name may be stale. Do not depend on it for the first proof. |
-| Drowned customization preset, current container lead | `/R5BusinessRules/Character/Customization/AI/Drowned/Preset/DA_Mob_Regular_Drowned_Preset_Archetype01` | DataAsset | candidate | Found by raw string scan in client/server `pakchunk0` containers. Needs FModel JSON export or runtime load proof before use. |
+| Drowned customization preset, older note | `/R5BusinessRules/Character/Customization/AI/Drowned/Preset/DA_Mob_Regular_Drowned_CompositeMeshComponentPresetParams` | R5CharacterCustomizationPresetParams | runtime-confirmed | `drownedbr report` loaded this at runtime on 2026-05-19 local / 2026-05-20 UTC. It exposes `ArchetypePresets`; no editing route proven. |
+| Drowned customization preset, current container lead | `/R5BusinessRules/Character/Customization/AI/Drowned/Preset/DA_Mob_Regular_Drowned_Preset_Archetype01` | R5CharacterCustomizationPresetArchetype | runtime-confirmed | `drownedbr report` loaded this at runtime on 2026-05-19 local / 2026-05-20 UTC. It exposes preset/body/skin fields; no editing route proven. |
 
 ## Confirmed Gameplay Leads From Current FModel Export
 
@@ -47,15 +47,16 @@ C:\Dev\Fmodel Exports\Exports\R5
 | Crab AI pawn params | `/Game/Gameplay/Character/AI/Mob/Crab_Drowned/Behavior/DA_Mob_Crab_Drowned_AIPawnParams` | R5AIPawnParams | linked | Contains `WanderSpeed=100`, `AggressionRadius=1000`, `AggressionSpeed=420`, `ChasingRadius=1500`, `SpawnZoneRadius=700`. |
 | Regular Drowned agent params | `/Game/Gameplay/Character/AI/Mob/Drowned/Behavior/DA_Mob_Drowned_AgentParams` | R5AS_AgentParams | linked | Contains collector/categorizer/target-selector logic. More risky than pawn speed/radius fields. |
 | Regular Drowned death params | `/Game/Gameplay/Character/AI/Mob/Drowned/Params/DeathParams/DA_Mob_Drowned_DeathParams` | R5DeathParams | linked | References base actor death params and personal death params. Loot-push behavior is not proven here yet. |
-| Regular Drowned loot table | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_Drowned_Final` | R5BusinessRules loot data | candidate | Referenced by Naked Drowned Blueprint, but the actual BusinessRules loot JSON has not been exported yet. |
-| Regular Drowned loot table, current container leads | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_Drowned_Final_2`, `_3`, `_4` | R5BusinessRules loot data | candidate | Found by raw string scan in client/server `pakchunk0` containers. These may be the actual cooked loot assets behind the current build. Needs FModel export before editing. |
-| Regular Drowned loot override | `/R5BusinessRules/LootTablesOverrides/Mobs/DA_ODL_Mob_Drowned` | R5BusinessRules loot override data | candidate | Referenced by Naked Drowned Blueprint, but not exported yet. |
-| Armored Drowned loot table | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_DrownedArmor_Final` | R5BusinessRules loot data | candidate | Referenced by Armored Drowned Blueprint, but not exported yet. |
-| Armored Drowned loot table, current container leads | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_DrownedArmor_Final_2`, `_3`, `_4` | R5BusinessRules loot data | candidate | Found by raw string scan in client/server `pakchunk0` containers. Needs FModel export before editing. |
-| Armored Drowned loot override | `/R5BusinessRules/LootTablesOverrides/Mobs/DA_ODL_Mob_DrownedArmor` | R5BusinessRules loot override data | candidate | Referenced by Armored Drowned Blueprint, but not exported yet. |
-| Crab Drowned loot table | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_DrownedCrab_Final` | R5BusinessRules loot data | candidate | Referenced by Crab Drowned Blueprint, but not exported yet. |
-| Crab Drowned loot table, current container leads | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_DrownedCrab_Final_2`, `_3`, `_4` | R5BusinessRules loot data | candidate | Found by raw string scan in client/server `pakchunk0` containers. Needs FModel export before editing. |
-| Crab Drowned loot override | `/R5BusinessRules/LootTablesOverrides/Mobs/DA_ODL_Mob_DrownedCrab` | R5BusinessRules loot override data | candidate | Referenced by Crab Drowned Blueprint, but not exported yet. |
+| Regular Drowned loot table | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_Drowned_Final` | R5BLLootParams | runtime-confirmed | Runtime loaded by `drownedbr report`; exposes `LootTableId`, `LootTableType`, and `LootData` count 3. |
+| Regular Drowned loot table, current container leads | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_Drowned_Final_2`, `_3`, `_4` | R5BLLootParams | runtime-confirmed | Runtime loaded by `drownedbr report`; each exposes `LootData` count 3. Needs FModel export or cooked source proof before editing. |
+| Regular Drowned loot override | `/R5BusinessRules/LootTablesOverrides/Mobs/DA_ODL_Mob_Drowned` | R5OverridesDeathLootParams | runtime-confirmed | Runtime loaded by `drownedbr report`; exposes `LootModifiers` count 20. |
+| Armored Drowned loot table | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_DrownedArmor_Final` | R5BLLootParams | runtime-confirmed | Runtime loaded by `drownedbr report`; exposes `LootData` count 3. |
+| Armored Drowned loot table, current container leads | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_DrownedArmor_Final_2`, `_3`, `_4` | R5BLLootParams | runtime-confirmed | Runtime loaded by `drownedbr report`; each exposes `LootData` count 3. Needs FModel export or cooked source proof before editing. |
+| Armored Drowned old-key loot tables | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_DrownedArmor_Final_OldKey`, `_2_OldKey` | R5BLLootParams | runtime-confirmed | Runtime loaded by `drownedbr report`; each exposes `LootData` count 4. Treat as compatibility/history leads, not first-edit targets. |
+| Armored Drowned loot override | `/R5BusinessRules/LootTablesOverrides/Mobs/DA_ODL_Mob_DrownedArmor` | R5OverridesDeathLootParams | runtime-confirmed | Runtime loaded by `drownedbr report`; exposes `LootModifiers` count 22. |
+| Crab Drowned loot table | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_DrownedCrab_Final` | R5BLLootParams | runtime-confirmed | Runtime loaded by `drownedbr report`; exposes `LootData` count 3. |
+| Crab Drowned loot table, current container leads | `/R5BusinessRules/LootTables/Mobs/DA_LT_Mob_DrownedCrab_Final_2`, `_3`, `_4` | R5BLLootParams | runtime-confirmed | Runtime loaded by `drownedbr report`; each exposes `LootData` count 3. Needs FModel export or cooked source proof before editing. |
+| Crab Drowned loot override | `/R5BusinessRules/LootTablesOverrides/Mobs/DA_ODL_Mob_DrownedCrab` | R5OverridesDeathLootParams | runtime-confirmed | Runtime loaded by `drownedbr report`; exposes `LootModifiers` count 20. |
 
 ## First Proof Candidate
 
@@ -82,7 +83,7 @@ Do not stage extracted FModel JSON or generated cooked packages from this spec. 
 mods/WR_DrownedEnemyDirector_v001/source/ue4ss/WR_DrownedBusinessRulesScout
 ```
 
-It currently probes the Drowned BusinessRules preset and loot/override paths above with `StaticFindObject` and `LoadAsset`. A `target-found` runtime log line can promote an asset to `runtime-confirmed`; a miss only means the current path or load context was not proven.
+It probes the Drowned BusinessRules preset and loot/override paths above with `StaticFindObject` and `LoadAsset`. On 2026-05-19 local / 2026-05-20 UTC, `drownedbr report` returned `targets=19 found=19 missed=0`, promoting the configured BusinessRules targets above to `runtime-confirmed`. This is path/class/load proof, not an editing or behavior proof.
 
 `WR_DrownedRuntimeScout` is available under:
 
@@ -90,7 +91,7 @@ It currently probes the Drowned BusinessRules preset and loot/override paths abo
 mods/WR_DrownedEnemyDirector_v001/source/ue4ss/WR_DrownedRuntimeScout
 ```
 
-It probes only configured known Drowned classes and `R5BLGameplaySpawner` class-family names with hard caps. It has no hotkeys and no mutation. Use `drownedrt report` when a local world is loaded.
+It probes only configured known Drowned classes and `R5BLGameplaySpawner` class-family names with hard caps. It has no hotkeys and no mutation. On 2026-05-19 local / 2026-05-20 UTC, `drownedrt report` returned `classes=10 reported=0 errors=10`; treat that as inconclusive for live actor/spawner presence.
 
 Do not use full UE4SS actor dumping for normal spawn mapping. It crashed Windrose after the 06474186 UE4SS update on 2026-05-19.
 
