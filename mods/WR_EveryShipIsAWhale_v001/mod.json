@@ -213,7 +213,7 @@
     {
       "sessionId": "2026-05-20_WR_EveryShipIsAWhale_v011_currency_lore_state_bridge",
       "summaryPath": "mods/WR_EveryShipIsAWhale_v001/sessions/2026-05-20_WR_EveryShipIsAWhale_v011_currency_lore_state_bridge/summary.md",
-      "result": "loaded-lore-state-bridge-completed-display-only"
+      "result": "loaded-lore-bridge-pass-ui-correlation-ambiguous-display-only"
     },
     {
       "sessionId": "2026-05-17_WR_EveryShipIsAWhale_v010_guarded_ui_currency_correlation",
@@ -272,6 +272,7 @@
     "Static Piastre lookup is disabled by default after StaticFindObject crashed during live discover output.",
     "Character Editor evidence shows multiple Piastre stacks can exist; runtime tracking must prefer player/default inventory and avoid ship/action copies.",
     "Guarded UI currency correlation is read-only evidence; matching a visible amount widget does not prove a writable runtime Piastre slot.",
+    "The first v011 whale ui pass while hovering Piastre scanned 701 TextBlocks, matched 525, skipped as ambiguous with 3 guarded candidates, and felt laggy for about one second. Do not use it to justify whale arm until the scout is narrowed.",
     "The v011 PTD lore-state bridge is display-only and should be proven with whale lore plus PTD tooltip evidence before any armed boarding test.",
     "whale lore writes into the sibling PirateTreasureDelusion UE4SS mod folder only when that installed folder exists; missing PTD should log write-failed instead of changing game state.",
     "whale lore-clear removes only a Whale-owned state file and skips files owned by another provider to avoid clobbering Drowned Merchant or future market providers.",

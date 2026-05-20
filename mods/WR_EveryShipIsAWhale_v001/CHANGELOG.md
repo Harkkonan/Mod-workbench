@@ -7,6 +7,7 @@
 - Added `whale lore-clear`, which removes only a Whale-owned state file and skips if another provider owns the file.
 - Kept the actual reward multiplier path gated behind the existing `whale ui` / tracked-slot evidence rules; this build does not add new inventory writes.
 - Runtime-confirmed the lore bridge: `whale lore` wrote the state file, and PTD v0.58 displayed the Whale line on a Piastre tooltip with no inventory write, reward tracking, or grant path.
+- Runtime-tested `whale ui` while hovering Piastre; it found currency tooltip targets but skipped as ambiguous after scanning `701` TextBlocks and matching `525`, with player-reported UI lag of about one second. Keep reward grants blocked until this scout is narrowed.
 
 ## Stage 5 cooked-pak review - 2026-05-17
 

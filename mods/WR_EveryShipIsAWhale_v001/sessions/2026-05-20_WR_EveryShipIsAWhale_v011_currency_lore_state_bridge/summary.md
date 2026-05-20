@@ -100,14 +100,36 @@ Evidence:
   `icon-count-paint skipped reason=disabled`.
 
 Still not proven:
-- No `whale discover`, `whale ui`, `whale arm`, reward tracking, or grant path
-  was tested in this pass.
+- No `whale discover`, `whale arm`, reward tracking, or grant path was tested
+  in this pass.
 - The real Whale reward multiplier remains gated behind future stable
   Piastre/Guinea UI correlation and tracked-slot evidence.
+
+Follow-up `whale ui` observation:
+- The player ran `whale ui` while hovering Piastre and reported about a
+  one-second UI lag.
+- The live installed log captured the run at `11:04:55` through `11:04:57`.
+- Whale queued `action=ui-currency`, then scanned `class=TextBlock`.
+- The pass did find visible currency tooltip roots:
+  `ui-currency-target 01 item=piastre`,
+  `ui-currency-target 02 item=piastre`,
+  `ui-currency-target 03 item=piastre`, and
+  `ui-currency-target 04 item=guinea`.
+- The pass was too broad for safe correlation:
+  `ui-currency-class end class=TextBlock scanned=701 matched=525`,
+  `ui-currency-scout complete matches=525 reports=40`.
+- The guarded result correctly refused to guess:
+  `ui-currency-guarded-summary targets=4 tooltip_counts=1948,9999 amount_candidates=59 guarded_candidates=3 max=1`
+  and `ui-currency-guarded-skip reason=ambiguous candidates=3`.
+- This is useful evidence, but it is not a reward-grant proof. Treat it as a
+  design signal that `whale ui` must be narrowed before `whale arm` can be
+  considered.
 
 Outcome:
 The v011 lore bridge is runtime-confirmed as display-only integration with PTD:
 Whale can write the state file and PTD can show the Whale line on a currency
 tooltip without reward grants, inventory writes, save edits, or slot badge
-paint. The next focused Whale step is `whale ui` correlation while hovering
-Piastre/Guinea; do not arm the reward path from this lore pass alone.
+paint. The first `whale ui` correlation scout found the right family of targets
+but was ambiguous and player-noticeably laggy. The next focused Whale step is a
+narrower UI correlation scout; do not arm the reward path from the current
+evidence.
