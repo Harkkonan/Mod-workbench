@@ -13,6 +13,9 @@ with only the Conquistador helmet does not accidentally open the paint gate.
 Setup:
 - Fresh Windrose restart.
 - Wear only the Conquistador helmet if practical, not the full Conquistador set.
+- Do not open Character Effects before this pass. The project owner observed
+  that armor-set statuses may appear only after the Character Effects page is
+  opened and has had a couple seconds to populate.
 - Do not run `ptd effects` before or during this pass.
 - Optional: `whale lore` may already have written a direct lore state. PTD
   should still refuse to paint if the trigger gate is blocked.

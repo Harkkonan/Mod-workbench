@@ -65,6 +65,26 @@ This reinforces the current interpretation: the v0.55-v0.58 trigger route is a
 safe status-effect UI gate, while helmet-only behavior still needs a separate
 direct equipment, static asset, save/editor, or custom status route.
 
+## 2026-05-20 Status UI Timing Observation
+
+The project owner observed that Conquistador armor-set statuses do not always
+appear instantly after equipping pieces from inventory. After equipping the set,
+the Character Effects screen can take a couple of seconds before the status rows
+appear. The combat HUD status icon area can also show `Bulwark` only after the
+Character Effects page has been opened.
+
+Interpretation for future tests:
+
+- status/effect evidence may be lazy, delayed, or UI-primed rather than an
+  immediate direct reflection of the equipment slot.
+- opening the Character Effects page can change what status evidence is visible
+  to PTD and to the player.
+- blocked helmet-only tests should avoid opening Character Effects and should
+  avoid `ptd effects`, because either action may refresh or prime the
+  status/effect signal.
+- allowed status/effect tests should deliberately open Character Effects, wait a
+  couple seconds if needed, then run `ptd effects` so the timing is controlled.
+
 Future PTD trigger work should separate these cases:
 
 - status-signal gate: useful proof path and possible optional route.
