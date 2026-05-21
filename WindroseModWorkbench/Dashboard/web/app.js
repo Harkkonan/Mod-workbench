@@ -220,6 +220,7 @@ function renderReleaseGate(data) {
     ["Confidence", data.confidence || "missing"],
     ["Mod", data.name || ""],
     ["Root", data.relativeRoot || data.root || ""],
+    ["Runtime scripts", data.runtimeSafety?.scriptsChecked ?? 0],
     ["Errors", data.counts?.errors ?? 0],
     ["Warnings", data.counts?.warnings ?? 0],
     ["Evidence", (data.evidence || []).filter((item) => item.exists).length]
@@ -246,6 +247,7 @@ function renderReleaseGate(data) {
     "",
     "Gate categories:",
     ...((data.categories || []).map((category) => `  ${category.status.toUpperCase()} ${category.label}: ${category.message}`)),
+    data.runtimeSafety?.runtimeNames?.length ? `Runtime folders: ${data.runtimeSafety.runtimeNames.join(", ")}` : "",
     "",
     "Findings:",
     ...((data.items || []).filter((item) => item.level !== "ok").slice(0, 40).map((item) => `  ${releaseGateLine(item)}`)),

@@ -721,7 +721,7 @@ function combineReleaseGate(categories, manifest) {
     ? `${blocked} release gate area(s) block sharing.`
     : status === "caution"
       ? `${cautions} release gate area(s) need human review before sharing.`
-      : "Release channel, documentation, evidence, command risk, conflict, package boundary, and manifest checks are clear.";
+      : "Release channel, documentation, evidence, runtime safety, command risk, conflict, package boundary, and manifest checks are clear.";
   return { status, label, summary };
 }
 
@@ -803,6 +803,193 @@ function releaseGateLocalOnlyReason(relativePath, manifestFileSet) {
   if ([".pak", ".ucas", ".utoc"].includes(ext) && !manifestFileSet.has(lower)) return "generated package sidecar is not listed in mod.json files";
   if ([".exe", ".dll", ".pdb"].includes(ext) && !manifestFileSet.has(lower)) return "binary file is not listed in mod.json files";
   return "";
+}
+
+function releaseGateRuntimeScriptRecords(root) {
+  const records = [];
+  const seen = new Set();
+  const add = (file, lane) => {
+    const resolved = path.resolve(file);
+    const key = resolved.toLowerCase();
+    if (seen.has(key) || !fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) return;
+    seen.add(key);
+    const scriptsDir = path.dirname(resolved);
+    const runtimeRoot = path.dirname(scriptsDir);
+    const relativePath = relFromProject(resolved);
+    const modName = path.basename(runtimeRoot);
+    records.push({
+      file: resolved,
+      relativePath,
+      lane,
+      modName,
+      runtimeRoot,
+      text: fs.readFileSync(resolved, "utf8"),
+      configPath: path.join(scriptsDir, "config.txt"),
+      configText: fs.existsSync(path.join(scriptsDir, "config.txt")) ? fs.readFileSync(path.join(scriptsDir, "config.txt"), "utf8") : "",
+      runtimeReadmeText: ["README.md", "README.txt"]
+        .map((name) => path.join(runtimeRoot, name))
+        .filter((candidate) => fs.existsSync(candidate))
+        .map((candidate) => fs.readFileSync(candidate, "utf8"))
+        .join("\n\n")
+    });
+  };
+  if (fs.existsSync(path.join(root, "Scripts", "main.lua"))) add(path.join(root, "Scripts", "main.lua"), "package-root");
+  for (const file of walkFilesLimited(root, 7)) {
+    if (!/Scripts[\\/]main\.lua$/i.test(file)) continue;
+    const relative = path.relative(root, file).replace(/\\/g, "/");
+    if (/^(source|stage|files)\/ue4ss\//i.test(relative)) add(file, relative.split("/")[0].toLowerCase());
+  }
+  return records;
+}
+
+function releaseGateCompactText(value) {
+  if (value === undefined || value === null) return "";
+  if (typeof value === "string") return value;
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return "";
+  }
+}
+
+function releaseGateRuntimeLevel(channel, stableLevel = "error", scoutLevel = "warning", labLevel = "warning") {
+  if (channel === "stable") return stableLevel;
+  if (channel === "scout") return scoutLevel;
+  return labLevel;
+}
+
+function releaseGateRuntimeSafetyItemMatches(item, root, runtimeNames) {
+  const itemPath = item.path ? path.resolve(projectDir, item.path) : "";
+  if (itemPath && isInsideOrSame(root, itemPath)) return true;
+  const mod = String(item.mod || "").toLowerCase();
+  return Boolean(mod && runtimeNames.has(mod));
+}
+
+function releaseGateRuntimeSafetyFindings(details, manifest, combinedReadmeText, evidence, settings) {
+  const findings = [];
+  const add = (level, message, extra = {}) => addReleaseGateItem(findings, level, "runtime-safety", message, extra);
+  const root = details.root;
+  const channel = String(manifest?.releaseChannel || "").toLowerCase();
+  const bridgeSources = manifest ? collectBridgeSourceObjects(manifest) : [];
+  const scripts = releaseGateRuntimeScriptRecords(root);
+  const runtimeFolders = manifest ? manifestRuntimeFolders({ manifest, modRoot: root, manifestPath: details.manifestPath || "" }) : [];
+  const runtimeNames = new Set([
+    ...runtimeFolders,
+    ...scripts.map((record) => record.modName)
+  ].filter(Boolean).map((name) => String(name).toLowerCase()));
+  const runtimeLike = scripts.length
+    || bridgeSources.length
+    || /(ue4ss|runtime|hybrid)/i.test(String(manifest?.modType || details.kind || ""))
+    || runtimeFolders.length;
+  if (!runtimeLike) {
+    add("ok", "No UE4SS/runtime safety surface was detected for this package.");
+    return { findings, scriptsChecked: 0, runtimeNames: [...runtimeNames] };
+  }
+  if (!scripts.length) {
+    add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "This release looks runtime-shaped, but no selected source/stage/files UE4SS Scripts/main.lua was found for crash-guard inspection.");
+  } else {
+    add("ok", `Inspected ${scripts.length} selected UE4SS runtime script(s) for release safety.`);
+  }
+
+  const manifestSafetyText = releaseGateCompactText({
+    knownRisks: manifest?.knownRisks || [],
+    runtimeMarkers: manifest?.runtimeMarkers || {},
+    testSessions: manifest?.testSessions || [],
+    saveRisk: manifest?.saveRisk || {},
+    bridgeCommands: manifest?.bridgeCommands || [],
+    mobileSafeCommands: manifest?.mobileSafeCommands || [],
+    desktopOnlyCommands: manifest?.desktopOnlyCommands || [],
+    bridgeCommandAccess: manifest?.bridgeCommandAccess || {},
+    variants: manifest?.variants || [],
+    runtimeSafety: manifest?.runtimeSafety || manifest?.safety || {}
+  });
+  const scriptText = scripts.map((record) => record.text).join("\n\n");
+  const configText = scripts.map((record) => record.configText).join("\n\n");
+  const runtimeReadmeText = scripts.map((record) => record.runtimeReadmeText).join("\n\n");
+  const docsText = `${combinedReadmeText}\n${runtimeReadmeText}\n${manifestSafetyText}\n${evidence.map((item) => `${item.result || ""}\n${item.text || ""}`).join("\n")}`;
+  const allText = `${scriptText}\n${configText}\n${docsText}`;
+
+  const sourceText = `${scriptText}\n${configText}`;
+  const riskyCommands = [];
+  const scoutCommands = [];
+  for (const source of bridgeSources) {
+    const profile = bridgeProfileFromManifestSource({ manifest, manifestPath: details.manifestPath, modRoot: root }, source);
+    if (!profile) continue;
+    for (const command of profile.safeCommands || []) {
+      const tier = inferredBridgeCommandAccess(command, profile);
+      if (tier === "scout") scoutCommands.push(`${profile.prefix} ${command}`);
+      if (bridgeAccessAtLeast(tier, "mutating-lab")) riskyCommands.push(`${profile.prefix} ${command}`);
+    }
+  }
+
+  const broadDiscovery = /\b(DumpAllActors|ForEachUObject|FindObjects|FindAllOf|StaticFindObject)\b|dump\s+all\s+actors|all-object|all object|all-property|all property|recursive widget|widget-tree|property catalog/i.test(sourceText);
+  const highRiskBroadDiscovery = /\bDumpAllActors\b|dump\s+all\s+actors|FindAllOf\s*\(\s*["']Class["']\s*\)|\bForEachUObject\b|\bFindObjects\b|recursive widget|all-property|all property/i.test(sourceText);
+  const activeBroadToggle = /(ENABLE_|ALLOW_|RUN_|AUTO_|USE_)[A-Z0-9_]*(SCAN|DUMP|DISCOVERY|STATIC|LOOKUP|PROBE)[A-Z0-9_]*\s*=\s*(true|1|yes|on)/i.test(configText);
+  const safeModePresent = /\b(safe[-_ ]?mode|safeMode|SAFE_MODE|safe_mode)\b/i.test(allText);
+  const safeModeOffDefault = /\b(safeMode|SAFE_MODE|safe_mode)\s*[:=]\s*(false|0|off)\b/i.test(configText)
+    || /"safeModeDefault"\s*:\s*false/i.test(manifestSafetyText);
+  const startupMutationOn = /\b(APPLY_ON_STARTUP|STARTUP_APPLY|AUTO_APPLY|RUN_ON_STARTUP)\s*[:=]\s*(true|1|yes|on)\b/i.test(sourceText);
+  const startupMutationOff = /\b(APPLY_ON_STARTUP|STARTUP_APPLY|AUTO_APPLY|RUN_ON_STARTUP)\s*[:=]\s*(false|0|no|off)\b/i.test(sourceText)
+    || /"startupMutation"\s*:\s*false/i.test(manifestSafetyText)
+    || /startup[^.\n]{0,80}(off|disabled|false|report-only|manual)/i.test(allText);
+  const mutationSurface = /(SetPropertyValue|:\s*Set\b|obj\s*\[[^\]]+\]\s*=|MagnetRadius\s*=|Damage\s*=|SkinnedAsset\s*=|Mesh\s*=|Inventory[^.\n]{0,60}=|itemParams[^.\n]{0,60}=|grant[-_ ]?(success|reward|currency)|reward[-_ ]?(grant|apply))/i.test(sourceText);
+  const saveRiskSurface = /"saveRisk"\s*:\s*\{[^}]*"(low|medium|high|unknown)"/i.test(manifestSafetyText);
+  const loopsOrHooks = /\b(LoopAsync|ExecuteWithDelay|RegisterHook)\b/i.test(sourceText);
+  const capsPresent = /\b(MAX_|LIMIT|CAP|BUDGET|SAMPLE_LIMIT|COOLDOWN|INTERVAL|POLL_MS|RATE_LIMIT|MAX[A-Z0-9_]+|max_[a-z0-9_]+)\b/i.test(allText);
+  const pcallPresent = /\b(pcall|xpcall)\b/i.test(sourceText);
+  const nilGuardPresent = /\b(nil|type\s*\(|IsValid|missing|unavailable|guard|skip|pcall)\b/i.test(sourceText);
+  const markersPresent = /\b(begin|end|loaded|warning|failed|skip|disabled-after|command-ack|command-received|last_result|handoff)\b/i.test(allText);
+  const retiredUnsafe = /(disabled-after-crash|disabled-after-repeat-crash|retired|unsafe scan|crash-prone|do not re-enable|disabled by default|blocked after crash|crashed-retired)/i.test(allText);
+  const labGateDoc = /\b(lab-only|lab only|private lab|controlled test|desktop-only|disabled by default|manual only|manualHotkeysOnly)\b/i.test(allText);
+  const killSwitchField = manifestSafetyText.match(/"killSwitch"\s*:\s*"([^"]+)"/i)?.[1] || "";
+  const killSwitchHotkey = Boolean(killSwitchField && killSwitchField.toUpperCase() !== `F${12}`)
+    || /\bF(?:[1-9]|1[0-1])\b[^.\n]{0,80}\b(kill|disable|disarm|restore|stop)\b/i.test(allText)
+    || /\b(kill switch|disable|disarm|restore|stop)\b[^.\n]{0,80}\bF(?:[1-9]|1[0-1])\b/i.test(allText);
+  const killSwitchCommand = /\b(disable|disarm|stop|restore|safe)\b/i.test(docsText)
+    && /\b(disable|disarm|stop|restore|safe)\b/i.test(sourceText);
+  const crashPatternDoc = /(crash protection|crash guard|protected call|pcall|nil|missing-field|begin\/end|begin and end|safe mode|kill switch|retired|disabled-after)/i.test(docsText);
+  const riskyRuntime = broadDiscovery || mutationSurface || loopsOrHooks || riskyCommands.length || scoutCommands.length;
+
+  if (safeModeOffDefault) add(releaseGateRuntimeLevel(channel, "error", "error", "warning"), "Safe mode appears off by default. First boot in a new environment should stay conservative.");
+  if (riskyRuntime && !safeModePresent) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "Runtime surface has risky scout/mutation/loop behavior but no obvious safe-mode default or documentation.");
+  if (startupMutationOn) add(releaseGateRuntimeLevel(channel, "error", "error", "warning"), "Startup mutation appears enabled by default. Release-shaped runtime tools should boot report-only/manual.");
+  if (mutationSurface && !startupMutationOff) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "Runtime mutation surface exists but startup writes are not clearly documented as off by default.");
+  if (saveRiskSurface) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "Manifest marks save/world risk; release evidence should prove backup, rollback, and intended multiplayer/server boundary.");
+  if ((mutationSurface || riskyCommands.length) && !killSwitchHotkey && !killSwitchCommand) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "Risky runtime behavior needs a documented kill switch hotkey or disable command.");
+  if (activeBroadToggle) add(releaseGateRuntimeLevel(channel, "error", "error", "warning"), "Broad scan/dump/discovery config appears enabled by default.");
+  if (highRiskBroadDiscovery && !retiredUnsafe && !labGateDoc) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "High-risk broad object discovery appears without an explicit lab gate or retired-scan note.");
+  if (broadDiscovery && !capsPresent) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "Broad object discovery appears without obvious scan/output caps.");
+  if ((broadDiscovery || loopsOrHooks) && !pcallPresent) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "Runtime discovery/hooks are present without an obvious protected-call pattern.");
+  if (broadDiscovery && !nilGuardPresent) add("warning", "Runtime discovery touches live objects without obvious nil/missing-field guards.");
+  if (loopsOrHooks && !/(COOLDOWN|INTERVAL|POLL|STOP|DISABLE|ENABLED|MAX_|LIMIT|CAP)/i.test(allText)) add("warning", "Runtime loops/hooks are present without obvious interval, stop, or cap markers.");
+  if (riskyRuntime && !markersPresent) add("warning", "Risky runtime work should log stable begin/end/warning/disabled markers.");
+  if (riskyRuntime && !crashPatternDoc) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "README or manifest should document the UE4SS crash-protection pattern: kill switch, safe mode, caps, protected calls, guards, and retired unsafe routes.");
+  if (retiredUnsafe) add("ok", "Retired or disabled-after-crash scan routes are documented.");
+  if (broadDiscovery && capsPresent) add("ok", "Broad discovery references have visible cap/limit/budget markers.");
+  if ((broadDiscovery || mutationSurface || loopsOrHooks) && pcallPresent && nilGuardPresent) add("ok", "Runtime source shows protected-call and guard markers around risky work.");
+  if (riskyRuntime && (killSwitchHotkey || killSwitchCommand)) add("ok", "Runtime safety surface has an obvious kill switch or disable command.");
+  if (riskyRuntime && safeModePresent && !safeModeOffDefault) add("ok", "Safe-mode language is present and not obviously off by default.");
+
+  const selectedPretestSafety = runtimeSafetyReport(settings).items
+    .filter((item) => ["error", "warning"].includes(item.level))
+    .filter((item) => releaseGateRuntimeSafetyItemMatches(item, root, runtimeNames))
+    .slice(0, 12);
+  const seenImported = new Set(findings.map((item) => `${item.level}:${item.message}`.toLowerCase()));
+  for (const item of selectedPretestSafety) {
+    const key = `${item.level}:Pre-test runtime safety: ${item.message}`.toLowerCase();
+    if (seenImported.has(key)) continue;
+    add(item.level, `Pre-test runtime safety: ${item.message}`, {
+      path: item.path,
+      mod: item.mod,
+      origin: item.origin,
+      line: item.line
+    });
+    seenImported.add(key);
+  }
+  if (riskyRuntime && !findings.some((item) => item.level === "error" || item.level === "warning")) {
+    add("ok", "Runtime safety, crash-guard, kill-switch, safe-mode, cap, and retired-scan checks are clear for the selected release surface.");
+  }
+  return { findings, scriptsChecked: scripts.length, runtimeNames: [...runtimeNames] };
 }
 
 function conflictRecordKey(record) {
@@ -1173,6 +1360,11 @@ function releaseGateReport(inputPath, settings) {
     add("error", "test-evidence", "Stable sharing needs behavior proof, not only package presence or source inspection.");
   }
 
+  const runtimeSafety = manifest
+    ? releaseGateRuntimeSafetyFindings(details, manifest, combinedText, evidence, settings)
+    : { findings: [], scriptsChecked: 0, runtimeNames: [] };
+  items.push(...runtimeSafety.findings);
+
   const bridgeSources = manifest ? collectBridgeSourceObjects(manifest) : [];
   let commandProfiles = 0;
   const seenProfileKeys = new Set();
@@ -1249,6 +1441,7 @@ function releaseGateReport(inputPath, settings) {
     releaseGateCategory("release-channel", "Release channel and confidence", items, "Release channel and confidence are coherent."),
     releaseGateCategory("readme-transparency", "README commands and risks", items, "README transparency checks are clear."),
     releaseGateCategory("test-evidence", "Test evidence", items, "Test evidence is present."),
+    releaseGateCategory("runtime-safety", "Runtime safety and crash guards", items, "Runtime safety checks are clear."),
     releaseGateCategory("command-risk", "Command risk tiers", items, "Command risk surface is documented and acceptable."),
     releaseGateCategory("conflict-check", "Conflict check", items, "No workspace conflicts were detected for this mod."),
     releaseGateCategory("package-boundary", "Generated/local evidence exclusion", items, "Generated packages and local evidence are excluded."),
@@ -1280,6 +1473,7 @@ function releaseGateReport(inputPath, settings) {
     categories,
     items,
     evidence,
+    runtimeSafety,
     conflictReport,
     counts
   };
