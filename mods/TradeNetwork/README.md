@@ -229,9 +229,12 @@ Targeted export or runtime struct inspection is still needed for these exact ass
 
 - Install sessions and gameplay test sessions must be separate.
 - First gameplay proof should use a controlled private/local session.
+- Use the normally progressed Dandin save as the current TradeNetwork gameplay baseline because that character reached Local Threat progression in-game and can currently exercise the fuller merchant order list.
+- Do not use the Character Editor-progressed Dandinn save as merchant unlock proof unless the test is explicitly about edited-save mismatch behavior. The 2026-05-21 Agent compare showed Dandinn had Local Threat discovery rows marked complete, but no quest/adventure completion and far fewer TradeOutpost order recipes than the progressed Dandin baseline.
 - The v005 Resources visual helper proved the mesh-step path can complete without crashing, but the body did not visually change. Do not call the visual proof successful yet.
 - The default Clay sale baseline now proves the timed order/cargo/open-box path and character Piastre consumption by project-owner observation.
 - The scout pass now proves the target classes and top-level fields. Next, improve the read-only scout or use a one-off inspector to expand `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, and `CraftInventoriesData` entries before testing duplicate character Piastre stacks, save/reload, and authority without changing stock.
+- Keep the console-trigger idea as a later TradeNetwork lab test, not a current shortcut. Only revisit it after exact outpost fields and normal gameplay baselines show that progression authority must be tested directly; start with read-only event/scenario logging, not blind boss/quest completion commands.
 - Test at least one vendor expected to sell each resource group.
 - Record item names, quantities, prices, purchase success, crash status, and rollback result.
 - Record which currency item or wallet source was consumed, whether duplicate currency stacks changed, and whether ship inventory stayed unchanged.

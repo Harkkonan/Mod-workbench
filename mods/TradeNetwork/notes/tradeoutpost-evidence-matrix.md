@@ -35,5 +35,7 @@ TradeNetwork stays `releaseChannel=lab` and `packageReady=false` until one targe
 2. Open the Natural Resources trade UI and press `F5`, then `F6`, then `F7`, then `F8`.
 3. In analysis, look for `exact-field-scout`, `exact-target`, `exact-prop`, `exact-array`, `exact-array-entry`, and `field-probe` lines.
 4. If v004 still leaves key entries as `LocalUnrealParam`/`RemoteUnrealParam`, keep method unwrapping off and use local static/FModel export cross-check before enabling deeper wrapper methods.
-5. After exact fields are readable, run duplicate Piastre stack, ship inventory, and save/reload baselines with no economy package installed.
-6. Only after those pass, create one throwaway Clay override proof to verify package/IoStore behavior. Do not treat that proof as a player-facing TradeNetwork feature.
+5. Use the normally progressed Dandin save for current merchant gameplay baselines. Do not use the edited Dandinn save as proof of normal merchant unlock behavior; 2026-05-21 Agent comparison showed Local Threat discovery flags can be marked while quest/adventure completion and TradeOutpost order recipes remain incomplete.
+6. After exact fields are readable, run duplicate Piastre stack, ship inventory, and save/reload baselines with no economy package installed.
+7. Keep console-trigger or quest/boss event firing as a deferred lab-only progression-authority test. It becomes logical only if normal Dandin baselines and exact-field evidence show that unlock authority, not recipe data, is the blocker; begin with read-only scenario/event logging before any command that mutates quest or boss state.
+8. Only after those pass, create one throwaway Clay override proof to verify package/IoStore behavior. Do not treat that proof as a player-facing TradeNetwork feature.
