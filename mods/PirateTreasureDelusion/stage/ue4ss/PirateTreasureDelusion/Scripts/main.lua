@@ -1,5 +1,5 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.59-trigger-lifecycle"
+local MOD_VERSION = "v0.60-drunk-status-scout"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -80,6 +80,11 @@ local config = {
     MAX_STATUS_EFFECT_TEXT_OBJECTS = "1200",
     MAX_STATUS_EFFECT_TEXT_REPORTS = "40",
     MAX_STATUS_EFFECT_ROWS = "16",
+    DRUNK_STATUS_TEXT_FILTER = "drunk,drunken,intoxicated,intoxication,alcohol,rum,grog,ale,beer,wine,mead,tavern,booze,liquor,spirits,dizzy,dizziness,sway,blur,blurred,hallucination,hallucinations,delusion",
+    DRUNK_STATUS_PATH_FILTER = "effect,status,buff,stat,bonus,long,character,info,panel,screen",
+    MAX_DRUNK_STATUS_TEXT_OBJECTS = "1200",
+    MAX_DRUNK_STATUS_TEXT_REPORTS = "24",
+    MAX_DRUNK_STATUS_ROWS = "12",
     TRIGGER_TARGET_ID = "conquistador_helmet",
     TRIGGER_REQUIRE_FOR_PAINT = "true",
     TRIGGER_OBSERVATION_TTL_SECONDS = "60",
@@ -168,6 +173,15 @@ local runtime_state = {
     last_panel_reports = 0,
     last_effect_reports = 0,
     last_effect_rows = 0,
+    drunk_status_observed = false,
+    drunk_status_source = "not-run",
+    drunk_status_name = "",
+    drunk_status_description = "",
+    drunk_status_last_scan = "",
+    drunk_status_last_seen = "",
+    drunk_status_last_result = "not-run",
+    drunk_status_reports = 0,
+    drunk_status_rows = 0,
     trigger_target_id = "conquistador_helmet",
     trigger_observed = false,
     trigger_source = "not-run",
@@ -223,6 +237,17 @@ trigger_targets = {
         status_descriptions = "Damage resistance / Bulwark",
         evidence = "Agent item export plus v0.27/v0.29 Character Info status rows",
         mode = "active-gates-paint",
+    },
+    {
+        id = "drunk_consumable_status",
+        name = "Alcohol / drunk consumable status",
+        item_params = "<candidate-not-proven>",
+        item_tag = "<candidate-not-proven>",
+        slot_tag = "<consumable-status>",
+        status_names = "Drunk, intoxicated, alcohol, rum, grog, ale, beer, wine",
+        status_descriptions = "Alcohol/intoxication/hallucination movement or UI effects",
+        evidence = "project-contributor-input 2026-05-21: alcohol may briefly move UI; runtime status row not proven yet",
+        mode = "scout-only-not-gated",
     },
     {
         id = "ancient_peoples_mask",
@@ -394,6 +419,11 @@ local function load_config()
     config.MAX_STATUS_EFFECT_TEXT_OBJECTS = tonumber(config.MAX_STATUS_EFFECT_TEXT_OBJECTS) or 1200
     config.MAX_STATUS_EFFECT_TEXT_REPORTS = tonumber(config.MAX_STATUS_EFFECT_TEXT_REPORTS) or 40
     config.MAX_STATUS_EFFECT_ROWS = tonumber(config.MAX_STATUS_EFFECT_ROWS) or 16
+    config.DRUNK_STATUS_TEXT_PATTERNS = split_csv(config.DRUNK_STATUS_TEXT_FILTER, true)
+    config.DRUNK_STATUS_PATH_PATTERNS = split_csv(config.DRUNK_STATUS_PATH_FILTER, true)
+    config.MAX_DRUNK_STATUS_TEXT_OBJECTS = tonumber(config.MAX_DRUNK_STATUS_TEXT_OBJECTS) or 1200
+    config.MAX_DRUNK_STATUS_TEXT_REPORTS = tonumber(config.MAX_DRUNK_STATUS_TEXT_REPORTS) or 24
+    config.MAX_DRUNK_STATUS_ROWS = tonumber(config.MAX_DRUNK_STATUS_ROWS) or 12
     config.TRIGGER_TARGET_ID = trim(config.TRIGGER_TARGET_ID or "conquistador_helmet")
     if config.TRIGGER_TARGET_ID == "" then config.TRIGGER_TARGET_ID = "conquistador_helmet" end
     config.TRIGGER_REQUIRE_FOR_PAINT = tostring(config.TRIGGER_REQUIRE_FOR_PAINT or "false"):lower()
@@ -3664,6 +3694,111 @@ function observe_trigger_from_status_rows(rows, order)
     return false
 end
 
+function drunk_status_line()
+    return "drunk_status observed=" .. (runtime_state.drunk_status_observed and "true" or "false")
+        .. " source=" .. tostring(runtime_state.drunk_status_source ~= "" and runtime_state.drunk_status_source or "<none>")
+        .. " status=" .. tostring(runtime_state.drunk_status_name ~= "" and runtime_state.drunk_status_name or "<none>")
+        .. " description=" .. tostring(runtime_state.drunk_status_description ~= "" and runtime_state.drunk_status_description or "<none>")
+        .. " reports=" .. tostring(runtime_state.drunk_status_reports)
+        .. " rows=" .. tostring(runtime_state.drunk_status_rows)
+        .. " last_scan=" .. tostring(runtime_state.drunk_status_last_scan ~= "" and runtime_state.drunk_status_last_scan or "<none>")
+        .. " last_seen=" .. tostring(runtime_state.drunk_status_last_seen ~= "" and runtime_state.drunk_status_last_seen or "<none>")
+        .. " result=" .. tostring(runtime_state.drunk_status_last_result ~= "" and runtime_state.drunk_status_last_result or "<none>")
+        .. " gated_for_paint=false"
+end
+
+function print_drunk_status_rows(rows, order)
+    local printed = 0
+    print(string.format("%s ==== drunk status row scout begin rows=%d ====", LOG_PREFIX, #(order or {})))
+    for _, key in ipairs(order or {}) do
+        if printed >= config.MAX_DRUNK_STATUS_ROWS then break end
+        local row = rows and rows[key] or nil
+        if row then
+            local other = type(row.other) == "table" and table.concat(row.other, " ") or ""
+            local haystack = table.concat({
+                tostring(row.name or ""),
+                tostring(row.description or ""),
+                tostring(row.count or ""),
+                tostring(row.duration or ""),
+                other,
+            }, " "):lower()
+            local candidate = matches_any(haystack, config.DRUNK_STATUS_TEXT_PATTERNS)
+            if candidate then
+                printed = printed + 1
+                print(string.format(
+                    "%s       drunk-status-row %02d class=%s instance=%s name=%s description=%s count=%s duration=%s other=%s full=%s",
+                    LOG_PREFIX,
+                    printed,
+                    row.class_name or "<class>",
+                    row.instance_name or "<instance>",
+                    row.name ~= "" and row.name or "<none>",
+                    row.description ~= "" and row.description or "<none>",
+                    row.count ~= "" and row.count or "<none>",
+                    row.duration ~= "" and row.duration or "<none>",
+                    #row.other > 0 and truncate(table.concat(row.other, " | "), config.MAX_VALUE_LENGTH) or "<none>",
+                    row.full_root or key
+                ))
+            end
+        end
+    end
+    print(string.format("%s ==== drunk status row scout end reports=%d ====", LOG_PREFIX, printed))
+end
+
+function observe_drunk_status_from_rows(rows, order)
+    runtime_state.drunk_status_source = "status-effect-ui"
+    runtime_state.drunk_status_last_scan = os.date("%H:%M:%S")
+    runtime_state.drunk_status_observed = false
+    runtime_state.drunk_status_name = ""
+    runtime_state.drunk_status_description = ""
+    runtime_state.drunk_status_last_result = "not-found"
+
+    local best = nil
+    for index, key in ipairs(order or {}) do
+        if index > config.MAX_DRUNK_STATUS_ROWS then break end
+        local row = rows and rows[key] or nil
+        if row then
+            local other = type(row.other) == "table" and table.concat(row.other, " ") or ""
+            local name_text = tostring(row.name or "")
+            local description_text = tostring(row.description or "")
+            local all_text = table.concat({ name_text, description_text, tostring(row.count or ""), tostring(row.duration or ""), other }, " ")
+            local match = matches_any(all_text, config.DRUNK_STATUS_TEXT_PATTERNS)
+            if match then
+                local score = 10
+                if name_text ~= "" and matches_any(name_text, config.DRUNK_STATUS_TEXT_PATTERNS) then score = score + 20 end
+                if description_text ~= "" and matches_any(description_text, config.DRUNK_STATUS_TEXT_PATTERNS) then score = score + 10 end
+                if name_text ~= "" then score = score + 3 end
+                if description_text ~= "" then score = score + 1 end
+                if not best or score > best.score then
+                    best = {
+                        index = index,
+                        score = score,
+                        name = name_text,
+                        description = description_text,
+                    }
+                end
+            end
+        end
+    end
+
+    if best then
+        runtime_state.drunk_status_observed = true
+        runtime_state.drunk_status_name = best.name ~= "" and best.name or "<none>"
+        runtime_state.drunk_status_description = best.description ~= "" and best.description or "<none>"
+        runtime_state.drunk_status_last_seen = runtime_state.drunk_status_last_scan
+        runtime_state.drunk_status_last_result = "candidate"
+        log_info("drunk-status-candidate source=status-effect-ui observed=true row=" .. tostring(best.index)
+            .. " score=" .. tostring(best.score)
+            .. " status=" .. trigger_log_token(runtime_state.drunk_status_name)
+            .. " description=" .. trigger_log_token(runtime_state.drunk_status_description)
+            .. " gated_for_paint=false")
+        return true
+    end
+
+    log_info("drunk-status-candidate source=status-effect-ui observed=false rows=" .. tostring(#(order or {}))
+        .. " gated_for_paint=false")
+    return false
+end
+
 local function find_status_row_widget(row)
     if not row or not row.full_root then return nil end
     local instance_id = tostring(row.instance_name or row.full_root):match("(%d+)$")
@@ -3841,6 +3976,79 @@ local function scan_status_effect_ui()
         print(string.format("%s status-buff-widget-scout skipped reason=disabled-after-crash", LOG_PREFIX))
         log_info("status-buff-widget-scout skipped reason=disabled-after-crash")
     end
+end
+
+function scan_drunk_status_ui()
+    runtime_state.last_action = "drunk-status-scout"
+    runtime_state.last_result = "running"
+    log_info("drunk-status-ui-scout start version=" .. MOD_VERSION .. " gated_for_paint=false")
+    print(string.format("%s ==== drunk status ui scout begin command=ptd_drunk ====", LOG_PREFIX))
+
+    local total_reports = 0
+    local seen = {}
+    local rows = {}
+    local row_order = {}
+    for _, class_name in ipairs(config.STATUS_EFFECT_TEXT_CLASS_LIST or {}) do
+        if total_reports >= config.MAX_DRUNK_STATUS_TEXT_REPORTS then break end
+        local ok_find, objects = pcall(FindAllOf, class_name)
+        local scanned = 0
+        local matched = 0
+        if ok_find and objects then
+            for _, obj in ipairs(objects) do
+                if total_reports >= config.MAX_DRUNK_STATUS_TEXT_REPORTS then break end
+                scanned = scanned + 1
+                if scanned > config.MAX_DRUNK_STATUS_TEXT_OBJECTS then break end
+                if is_live_object(obj) then
+                    local fname = safe_fname(obj) or ""
+                    local fullname = safe_fullname(obj) or ""
+                    local klass = safe_class_name(obj) or class_name
+                    local values = collect_text_values(obj)
+                    local text = text_signature(values)
+                    local lower_text = text:lower()
+                    local path_haystack = table.concat({ class_name, klass, fname, fullname }, " "):lower()
+                    local text_match = matches_any(lower_text, config.DRUNK_STATUS_TEXT_PATTERNS)
+                    local path_match = matches_any(path_haystack, config.DRUNK_STATUS_PATH_PATTERNS)
+                    local key = tostring(fname) .. "|" .. tostring(fullname) .. "|" .. tostring(text)
+                    local row_key, row_class, row_instance = status_effect_row_key(fullname)
+                    if row_key then
+                        local row = ensure_status_effect_row(rows, row_order, row_key, row_class, row_instance, row_key)
+                        add_status_effect_row_text(row, fname, text)
+                    end
+                    if text_match and path_match and not seen[key] then
+                        seen[key] = true
+                        matched = matched + 1
+                        total_reports = total_reports + 1
+                        print(string.format(
+                            "%s       drunk-status-ui-text %02d class_query=%s class=%s name=%s text=%s full=%s",
+                            LOG_PREFIX,
+                            total_reports,
+                            class_name,
+                            klass,
+                            fname ~= "" and fname or "<name>",
+                            truncate(text, config.MAX_VALUE_LENGTH),
+                            fullname ~= "" and fullname or "<full>"
+                        ))
+                    end
+                end
+            end
+        end
+        log_info(string.format("drunk-status-ui-class class=%s scanned=%d matched=%d reports=%d", class_name, scanned, matched, total_reports))
+    end
+
+    runtime_state.drunk_status_reports = total_reports
+    runtime_state.drunk_status_rows = #row_order
+    local observed = observe_drunk_status_from_rows(rows, row_order)
+    runtime_state.last_result = "drunk_reports=" .. tostring(total_reports)
+        .. " rows=" .. tostring(#row_order)
+        .. " candidate=" .. (observed and "observed" or "not-found")
+    runtime_state.last_scan_time = os.date("%H:%M:%S")
+    print_drunk_status_rows(rows, row_order)
+    print(string.format("%s drunk-status-scout gate untouched; ptd drunk does not allow paint", LOG_PREFIX))
+    log_info("drunk-status-scout complete reports=" .. tostring(total_reports)
+        .. " rows=" .. tostring(#row_order)
+        .. " candidate=" .. (observed and "observed" or "not-found")
+        .. " paint_gate_unchanged=true")
+    print(string.format("%s ==== drunk status ui scout end reports=%d rows=%d candidate=%s ====", LOG_PREFIX, total_reports, #row_order, observed and "observed" or "not-found"))
 end
 
 local function scan_ui_candidates(expected_target)
@@ -4025,6 +4233,7 @@ local function status_lines()
         trigger_status_line(),
         trigger_freshness_line(),
         helmet_identity_line(),
+        drunk_status_line(),
         paint_gate_line(),
         "dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status)
             .. " last_id=" .. tostring(runtime_state.last_dashboard_command_id ~= "" and runtime_state.last_dashboard_command_id or "<none>")
@@ -4305,6 +4514,7 @@ local function console_help(output_device)
     console_log(output_device, "ptd triggers  - show trigger targets, freshness, gate state, and last observed status row")
     console_log(output_device, "ptd helm      - disabled after v0.57 crash; logs a disabled marker only")
     console_log(output_device, "ptd effects   - manual trigger prep; shallow Character Info effects scout")
+    console_log(output_device, "ptd drunk     - scout alcohol/drunk status UI; does not allow paint")
     console_log(output_device, "ptd piastre   - current low-impact Piastre tooltip watch; stops after first paint")
     console_log(output_device, "ptd guinea    - matching Guinea control watch; stops after first paint")
     console_log(output_device, "ptd handoff   - print status plus Workbench handoff markers")
@@ -4319,7 +4529,7 @@ local function console_help(output_device)
     console_log(output_device, "ptd config    - show key safety settings")
     console_log(output_device, "ptd safe      - show mutation/safety switches")
     console_log(output_device, "ptd stop      - stop the treasure hunt watch")
-    console_log(output_device, "Aliases still accepted: ptd now, ptd next, ptd awesome, ptd currencies, ptd coins, ptd wallet, ptd targets, ptd evidence")
+    console_log(output_device, "Aliases still accepted: ptd now, ptd next, ptd awesome, ptd alcohol, ptd drink, ptd currencies, ptd coins, ptd wallet, ptd targets, ptd evidence")
     console_log(output_device, "Lab-only/manual scouts:")
     console_log(output_device, "ptd paint     - same as F4; requires observed Conquistador trigger by default")
     console_log(output_device, "ptd hunt      - broad Piastre/Guinea watch; prefer ptd piastre for current smoke")
@@ -4340,15 +4550,16 @@ local function console_goal_lines()
         "2. Label the run with ptd session <short-test-name>; use ptd session <short-test-name> reset when a clean gate matters.",
         "3. Use ptd triggers to review the current Conquistador trigger registry and 60-second freshness before testing.",
         "4. Do not run the old direct helmet property scout; ptd helm now records disabled-after-crash only.",
-        "5. Open Character Info and use ptd effects only for the proven status/effect route; this can visibly stall the UI, and its observation expires after 60 seconds.",
-        "6. Hover Piastre and use ptd piastre only when confirming the already-proven low-impact tooltip watch; it stops after the first successful paint by default.",
-        "7. Use ptd guinea only as the matching currency control, and ptd hunt only for a deliberate broad Piastre/Guinea lab pass.",
-        "8. Keep longer watch behavior as lab-only by changing TREASURE_HUNT_STOP_AFTER_PAINT=false deliberately.",
-        "9. Use ptd currency when you need the save-facing item path and safety map behind the display-only route.",
-        "10. Use ptd research when you need the static UI/equipment/status targets behind the current route.",
-        "11. For long inventory/equipment holds, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up separately.",
-        "12. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
-        "Decision gate: v0.57.1 retires the direct helmet property walk after a crash and keeps paint gated on the proven status/effect signal.",
+        "5. For v0.60, drink/use one alcohol candidate, open Character Info effects, run ptd drunk, and record whether an alcohol/drunk status row exists.",
+        "6. Open Character Info and use ptd effects only for the already-proven Conquistador status/effect route; this can visibly stall the UI, and its observation expires after 60 seconds.",
+        "7. Hover Piastre and use ptd piastre only when confirming the already-proven low-impact tooltip watch; it stops after the first successful paint by default.",
+        "8. Use ptd guinea only as the matching currency control, and ptd hunt only for a deliberate broad Piastre/Guinea lab pass.",
+        "9. Keep longer watch behavior as lab-only by changing TREASURE_HUNT_STOP_AFTER_PAINT=false deliberately.",
+        "10. Use ptd currency when you need the save-facing item path and safety map behind the display-only route.",
+        "11. Use ptd research when you need the static UI/equipment/status targets behind the current route.",
+        "12. For long inventory/equipment holds, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up separately.",
+        "13. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
+        "Decision gate: v0.60 adds a drunk/consumable status scout, but it is not connected to the paint gate until runtime evidence proves a stable low-impact signal.",
     }
     if enabled_mods.WR_EveryShipIsAWhale then
         lines[#lines + 1] = "Loaded companion goal: Every ship is a Whale - as host, press F9 before the final boarding crew kill and look for ARMED, piastre-tracking, REWARD-DETECTED, and grant-success."
@@ -4384,6 +4595,7 @@ local function research_lines()
         "Status targets remain WBP_CharacterStats_ScreenBig_C, WBP_CharacterBuff_C, WBP_CharacterBuffDescription_C, and ST_CharacterBuff",
         "Trigger target: Conquistador's Helmet itemParams /R5BusinessRules/InventoryItems/Equipments/Armor/DA_EID_Armor_Conquistador_Base_Head.DA_EID_Armor_Conquistador_Base_Head",
         "Trigger status evidence: v0.27/v0.29 Character Info rows showed Conquistador, Bulwark, and 15% damage resistance text.",
+        "Drunk/consumable status evidence: v0.60 ptd drunk is scout-only and looks for alcohol/intoxication status rows after a candidate drink is used; it does not refresh the paint gate.",
         "Safe next proof: do not use direct equipment property walks; use the status/effect route for paint and investigate helmet-only detection from static/UI evidence first.",
     }
 end
@@ -4437,6 +4649,7 @@ function trigger_lines()
         "Current observation: " .. trigger_status_line(),
         "Freshness: " .. trigger_freshness_line(),
         "Direct helmet identity: " .. helmet_identity_line(),
+        "Drunk consumable scout: " .. drunk_status_line(),
         "Gating: " .. paint_gate_line(),
     }
     for _, item in ipairs(trigger_targets) do
@@ -4527,6 +4740,7 @@ local function cockpit_lines()
         "Trigger: " .. trigger_status_line(),
         "Trigger freshness: " .. trigger_freshness_line(),
         "Helmet identity: " .. helmet_identity_line(),
+        "Drunk status: " .. drunk_status_line(),
         "Paint gate: " .. paint_gate_line(),
         "Research route: WBP_Tooltip_Item_C txt_ItemName -> txt_Amount; run ptd research for static targets.",
         "Dashboard bridge: " .. tostring(runtime_state.dashboard_bridge_status)
@@ -4563,6 +4777,13 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "skip ptd panel unless we deliberately start a new UI-only equipment evidence pass")
     else
         append_cockpit_step(lines, step, "ptd mark panel_ok")
+    end
+    if runtime_state.drunk_status_last_result == "not-run" then
+        append_cockpit_step(lines, step, "for v0.60 alcohol route: drink the candidate, open Character Info effects, then ptd drunk")
+    elseif runtime_state.drunk_status_observed then
+        append_cockpit_step(lines, step, "ptd mark drunk_candidate_seen")
+    else
+        append_cockpit_step(lines, step, "ptd mark drunk_candidate_missing")
     end
     if tonumber(runtime_state.last_effect_rows or 0) <= 0 and tonumber(runtime_state.last_effect_reports or 0) <= 0 then
             append_cockpit_step(lines, step, "optional comparison: open Character Info effects, then ptd effects once; the observation expires after 60 seconds")
@@ -4605,6 +4826,7 @@ local function console_cockpit(output_device)
         trigger_age_seconds = tostring(age ~= nil and age or ""),
         trigger_expires_in = tostring(expires_in ~= nil and expires_in or ""),
         helmet_identity_observed = runtime_state.helmet_identity_observed and "true" or "false",
+        drunk_status_observed = runtime_state.drunk_status_observed and "true" or "false",
         tooltip_matches = runtime_state.last_target_matches,
     })
 end
@@ -4640,6 +4862,10 @@ local function console_config(output_device)
         .. " target_filter=" .. tostring(config.HELMET_IDENTITY_TARGET_FILTER)
         .. " max_candidates=" .. tostring(config.MAX_HELMET_IDENTITY_CANDIDATES)
         .. " gated_for_paint=false")
+    console_log(output_device, "drunk_status_scout_filters=" .. tostring(config.DRUNK_STATUS_TEXT_FILTER)
+        .. " reports_cap=" .. tostring(config.MAX_DRUNK_STATUS_TEXT_REPORTS)
+        .. " rows_cap=" .. tostring(config.MAX_DRUNK_STATUS_ROWS)
+        .. " gated_for_paint=false")
     console_log(output_device, paint_gate_line())
     console_log(output_device, "console_command=" .. tostring(config.CONSOLE_COMMAND)
         .. " status_key=" .. tostring(config.CONSOLE_STATUS_KEY))
@@ -4664,6 +4890,8 @@ local function console_safe(output_device)
     console_log(output_device, "helmet_identity_scout=" .. tostring(bool_enabled(config.ENABLE_HELMET_IDENTITY_SCOUT) and "enabled" or "disabled-after-crash")
         .. " observed=" .. tostring(runtime_state.helmet_identity_observed)
         .. " gated_for_paint=false")
+    console_log(output_device, "drunk_status_scout=manual-only observed=" .. tostring(runtime_state.drunk_status_observed)
+        .. " gated_for_paint=false")
     console_event("safe", {
         startup_scan = "false",
         inventory_mutation = "false",
@@ -4674,6 +4902,7 @@ local function console_safe(output_device)
         trigger_observed = runtime_state.trigger_observed and "true" or "false",
         trigger_freshness = trigger_freshness_state(),
         helmet_identity_observed = runtime_state.helmet_identity_observed and "true" or "false",
+        drunk_status_observed = runtime_state.drunk_status_observed and "true" or "false",
         effects_row_fields = config.ENABLE_STATUS_ROW_FIELD_SCOUT,
         effects_buff_widgets = config.ENABLE_STATUS_BUFF_WIDGET_SCOUT,
         effects_struct_probe = config.ENABLE_STATUS_STRUCT_PROBE,
@@ -4685,11 +4914,11 @@ local function console_route(output_device)
         "Recommended PTD evidence route:",
         "1. ptd ping",
         "2. ptd cockpit",
-        "3. ptd session ptd_v059_trigger_lifecycle reset",
-        "4. Do not rerun ptd helm for evidence; it is disabled after the v0.57 crash.",
-        "5. Use ptd triggers to review the current gate state, freshness, age, and expires_in.",
-        "6. If continuing the proven route, open Character Info and run ptd effects once, then ptd triggers before the 60-second observation expires.",
-        "7. Only after trigger_ok: hover Piastre or Guinea, then use ptd piastre or ptd guinea.",
+        "3. ptd session ptd_v060_drunk_scout reset",
+        "4. Drink/use one alcohol candidate, open Character Info effects, then run ptd drunk.",
+        "5. Do not run ptd effects for this scout unless you deliberately switch to the older Conquistador comparison route.",
+        "6. Use ptd triggers to confirm the paint gate stayed blocked unless you separately refreshed the proven trigger.",
+        "7. If ptd drunk finds a candidate, mark drunk_candidate_seen; otherwise mark drunk_candidate_missing.",
         "8. ptd cockpit",
         "9. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
         "Already proven route: hover Piastre, ptd piastre, one successful tooltip paint, then disarm reason=painted",
@@ -4723,13 +4952,14 @@ local function console_handoff(output_device)
         log_info("console-triggers " .. line)
     end
     log_info("console-helmet " .. helmet_identity_line())
+    log_info("console-drunk " .. drunk_status_line())
     log_info("console-handoff session=" .. console_token(runtime_state.session_label)
         .. " last_command_id=" .. console_token(runtime_state.last_command_id)
         .. " last_action=" .. console_token(runtime_state.last_action)
         .. " last_result=" .. console_token(runtime_state.last_result)
         .. " paint_gate=" .. console_token(runtime_state.last_paint_gate)
         .. " last_mark=" .. console_token(runtime_state.last_mark))
-    log_info("console-handoff focus=ptd_console route status equipment panel effects triggers paint errors crashes")
+    log_info("console-handoff focus=ptd_console route status equipment panel effects drunk triggers paint errors crashes")
     console_event("handoff", { result = "ready" })
 end
 
@@ -4784,6 +5014,8 @@ local function handle_console_command(full_command, params, output_device)
         end
     elseif command == "helm" or command == "helmet" or command == "head" then
         run_console_action(output_device, "helmet-identity", scan_helmet_identity)
+    elseif command == "drunk" or command == "alcohol" or command == "drink" or command == "booze" then
+        run_console_action(output_device, "drunk-status", scan_drunk_status_ui)
     elseif command == "route" or command == "plan" then
         console_route(output_device)
     elseif command == "session" then
@@ -4868,6 +5100,10 @@ local dashboard_allowed_commands = {
     helm = true,
     helmet = true,
     head = true,
+    drunk = true,
+    alcohol = true,
+    drink = true,
+    booze = true,
     hunt = true,
     piastre = true,
     piastres = true,
@@ -5134,7 +5370,7 @@ local function start_dashboard_bridge()
     log_info("dashboard-bridge watching command_file=" .. runtime_state.dashboard_command_file
         .. " ack_file=" .. runtime_state.dashboard_ack_file
         .. " poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS)
-        .. " allowed=help,ping,cockpit,goals,research,currency,triggers,reset,helm,helmet,hunt,piastre,guinea,stop,paint,equipment,panel,effects,classes,route,session,mark,handoff,status,config,safe")
+        .. " allowed=help,ping,cockpit,goals,research,currency,triggers,reset,helm,helmet,drunk,alcohol,drink,hunt,piastre,guinea,stop,paint,equipment,panel,effects,classes,route,session,mark,handoff,status,config,safe")
     schedule_dashboard_bridge_poll(config.DASHBOARD_COMMAND_POLL_MS)
 end
 
@@ -5244,6 +5480,8 @@ log_info("loaded-safety startup_scan=false inventory_mutation=false focused_equi
     .. " trigger_target=" .. tostring(config.TRIGGER_TARGET_ID)
     .. " trigger_require_for_paint=" .. tostring(config.TRIGGER_REQUIRE_FOR_PAINT)
     .. " trigger_observation_ttl_seconds=" .. tostring(config.TRIGGER_OBSERVATION_TTL_SECONDS)
+    .. " drunk_status_scout=manual-only"
+    .. " drunk_status_gated_for_paint=false"
     .. " trigger_registry=true")
 log_info("loaded-ui equipment_panel_widget_tree=true status_effect_ui=true"
     .. " status_row_field_scout=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT)

@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.60-drunk-status-scout - 2026-05-21
+
+- Added `ptd drunk` / `ptd alcohol` / `ptd drink` as a manual scout for
+  alcohol, drunk, intoxication, dizziness, blur, and hallucination status UI
+  evidence after using an in-game drink candidate.
+- Kept the drunk/consumable route scout-only: it records `drunk-status-*`
+  markers, does not refresh trigger evidence, and does not allow tooltip paint.
+- Updated cockpit, status, config, safety, route, goals, handoff, Workbench
+  handoff patterns, and dashboard command lists so the v0.60 alcohol route is
+  visible before testing.
+- Preserved the v0.59 60-second Conquistador trigger lifecycle, v0.56
+  stop-after-first-paint behavior, v0.58 connected lore state support, disabled
+  direct helmet scout, disabled icon-count badge painter, and no-inventory-write
+  posture.
+
 ## v0.59-trigger-lifecycle - 2026-05-21
 
 - Added trigger lifecycle safety before new worn-item or consumable trigger work.

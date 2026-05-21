@@ -2,7 +2,7 @@
 
 Pirate Treasure Delusion is a UE4SS Lua runtime tool for Windrose.
 
-Current workbench build: `v0.59-trigger-lifecycle`
+Current workbench build: `v0.60-drunk-status-scout`
 
 ## Purpose
 
@@ -48,6 +48,12 @@ volatile trigger evidence without restarting Windrose, and `ptd cockpit` /
 `age_seconds` and `expires_in`. `ptd session <label> reset` labels a run and
 starts from a clean trigger gate.
 
+`v0.60` starts the drunk/consumable trigger route as a scout only. `ptd drunk`,
+`ptd alcohol`, and `ptd drink` look for alcohol/intoxication status rows after
+the player uses an in-game drink and opens Character Info effects. This command
+does not refresh trigger evidence, does not allow coin paint, and does not run
+automatically during normal play.
+
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
 still a backlog item until it is found in exported item data.
@@ -88,6 +94,7 @@ Current smoke-test commands:
 - `ptd triggers`: show the trigger registry, trigger freshness, paint gate state, and last observed Character Info status signal.
 - `ptd helm`: disabled after the v0.57 crash; logs a `disabled-after-crash` marker only.
 - `ptd effects`: manual trigger prep; safe shallow Character Info effects scout. Use once when trigger evidence needs refreshing.
+- `ptd drunk`: scout alcohol/drunk status UI after using a drink. It does not allow paint.
 - `ptd piastre`: current low-impact Piastre tooltip watch. It should stop after the first successful tooltip paint.
 - `ptd guinea`: matching Guinea control watch. It should also stop after the first successful tooltip paint.
 - `ptd handoff`: print compact status and Workbench handoff markers after a test.
@@ -117,7 +124,7 @@ The PTD command bridge can execute allowlisted commands once a Workbench bridge
 profile queues them. The current in-game PTD bridge allowlist accepts `ping`,
 `status`, `cockpit`, `goals`, `research`, `currency`, `triggers`, `reset`, `helm`,
 `helmet`, `hunt`, `piastre`, `guinea`, `stop`, `paint`, `equipment`, `panel`,
-`effects`, `classes`, `route`, `session`, `mark`, `handoff`, `config`, and
+`effects`, `drunk`, `alcohol`, `drink`, `classes`, `route`, `session`, `mark`, `handoff`, `config`, and
 `safe`. The shared Workbench dashboard command list keeps the current safe
 status/effect and tooltip route first; the old v0.57 direct helmet command is
 kept only as a disabled crash-evidence marker.
@@ -130,28 +137,30 @@ Bridge profile summary:
 - Ack file: `Scripts/dashboard-command-ack.txt`
 - Access tiers: `read-only` for status/session/mark/handoff/config/safe, `scout` for bounded reports and gated display-only tooltip paint, and no `server-risk` commands.
 - Mobile-safe commands: status/cockpit/goals/research/currency/route/session/mark/handoff/config/safe plus bounded read-only scout reports.
-- Current watched smoke actions: `ptd effects` when refreshing trigger evidence, then `ptd piastre` or `ptd guinea` while the matching tooltip is open.
+- Current watched smoke actions: `ptd drunk` for the v0.60 alcohol status scout, or `ptd effects` only when deliberately refreshing the already-proven Conquistador trigger evidence, then `ptd piastre` or `ptd guinea` while the matching tooltip is open.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and F4/F5/F6/F7 scout equivalents when you are actively watching the game. F8/`ptd classes` is deep diagnostic only.
 
-Current testing focus: verify v0.59 trigger lifecycle behavior before adding a
-new worn-item or consumable trigger. A fresh or reset gate should block paint;
-an allowed status/effect observation should become stale after 60 seconds; and
-`ptd helm` should remain a disabled-after-crash marker only. Use `ptd effects`
-only in a separate deliberate allowed route, because it can visibly stall the
-UI. End with `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
+Current testing focus: scout whether in-game alcohol creates a stable visible
+drunk/intoxication status row. `ptd drunk` is manual and diagnostic; it must not
+allow paint or become automatic gameplay behavior. Use `ptd effects` only in a
+separate deliberate Conquistador comparison route, because it can visibly stall
+the UI. End with `ptd handoff`, then use Workbench Logs > Copy + Prepare
+Analysis.
 
 ## Test Flow
 
 1. Confirm the current staged build is installed and restart Windrose.
 2. Start the optional CPU/memory watcher if this is a gameplay-impact pass:
-   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v059_trigger_lifecycle -DurationSeconds 360`.
+   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v060_drunk_scout -DurationSeconds 360`.
 3. Run `ptd ping`, then `ptd cockpit`.
-4. Run `ptd session ptd_v059_trigger_lifecycle reset`.
-5. Run `ptd triggers` and confirm freshness is `missing` and the paint gate is blocked.
-6. Hover Piastre and run `ptd piastre`; expected result is `blocked-trigger-gate`.
-7. For the allowed route only, open Character Info, run `ptd effects`, then `ptd triggers`; freshness should be `fresh` with `expires_in` near 60.
-8. Wait more than 60 seconds, run `ptd triggers`, hover Piastre, and run `ptd piastre`; expected result is blocked with `reason=trigger-stale`.
-9. Run `ptd reset`, `ptd triggers`, and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
+4. Run `ptd session ptd_v060_drunk_scout reset`.
+5. Use one alcohol/drink candidate in-game.
+6. Open Character Info effects/status and run `ptd drunk`.
+7. Run `ptd triggers` and confirm the paint gate stayed blocked unless the
+   Conquistador route was deliberately refreshed separately.
+8. If a candidate appears, run `ptd mark drunk_candidate_seen`; otherwise run
+   `ptd mark drunk_candidate_missing`.
+9. Run `ptd cockpit` and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
 
 Current evidence gate:
 
@@ -202,6 +211,9 @@ Current evidence gate:
 - v0.59 implementation note: the status/effect trigger is volatile. A positive
   observation expires after 60 seconds, `ptd reset` clears it immediately, and
   stale observations block paint with `reason=trigger-stale`.
+- v0.60 implementation note: `ptd drunk` is a scout-only alcohol/consumable
+  status route. It records `drunk-status-*` evidence, leaves the paint gate
+  untouched, and remains manual until a stable low-impact signal is proven.
 - v0.58 test note: the connected Whale direct-message bridge is now
   runtime-confirmed. Whale v011 wrote `CurrencyLoreMarketState.txt`; PTD used
   `pool=direct-market-state` to paint the Piastre tooltip with
