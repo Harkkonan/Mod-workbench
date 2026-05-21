@@ -1,6 +1,6 @@
 # Windrose Mod Manifest Schema
 
-Last updated: 2026-05-18
+Last updated: 2026-05-21
 
 Purpose: define the proposed `mod.json` metadata file for every Windrose Mod Workbench generated or imported mod.
 
@@ -113,6 +113,29 @@ Use `_analysis/windrose-compatibility-matrix.md` for project-wide engine, packag
     "level": "unknown",
     "reasons": [],
     "backupRequired": false
+  },
+  "runtimeSafety": {
+    "safeModeDefault": true,
+    "startupMutation": false,
+    "startupLoops": false,
+    "manualActivationOnly": true,
+    "broadDiscoveryDefault": false,
+    "scanCaps": {
+      "objectLimit": 200,
+      "outputLimit": 80,
+      "recursionDepth": 2,
+      "cooldownMs": 1000
+    },
+    "protectedCalls": true,
+    "nilGuards": true,
+    "killSwitch": {
+      "hotkey": "F7",
+      "command": "mod safe",
+      "marker": "disabled"
+    },
+    "stableMarkers": ["loaded", "begin", "end", "warning", "disabled"],
+    "retiredUnsafeScans": ["DumpAllActors"],
+    "mobileMutationAllowed": false
   },
   "sourceAssets": [
     {
@@ -279,6 +302,26 @@ Use `_analysis/windrose-compatibility-matrix.md` for project-wide engine, packag
 - Suggested `level` values: `none-known`, `low`, `medium`, `high`, `unknown`.
 - Use `backupRequired: true` when testing could affect saves or worlds.
 
+`runtimeSafety`
+
+- Recommended for every UE4SS/runtime-shaped manifest and required before sharing a runtime scout or gameplay-changing runtime tool.
+- This block is a structured promise that the Workbench Release Gate can check. It does not replace source inspection or session evidence.
+- Suggested fields:
+  - `safeModeDefault`: `true` when the first boot is conservative.
+  - `startupMutation`: `false` when writes/apply passes require an explicit command or hotkey.
+  - `startupLoops`: `false` when repeated loops/timers are not active at startup.
+  - `manualActivationOnly`: `true` when risky features require a direct local action.
+  - `broadDiscoveryDefault`: `false` when broad/deep scans are disabled by default.
+  - `scanCaps`: object limits, output limits, recursion depth, cooldowns, and other budgets.
+  - `protectedCalls`: `true` when risky reads/calls are wrapped with `pcall`, `xpcall`, or equivalent guards where practical.
+  - `nilGuards`: `true` when stale userdata, missing objects, missing functions, and missing fields are normal handled outcomes.
+  - `killSwitch`: hotkey, console command, dashboard command, and/or marker used to disable risky behavior while the game is running.
+  - `stableMarkers`: loaded, begin, end, warning, disabled, handoff, or other searchable log markers.
+  - `retiredUnsafeScans`: known crash-prone scan shapes that must not be re-enabled casually.
+  - `mobileMutationAllowed`: normally `false`; Mobile/LAN should expose only read-only or explicitly bounded scout commands.
+- If a `variants[]` or `runtimeTargets[]` entry has its own runtime safety profile, it may use `safety` or `runtimeSafety` with the same fields. The top-level `runtimeSafety` should describe the package-wide default.
+- Release Gate treats contradictions as warnings or blockers. For example, `runtimeSafety.safeModeDefault=true` does not hide a `config.txt` that turns safe mode off.
+
 `sourceAssets`
 
 - Recommended for pak mods.
@@ -327,6 +370,7 @@ A manifest is valid when:
 - item/decor/build/menu mods state their entry behavior when applicable
 - save-risk mods include risk level, reason, and backup requirement
 - bridge-enabled mods declare command access tiers and keep Mobile/LAN free of mutating or server-risk commands
+- runtime-shaped mods declare `runtimeSafety` safe-mode, startup-mutation, cap, guard, marker, kill-switch, retired-scan, and Mobile/LAN mutation promises
 - source assets are listed for cooked asset overrides
 - uninstall strategy is explicit
 - known game version or test date is recorded

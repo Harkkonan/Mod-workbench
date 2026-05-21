@@ -526,6 +526,24 @@ function validateManifest(manifestInfo, root) {
   if (manifest.confidence && !["candidate", "linked", "runtime-confirmed", "mod-proven"].includes(manifest.confidence)) add("warning", `Unknown confidence value '${manifest.confidence}'.`);
   if (manifest.releaseChannel === "stable" && manifest.confidence !== "mod-proven") add("warning", "Stable releases should have confidence=mod-proven.");
 
+  const runtimeSafetyRecords = runtimeSafetyPromiseRecords(manifest);
+  const manifestLooksRuntime = /ue4ss|runtime|hybrid/i.test(String(manifest.modType || manifest.summary || "")) || collectBridgeSourceObjects(manifest).length;
+  if (manifestLooksRuntime && !runtimeSafetyRecords.length) {
+    add("warning", "Runtime-shaped manifests should declare an explicit runtimeSafety block with safe-mode, startup-mutation, cap, guard, marker, kill-switch, and retired-scan promises.");
+  }
+  for (const record of runtimeSafetyRecords) {
+    const safeModeDefault = runtimeSafetyBoolean([record], ["safeModeDefault", "safeMode"]);
+    const startupMutation = runtimeSafetyBoolean([record], ["startupMutation", "startupWrites", "applyOnStartup"]);
+    const broadDiscoveryDefault = runtimeSafetyBoolean([record], ["broadDiscoveryDefault", "broadScansDefault", "deepDiscoveryDefault"]);
+    const mobileMutationAllowed = runtimeSafetyBoolean([record], ["mobileMutationAllowed", "mobileLanMutationCommandsAllowed"]);
+    const killSwitch = runtimeSafetyKillSwitch([record]);
+    if (safeModeDefault === false) add("warning", `${record.scope} runtimeSafety.safeModeDefault is false. First boot should stay conservative.`);
+    if (startupMutation === true) add("warning", `${record.scope} runtimeSafety.startupMutation is true. Release-shaped runtime tools should boot report-only/manual.`);
+    if (broadDiscoveryDefault === true) add("warning", `${record.scope} runtimeSafety broad discovery is enabled by default.`);
+    if (mobileMutationAllowed === true) add("error", `${record.scope} runtimeSafety allows mobile/LAN mutation. Mobile access must stay read-only or bounded scout only.`);
+    if (killSwitch && String(killSwitch).toUpperCase() === `F${12}`) add("error", `${record.scope} runtimeSafety killSwitch uses F12; F12 is reserved for Steam screenshots.`);
+  }
+
   const bridgeSources = collectBridgeSourceObjects(manifest);
   for (const source of bridgeSources) {
     const hasCommandList = [
@@ -862,6 +880,142 @@ function releaseGateRuntimeLevel(channel, stableLevel = "error", scoutLevel = "w
   return labLevel;
 }
 
+function runtimeSafetyPromiseRecords(manifest) {
+  const records = [];
+  const add = (scope, value) => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return;
+    records.push({ scope, value });
+  };
+  add("manifest", manifest?.runtimeSafety);
+  add("manifest", manifest?.safety);
+  const variants = manifest?.variants;
+  if (Array.isArray(variants)) {
+    for (const variant of variants) {
+      const name = variant?.id || variant?.name || variant?.runtimeModName || variant?.consoleCommand || `variant-${records.length + 1}`;
+      add(`variant ${name}`, variant?.runtimeSafety);
+      add(`variant ${name}`, variant?.safety);
+    }
+  } else if (variants && typeof variants === "object") {
+    add("variants", variants.runtimeSafety);
+    add("variants", variants.safety);
+  }
+  if (Array.isArray(manifest?.runtimeTargets)) {
+    for (const target of manifest.runtimeTargets) {
+      const name = target?.id || target?.name || target?.runtimeModName || target?.consoleCommand || `runtime-target-${records.length + 1}`;
+      add(`runtime target ${name}`, target?.runtimeSafety);
+      add(`runtime target ${name}`, target?.safety);
+    }
+  }
+  return records;
+}
+
+function runtimeSafetyValue(records, keys) {
+  for (const record of records || []) {
+    for (const key of keys) {
+      if (record?.value && Object.prototype.hasOwnProperty.call(record.value, key)) return record.value[key];
+    }
+  }
+  return undefined;
+}
+
+function runtimeSafetyBoolean(records, keys) {
+  const value = runtimeSafetyValue(records, keys);
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value !== 0;
+  const textValue = String(value ?? "").trim().toLowerCase();
+  if (!textValue) return undefined;
+  if (/^(true|yes|on|enabled|1)$/.test(textValue)) return true;
+  if (/^(false|no|off|disabled|0|none)$/.test(textValue)) return false;
+  if (/\b(true|yes|on|enabled)\b/.test(textValue) && !/\b(false|no|off|disabled)\b/.test(textValue)) return true;
+  if (/\b(false|no|off|disabled|manual-only|manual only|report-only|read-only)\b/.test(textValue)) return false;
+  return undefined;
+}
+
+function runtimeSafetyList(records, keys) {
+  const value = runtimeSafetyValue(records, keys);
+  if (Array.isArray(value)) return value.map((item) => String(item || "").trim()).filter(Boolean);
+  if (typeof value === "string") return value.split(/[\r\n,;]+/).map((item) => item.trim()).filter(Boolean);
+  return [];
+}
+
+function runtimeSafetyKillSwitch(records) {
+  const value = runtimeSafetyValue(records, ["killSwitch", "killSwitchHotkey", "disableHotkey"]);
+  if (!value) return "";
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "object") return String(value.hotkey || value.key || value.command || value.marker || "").trim();
+  return String(value).trim();
+}
+
+function runtimeSafetyHasCaps(records) {
+  const value = runtimeSafetyValue(records, ["scanCaps", "caps", "limits", "budgets"]);
+  if (value && typeof value === "object") return Object.keys(value).length > 0;
+  return runtimeSafetyList(records, ["scanCaps", "caps", "limits", "budgets"]).length > 0;
+}
+
+function runtimeSafetyPromiseFindings(records, channel, riskyRuntime, broadDiscovery, mutationSurface, loopsOrHooks) {
+  const findings = [];
+  const add = (level, message, extra = {}) => addReleaseGateItem(findings, level, "runtime-safety", message, extra);
+  const safeModeDefault = runtimeSafetyBoolean(records, ["safeModeDefault", "safeMode"]);
+  const startupMutation = runtimeSafetyBoolean(records, ["startupMutation", "startupWrites", "applyOnStartup"]);
+  const startupLoops = runtimeSafetyBoolean(records, ["startupLoops", "repeatedLoopsDefault", "loopsDefault", "timersDefault"]);
+  const manualOnly = runtimeSafetyBoolean(records, ["manualActivationOnly", "manualHotkeysOnly", "manualCommandsOnly"]);
+  const broadDiscoveryDefault = runtimeSafetyBoolean(records, ["broadDiscoveryDefault", "broadScansDefault", "deepDiscoveryDefault"]);
+  const protectedCalls = runtimeSafetyBoolean(records, ["protectedCalls", "pcall", "xpcall"]);
+  const nilGuards = runtimeSafetyBoolean(records, ["nilGuards", "missingFieldGuards", "staleObjectGuards", "guardedReads"]);
+  const mobileMutationAllowed = runtimeSafetyBoolean(records, ["mobileMutationAllowed", "mobileLanMutationCommandsAllowed"]);
+  const inventoryMutation = runtimeSafetyBoolean(records, ["inventoryMutation", "saveMutation", "economyMutation", "currencyMutation"]);
+  const killSwitch = runtimeSafetyKillSwitch(records);
+  const capsPresent = runtimeSafetyHasCaps(records);
+  const stableMarkers = runtimeSafetyList(records, ["stableMarkers", "logMarkers", "markers"]);
+  const retiredScans = runtimeSafetyList(records, ["retiredUnsafeScans", "retiredScans", "disabledAfterCrashScans"]);
+
+  if (!records.length && riskyRuntime) {
+    add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "Runtime risk was detected, but no explicit runtimeSafety manifest promises were found.");
+    return findings;
+  }
+  if (!records.length) return findings;
+
+  if (safeModeDefault === false) add(releaseGateRuntimeLevel(channel, "error", "error", "warning"), "runtimeSafety says safe mode is off by default.");
+  if (safeModeDefault === true) add("ok", "runtimeSafety declares safe mode on by default.");
+  if (riskyRuntime && safeModeDefault === undefined) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "runtimeSafety should declare safeModeDefault for risky runtime work.");
+
+  if (startupMutation === true) add(releaseGateRuntimeLevel(channel, "error", "error", "warning"), "runtimeSafety says startup mutation is enabled.");
+  if (startupMutation === false) add("ok", "runtimeSafety declares startup mutation off.");
+  if (mutationSurface && startupMutation === undefined) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "runtimeSafety should explicitly declare startupMutation=false for runtime mutation surfaces.");
+
+  if (startupLoops === true) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "runtimeSafety says loops/timers are on by default.");
+  if (startupLoops === false) add("ok", "runtimeSafety declares loops/timers off by default.");
+  if (loopsOrHooks && startupLoops === undefined && manualOnly !== true) add("warning", "runtimeSafety should declare loops/timers off by default or manual-only activation.");
+
+  if (broadDiscoveryDefault === true) add(releaseGateRuntimeLevel(channel, "error", "error", "warning"), "runtimeSafety says broad/deep discovery is enabled by default.");
+  if (broadDiscoveryDefault === false) add("ok", "runtimeSafety declares broad/deep discovery off by default.");
+  if (broadDiscovery && broadDiscoveryDefault === undefined) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "runtimeSafety should declare broadDiscoveryDefault=false for broad discovery surfaces.");
+
+  if ((broadDiscovery || loopsOrHooks) && !capsPresent) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "runtimeSafety should declare scanCaps/caps for discovery, hooks, or loops.");
+  if (capsPresent) add("ok", "runtimeSafety declares scan/output caps or limits.");
+
+  if ((broadDiscovery || mutationSurface || loopsOrHooks) && protectedCalls === false) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "runtimeSafety says protected calls are absent for risky runtime work.");
+  if ((broadDiscovery || mutationSurface || loopsOrHooks) && protectedCalls === undefined) add("warning", "runtimeSafety should declare protectedCalls=true when source uses risky runtime reads, hooks, or mutation.");
+  if (protectedCalls === true) add("ok", "runtimeSafety declares protected-call guards.");
+
+  if ((broadDiscovery || mutationSurface || loopsOrHooks) && nilGuards === false) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "runtimeSafety says nil/missing-field guards are absent.");
+  if ((broadDiscovery || mutationSurface || loopsOrHooks) && nilGuards === undefined) add("warning", "runtimeSafety should declare nil/missing-field guards for risky runtime work.");
+  if (nilGuards === true) add("ok", "runtimeSafety declares nil/missing-field guards.");
+
+  if ((mutationSurface || riskyRuntime) && !killSwitch) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "runtimeSafety should declare a killSwitch hotkey or command.");
+  if (killSwitch && killSwitch.toUpperCase() === `F${12}`) add("error", "runtimeSafety killSwitch uses F12, which is reserved for Steam screenshots.");
+  if (killSwitch && killSwitch.toUpperCase() !== `F${12}`) add("ok", `runtimeSafety declares kill switch: ${killSwitch}.`);
+
+  if (mobileMutationAllowed === true) add("error", "runtimeSafety allows Mobile/LAN mutation; mobile access must stay read-only or bounded scout.");
+  if (mobileMutationAllowed === false) add("ok", "runtimeSafety declares Mobile/LAN mutation commands disallowed.");
+  if (inventoryMutation === true) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "runtimeSafety declares inventory/save/economy mutation; keep this lab-only until strong backup and rollback evidence exists.");
+
+  if (riskyRuntime && stableMarkers.length < 3) add("warning", "runtimeSafety should list stable loaded/begin/end/warning/disabled markers.");
+  if (stableMarkers.length >= 3) add("ok", `runtimeSafety lists stable markers: ${stableMarkers.slice(0, 6).join(", ")}.`);
+  if (retiredScans.length) add("ok", `runtimeSafety records retired unsafe scan shape(s): ${retiredScans.slice(0, 6).join(", ")}.`);
+  return findings;
+}
+
 function releaseGateRuntimeSafetyItemMatches(item, root, runtimeNames) {
   const itemPath = item.path ? path.resolve(projectDir, item.path) : "";
   if (itemPath && isInsideOrSame(root, itemPath)) return true;
@@ -953,6 +1107,8 @@ function releaseGateRuntimeSafetyFindings(details, manifest, combinedReadmeText,
     && /\b(disable|disarm|stop|restore|safe)\b/i.test(sourceText);
   const crashPatternDoc = /(crash protection|crash guard|protected call|pcall|nil|missing-field|begin\/end|begin and end|safe mode|kill switch|retired|disabled-after)/i.test(docsText);
   const riskyRuntime = broadDiscovery || mutationSurface || loopsOrHooks || riskyCommands.length || scoutCommands.length;
+  const runtimeSafetyPromises = runtimeSafetyPromiseRecords(manifest);
+  findings.push(...runtimeSafetyPromiseFindings(runtimeSafetyPromises, channel, riskyRuntime, broadDiscovery, mutationSurface, loopsOrHooks));
 
   if (safeModeOffDefault) add(releaseGateRuntimeLevel(channel, "error", "error", "warning"), "Safe mode appears off by default. First boot in a new environment should stay conservative.");
   if (riskyRuntime && !safeModePresent) add(releaseGateRuntimeLevel(channel, "error", "warning", "warning"), "Runtime surface has risky scout/mutation/loop behavior but no obvious safe-mode default or documentation.");
@@ -993,7 +1149,7 @@ function releaseGateRuntimeSafetyFindings(details, manifest, combinedReadmeText,
   if (riskyRuntime && !findings.some((item) => item.level === "error" || item.level === "warning")) {
     add("ok", "Runtime safety, crash-guard, kill-switch, safe-mode, cap, and retired-scan checks are clear for the selected release surface.");
   }
-  return { findings, scriptsChecked: scripts.length, runtimeNames: [...runtimeNames] };
+  return { findings, scriptsChecked: scripts.length, runtimeNames: [...runtimeNames], explicitSafetyBlocks: runtimeSafetyPromises.length };
 }
 
 function releaseGateSensitiveEvidenceFindings(manifest, combinedReadmeText, evidence) {
@@ -4056,6 +4212,22 @@ function runtimeSafetyReport(settings) {
     if (/ue4ss/i.test(String(record.manifest.modType || record.manifest.summary || "")) && !record.manifest.runtimeMarkers) {
       addRuntimeSafetyItem(items, "warning", "UE4SS manifest has no runtimeMarkers block for log handoff discovery.", record.manifestPath, { mod: record.manifest.displayName || record.manifest.id || "" });
     }
+    const safetyRecords = runtimeSafetyPromiseRecords(record.manifest);
+    const looksRuntime = /ue4ss|runtime|hybrid/i.test(String(record.manifest.modType || record.manifest.summary || "")) || collectBridgeSourceObjects(record.manifest).length;
+    if (looksRuntime && !safetyRecords.length) {
+      addRuntimeSafetyItem(items, "warning", "Runtime-shaped manifest has no explicit runtimeSafety safety-promise block.", record.manifestPath, { mod: record.manifest.displayName || record.manifest.id || "" });
+    } else if (safetyRecords.length) {
+      const safeModeDefault = runtimeSafetyBoolean(safetyRecords, ["safeModeDefault", "safeMode"]);
+      const startupMutation = runtimeSafetyBoolean(safetyRecords, ["startupMutation", "startupWrites", "applyOnStartup"]);
+      const broadDiscoveryDefault = runtimeSafetyBoolean(safetyRecords, ["broadDiscoveryDefault", "broadScansDefault", "deepDiscoveryDefault"]);
+      const mobileMutationAllowed = runtimeSafetyBoolean(safetyRecords, ["mobileMutationAllowed", "mobileLanMutationCommandsAllowed"]);
+      const killSwitch = runtimeSafetyKillSwitch(safetyRecords);
+      if (safeModeDefault === false) addRuntimeSafetyItem(items, "warning", "runtimeSafety.safeModeDefault is false.", record.manifestPath, { mod: record.manifest.displayName || record.manifest.id || "" });
+      if (startupMutation === true) addRuntimeSafetyItem(items, "warning", "runtimeSafety.startupMutation is true.", record.manifestPath, { mod: record.manifest.displayName || record.manifest.id || "" });
+      if (broadDiscoveryDefault === true) addRuntimeSafetyItem(items, "warning", "runtimeSafety broad discovery is enabled by default.", record.manifestPath, { mod: record.manifest.displayName || record.manifest.id || "" });
+      if (mobileMutationAllowed === true) addRuntimeSafetyItem(items, "error", "runtimeSafety allows Mobile/LAN mutation.", record.manifestPath, { mod: record.manifest.displayName || record.manifest.id || "" });
+      if (killSwitch && String(killSwitch).toUpperCase() === `F${12}`) addRuntimeSafetyItem(items, "error", "runtimeSafety killSwitch uses F12, which is reserved for Steam screenshots.", record.manifestPath, { mod: record.manifest.displayName || record.manifest.id || "" });
+    }
   }
   for (const script of scripts) {
     let text = "";
@@ -5701,6 +5873,180 @@ function assetRequestRoot(settings) {
   return folder;
 }
 
+function assetRelationshipRoot(settings) {
+  const folder = path.join(settings.AssetResearchRoot, "relationships");
+  assertInside(projectDir, folder);
+  fs.mkdirSync(folder, { recursive: true });
+  return folder;
+}
+
+function assetRelationshipPath(settings) {
+  return path.join(assetRelationshipRoot(settings), "asset-relationships.json");
+}
+
+function assetConfidenceLevels() {
+  return ["candidate", "linked", "runtime-confirmed", "mod-proven"];
+}
+
+function normalizeAssetConfidence(value) {
+  const raw = String(value || "candidate").trim().toLowerCase();
+  if (assetConfidenceLevels().includes(raw)) return raw;
+  if (raw.startsWith("runtime-confirmed")) return "runtime-confirmed";
+  if (raw.startsWith("mod-proven")) return "mod-proven";
+  if (raw === "catalog-only" || raw === "path-only" || raw === "cache-only") return "candidate";
+  return "";
+}
+
+function assetRelationshipRelativePath(settings, value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const fmodelRoot = path.resolve(settings.FModelExportsPath || "");
+  const resolved = path.resolve(raw);
+  if (path.isAbsolute(raw) && fmodelRoot && isInsideOrSame(fmodelRoot, resolved)) {
+    return path.relative(fmodelRoot, resolved).replace(/\\/g, "/");
+  }
+  return raw.replace(/\\/g, "/");
+}
+
+function assetRelationshipKey(record) {
+  const topic = String(record.topic || "general").toLowerCase();
+  const assetPath = String(record.assetPath || "").toLowerCase();
+  const visibleName = String(record.visibleName || "").toLowerCase();
+  return `${topic}|${assetPath || visibleName}`;
+}
+
+function readAssetRelationshipStore(settings) {
+  const target = assetRelationshipPath(settings);
+  if (!fs.existsSync(target)) {
+    return {
+      generated: "",
+      updated: "",
+      confidenceLevels: assetConfidenceLevels(),
+      records: []
+    };
+  }
+  try {
+    const value = JSON.parse(fs.readFileSync(target, "utf8"));
+    return {
+      generated: value.generated || "",
+      updated: value.updated || "",
+      confidenceLevels: assetConfidenceLevels(),
+      records: Array.isArray(value.records) ? value.records : []
+    };
+  } catch {
+    return {
+      generated: "",
+      updated: "",
+      confidenceLevels: assetConfidenceLevels(),
+      records: []
+    };
+  }
+}
+
+function writeAssetRelationshipStore(settings, store) {
+  const target = assetRelationshipPath(settings);
+  const value = {
+    generated: store.generated || new Date().toISOString(),
+    updated: new Date().toISOString(),
+    confidenceLevels: assetConfidenceLevels(),
+    policy: "Local-only asset/name relationship confidence records. Store paths, evidence links, and conclusions, not extracted game content.",
+    records: (store.records || []).sort((a, b) => {
+      const confidenceRank = new Map(assetConfidenceLevels().map((level, index) => [level, index]));
+      return (confidenceRank.get(b.confidence) ?? 0) - (confidenceRank.get(a.confidence) ?? 0)
+        || String(b.updated || "").localeCompare(String(a.updated || ""))
+        || String(a.assetPath || "").localeCompare(String(b.assetPath || ""));
+    })
+  };
+  fs.writeFileSync(target, JSON.stringify(value, null, 2), "utf8");
+  return target;
+}
+
+function resolveAssetEvidenceSession(settings, value) {
+  const raw = String(value || "").trim();
+  if (!raw) return { path: "", exists: false };
+  const candidates = [];
+  if (path.isAbsolute(raw)) candidates.push(path.resolve(raw));
+  candidates.push(path.resolve(projectDir, raw));
+  candidates.push(path.resolve(sessionRoot(settings), raw));
+  for (const candidate of candidates) {
+    if (!isInsideOrSame(projectDir, candidate)) continue;
+    if (fs.existsSync(candidate)) return { path: candidate, exists: true };
+  }
+  const fallback = candidates.find((candidate) => isInsideOrSame(projectDir, candidate)) || path.resolve(projectDir, raw);
+  return { path: fallback, exists: false };
+}
+
+function listAssetRelationships(settings, options = {}) {
+  const store = readAssetRelationshipStore(settings);
+  const topic = String(options.topic || "").trim().toLowerCase();
+  const query = String(options.query || "").trim().toLowerCase();
+  let records = store.records || [];
+  if (topic) records = records.filter((record) => String(record.topic || "").toLowerCase() === topic);
+  if (query) {
+    records = records.filter((record) => {
+      const haystack = `${record.visibleName || ""} ${record.assetPath || ""} ${record.assetClass || ""} ${record.runtimeClass || ""} ${record.notes || ""}`.toLowerCase();
+      return haystack.includes(query);
+    });
+  }
+  const byAssetPath = {};
+  for (const record of records) {
+    if (!record.assetPath) continue;
+    const key = String(record.assetPath).toLowerCase();
+    if (!byAssetPath[key] || assetConfidenceLevels().indexOf(record.confidence) > assetConfidenceLevels().indexOf(byAssetPath[key].confidence)) {
+      byAssetPath[key] = record;
+    }
+  }
+  return {
+    ok: true,
+    path: assetRelationshipPath(settings),
+    policy: "Local-only relationship confidence records. Promote only distilled paths, evidence links, and conclusions.",
+    confidenceLevels: assetConfidenceLevels(),
+    count: records.length,
+    records,
+    byAssetPath
+  };
+}
+
+function saveAssetRelationship(settings, body = {}) {
+  const assetPath = assetRelationshipRelativePath(settings, body.assetPath || body.path || body.relativePath);
+  const visibleName = String(body.visibleName || "").trim();
+  if (!assetPath && !visibleName) throw new Error("Choose an asset path or enter a visible name before saving a confidence record.");
+  const confidence = normalizeAssetConfidence(body.confidence);
+  if (!confidence) throw new Error(`Unknown asset confidence '${body.confidence}'. Use ${assetConfidenceLevels().join(", ")}.`);
+  const sessionPathRaw = String(body.sessionPath || body.summaryPath || "").trim();
+  const session = resolveAssetEvidenceSession(settings, sessionPathRaw);
+  if (confidence === "mod-proven" && !session.exists) {
+    throw new Error("mod-proven asset confidence requires an existing linked session summary or session folder.");
+  }
+  const now = new Date().toISOString();
+  const store = readAssetRelationshipStore(settings);
+  const nextRecord = {
+    topic: String(body.topic || "general").trim() || "general",
+    visibleName,
+    assetPath,
+    assetClass: String(body.assetClass || "").trim(),
+    runtimeClass: String(body.runtimeClass || "").trim(),
+    confidence,
+    evidenceLabel: String(body.evidenceLabel || (confidence === "candidate" ? "unverified" : "local-confirmed")).trim(),
+    evidenceSource: String(body.evidenceSource || "").trim(),
+    sessionPath: session.exists ? relFromProject(session.path) : sessionPathRaw,
+    notes: String(body.notes || "").trim(),
+    created: now,
+    updated: now
+  };
+  const key = assetRelationshipKey(nextRecord);
+  let updated = false;
+  const records = (store.records || []).map((record) => {
+    if (assetRelationshipKey(record) !== key) return record;
+    updated = true;
+    return { ...record, ...nextRecord, created: record.created || now, updated: now };
+  });
+  if (!updated) records.push(nextRecord);
+  const target = writeAssetRelationshipStore(settings, { ...store, records });
+  writeStatus(`Saved asset relationship confidence '${confidence}' for '${assetPath || visibleName}' to ${target}.`);
+  return { ok: true, path: target, record: records.find((record) => assetRelationshipKey(record) === key), ...listAssetRelationships(settings) };
+}
+
 function savedSearchFileName(query, includeContent) {
   const mode = includeContent ? "content" : "path";
   const safe = String(query || "search")
@@ -6636,7 +6982,7 @@ function pushGitSnapshot() {
   return { ...gitStatus(), pushOutput: (result.stdout || result.stderr || "").trim() };
 }
 
-async function handleApi(req, res, pathname) {
+async function handleApi(req, res, pathname, url = null) {
   const settings = readSettings();
   if (req.method === "GET" && pathname === "/api/status") return json(res, 200, { ok: true, app: "Windrose Mod Workbench", projectDir, settings, permissions: permissionStatus(settings) });
   if (req.method === "GET" && pathname === "/api/settings") return json(res, 200, settings);
@@ -6716,6 +7062,13 @@ async function handleApi(req, res, pathname) {
   if (req.method === "GET" && pathname === "/api/character-editor/evidence") return json(res, 200, characterEditorEvidenceReport(settings));
   if (req.method === "GET" && pathname === "/api/assets/index") return json(res, 200, readAssetMetadataIndex(settings));
   if (req.method === "POST" && pathname === "/api/assets/index") return json(res, 200, buildAssetMetadataIndex(settings));
+  if (req.method === "GET" && pathname === "/api/assets/relationships") {
+    return json(res, 200, listAssetRelationships(settings, { topic: url?.searchParams?.get("topic") || "", query: url?.searchParams?.get("query") || "" }));
+  }
+  if (req.method === "POST" && pathname === "/api/assets/relationships") {
+    const body = await readBody(req);
+    return json(res, 200, saveAssetRelationship(settings, body));
+  }
   if (req.method === "GET" && pathname === "/api/assets/searches") return json(res, 200, listSavedAssetSearches(settings));
   if (req.method === "POST" && pathname === "/api/assets/searches/save") {
     const body = await readBody(req);
@@ -6942,7 +7295,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith("/api/mobile/")) {
       await handleMobileApi(req, res, url);
     } else if (url.pathname.startsWith("/api/")) {
-      await handleApi(req, res, url.pathname);
+      await handleApi(req, res, url.pathname, url);
     } else {
       serveStatic(res, url.pathname === "/mobile" ? "/mobile.html" : url.pathname);
     }

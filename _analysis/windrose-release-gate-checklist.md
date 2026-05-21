@@ -58,6 +58,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Save/inventory tools preserve unknown fields, bags, slots, ship modules, item levels, and item data by default.
 - Runtime tools avoid unbounded polling, broad repeated scans, and unsafe object/property access.
 - Runtime tools log warnings with stable prefixes instead of silently failing.
+- Runtime-shaped manifests include an explicit `runtimeSafety` block for safe mode, startup mutation, loops, broad discovery defaults, scan caps, protected calls, nil/missing-field guards, kill switch, stable markers, retired unsafe scans, and Mobile/LAN mutation status.
 - Runtime source comments explain non-obvious or risky sections without restating every line.
 - Large runtime scripts have a README code map or reviewer note rather than excessive inline commentary.
 - Hotkey/scout behavior in README matches config, script, manifest markers, and session notes, including what each key searches for.

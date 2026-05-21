@@ -91,6 +91,8 @@ Confidence should be explicit:
 
 The Workbench should make these records searchable by visible name, cooked path, class name, property name, row name, mod, session, confidence, and evidence source.
 
+The dashboard Asset page now keeps local relationship confidence records under `_analysis/WindroseAssetLibrary/relationships/`. These records are local-only evidence indexes, not release files. `mod-proven` promotion requires an existing linked Workbench/mod session summary or session folder; weaker confidence levels should still name the static, runtime, Companion, Agent, or note evidence that supports the relationship.
+
 Unreal naming compatibility:
 
 - Preserve exact Windrose cooked paths.

@@ -12,6 +12,7 @@ const state = {
   savedSearches: [],
   currentAssetSearch: null,
   characterEditorEvidence: null,
+  assetRelationships: null,
   workspaceHealth: null,
   assetRequest: null,
   assetBusy: false,
@@ -67,7 +68,13 @@ function setAssetBusy(isBusy, title = "Working", detail = "Please wait...") {
     "asset-topic",
     "read-asset",
     "attach-asset",
-    "refresh-character-evidence"
+    "refresh-character-evidence",
+    "asset-confidence-visible",
+    "asset-confidence-level",
+    "asset-confidence-session",
+    "asset-confidence-notes",
+    "save-asset-confidence",
+    "refresh-asset-relationships"
   ];
   for (const id of controls) {
     const control = $(id);
@@ -223,6 +230,7 @@ function renderReleaseGate(data) {
     ["Mod", data.name || ""],
     ["Root", data.relativeRoot || data.root || ""],
     ["Runtime scripts", data.runtimeSafety?.scriptsChecked ?? 0],
+    ["Safety blocks", data.runtimeSafety?.explicitSafetyBlocks ?? 0],
     ["Errors", data.counts?.errors ?? 0],
     ["Warnings", data.counts?.warnings ?? 0],
     ["Evidence", (data.evidence || []).filter((item) => item.exists).length]
@@ -246,6 +254,7 @@ function renderReleaseGate(data) {
     data.verdict?.summary || "",
     `Channel: ${data.releaseChannel || "missing"} | confidence: ${data.confidence || "missing"}`,
     `Package boundary: ${data.relativeRoot || data.root || ""}`,
+    `Runtime safety blocks: ${data.runtimeSafety?.explicitSafetyBlocks ?? 0}`,
     "",
     "Gate categories:",
     ...((data.categories || []).map((category) => `  ${category.status.toUpperCase()} ${category.label}: ${category.message}`)),
@@ -904,6 +913,11 @@ async function searchAssets() {
   });
 }
 
+function assetConfidenceForPath(relativePath) {
+  const key = String(relativePath || "").replace(/\\/g, "/").toLowerCase();
+  return state.assetRelationships?.byAssetPath?.[key] || null;
+}
+
 function renderAssetSearchResults(data) {
   state.currentAssetSearch = {
     query: data.query || $("asset-search").value.trim(),
@@ -921,9 +935,70 @@ function renderAssetSearchResults(data) {
   }
   for (const asset of state.assetResults) {
     const actions = `<button data-asset-path="${escapeHtml(asset.fullName)}">Select</button>`;
-    const meta = `${asset.matchedIn} | ${formatBytes(asset.length)}${asset.snippet ? ` | ${asset.snippet}` : ""}`;
+    const confidence = assetConfidenceForPath(asset.relativePath);
+    const confidenceText = confidence ? ` | confidence=${confidence.confidence}${confidence.sessionPath ? ` | evidence=${confidence.sessionPath}` : ""}` : " | confidence=candidate";
+    const meta = `${asset.matchedIn} | ${formatBytes(asset.length)}${confidenceText}${asset.snippet ? ` | ${asset.snippet}` : ""}`;
     list.append(row(asset.relativePath, meta, actions));
   }
+}
+
+function renderAssetRelationships(data) {
+  state.assetRelationships = data;
+  const summary = $("asset-confidence-summary");
+  const list = $("asset-confidence-list");
+  if (!summary || !list) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  const counts = {};
+  for (const record of data.records || []) counts[record.confidence || "unknown"] = (counts[record.confidence || "unknown"] || 0) + 1;
+  const fields = [
+    ["Records", data.count ?? 0],
+    ["candidate", counts.candidate || 0],
+    ["linked", counts.linked || 0],
+    ["runtime-confirmed", counts["runtime-confirmed"] || 0],
+    ["mod-proven", counts["mod-proven"] || 0],
+    ["Store", data.path || ""]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    summary.append(dt, dd);
+  }
+  const records = data.records || [];
+  if (!records.length) {
+    list.append(row("No relationship records", "Select an asset result, choose confidence, and save a local evidence record.", "", "health warning"));
+    return;
+  }
+  for (const record of records.slice(0, 40)) {
+    const title = record.visibleName || record.assetPath || "asset target";
+    const meta = `${record.confidence || "candidate"} | ${record.topic || "general"}${record.sessionPath ? ` | ${record.sessionPath}` : ""}${record.notes ? ` | ${record.notes}` : ""}`;
+    list.append(row(title, meta, "", `health ${record.confidence === "mod-proven" ? "ok" : record.confidence === "runtime-confirmed" ? "ok" : "warning"}`));
+  }
+}
+
+async function loadAssetRelationships() {
+  const data = await api("/api/assets/relationships");
+  renderAssetRelationships(data);
+  return data;
+}
+
+async function saveAssetConfidence() {
+  await withAssetBusy("Saving asset confidence", "Recording a local relationship evidence note.", async () => {
+    const body = {
+      topic: $("asset-topic").value.trim() || $("asset-request-topic").value.trim() || "general",
+      assetPath: state.selectedAssetPath,
+      visibleName: $("asset-confidence-visible").value.trim(),
+      confidence: $("asset-confidence-level").value,
+      sessionPath: $("asset-confidence-session").value.trim(),
+      notes: $("asset-confidence-notes").value.trim()
+    };
+    const data = await api("/api/assets/relationships", { method: "POST", body: JSON.stringify(body) });
+    renderAssetRelationships(data);
+    if (state.currentAssetSearch) renderAssetSearchResults(state.currentAssetSearch);
+    toast(`Saved ${data.record?.confidence || body.confidence} confidence.`);
+  });
 }
 
 async function loadSavedSearches() {
@@ -1620,7 +1695,7 @@ async function copyGitSummary() {
 }
 
 async function refreshAll() {
-  await Promise.all([refreshRuntime(), refreshPaks(), loadStatusLog(), loadSources(), loadAssetStatus(), loadCharacterEditorEvidence(), loadSavedSearches(), loadWorkspaceHealth(), loadConsoleBridge(), loadMobileInfo(), loadGitStatus()]);
+  await Promise.all([refreshRuntime(), refreshPaks(), loadStatusLog(), loadSources(), loadAssetStatus(), loadCharacterEditorEvidence(), loadAssetRelationships(), loadSavedSearches(), loadWorkspaceHealth(), loadConsoleBridge(), loadMobileInfo(), loadGitStatus()]);
 }
 
 function wireEvents() {
@@ -1695,6 +1770,14 @@ function wireEvents() {
       toast("Character Editor Agent evidence refreshed.");
     }).catch((e) => toast(e.message));
   });
+  $("refresh-asset-relationships").addEventListener("click", () => {
+    withAssetBusy("Refreshing confidence records", "Reading local asset relationship confidence records.", async () => {
+      await loadAssetRelationships();
+      if (state.currentAssetSearch) renderAssetSearchResults(state.currentAssetSearch);
+      toast("Asset confidence records refreshed.");
+    }).catch((e) => toast(e.message));
+  });
+  $("save-asset-confidence").addEventListener("click", () => saveAssetConfidence().catch((e) => toast(e.message)));
   $("build-asset-index").addEventListener("click", () => buildAssetIndex().catch((e) => toast(e.message)));
   $("load-asset-index").addEventListener("click", () => loadAssetIndex().catch((e) => toast(e.message)));
   $("search-assets").addEventListener("click", () => searchAssets().catch((e) => toast(e.message)));
@@ -1782,6 +1865,14 @@ function wireEvents() {
     state.selectedAssetPath = selected;
     document.querySelectorAll("#asset-results .row").forEach((item) => item.classList.remove("selected"));
     event.target.closest(".row")?.classList.add("selected");
+    const asset = state.assetResults.find((item) => item.fullName === selected);
+    if (asset && $("asset-confidence-visible")) {
+      const existing = assetConfidenceForPath(asset.relativePath);
+      $("asset-confidence-visible").value = existing?.visibleName || asset.name?.replace(/\.[^.]+$/, "") || "";
+      $("asset-confidence-level").value = existing?.confidence || "candidate";
+      $("asset-confidence-session").value = existing?.sessionPath || "";
+      $("asset-confidence-notes").value = existing?.notes || "";
+    }
     toast(`Selected ${selected}`);
     if (selected.toLowerCase().endsWith(".json")) {
       readSelectedAsset().catch((e) => toast(e.message));

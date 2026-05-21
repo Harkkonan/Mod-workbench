@@ -1,6 +1,6 @@
 # Windrose Community Mod Standard
 
-Last updated: 2026-05-20
+Last updated: 2026-05-21
 
 Purpose: define stable rules and workflows for Windrose mods so files made by Windrose Mod Workbench can be understood by other modders, server hosts, mod managers, and future chats.
 
@@ -898,6 +898,36 @@ Crash protection:
 - expected begin/end markers:
 - known retired unsafe scan shapes:
 ```
+
+Recommended `mod.json` `runtimeSafety` entry:
+
+```json
+{
+  "safeModeDefault": true,
+  "startupMutation": false,
+  "startupLoops": false,
+  "manualActivationOnly": true,
+  "broadDiscoveryDefault": false,
+  "scanCaps": {
+    "objectLimit": 200,
+    "outputLimit": 80,
+    "recursionDepth": 2,
+    "cooldownMs": 1000
+  },
+  "protectedCalls": true,
+  "nilGuards": true,
+  "killSwitch": {
+    "hotkey": "F7",
+    "command": "mod safe",
+    "marker": "disabled"
+  },
+  "stableMarkers": ["loaded", "begin", "end", "warning", "disabled"],
+  "retiredUnsafeScans": ["DumpAllActors"],
+  "mobileMutationAllowed": false
+}
+```
+
+The manifest block is a checkable promise, not proof by itself. Release Gate should still inspect source/config and session evidence, and it should warn when code or config contradicts the declared safety posture.
 
 Recommended Lua shape:
 

@@ -219,6 +219,45 @@
 
       <div class="grid two lower">
         <section class="panel">
+          <h2>Asset Confidence</h2>
+          <label>
+            <span>Visible name</span>
+            <input id="asset-confidence-visible" type="text" spellcheck="false" placeholder="Piastre, Drowned spitter attributes, Clay loot table">
+          </label>
+          <label>
+            <span>Confidence</span>
+            <select id="asset-confidence-level" aria-label="Asset confidence">
+              <option value="candidate">candidate</option>
+              <option value="linked">linked</option>
+              <option value="runtime-confirmed">runtime-confirmed</option>
+              <option value="mod-proven">mod-proven</option>
+            </select>
+          </label>
+          <label>
+            <span>Session or summary path</span>
+            <input id="asset-confidence-session" type="text" spellcheck="false" placeholder="mods/.../sessions/.../summary.md">
+          </label>
+          <label>
+            <span>Notes</span>
+            <textarea id="asset-confidence-notes" spellcheck="false" placeholder="What evidence supports this relationship?"></textarea>
+          </label>
+          <div class="row-actions spaced">
+            <button id="save-asset-confidence" class="primary">Save Confidence</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Relationship Records</h2>
+            <button id="refresh-asset-relationships">Refresh</button>
+          </div>
+          <dl id="asset-confidence-summary" class="details"></dl>
+          <div id="asset-confidence-list" class="list compact"></div>
+        </section>
+      </div>
+
+      <div class="grid two lower">
+        <section class="panel">
           <div class="panel-head">
             <h2>Character Editor Agent Evidence</h2>
             <button id="refresh-character-evidence">Refresh</button>
