@@ -2816,6 +2816,381 @@ function runtimeInstallMatchReport(settings) {
   };
 }
 
+function runtimeModIsEnabled(mod) {
+  return !!mod && (mod.modsTxt === "1" || mod.enabledTxt === "1");
+}
+
+function runtimeWorkspaceSlot(runtimeModName) {
+  const target = String(runtimeModName || "").toLowerCase();
+  if (!target) return null;
+  const slot = { name: runtimeModName, roots: {}, modFolder: "" };
+  for (const record of discoverWorkspaceRuntimeRoots()) {
+    if (record.runtimeModName.toLowerCase() !== target) continue;
+    slot.name = record.runtimeModName;
+    slot.roots[record.lane] = record;
+    slot.modFolder = slot.modFolder || record.modFolder;
+  }
+  return Object.keys(slot.roots).length ? slot : null;
+}
+
+function runtimeNameFromWorkbenchPath(inputPath) {
+  const raw = String(inputPath || "").trim();
+  if (!raw) return "";
+  const normalized = raw.replace(/\\/g, "/");
+  const laneMatch = normalized.match(/(?:^|\/)(?:source|stage|files)\/ue4ss\/([^/]+)/i);
+  if (laneMatch) return laneMatch[1];
+  try {
+    const resolved = path.resolve(raw);
+    if (fs.existsSync(path.join(resolved, "Scripts"))) return path.basename(resolved);
+    const manifestInfo = readPackageManifest(resolved);
+    const names = manifestInfo.manifest ? manifestRuntimeModNames(manifestInfo.manifest) : [];
+    return names[0] || "";
+  } catch {
+    return "";
+  }
+}
+
+function runtimeRootSummary(record) {
+  if (!record) return null;
+  const root = record.root || "";
+  return {
+    lane: record.lane || "",
+    modFolder: record.modFolder || "",
+    runtimeModName: record.runtimeModName || record.name || "",
+    path: root,
+    relativePath: root ? relFromProject(root) : "",
+    version: root ? getRuntimeModVersion(root) : "",
+    exists: root ? fs.existsSync(root) : false
+  };
+}
+
+function installedRuntimeSummary(settings, runtimeModName) {
+  const installed = runtimeMods(settings.UE4SSModsPath)
+    .find((mod) => mod.name.toLowerCase() === String(runtimeModName || "").toLowerCase());
+  if (!installed) return null;
+  const root = path.join(settings.UE4SSModsPath, installed.name);
+  return {
+    ...installed,
+    root,
+    path: root,
+    relativePath: relFromProject(root),
+    enabled: runtimeModIsEnabled(installed)
+  };
+}
+
+function newestRuntimeCodeTime(root) {
+  if (!root) return null;
+  let newest = null;
+  for (const relativePath of ["Scripts/main.lua", "Scripts/config.txt"]) {
+    const file = path.join(root, ...relativePath.split("/"));
+    if (!fs.existsSync(file)) continue;
+    const mtime = fs.statSync(file).mtime;
+    if (!newest || mtime > newest) newest = mtime;
+  }
+  return newest;
+}
+
+function readTextTail(filePath, maxBytes = 4 * 1024 * 1024) {
+  if (!filePath || !fs.existsSync(filePath)) return "";
+  const stat = fs.statSync(filePath);
+  if (stat.size <= maxBytes) return fs.readFileSync(filePath, "utf8");
+  const fd = fs.openSync(filePath, "r");
+  try {
+    const buffer = Buffer.alloc(maxBytes);
+    fs.readSync(fd, buffer, 0, maxBytes, stat.size - maxBytes);
+    return buffer.toString("utf8");
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function windroseProcessStatus() {
+  const names = ["R5-Win64-Shipping.exe", "R5.exe", "Windrose.exe"];
+  const processes = [];
+  let checkedAny = false;
+  if (process.platform !== "win32") {
+    return { ok: true, checked: false, running: false, processes, note: "Process check is only implemented for Windows." };
+  }
+  for (const name of names) {
+    const result = childProcess.spawnSync("tasklist", ["/FI", `IMAGENAME eq ${name}`, "/FO", "CSV", "/NH"], {
+      encoding: "utf8",
+      windowsHide: true,
+      timeout: 5000
+    });
+    if (result.error || result.status !== 0) continue;
+    checkedAny = true;
+    for (const line of String(result.stdout || "").split(/\r?\n/)) {
+      const match = line.match(/^"([^"]+)","(\d+)"/);
+      if (match) processes.push({ imageName: match[1], pid: Number(match[2]) });
+    }
+  }
+  if (!checkedAny) {
+    return { ok: true, checked: false, running: false, processes, note: "Process check could not read Windows task list." };
+  }
+  return {
+    ok: true,
+    checked: true,
+    running: processes.length > 0,
+    processes,
+    note: processes.length ? "Windrose appears to be running." : "No Windrose/R5 process was found."
+  };
+}
+
+function latestProfileLogEvidence(settings, profile, installedRoot = "") {
+  const candidates = [
+    { kind: "live", path: path.join(settings.UE4SSPath, "UE4SS.log") },
+    { kind: "project-copy", path: settings.LastLogCopyPath }
+  ].filter((item) => item.path && fs.existsSync(item.path));
+  const selected = candidates[0] || null;
+  if (!selected) {
+    return { found: false, path: "", kind: "", markerLines: 0, recentMatches: [], note: "No UE4SS log is available yet." };
+  }
+  const stat = fs.statSync(selected.path);
+  const lines = normalizeUe4ssLogText(readTextTail(selected.path));
+  const needles = [
+    `Starting Lua mod '${profile.runtimeModName}'`,
+    `[${profile.runtimeModName}]`,
+    profile.runtimeMarkers?.version,
+    profile.magic,
+    profile.ackMagic,
+    "dashboard-bridge",
+    "console-interface",
+    `${profile.prefix} ping`,
+    `${profile.prefix} cockpit`,
+    `${profile.prefix} handoff`
+  ].filter(Boolean);
+  const matches = lines.filter((line) => needles.some((needle) => line.toLowerCase().includes(String(needle).toLowerCase())));
+  const newestCodeTime = newestRuntimeCodeTime(installedRoot);
+  return {
+    found: true,
+    kind: selected.kind,
+    path: selected.path,
+    relativePath: relFromProject(selected.path),
+    sizeBytes: stat.size,
+    updatedUtc: stat.mtime.toISOString(),
+    markerLines: matches.length,
+    recentMatches: matches.slice(-16),
+    newerThanInstalledRuntimeCode: newestCodeTime ? stat.mtime >= newestCodeTime : null,
+    note: matches.length ? "Current log contains profile/load markers." : "Current log does not yet prove this profile loaded."
+  };
+}
+
+function commandDescriptorsForPlan(settings, commands) {
+  return (commands || []).map((consoleLine) => {
+    try {
+      const normalized = normalizeBridgeCommand(settings, consoleLine);
+      return {
+        consoleLine: normalized.consoleLine,
+        command: normalized.command,
+        args: normalized.args,
+        accessTier: normalized.accessTier,
+        requiresConfirmation: normalized.requiresConfirmation,
+        serverRiskBlocked: normalized.accessTier === "server-risk" && !ALLOW_SERVER_RISK_BRIDGE_COMMANDS
+      };
+    } catch (error) {
+      return { consoleLine, command: "", args: "", accessTier: "unknown", requiresConfirmation: false, serverRiskBlocked: false, error: error.message };
+    }
+  });
+}
+
+function addTestPrepItem(items, level, message, extra = {}) {
+  items.push({ level, message, ...extra });
+}
+
+function gameplayTestPrepReport(settings, body = {}) {
+  const profile = body.profile ? bridgeProfileByKey(body.profile, { strict: true }) : bridgeProfileForCommand(settings, body.command || "");
+  const selectedPathRuntimeName = runtimeNameFromWorkbenchPath(body.modPath || settings.SelectedRuntimeModPath);
+  const sessionLabel = safeFileStem(body.sessionLabel || `${profile.id}_prep`, "gameplay_prep").slice(0, 72);
+  const planned = gameplayBridgeCommandPlan(settings, profile, sessionLabel, body.command || "");
+  const commandPlan = planned.commands;
+  const commandDescriptors = commandDescriptorsForPlan(settings, commandPlan);
+  const installMatch = runtimeInstallMatchReport(settings);
+  const safety = runtimeSafetyReport(settings);
+  const installedMods = runtimeMods(settings.UE4SSModsPath);
+  const installed = installedRuntimeSummary(settings, profile.runtimeModName);
+  const workspaceSlot = runtimeWorkspaceSlot(profile.runtimeModName);
+  const intended = workspaceSlot?.roots.stage || workspaceSlot?.roots.source || workspaceSlot?.roots.files || null;
+  const bridgeStatus = consoleBridgeStatus(settings, profile);
+  const processStatus = windroseProcessStatus();
+  const logEvidence = latestProfileLogEvidence(settings, profile, installed?.root || "");
+  const items = [];
+
+  const selectedMatchItems = installMatch.items.filter((item) => String(item.mod || "").toLowerCase() === profile.runtimeModName.toLowerCase());
+  const selectedComparisons = installMatch.comparisons.filter((item) => String(item.mod || "").toLowerCase() === profile.runtimeModName.toLowerCase());
+  const selectedSafetyItems = safety.items.filter((item) => {
+    const mod = String(item.mod || "").toLowerCase();
+    const itemPath = String(item.path || "").toLowerCase();
+    const runtimeName = profile.runtimeModName.toLowerCase();
+    return mod === runtimeName || itemPath.includes(runtimeName.toLowerCase()) || itemPath.includes(profile.id.toLowerCase());
+  });
+  const selectedCodeStale = selectedComparisons.some((item) => item.status === "different" && /Scripts\/(main\.lua|config\.txt)$/i.test(item.relativePath));
+  const sourceStageCodeStale = selectedComparisons.some((item) => item.leftLabel === "source" && item.rightLabel === "stage" && item.status === "different" && /Scripts\/(main\.lua|config\.txt)$/i.test(item.relativePath));
+  const installedCodeMissing = selectedComparisons.some((item) => item.status === "missing-installed" && /Scripts\/main\.lua$/i.test(item.relativePath));
+
+  addTestPrepItem(items, "info", `Selected profile: ${profile.displayName} (${profile.prefix}); runtime folder ${profile.runtimeModName}.`, { mod: profile.runtimeModName });
+  if (selectedPathRuntimeName && selectedPathRuntimeName.toLowerCase() !== profile.runtimeModName.toLowerCase()) {
+    addTestPrepItem(
+      items,
+      body.command ? "info" : "warning",
+      `Selected source path points to ${selectedPathRuntimeName}, while this prep is using ${profile.runtimeModName}. Type the command prefix for the mod you want to test.`,
+      { mod: profile.runtimeModName }
+    );
+  }
+  if (profile.releaseChannel === "lab") {
+    addTestPrepItem(items, "warning", "Selected profile is lab-channel. Keep this to private/local testing and avoid presenting the result as release proof.", { mod: profile.runtimeModName });
+  } else if (profile.releaseChannel) {
+    addTestPrepItem(items, "info", `Manifest release channel is ${profile.releaseChannel}; confidence is ${profile.confidence || "unknown"}.`, { mod: profile.runtimeModName });
+  }
+
+  if (!workspaceSlot) {
+    addTestPrepItem(items, "warning", "No matching workspace source/stage runtime folder was found for the selected profile. The test can only prove the installed copy.", { mod: profile.runtimeModName });
+  } else {
+    const lanes = Object.keys(workspaceSlot.roots).sort().join(", ");
+    addTestPrepItem(items, "info", `Workspace runtime lanes found: ${lanes}.`, { mod: profile.runtimeModName, path: relFromProject(intended.root) });
+  }
+
+  if (!installed?.folderExists) {
+    addTestPrepItem(items, "error", "Selected runtime mod is not installed in the live UE4SS Mods folder.", { mod: profile.runtimeModName, path: settings.UE4SSModsPath });
+  } else if (!installed.enabled) {
+    addTestPrepItem(items, "error", "Selected runtime mod is installed but not enabled in UE4SS mod lists.", { mod: profile.runtimeModName, path: installed.relativePath });
+  } else if (selectedCodeStale || installedCodeMissing) {
+    addTestPrepItem(items, "warning", "Installed runtime code/config does not match the intended workspace build. Reinstall before trusting the next gameplay test.", { mod: profile.runtimeModName, path: installed.relativePath });
+  } else {
+    addTestPrepItem(items, "info", "Selected runtime mod is installed and enabled; code/config match checks did not find a stale installed script.", { mod: profile.runtimeModName, path: installed.relativePath });
+  }
+
+  if (sourceStageCodeStale) {
+    addTestPrepItem(items, "warning", "Source and stage code/config differ. Stage or reinstall before testing so source, stage, and installed code tell the same story.", { mod: profile.runtimeModName });
+  }
+
+  for (const item of selectedMatchItems.filter((item) => item.level !== "info").slice(0, 12)) {
+    addTestPrepItem(items, item.level, item.message, { mod: item.mod || profile.runtimeModName, path: item.path || "" });
+  }
+  for (const item of selectedSafetyItems.filter((item) => item.level !== "info").slice(0, 12)) {
+    addTestPrepItem(items, item.level, `Runtime safety: ${item.message}`, { mod: item.mod || profile.runtimeModName, path: item.path || "" });
+  }
+
+  if (!bridgeStatus.scriptsFolderExists) {
+    addTestPrepItem(items, "error", "Dashboard bridge Scripts folder is missing for the selected profile.", { mod: profile.runtimeModName, path: bridgeStatus.scriptsPath });
+  }
+  if (bridgeStatus.pending) {
+    addTestPrepItem(items, "warning", "A dashboard bridge command is already pending. Clear it or wait for acknowledgement before starting a clean test.", { mod: profile.runtimeModName, path: bridgeStatus.pending.path });
+  }
+  if (planned.commandError) {
+    addTestPrepItem(items, "warning", planned.commandError, { mod: profile.runtimeModName });
+  }
+
+  for (const command of commandDescriptors) {
+    if (command.error) {
+      addTestPrepItem(items, "error", `Command plan entry is not valid: ${command.consoleLine} (${command.error})`, { mod: profile.runtimeModName });
+    } else if (command.serverRiskBlocked) {
+      addTestPrepItem(items, "error", `${command.consoleLine} is server-risk and blocked from normal Workbench routing.`, { mod: profile.runtimeModName });
+    } else if (command.requiresConfirmation) {
+      addTestPrepItem(items, "warning", `${command.consoleLine} is ${command.accessTier}; run only from a deliberate desktop lab test.`, { mod: profile.runtimeModName });
+    }
+  }
+
+  const expectedUtility = installedMods.find((mod) => mod.name === "ConsoleEnablerMod");
+  if (expectedUtility && runtimeModIsEnabled(expectedUtility)) {
+    addTestPrepItem(items, "info", "ConsoleEnablerMod is enabled for visible-console smoke checks.", { mod: "ConsoleEnablerMod" });
+  }
+  const otherEnabled = installedMods.filter((mod) => runtimeModIsEnabled(mod) && mod.name !== profile.runtimeModName && mod.name !== "ConsoleEnablerMod");
+  if (otherEnabled.length) {
+    addTestPrepItem(items, "warning", `Other UE4SS mods are enabled during this test: ${otherEnabled.map((mod) => mod.name).join(", ")}. Keep that in mind before blaming the selected mod.`, { mod: profile.runtimeModName });
+  }
+
+  if (processStatus.running) {
+    addTestPrepItem(items, "warning", "Windrose appears to be running. Restart before trusting any install, enable/disable, or config change made after launch.", { mod: profile.runtimeModName });
+  } else if (processStatus.checked) {
+    addTestPrepItem(items, "info", "Windrose does not appear to be running; the next launch can prove the current installed files.", { mod: profile.runtimeModName });
+  }
+
+  if (!logEvidence.found) {
+    addTestPrepItem(items, "info", "No current UE4SS log proof exists yet. After launch, run the command ladder and copy logs before reviewing results.", { mod: profile.runtimeModName });
+  } else if (logEvidence.markerLines === 0) {
+    addTestPrepItem(items, "info", "Current UE4SS log has no selected-profile markers yet. The next test must prove load/version with fresh log lines.", { mod: profile.runtimeModName, path: logEvidence.relativePath });
+  } else if (logEvidence.newerThanInstalledRuntimeCode === false) {
+    addTestPrepItem(items, "warning", "Current UE4SS log is older than the installed script/config files, so it cannot prove the latest runtime files loaded.", { mod: profile.runtimeModName, path: logEvidence.relativePath });
+  } else {
+    addTestPrepItem(items, "info", `Current UE4SS log has ${logEvidence.markerLines} selected-profile marker line(s).`, { mod: profile.runtimeModName, path: logEvidence.relativePath });
+  }
+
+  const expectedLogMarkers = [
+    `Starting Lua mod '${profile.runtimeModName}'`,
+    `[${profile.runtimeModName}]`,
+    profile.runtimeMarkers?.version,
+    "dashboard-bridge watching",
+    "command-received",
+    "command-ack",
+    `${profile.prefix} ping`,
+    `${profile.prefix} cockpit`,
+    `${profile.prefix} handoff`
+  ].filter(Boolean);
+
+  let restartAction = "Run the command ladder, then copy logs and review the session evidence.";
+  let restartRequired = false;
+  if (!installed?.folderExists) {
+    restartAction = "Install the selected runtime mod, then launch Windrose for a fresh load proof.";
+    restartRequired = true;
+  } else if (!installed.enabled) {
+    restartAction = "Enable the selected runtime mod, then restart Windrose before testing.";
+    restartRequired = true;
+  } else if (selectedCodeStale || installedCodeMissing || sourceStageCodeStale) {
+    restartAction = "Stage/reinstall the selected runtime mod, then restart Windrose before testing.";
+    restartRequired = true;
+  } else if (processStatus.running) {
+    restartAction = "Restart Windrose if any install/config/mod-list change happened after this process started; otherwise run a fresh session marker before the test.";
+    restartRequired = true;
+  } else {
+    restartAction = "Launch Windrose fresh, run the command ladder, then copy logs for review.";
+  }
+
+  const errors = items.filter((item) => item.level === "error").length;
+  const warnings = items.filter((item) => item.level === "warning").length;
+  return {
+    ok: true,
+    ready: errors === 0,
+    status: errors ? "blocked" : warnings ? "ready-with-cautions" : "ready",
+    checkedUtc: new Date().toISOString(),
+    profile: {
+      id: profile.id,
+      displayName: profile.displayName,
+      runtimeModName: profile.runtimeModName,
+      prefix: profile.prefix,
+      releaseChannel: profile.releaseChannel || "",
+      confidence: profile.confidence || "",
+      manifestPath: profile.manifestPath || ""
+    },
+    selectedRuntime: {
+      source: runtimeRootSummary(workspaceSlot?.roots.source),
+      stage: runtimeRootSummary(workspaceSlot?.roots.stage),
+      files: runtimeRootSummary(workspaceSlot?.roots.files),
+      intended: runtimeRootSummary(intended),
+      installed
+    },
+    restart: { required: restartRequired, action: restartAction },
+    process: processStatus,
+    logEvidence,
+    bridge: {
+      scriptsPath: bridgeStatus.scriptsPath,
+      commandPath: bridgeStatus.commandPath,
+      ackPath: bridgeStatus.ackPath,
+      pending: bridgeStatus.pending,
+      ack: bridgeStatus.ack
+    },
+    commandPlan,
+    commandDescriptors,
+    expectedLogMarkers: [...new Set(expectedLogMarkers)].slice(0, 24),
+    enabledRuntimeMods: installedMods.filter(runtimeModIsEnabled).map((mod) => ({ name: mod.name, version: mod.version })),
+    selectedMatchItems,
+    selectedSafetyItems,
+    counts: { errors, warnings, info: items.filter((item) => item.level === "info").length },
+    installMatchCounts: installMatch.counts,
+    safetyCounts: safety.counts,
+    items
+  };
+}
+
 function copyTextArtifact(source, target, maxBytes = 2 * 1024 * 1024) {
   if (!fs.existsSync(source)) return null;
   const stat = fs.statSync(source);
@@ -2924,6 +3299,7 @@ function createGameplayTestSession(settings, body = {}) {
   const bridgeStatus = consoleBridgeStatus(settings, profile);
   const runtimeInstallMatch = runtimeInstallMatchReport(settings);
   const safety = runtimeSafetyReport(settings);
+  const testPrep = gameplayTestPrepReport(settings, body);
   const crashDumps = newestCrashDumps(settings);
   const installed = runtimeMods(settings.UE4SSModsPath);
   const session = {
@@ -2947,12 +3323,17 @@ function createGameplayTestSession(settings, body = {}) {
     commandPlan,
     logSummary,
     crashDumps,
+    testPrepStatus: testPrep.status,
+    testPrepCounts: testPrep.counts,
+    restartAction: testPrep.restart?.action || "",
     runtimeInstallMatchCounts: runtimeInstallMatch.counts,
     safetyCounts: safety.counts,
-    installedMods: installed
+    installedMods: installed,
+    testPrep
   };
   fs.writeFileSync(path.join(folder, "session.json"), JSON.stringify(session, null, 2), "utf8");
   fs.writeFileSync(path.join(folder, "bridge-status.json"), JSON.stringify(bridgeStatus, null, 2), "utf8");
+  fs.writeFileSync(path.join(folder, "test-prep.json"), JSON.stringify(testPrep, null, 2), "utf8");
   fs.writeFileSync(path.join(folder, "runtime-install-match.json"), JSON.stringify(runtimeInstallMatch, null, 2), "utf8");
   fs.writeFileSync(path.join(folder, "runtime-safety.json"), JSON.stringify(safety, null, 2), "utf8");
   fs.writeFileSync(path.join(folder, "crash-dumps.json"), JSON.stringify(crashDumps, null, 2), "utf8");
@@ -2981,6 +3362,9 @@ function createGameplayTestSession(settings, body = {}) {
     `Normalized log lines: ${logSummary.totalLines}`,
     `Errors/warnings/crashes: ${logSummary.errorsWarningsCrashes}`,
     `Crash dump metadata records: ${crashDumps.length}`,
+    `Test prep status: ${testPrep.status}`,
+    `Test prep errors/warnings: ${testPrep.counts.errors}/${testPrep.counts.warnings}`,
+    `Restart note: ${testPrep.restart?.action || ""}`,
     `Runtime install stale file comparisons: ${runtimeInstallMatch.counts.stale}`,
     `Runtime install warnings: ${runtimeInstallMatch.counts.warnings}`,
     "",
@@ -4195,6 +4579,10 @@ async function handleApi(req, res, pathname) {
   if (req.method === "GET" && pathname === "/api/ue4ss/safety") return json(res, 200, runtimeSafetyReport(settings));
   if (req.method === "GET" && pathname === "/api/ue4ss/log-helper") return json(res, 200, { ok: true, text: ue4ssLogHelperSnippet() });
   if (req.method === "GET" && pathname === "/api/runtime/install-match") return json(res, 200, runtimeInstallMatchReport(settings));
+  if (req.method === "POST" && pathname === "/api/gameplay/test-prep") {
+    const body = await readBody(req);
+    return json(res, 200, gameplayTestPrepReport(settings, body));
+  }
   if (req.method === "POST" && pathname === "/api/gameplay/session") {
     const body = await readBody(req);
     return json(res, 200, createGameplayTestSession(settings, body));

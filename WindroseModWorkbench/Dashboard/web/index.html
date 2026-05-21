@@ -344,6 +344,7 @@
           <span>Gameplay command</span>
           <input id="debug-test-command" type="text" spellcheck="false" placeholder="magloot cockpit">
         </label>
+        <button id="prepare-gameplay-test" class="primary">Prepare Test</button>
         <button id="start-gameplay-session" class="primary">Start Gameplay Session</button>
         <button id="queue-bridge-smoke">Queue Ping Smoke</button>
         <button id="refresh-debug-artifacts">Refresh Artifacts</button>
@@ -352,7 +353,14 @@
         <button id="load-log-helper">Load Lua Helper</button>
       </div>
 
-      <div class="grid two">
+      <section class="panel">
+        <h2>Gameplay Test Prep</h2>
+        <dl id="test-prep-summary" class="details"></dl>
+        <div id="test-prep-list" class="list"></div>
+        <pre id="test-prep-output" class="text-view short">Prepare a gameplay test to check selected runtime files, bridge risk, restart status, enabled mods, and expected log proof.</pre>
+      </section>
+
+      <div class="grid two lower">
         <section class="panel">
           <h2>Gameplay Test Session</h2>
           <dl id="gameplay-session-summary" class="details"></dl>

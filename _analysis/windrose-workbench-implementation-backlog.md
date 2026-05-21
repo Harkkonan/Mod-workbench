@@ -96,7 +96,7 @@ Status: first request-oriented slice implemented. The Asset page can create loca
 - Add a specific warning when a runtime tool exposes `StaticFindObject`, broad `FindAllOf`/`ForEachUObject` hunts, broad widget/property dumps, or combat/mining-time field scans without an explicit `lab` gate and retired-scan note.
 - Validate that bridge/handoff profiles include dedicated per-mod log markers and loaded-version markers for active runtime scouts.
 
-Status: first pre-test safety slice implemented in the Debug page and gameplay session snapshot. The Workbench now flags known crash-prone Dump All Actors references, broad object/static lookup APIs without obvious caps, safe-mode-off config, and scan/dump/apply/discovery config toggles. Full release validation integration is still pending.
+Status: pre-test safety slices are implemented in the Debug page and gameplay session snapshot. The Workbench now flags known crash-prone Dump All Actors references, broad object/static lookup APIs without obvious caps, safe-mode-off config, scan/dump/apply/discovery config toggles, risky bridge command tiers in the selected test ladder, pending bridge commands, other enabled runtime mods, and process/restart cautions. Full release validation integration is still pending.
 
 ## Priority 9: Path And Input Hardening
 
@@ -141,7 +141,7 @@ Status: first slice implemented in the browser dashboard. It can initialize the 
 - Record restart/no-restart reason in generated gameplay session summaries.
 - Surface retired unsafe scan shapes and crash-prone config toggles in the dashboard test prep checklist.
 
-Status: first slice implemented. The Debug page can check source/stage/installed UE4SS runtime file hashes, show stale or missing installed runtime warnings, and include `runtime-install-match.json` in gameplay session folders. Restart/no-restart notes and richer per-selected-mod test prep prompts remain pending.
+Status: second slice implemented. The Debug page can check source/stage/installed UE4SS runtime file hashes, show stale or missing installed runtime warnings, and include `runtime-install-match.json` in gameplay session folders. It also has a per-selected-profile gameplay test prep report that records source/stage/installed truth, enabled state, command ladder risk, process/restart advice, log-proof expectations, and writes `test-prep.json` into gameplay session folders. Richer release validation integration remains pending.
 
 ## Priority 14: Documentation Polish And Decision Index
 

@@ -16,6 +16,7 @@ const state = {
   mobileInfo: null,
   debugArtifacts: null,
   ue4ssSafety: null,
+  gameplayTestPrep: null,
   gameplaySession: null,
   gitStatus: null,
   projectDir: ""
@@ -1017,8 +1018,75 @@ async function loadRuntimeInstallMatch() {
   return data;
 }
 
+function renderGameplayTestPrep(data) {
+  state.gameplayTestPrep = data;
+  const summary = $("test-prep-summary");
+  const list = $("test-prep-list");
+  const output = $("test-prep-output");
+  if (!summary || !list || !output) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  const fields = [
+    ["Status", data.status || ""],
+    ["Profile", data.profile ? `${data.profile.displayName} (${data.profile.prefix})` : ""],
+    ["Runtime", data.profile?.runtimeModName || ""],
+    ["Installed", data.selectedRuntime?.installed?.enabled ? "enabled" : data.selectedRuntime?.installed ? "installed but disabled" : "missing"],
+    ["Restart", data.restart?.required ? "needed/check" : "fresh launch"],
+    ["Errors", data.counts?.errors ?? 0],
+    ["Warnings", data.counts?.warnings ?? 0],
+    ["Log markers", data.logEvidence?.markerLines ?? 0]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    summary.append(dt, dd);
+  }
+  const items = data.items || [];
+  if (!items.length) {
+    list.innerHTML = `<div class="row health ok"><div class="row-main">Gameplay test prep is clean.</div></div>`;
+  } else {
+    for (const item of items.slice(0, 80)) {
+      const meta = [item.mod || "", item.path || ""].filter(Boolean).join(" | ");
+      list.append(row(item.level.toUpperCase(), meta ? `${item.message} | ${meta}` : item.message, "", `health ${item.level}`));
+    }
+  }
+  const commandLines = (data.commandDescriptors || []).map((item) => {
+    const policy = [item.accessTier, item.requiresConfirmation ? "desktop confirmation" : "", item.serverRiskBlocked ? "blocked" : ""].filter(Boolean).join(", ");
+    return `  ${item.consoleLine}${policy ? ` [${policy}]` : ""}`;
+  });
+  output.textContent = [
+    `Restart note: ${data.restart?.action || ""}`,
+    `Process: ${data.process?.note || "not checked"}`,
+    `Log proof: ${data.logEvidence?.note || ""}`,
+    "",
+    "Bridge command ladder:",
+    ...commandLines,
+    "",
+    "Expected log proof:",
+    ...(data.expectedLogMarkers || []).map((marker) => `  ${marker}`),
+    "",
+    "Enabled runtime mods:",
+    ...((data.enabledRuntimeMods || []).map((mod) => `  ${mod.name} (${mod.version || "unknown"})`)),
+    "",
+    "Current log matches:",
+    ...((data.logEvidence?.recentMatches || []).slice(-10).map((line) => `  ${line}`))
+  ].filter((line) => line !== "").join("\n");
+}
+
+async function prepareGameplayTest() {
+  const command = $("debug-test-command")?.value.trim() || "";
+  const data = await api("/api/gameplay/test-prep", { method: "POST", body: JSON.stringify({ command }) });
+  renderGameplayTestPrep(data);
+  await Promise.allSettled([loadConsoleBridge(), loadRuntimeInstallMatch(), loadUe4ssSafety()]);
+  toast(data.ready ? (data.status === "ready" ? "Gameplay test prep is clean." : "Gameplay test prep has cautions.") : "Gameplay test prep is blocked.");
+  return data;
+}
+
 function renderGameplaySession(data) {
   state.gameplaySession = data;
+  if (data.testPrep) renderGameplayTestPrep(data.testPrep);
   const summary = $("gameplay-session-summary");
   const output = $("gameplay-session-output");
   if (!summary || !output) return;
@@ -1308,6 +1376,7 @@ function wireEvents() {
   $("clear-console-bridge").addEventListener("click", () => clearConsoleBridgeCommand().catch((e) => toast(e.message)));
   $("refresh-mobile-info").addEventListener("click", () => loadMobileInfo().then(() => toast("Mobile companion refreshed.")).catch((e) => toast(e.message)));
   $("refresh-debug-artifacts").addEventListener("click", () => loadDebugArtifacts().then(() => toast("Debug artifacts refreshed.")).catch((e) => toast(e.message)));
+  $("prepare-gameplay-test").addEventListener("click", () => prepareGameplayTest().catch((e) => toast(e.message)));
   $("check-runtime-match").addEventListener("click", () => loadRuntimeInstallMatch().then((data) => toast(data.ready ? "Runtime install files match." : "Runtime install match needs attention.")).catch((e) => toast(e.message)));
   $("run-ue4ss-safety").addEventListener("click", () => loadUe4ssSafety().then((data) => toast(data.healthy ? "Runtime safety check passed." : "Runtime safety check needs attention.")).catch((e) => toast(e.message)));
   $("start-gameplay-session").addEventListener("click", () => startGameplaySession().catch((e) => toast(e.message)));
