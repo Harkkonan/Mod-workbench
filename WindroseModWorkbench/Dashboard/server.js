@@ -781,7 +781,7 @@ function combineReleaseGate(categories, manifest) {
     ? `${blocked} release gate area(s) block sharing.`
     : status === "caution"
       ? `${cautions} release gate area(s) need human review before sharing.`
-      : "Release channel, documentation, evidence, runtime safety, before-test runtime truth, command risk, community source, conflict, release archive, package boundary, and manifest checks are clear.";
+      : "Release channel, documentation, evidence, runtime safety, before-test runtime truth, command risk, community source, conflict, release archive, local-only sweep, package boundary, and manifest checks are clear.";
   return { status, label, summary };
 }
 
@@ -2939,6 +2939,16 @@ function releaseGateReport(inputPath, settings) {
     : { ok: true, status: "blocked", profilesChecked: 0, runtimeNames: [], findings: [], reports: [] };
   items.push(...preTestTruth.findings);
 
+  const localOnlySweep = manifest
+    ? localOnlySweepReport({ mode: "release", path: root, maxDepth: 8 })
+    : { ok: true, mode: "release", counts: { errors: 0, warnings: 0, info: 0 }, items: [] };
+  for (const item of (localOnlySweep.items || []).slice(0, 40)) {
+    add(item.level, "local-only-sweep", `${item.path}: ${item.reason}`, { path: item.path, localOnlyType: item.type });
+  }
+  if (manifest && !(localOnlySweep.items || []).some((item) => item.level !== "info")) {
+    add("ok", "local-only-sweep", "Local-only pre-commit/release sweep found no blocking files in this release boundary.");
+  }
+
   const releaseArchive = releaseGateArchiveSummary(subject, details, manifest);
   items.push(...releaseArchive.findings);
 
@@ -3024,6 +3034,7 @@ function releaseGateReport(inputPath, settings) {
     releaseGateCategory("community-source", "Community source and entry behavior", items, "Community source trust, entry behavior, and support triage are clear."),
     releaseGateCategory("conflict-check", "Conflict check", items, "No workspace conflicts were detected for this mod."),
     releaseGateCategory("release-archive", "Release archive, hashes, and provenance", items, "Release archive layout, hashes, sidecars, and provenance are clear."),
+    releaseGateCategory("local-only-sweep", "Local-only pre-commit/release sweep", items, "Local-only sweep is clear."),
     releaseGateCategory("package-boundary", "Generated/local evidence exclusion", items, "Generated packages and local evidence are excluded."),
     releaseGateCategory("manifest-package", "Manifest, files, and uninstall", items, "Manifest/package checks are clear.")
   ];
@@ -3056,6 +3067,7 @@ function releaseGateReport(inputPath, settings) {
     evidence,
     runtimeSafety,
     preTestTruth,
+    localOnlySweep,
     releaseArchive,
     releaseNotes,
     conflictReport,
@@ -3383,6 +3395,63 @@ function assertWorkbenchEditGuardClean() {
     throw new Error(`Workbench edit guard blocked this Git action: ${first?.message || "unknown issue"}${where ? ` (${where})` : ""}`);
   }
   return guard;
+}
+
+function localOnlySweepReport(options = {}) {
+  const scriptPath = path.join(rootDir, "Tools", "local-only-sweep.js");
+  if (!fs.existsSync(scriptPath)) {
+    return {
+      ok: false,
+      checkedUtc: new Date().toISOString(),
+      projectDir,
+      mode: options.mode || "pre-commit",
+      counts: { errors: 1, warnings: 0, info: 0, filesScanned: 0, directoriesFlagged: 0 },
+      items: [{ level: "error", path: relFromProject(scriptPath), reason: "Local-only sweep script is missing.", type: "file" }]
+    };
+  }
+  const args = [scriptPath, "--json", "--mode", options.mode || "pre-commit"];
+  if (options.path) args.push("--path", options.path);
+  if (options.maxDepth) args.push("--max-depth", String(options.maxDepth));
+  const result = childProcess.spawnSync(process.execPath, args, {
+    cwd: projectDir,
+    encoding: "utf8",
+    windowsHide: true,
+    timeout: 45000,
+    maxBuffer: 12 * 1024 * 1024
+  });
+  if (result.error) {
+    return {
+      ok: false,
+      checkedUtc: new Date().toISOString(),
+      projectDir,
+      mode: options.mode || "pre-commit",
+      counts: { errors: 1, warnings: 0, info: 0, filesScanned: 0, directoriesFlagged: 0 },
+      items: [{ level: "error", path: relFromProject(scriptPath), reason: `Local-only sweep failed to run: ${result.error.message}`, type: "file" }]
+    };
+  }
+  try {
+    const parsed = JSON.parse(result.stdout || "{}");
+    if (!parsed.items) parsed.items = [];
+    return parsed;
+  } catch (error) {
+    return {
+      ok: false,
+      checkedUtc: new Date().toISOString(),
+      projectDir,
+      mode: options.mode || "pre-commit",
+      counts: { errors: 1, warnings: 0, info: 0, filesScanned: 0, directoriesFlagged: 0 },
+      items: [{ level: "error", path: relFromProject(scriptPath), reason: `Local-only sweep returned unreadable output: ${error.message}`, type: "file" }]
+    };
+  }
+}
+
+function assertLocalOnlySweepClean(options = {}) {
+  const sweep = localOnlySweepReport(options);
+  if (!sweep.ok) {
+    const first = (sweep.items || []).find((item) => item.level === "error") || (sweep.items || [])[0];
+    throw new Error(`Local-only sweep blocked this Git action: ${first?.path || "unknown path"} (${first?.reason || "unknown issue"})`);
+  }
+  return sweep;
 }
 
 function installRuntimeMod(sourcePath, modsPath) {
@@ -8218,6 +8287,7 @@ function gitStatus() {
       entries: [],
       staged: [],
       safety: gitSafetyReport([]),
+      localOnlySweep: localOnlySweepReport({ mode: "pre-commit" }),
       counts: { staged: 0, unstaged: 0, untracked: 0, total: 0 }
     };
   }
@@ -8230,6 +8300,7 @@ function gitStatus() {
   const configName = runGit(["config", "--get", "user.name"], { allowFailure: true }).stdout.trim();
   const configEmail = runGit(["config", "--get", "user.email"], { allowFailure: true }).stdout.trim();
   const editGuard = workbenchEditGuard();
+  const localOnlySweep = localOnlySweepReport({ mode: "pre-commit" });
   return {
     ...info,
     branch: branch || "(detached)",
@@ -8241,6 +8312,7 @@ function gitStatus() {
     staged,
     safety: gitSafetyReport(staged),
     editGuard,
+    localOnlySweep,
     counts: {
       staged: staged.length,
       unstaged: entries.filter((entry) => entry.unstaged && !entry.untracked).length,
@@ -8291,6 +8363,7 @@ function setGitRemote(body = {}) {
 function stageGitSnapshot(settings, body = {}) {
   ensureGitRepo();
   const preflightEditGuard = assertWorkbenchEditGuardClean();
+  assertLocalOnlySweepClean({ mode: "pre-commit" });
   const paths = [];
   if (body.modPath || settings.SelectedRuntimeModPath) paths.push(selectedModRelativePath(settings, body.modPath));
   if (body.includeRoot !== false) {
@@ -8315,8 +8388,9 @@ function stageGitSnapshot(settings, body = {}) {
     const blocked = safety.blocked.map((item) => `${item.path} (${item.reason})`).join("; ");
     throw new Error(`Git safety blocked local-only files and unstaged them: ${blocked}`);
   }
+  const localOnlySweep = assertLocalOnlySweepClean({ mode: "pre-commit" });
   writeStatus(`Staged Git snapshot paths: ${unique.join(", ")}`);
-  return { ...gitStatus(), editGuard, stagedPaths: unique };
+  return { ...gitStatus(), editGuard, localOnlySweep, stagedPaths: unique };
 }
 
 function unstageGitPath(body = {}) {
@@ -8330,6 +8404,7 @@ function unstageGitPath(body = {}) {
 function commitGitSnapshot(body = {}) {
   ensureGitRepo();
   const editGuard = assertWorkbenchEditGuardClean();
+  const localOnlySweep = assertLocalOnlySweepClean({ mode: "pre-commit" });
   const message = String(body.message || "").trim().replace(/\s+/g, " ");
   if (message.length < 6) throw new Error("Write a clearer commit message first.");
   if (message.length > 180) throw new Error("Commit message is too long.");
@@ -8345,7 +8420,7 @@ function commitGitSnapshot(body = {}) {
   if (!userName || !userEmail) throw new Error("Git user.name and user.email are not configured.");
   const result = runGit(["commit", "-m", message]);
   writeStatus(`Created Git commit: ${message}`);
-  return { ...gitStatus(), editGuard, commitOutput: (result.stdout || result.stderr || "").trim() };
+  return { ...gitStatus(), editGuard, localOnlySweep, commitOutput: (result.stdout || result.stderr || "").trim() };
 }
 
 function pushGitSnapshot() {
@@ -8363,6 +8438,21 @@ async function handleApi(req, res, pathname, url = null) {
   if (req.method === "GET" && pathname === "/api/status") return json(res, 200, { ok: true, app: "Windrose Mod Workbench", projectDir, settings, permissions: permissionStatus(settings) });
   if (req.method === "GET" && pathname === "/api/settings") return json(res, 200, settings);
   if (req.method === "GET" && pathname === "/api/workspace/health") return json(res, 200, workspaceHealth());
+  if (req.method === "GET" && pathname === "/api/workspace/local-only-sweep") {
+    return json(res, 200, localOnlySweepReport({
+      mode: url?.searchParams?.get("mode") || "pre-commit",
+      path: url?.searchParams?.get("path") || "",
+      maxDepth: url?.searchParams?.get("maxDepth") || ""
+    }));
+  }
+  if (req.method === "POST" && pathname === "/api/workspace/local-only-sweep") {
+    const body = await readBody(req);
+    return json(res, 200, localOnlySweepReport({
+      mode: body.mode || "pre-commit",
+      path: body.path || "",
+      maxDepth: body.maxDepth || ""
+    }));
+  }
   if (req.method === "GET" && pathname === "/api/workbench/edit-guard") return json(res, 200, workbenchEditGuard());
   if (req.method === "GET" && pathname === "/api/git/status") return json(res, 200, gitStatus());
   if (req.method === "POST" && pathname === "/api/git/init") {

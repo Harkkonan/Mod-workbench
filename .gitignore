@@ -184,6 +184,7 @@ mods/WR_EveryShipIsAWhale_v001/source/every-ship-is-a-whale-overrides.json
 **/.vscode/
 WindroseModWorkbench/Backups/
 WindroseModWorkbench/PackageCache/
+WindroseModWorkbench/Dashboard/logs/
 _analysis/WindroseModWorkbench/
 _analysis/WindroseAssetLibrary/
 

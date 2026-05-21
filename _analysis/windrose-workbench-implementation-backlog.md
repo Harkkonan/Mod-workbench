@@ -108,7 +108,7 @@ Status: runtime safety plus first backfill helper slice is implemented. The gate
 - Keep extracted game assets, dumps, logs, and private local research ignored by Git.
 - Add a pre-commit/release check for accidental `.dmp`, `.pak`, `.ucas`, `.utoc`, `.uasset`, and extracted FModel files.
 
-Status: migration safety hardening now protects local-only secrets, saves, Steam userdata, extracted assets, FModel exports, generated packages, staged install output, and the current Whale cooked-pak experiment files. A dashboard or command-line pre-commit/release check should still make those rules visible before each package or push.
+Status: second slice implemented. Migration safety hardening already protects local-only secrets, saves, Steam userdata, extracted assets, FModel exports, generated packages, staged install output, and the current Whale cooked-pak experiment files. The Workbench now also has a visible Local-Only Sweep in the Git tab, `/api/workspace/local-only-sweep`, and `node WindroseModWorkbench\Tools\local-only-sweep.js`. It scans for staged/tracked or release-boundary dumps, logs, paks, IoStore sidecars, raw cooked assets, raw FModel exports, generated packages, private save/Character Editor evidence, Workbench caches, local scratch folders, and ignored evidence folders; Git commit actions now require the sweep to have no blockers, and Release Gate includes the selected package boundary result. Remaining work: add one-click cleanup/move guidance for safe cases without deleting anything automatically.
 
 ## Priority 10: Retired Knowledge And Cleanup
 

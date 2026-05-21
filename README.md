@@ -84,9 +84,9 @@ Use `settings.example.json` files as templates when configuring this machine.
 
 The dashboard has a Git tab for the normal mod snapshot path. Use it to initialize the clean workspace repo, stage a selected mod, optionally stage Workbench and standards docs, review the safety gate, commit staged files, set an `origin`, and push when ready.
 
-The Git tab blocks local-only artifacts such as generated packages, logs, dumps, binaries, private asset-library output, Workbench backups, and machine settings before commit. It also runs the Workbench edit guard so broad-edit damage, dashboard syntax errors, F12 hotkey regressions, and stale runtime mod-list parsing stop the snapshot.
+The Git tab blocks local-only artifacts such as generated packages, logs, dumps, binaries, private asset-library output, Workbench backups, and machine settings before commit. It also runs the Workbench edit guard and Local-Only Sweep so broad-edit damage, dashboard syntax errors, F12 hotkey regressions, stale runtime mod-list parsing, staged private evidence, raw FModel exports, cooked assets, paks, IoStore sidecars, crash dumps, logs, and generated packages stop the snapshot.
 
-The Mods page has release-safety gates for everyday testing and sharing decisions. Use Inspect, Preview Install, Check Conflicts, and Validate Release to see whether the selected mod's source/stage/install claims, before-test runtime truth, profile markers, pending command/ack state, restart status, README evidence, runtime crash guards, command risk tiers, community source trust, entry behavior, conflict surface, release archive shape, pak/IoStore provenance, sidecars, hashes, generated/local file boundary, manifest files, and uninstall rules agree before treating a package as shareable. Validate Release also drafts plain release notes from the manifest, package files, provenance, known risks, and linked test evidence.
+The Mods page has release-safety gates for everyday testing and sharing decisions. Use Inspect, Preview Install, Check Conflicts, and Validate Release to see whether the selected mod's source/stage/install claims, before-test runtime truth, profile markers, pending command/ack state, restart status, README evidence, runtime crash guards, command risk tiers, community source trust, entry behavior, conflict surface, release archive shape, local-only sweep, pak/IoStore provenance, sidecars, hashes, generated/local file boundary, manifest files, and uninstall rules agree before treating a package as shareable. Validate Release also drafts plain release notes from the manifest, package files, provenance, known risks, and linked test evidence.
 
 The Mods page also has Manifest Backfill helpers. Use them after Release Gate, Community Research, Runtime Safety, Asset Confidence, or Archive Provenance warnings identify missing manifest facts. The Workbench can safely apply locally provable fields such as current file hashes/sizes and Workbench-authored source trust; provenance, runtime safety promises, entry behavior classifications, and asset confidence promotions stay review-first drafts unless a person confirms the evidence.
 
@@ -114,6 +114,7 @@ Before launching or committing after a fast edit pass, run:
 
 ```powershell
 node WindroseModWorkbench\Tools\workbench-edit-guard.js
+node WindroseModWorkbench\Tools\local-only-sweep.js
 ```
 
 Command-line equivalent:

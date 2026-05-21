@@ -47,6 +47,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - UE4SS Lua mods use `Mods/<ModName>/Scripts/main.lua`.
 - Generated archives live in `dist/`; hand-edited work stays in `source/`.
 - Release notes draft names the mod ID, version, release channel, confidence, files, provenance, evidence, known risks, and uninstall strategy.
+- Local-Only Sweep was run against the release boundary and found no dumps, logs, raw cooked assets, raw FModel exports, private evidence, nested generated archives, or unlisted pak/IoStore sidecars.
 
 ## Safety
 
@@ -154,6 +155,7 @@ Do not publish a `candidate` as a working gameplay mod.
 ## Git Snapshot
 
 - Dashboard Git safety gate passes before commit.
+- Local-Only Sweep passes before commit.
 - Staged files contain source, manifests, README, changelog, standards/session notes, and Workbench changes needed to understand the mod.
 - Staged files do not contain generated packages, paks, IoStore sidecars, logs, dumps, installers, private FModel output, local asset-library output, backups, screenshots, or machine-specific settings.
 - Staged files do not contain raw Character Editor Agent exports, preset JSON, save UUIDs, account paths, copied save folders, or backup inventories.

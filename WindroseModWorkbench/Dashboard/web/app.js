@@ -27,6 +27,7 @@ const state = {
   gameplayTestPrep: null,
   gameplaySession: null,
   gitStatus: null,
+  localOnlySweep: null,
   projectDir: ""
 };
 
@@ -241,6 +242,7 @@ function renderReleaseGate(data) {
     ["Safety blocks", data.runtimeSafety?.explicitSafetyBlocks ?? 0],
     ["Before test", data.preTestTruth?.status || "not checked"],
     ["Test profiles", data.preTestTruth?.profilesChecked ?? 0],
+    ["Local-only", data.localOnlySweep?.ok ? "clear" : "blocked"],
     ["Errors", data.counts?.errors ?? 0],
     ["Warnings", data.counts?.warnings ?? 0],
     ["Evidence", (data.evidence || []).filter((item) => item.exists).length]
@@ -267,6 +269,7 @@ function renderReleaseGate(data) {
     `Release archive: ${data.releaseArchive?.archiveFileName || "not selected"}`,
     `Runtime safety blocks: ${data.runtimeSafety?.explicitSafetyBlocks ?? 0}`,
     `Before-test truth: ${data.preTestTruth?.status || "not checked"} (${data.preTestTruth?.profilesChecked ?? 0} profile(s))`,
+    `Local-only sweep: ${data.localOnlySweep?.ok ? "clear" : "blocked"} (${data.localOnlySweep?.counts?.errors ?? 0} error(s), ${data.localOnlySweep?.counts?.warnings ?? 0} warning(s))`,
     "",
     "Gate categories:",
     ...((data.categories || []).map((category) => `  ${category.status.toUpperCase()} ${category.label}: ${category.message}`)),
@@ -1755,8 +1758,45 @@ async function loadLogHelper() {
   toast("Loaded UE4SS helper scaffold.");
 }
 
+function renderLocalOnlySweep(data) {
+  state.localOnlySweep = data;
+  const summary = $("local-only-sweep-summary");
+  const list = $("local-only-sweep-list");
+  if (!summary || !list || !data) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  const fields = [
+    ["Status", data.ok ? (data.counts?.warnings ? "cautions" : "clear") : "blocked"],
+    ["Mode", data.mode || ""],
+    ["Scan root", data.relativeScanRoot || data.scanRoot || ""],
+    ["Errors", data.counts?.errors ?? 0],
+    ["Warnings", data.counts?.warnings ?? 0],
+    ["Info", data.counts?.info ?? 0],
+    ["Files scanned", data.counts?.filesScanned ?? 0]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    summary.append(dt, dd);
+  }
+  const items = data.items || [];
+  if (!items.length) {
+    list.append(row("Clear", "No local-only files or private evidence were found in this sweep.", "", "health ok"));
+    return;
+  }
+  for (const item of items.slice(0, 80)) {
+    const gitState = item.git?.staged ? "staged" : item.git?.tracked ? "tracked" : item.git?.changed ? "changed" : item.git?.ignored ? "ignored" : "unignored";
+    const meta = [item.path || "", item.reason || "", gitState].filter(Boolean).join(" | ");
+    list.append(row(item.level.toUpperCase(), meta, "", `health ${item.level}`));
+  }
+  if (items.length > 80) list.append(row("More", `${items.length - 80} more local-only finding(s) omitted.`, "", "health warning"));
+}
+
 function renderGitStatus(data) {
   state.gitStatus = data;
+  if (data.localOnlySweep) renderLocalOnlySweep(data.localOnlySweep);
   const summary = $("git-status-summary");
   const safety = $("git-safety-list");
   const files = $("git-file-list");
@@ -1787,12 +1827,13 @@ function renderGitStatus(data) {
   if ($("git-remote-url") && origin && !$("git-remote-url").value.trim()) $("git-remote-url").value = origin;
 
   const editGuardOk = data.editGuard?.ok !== false;
-  const canCommit = Boolean(data.isRepo && (data.counts?.staged ?? 0) > 0 && data.safety?.ok && editGuardOk);
+  const localOnlyOk = data.localOnlySweep?.ok !== false;
+  const canCommit = Boolean(data.isRepo && (data.counts?.staged ?? 0) > 0 && data.safety?.ok && editGuardOk && localOnlyOk);
   const canPush = Boolean(data.isRepo && origin);
-  for (const id of ["git-stage-mod", "git-stage-mod-workbench", "git-commit", "git-push", "git-save-remote", "git-run-guard"]) {
+  for (const id of ["git-stage-mod", "git-stage-mod-workbench", "git-commit", "git-push", "git-save-remote", "git-run-guard", "git-run-local-sweep"]) {
     const button = $(id);
     if (!button) continue;
-    if (id === "git-run-guard") button.disabled = false;
+    if (id === "git-run-guard" || id === "git-run-local-sweep") button.disabled = false;
     else if (id === "git-commit") button.disabled = !canCommit;
     else if (id === "git-push") button.disabled = !canPush;
     else button.disabled = !data.isRepo;
@@ -1836,6 +1877,9 @@ function renderGitStatus(data) {
     if (data.editGuard) {
       lines.push(`Edit guard: ${data.editGuard.ok ? "passed" : "blocked"} (${data.editGuard.counts?.errors ?? 0} errors, ${data.editGuard.counts?.warnings ?? 0} warnings)`);
     }
+    if (data.localOnlySweep) {
+      lines.push(`Local-only sweep: ${data.localOnlySweep.ok ? "passed" : "blocked"} (${data.localOnlySweep.counts?.errors ?? 0} errors, ${data.localOnlySweep.counts?.warnings ?? 0} warnings, ${data.localOnlySweep.counts?.info ?? 0} info)`);
+    }
     if (data.stagedPaths?.length) {
       lines.push("");
       lines.push("Last staged paths:");
@@ -1856,6 +1900,12 @@ function renderGitStatus(data) {
 async function loadGitStatus() {
   const data = await api("/api/git/status");
   renderGitStatus(data);
+  return data;
+}
+
+async function loadLocalOnlySweep() {
+  const data = await api("/api/workspace/local-only-sweep?mode=pre-commit");
+  renderLocalOnlySweep(data);
   return data;
 }
 
@@ -2033,6 +2083,7 @@ function wireEvents() {
   $("validate-workspace").addEventListener("click", () => loadWorkspaceHealth().then((data) => toast(data.healthy ? "Workspace health passed." : "Workspace health needs attention.")).catch((e) => toast(e.message)));
   $("refresh-git").addEventListener("click", () => loadGitStatus().then(() => toast("Git status refreshed.")).catch((e) => toast(e.message)));
   $("git-run-guard").addEventListener("click", () => loadGitStatus().then((data) => toast(data.editGuard?.ok ? "Edit guard passed." : "Edit guard found problems.")).catch((e) => toast(e.message)));
+  $("git-run-local-sweep").addEventListener("click", () => loadLocalOnlySweep().then((data) => toast(data.ok ? "Local-only sweep passed." : "Local-only sweep found blockers.")).catch((e) => toast(e.message)));
   $("init-git").addEventListener("click", () => initGit().catch((e) => showProblem(e.message)));
   $("git-use-selected-mod").addEventListener("click", () => {
     $("git-mod-path").value = $("mod-path").value.trim() || state.settings?.SelectedRuntimeModPath || "";

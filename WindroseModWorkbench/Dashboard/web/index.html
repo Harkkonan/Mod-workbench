@@ -118,7 +118,7 @@
 
         <section class="panel">
           <h2>Can This Be Shared?</h2>
-          <pre id="release-gate-output" class="text-view short">Validate Release checks channel, README transparency, test evidence, runtime safety, before-test runtime truth, command risk, community source trust, entry behavior, conflicts, release archive shape, package boundary, manifest files, provenance, hashes, and uninstall rules.</pre>
+          <pre id="release-gate-output" class="text-view short">Validate Release checks channel, README transparency, test evidence, runtime safety, before-test runtime truth, command risk, community source trust, entry behavior, conflicts, release archive shape, local-only sweep, package boundary, manifest files, provenance, hashes, and uninstall rules.</pre>
         </section>
       </div>
 
@@ -624,6 +624,7 @@
         </label>
         <button id="refresh-git">Refresh Git</button>
         <button id="git-run-guard">Run Guard</button>
+        <button id="git-run-local-sweep">Run Local-Only Sweep</button>
         <button id="init-git" class="primary">Initialize Git</button>
       </div>
 
@@ -656,6 +657,12 @@
           <div id="git-safety-list" class="list compact"></div>
         </section>
       </div>
+
+      <section class="panel lower">
+        <h2>Local-Only Sweep</h2>
+        <dl id="local-only-sweep-summary" class="details"></dl>
+        <div id="local-only-sweep-list" class="list compact"></div>
+      </section>
 
       <div class="grid two lower">
         <section class="panel">
