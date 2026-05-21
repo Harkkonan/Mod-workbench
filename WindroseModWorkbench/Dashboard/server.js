@@ -3606,6 +3606,8 @@ function sessionReviewInput(body = {}, profile = null) {
     proofClaim: sessionText(body.proofClaim || "", ""),
     proofLimitations: splitSessionLines(body.proofLimitations || body.doesNotProve),
     knownRisks: splitSessionLines(body.knownRisks),
+    assetTargets: splitSessionLines(body.assetTargets),
+    promoteAssetConfidence: body.promoteAssetConfidence === true,
     nextAction: sessionText(body.nextAction || "", ""),
     openQuestions: splitSessionLines(body.openQuestions),
     mirrorToModSessions: body.mirrorToModSessions === true
@@ -6616,6 +6618,12 @@ function gameplaySessionSummaryMarkdown(session, context, options = {}) {
     `Runtime install warnings: ${session.runtimeInstallMatchCounts?.warnings ?? 0}`,
     `Profile marker errors/warnings: ${session.profileMarkerCounts?.errors ?? 0}/${session.profileMarkerCounts?.warnings ?? 0}`,
     `Conflict blockers/cautions/info: ${conflictCounts.errors ?? 0}/${conflictCounts.warnings ?? 0}/${conflictCounts.info ?? 0}`,
+    `Asset confidence promotion requested: ${review.promoteAssetConfidence ? "yes" : "no"}`,
+    `Asset confidence promotions applied: ${session.assetConfidencePromotions?.counts?.applied ?? 0}`,
+    "",
+    "Asset targets named for confidence tracking:",
+    "",
+    ...markdownBullets(review.assetTargets),
     "",
     "## Known Risks",
     "",
@@ -6827,12 +6835,40 @@ function finalizeGameplayTestSession(settings, body = {}) {
   const written = writeGameplaySessionSummary(folder, session, context, { mirrorToModSessions: mergedReview.mirrorToModSessions });
   session.summaryPath = written.localPath;
   session.mirroredSummaryPath = written.mirroredSummaryPath || session.mirroredSummaryPath || "";
+  let assetConfidencePromotions = session.assetConfidencePromotions || null;
+  if (mergedReview.promoteAssetConfidence) {
+    try {
+      assetConfidencePromotions = applyAssetSessionSuggestions(settings, {
+        path: session.mirroredSummaryPath || written.localPath,
+        confidence: mergedReview.confidenceAfter,
+        assetTargets: mergedReview.assetTargets,
+        source: "gameplay-session-finalize"
+      });
+      session.assetConfidencePromotions = {
+        ok: true,
+        targetConfidence: assetConfidencePromotions.targetConfidence,
+        sessionPath: assetConfidencePromotions.sessionPath,
+        manifestPath: assetConfidencePromotions.manifestPath,
+        counts: assetConfidencePromotions.counts,
+        applied: assetConfidencePromotions.applied
+      };
+      writeJsonArtifact(folder, "asset-confidence-promotions.json", session.assetConfidencePromotions);
+    } catch (error) {
+      assetConfidencePromotions = { ok: false, error: error.message, counts: { suggestions: 0, applied: 0, skipped: 0 } };
+      session.assetConfidencePromotions = assetConfidencePromotions;
+      writeJsonArtifact(folder, "asset-confidence-promotions.json", session.assetConfidencePromotions);
+    }
+    const refreshedWritten = writeGameplaySessionSummary(folder, session, context, { mirrorToModSessions: mergedReview.mirrorToModSessions });
+    session.summaryPath = refreshedWritten.localPath;
+    session.mirroredSummaryPath = refreshedWritten.mirroredSummaryPath || session.mirroredSummaryPath || "";
+  }
   writeJsonArtifact(folder, "session.json", session);
   writeStatus(`Finalized gameplay test session summary: ${written.localPath}${session.mirroredSummaryPath ? `; mirrored=${session.mirroredSummaryPath}` : ""}`);
   return {
     ...session,
     summaryPath: written.localPath,
     mirroredSummaryPath: session.mirroredSummaryPath || "",
+    assetConfidencePromotions,
     summaryText: fs.readFileSync(written.localPath, "utf8")
   };
 }
@@ -7342,6 +7378,45 @@ function normalizeAssetConfidence(value) {
   return "";
 }
 
+function assetConfidenceRank(value) {
+  const normalized = normalizeAssetConfidence(value);
+  return assetConfidenceLevels().indexOf(normalized);
+}
+
+function assetConfidenceAtLeast(value, minimum) {
+  return assetConfidenceRank(value) >= assetConfidenceRank(minimum);
+}
+
+function assetConfidenceNext(value) {
+  const rank = Math.max(0, assetConfidenceRank(value));
+  return assetConfidenceLevels()[Math.min(rank + 1, assetConfidenceLevels().length - 1)];
+}
+
+function assetPathAliases(value) {
+  const raw = String(value || "").trim().replace(/\\/g, "/");
+  if (!raw) return [];
+  const trimmed = raw.replace(/\.json$/i, "");
+  const aliases = new Set([raw.toLowerCase(), trimmed.toLowerCase()]);
+  const withoutLeading = trimmed.replace(/^\/+/, "");
+  if (/^r5\/content\//i.test(withoutLeading)) {
+    aliases.add(`/game/${withoutLeading.replace(/^r5\/content\//i, "")}`.toLowerCase());
+  }
+  if (/^content\//i.test(withoutLeading)) {
+    aliases.add(`/game/${withoutLeading.replace(/^content\//i, "")}`.toLowerCase());
+  }
+  if (/^\/game\//i.test(trimmed)) {
+    const rest = trimmed.replace(/^\/game\//i, "");
+    aliases.add(`r5/content/${rest}`.toLowerCase());
+    aliases.add(`r5/content/${rest}.json`.toLowerCase());
+  }
+  if (/^\/r5businessrules\//i.test(trimmed)) {
+    const rest = trimmed.replace(/^\/r5businessrules\//i, "");
+    aliases.add(`r5businessrules/${rest}`.toLowerCase());
+    aliases.add(`r5businessrules/${rest}.json`.toLowerCase());
+  }
+  return [...aliases].filter(Boolean);
+}
+
 function assetRelationshipRelativePath(settings, value) {
   const raw = String(value || "").trim();
   if (!raw) return "";
@@ -7358,6 +7433,38 @@ function assetRelationshipKey(record) {
   const assetPath = String(record.assetPath || "").toLowerCase();
   const visibleName = String(record.visibleName || "").toLowerCase();
   return `${topic}|${assetPath || visibleName}`;
+}
+
+function assetRelationshipWorkflow(settings, record) {
+  const confidence = normalizeAssetConfidence(record.confidence) || "candidate";
+  const nextConfidence = assetConfidenceNext(confidence);
+  const sessionPathRaw = record.sessionPath || "";
+  const session = resolveAssetEvidenceSession(settings, sessionPathRaw);
+  const hasSession = Boolean(sessionPathRaw && session.exists);
+  const sessionMissing = Boolean(sessionPathRaw && !session.exists);
+  const evidenceLevel = confidence === "mod-proven" && !hasSession ? "error"
+    : assetConfidenceAtLeast(confidence, "runtime-confirmed") && !hasSession ? "warning"
+      : sessionMissing ? "warning"
+        : "ok";
+  const nextAction = {
+    candidate: "Link a source export, saved search, or note before runtime proof.",
+    linked: "Run a read-only runtime session that names this asset path or loaded class.",
+    "runtime-confirmed": "Run a behavior-changing mod test session that proves the intended result.",
+    "mod-proven": "Keep README, release notes, and evidence tied to this proof session."
+  }[confidence] || "Record the next piece of evidence.";
+  return {
+    confidence,
+    rank: assetConfidenceRank(confidence),
+    nextConfidence,
+    nextAction,
+    sessionPath: sessionPathRaw,
+    sessionExists: hasSession,
+    evidenceStatus: evidenceLevel,
+    evidenceMessage: hasSession ? "Linked session evidence exists."
+      : sessionPathRaw ? "Linked session path was not found."
+        : assetConfidenceAtLeast(confidence, "runtime-confirmed") ? "Runtime-confirmed and mod-proven records should link a session summary."
+          : "No session evidence linked yet."
+  };
 }
 
 function readAssetRelationshipStore(settings) {
@@ -7425,7 +7532,11 @@ function listAssetRelationships(settings, options = {}) {
   const store = readAssetRelationshipStore(settings);
   const topic = String(options.topic || "").trim().toLowerCase();
   const query = String(options.query || "").trim().toLowerCase();
-  let records = store.records || [];
+  let records = (store.records || []).map((record) => ({
+    ...record,
+    confidence: normalizeAssetConfidence(record.confidence) || "candidate",
+    workflow: assetRelationshipWorkflow(settings, record)
+  }));
   if (topic) records = records.filter((record) => String(record.topic || "").toLowerCase() === topic);
   if (query) {
     records = records.filter((record) => {
@@ -7436,9 +7547,10 @@ function listAssetRelationships(settings, options = {}) {
   const byAssetPath = {};
   for (const record of records) {
     if (!record.assetPath) continue;
-    const key = String(record.assetPath).toLowerCase();
-    if (!byAssetPath[key] || assetConfidenceLevels().indexOf(record.confidence) > assetConfidenceLevels().indexOf(byAssetPath[key].confidence)) {
-      byAssetPath[key] = record;
+    for (const key of assetPathAliases(record.assetPath)) {
+      if (!byAssetPath[key] || assetConfidenceRank(record.confidence) > assetConfidenceRank(byAssetPath[key].confidence)) {
+        byAssetPath[key] = record;
+      }
     }
   }
   return {
@@ -7490,6 +7602,346 @@ function saveAssetRelationship(settings, body = {}) {
   const target = writeAssetRelationshipStore(settings, { ...store, records });
   writeStatus(`Saved asset relationship confidence '${confidence}' for '${assetPath || visibleName}' to ${target}.`);
   return { ok: true, path: target, record: records.find((record) => assetRelationshipKey(record) === key), ...listAssetRelationships(settings) };
+}
+
+function sourceAssetPath(asset) {
+  return String(asset?.assetPath || asset?.objectPath || asset?.packagePath || asset?.path || "").trim();
+}
+
+function sourceAssetClass(asset) {
+  return String(asset?.assetClass || asset?.class || asset?.runtimeClass || "").trim();
+}
+
+function visibleNameFromAssetPath(assetPath, fallback = "") {
+  const raw = String(assetPath || fallback || "").trim();
+  const last = raw.split(/[\\/]/).filter(Boolean).pop() || raw;
+  return last.replace(/\.json$/i, "") || "asset target";
+}
+
+function readTextIfExists(filePath, maxBytes = 2 * 1024 * 1024) {
+  if (!filePath || !fs.existsSync(filePath)) return "";
+  const stat = fs.statSync(filePath);
+  if (!stat.isFile()) return "";
+  return fs.readFileSync(filePath, "utf8").slice(0, maxBytes);
+}
+
+function nearestManifestPathFrom(startPath) {
+  if (!startPath) return "";
+  let folder = startPath;
+  try {
+    if (fs.existsSync(folder) && !fs.statSync(folder).isDirectory()) folder = path.dirname(folder);
+  } catch {
+    folder = path.dirname(folder);
+  }
+  while (isInsideOrSame(projectDir, folder)) {
+    const candidate = path.join(folder, "manifest", "mod.json");
+    if (fs.existsSync(candidate)) return candidate;
+    const next = path.dirname(folder);
+    if (next === folder) break;
+    folder = next;
+  }
+  return "";
+}
+
+function inferAssetConfidenceFromSummary(text) {
+  const raw = String(text || "");
+  if (/\bmod-proven\b/i.test(raw)) return "mod-proven";
+  if (/\bruntime-confirmed\b|loaded as|target-found|found=\d+/i.test(raw)) return "runtime-confirmed";
+  if (/\blinked\b|source asset|fmodel/i.test(raw)) return "linked";
+  return "linked";
+}
+
+function inferSessionResultFromSummary(text) {
+  const raw = String(text || "").toLowerCase();
+  if (/\bcrash\/unsafe\b|\bcrash-unsafe\b/.test(raw)) return "crash-unsafe";
+  if (/\bresult:\s*pass\b|\bpass\b/.test(raw) && !/\binconclusive\b|\bfail\b/.test(raw)) return "pass";
+  if (/\bfail\b/.test(raw)) return "fail";
+  if (/\binconclusive\b|partial pass\b/.test(raw)) return "inconclusive";
+  return "pending";
+}
+
+function resolveAssetSessionSubject(settings, body = {}) {
+  const rawPath = String(body.path || body.sessionPath || body.summaryPath || settings.CurrentSessionPath || "").trim();
+  const evidence = resolveAssetEvidenceSession(settings, rawPath);
+  if (!evidence.exists) throw new Error("Choose an existing gameplay session folder or summary path before asking for session suggestions.");
+  const evidencePath = evidence.path;
+  const stat = fs.statSync(evidencePath);
+  const folder = stat.isDirectory() ? evidencePath : path.dirname(evidencePath);
+  const summaryPath = stat.isDirectory() ? path.join(folder, "summary.md") : evidencePath;
+  const sessionJsonPath = stat.isDirectory() ? path.join(evidencePath, "session.json") : path.join(path.dirname(evidencePath), "session.json");
+  const session = readJsonIfExists(sessionJsonPath) || null;
+  const manifestPath = String(body.manifestPath || session?.profile?.manifestPath || nearestManifestPathFrom(evidencePath) || "").trim();
+  const manifest = manifestPath ? readJsonIfExists(manifestPath) || null : null;
+  const summaryText = readTextIfExists(summaryPath);
+  const targetConfidence = normalizeAssetConfidence(body.confidence || session?.review?.confidenceAfter || inferAssetConfidenceFromSummary(summaryText)) || "linked";
+  return {
+    evidencePath,
+    evidenceRel: relFromProject(evidencePath),
+    folder,
+    summaryPath: fs.existsSync(summaryPath) ? summaryPath : "",
+    summaryRel: fs.existsSync(summaryPath) ? relFromProject(summaryPath) : relFromProject(evidencePath),
+    summaryText,
+    session,
+    result: session?.review?.result || inferSessionResultFromSummary(summaryText),
+    manifestPath,
+    manifest,
+    topic: String(body.topic || manifest?.id || session?.manifest?.id || session?.profile?.id || "general").trim() || "general",
+    targetConfidence,
+    requestedAssetTargets: splitSessionLines(body.assetTargets || body.assetTarget || body.assetPath)
+  };
+}
+
+function cleanAssetPathToken(value) {
+  return String(value || "").trim().replace(/[).,;:'"`\]]+$/g, "");
+}
+
+function extractAssetPathMentions(text) {
+  const mentions = new Map();
+  let currentClass = "";
+  for (const line of String(text || "").split(/\r?\n/)) {
+    const loadedHeader = line.match(/loaded as [`']?([A-Za-z0-9_]+)[`']?/i);
+    if (loadedHeader && !/^\s*[-*]\s*`?\//.test(line)) currentClass = loadedHeader[1];
+    const lineClass = loadedHeader?.[1] || currentClass;
+    const negative = /\bmiss(?:ed|es)?\b|did not find|no loaded|reported=0|errors=10/i.test(line);
+    const positiveRuntime = !negative && (/loaded as|target-found|runtime-confirmed|exposed|reported count|found=\d+/i.test(line) || Boolean(currentClass && /^\s*[-*]\s*`?\//.test(line)));
+    const regex = /\/(?:Game|R5BusinessRules|Script)[A-Za-z0-9_./-]*/g;
+    for (const match of line.matchAll(regex)) {
+      const assetPath = cleanAssetPathToken(match[0]);
+      if (!assetPath || assetPath === "/Game" || assetPath === "/Script") continue;
+      const key = assetPath.toLowerCase();
+      const existing = mentions.get(key) || {
+        assetPath,
+        assetClass: "",
+        positiveRuntime: false,
+        lines: []
+      };
+      existing.assetClass = existing.assetClass || lineClass || "";
+      existing.positiveRuntime = existing.positiveRuntime || positiveRuntime;
+      if (line.trim()) existing.lines.push(line.trim().slice(0, 240));
+      mentions.set(key, existing);
+    }
+  }
+  return [...mentions.values()];
+}
+
+function assetMentionForPath(mentions, assetPath) {
+  const aliases = new Set(assetPathAliases(assetPath));
+  return mentions.find((mention) => assetPathAliases(mention.assetPath).some((alias) => aliases.has(alias))) || null;
+}
+
+function requestedAssetTargetMatches(subject, assetPath) {
+  if (!subject.requestedAssetTargets.length) return false;
+  const aliases = new Set(assetPathAliases(assetPath));
+  return subject.requestedAssetTargets.some((target) => assetPathAliases(target).some((alias) => aliases.has(alias)));
+}
+
+function existingAssetRelationshipForPath(relationships, assetPath) {
+  const byAssetPath = relationships?.byAssetPath || {};
+  for (const alias of assetPathAliases(assetPath)) {
+    if (byAssetPath[alias]) return byAssetPath[alias];
+  }
+  return null;
+}
+
+function sessionCanSupportModProven(subject) {
+  if (subject.result === "pass") return true;
+  return /\bresult:\s*pass\b|\bmod-proven\b/i.test(subject.summaryText || "");
+}
+
+function cappedAssetSuggestionConfidence(requestedConfidence, mention, subject, forcedTarget = false) {
+  let confidence = requestedConfidence;
+  if (assetConfidenceAtLeast(confidence, "runtime-confirmed") && !mention?.positiveRuntime && !forcedTarget) {
+    confidence = "linked";
+  }
+  if (confidence === "mod-proven" && !sessionCanSupportModProven(subject)) {
+    confidence = mention?.positiveRuntime || forcedTarget ? "runtime-confirmed" : "linked";
+  }
+  return confidence;
+}
+
+function addAssetSessionSuggestion(suggestionMap, suggestion) {
+  if (!suggestion.assetPath) return;
+  const key = `${String(suggestion.topic || "general").toLowerCase()}|${String(suggestion.assetPath).toLowerCase()}`;
+  const existing = suggestionMap.get(key);
+  if (!existing || assetConfidenceRank(suggestion.suggestedConfidence) > assetConfidenceRank(existing.suggestedConfidence)) {
+    suggestionMap.set(key, suggestion);
+  } else if (existing && suggestion.reason && !String(existing.reason || "").includes(suggestion.reason)) {
+    existing.reason = `${existing.reason}; ${suggestion.reason}`;
+  }
+}
+
+function assetSessionSuggestionReport(settings, body = {}) {
+  const subject = resolveAssetSessionSubject(settings, body);
+  const relationships = listAssetRelationships(settings);
+  const mentions = extractAssetPathMentions(`${subject.summaryText}\n${subject.requestedAssetTargets.join("\n")}`);
+  const sourceAssets = Array.isArray(subject.manifest?.sourceAssets) ? subject.manifest.sourceAssets : [];
+  const suggestions = new Map();
+  const summaryRel = subject.summaryRel;
+  const requested = subject.targetConfidence;
+
+  for (const mention of mentions) {
+    const existing = existingAssetRelationshipForPath(relationships, mention.assetPath);
+    const currentConfidence = normalizeAssetConfidence(existing?.confidence) || "candidate";
+    const forcedTarget = requestedAssetTargetMatches(subject, mention.assetPath);
+    const suggestedConfidence = cappedAssetSuggestionConfidence(requested, mention, subject, forcedTarget);
+    const needsEvidenceLink = assetConfidenceAtLeast(suggestedConfidence, "runtime-confirmed") && !existing?.sessionPath;
+    if (assetConfidenceRank(suggestedConfidence) <= assetConfidenceRank(currentConfidence) && !needsEvidenceLink) continue;
+    const reason = mention.positiveRuntime
+      ? "Session summary names this path as loaded or runtime-observed."
+      : forcedTarget ? "Session review named this asset target for confidence tracking."
+        : "Session summary names this asset path.";
+    addAssetSessionSuggestion(suggestions, {
+      topic: subject.topic,
+      visibleName: visibleNameFromAssetPath(mention.assetPath),
+      assetPath: mention.assetPath,
+      assetClass: mention.assetClass,
+      currentConfidence,
+      suggestedConfidence,
+      evidenceLabel: "local-confirmed",
+      evidenceSource: summaryRel,
+      sessionPath: summaryRel,
+      reason,
+      source: "session-summary",
+      canApply: Boolean(subject.summaryPath || subject.evidencePath),
+      blockedReason: "",
+      line: mention.lines[0] || ""
+    });
+  }
+
+  for (const asset of sourceAssets) {
+    const assetPath = sourceAssetPath(asset);
+    if (!assetPath) continue;
+    const mention = assetMentionForPath(mentions, assetPath);
+    const forcedTarget = requestedAssetTargetMatches(subject, assetPath);
+    if (!mention && !forcedTarget) continue;
+    const existing = existingAssetRelationshipForPath(relationships, assetPath);
+    const currentConfidence = normalizeAssetConfidence(existing?.confidence || asset.confidence) || "candidate";
+    const suggestedConfidence = cappedAssetSuggestionConfidence(requested, mention, subject, forcedTarget);
+    const needsEvidenceLink = assetConfidenceAtLeast(suggestedConfidence, "runtime-confirmed") && !existing?.sessionPath;
+    if (assetConfidenceRank(suggestedConfidence) <= assetConfidenceRank(currentConfidence) && !needsEvidenceLink) continue;
+    addAssetSessionSuggestion(suggestions, {
+      topic: subject.topic,
+      visibleName: String(asset.visibleName || asset.displayName || asset.name || visibleNameFromAssetPath(assetPath)).trim(),
+      assetPath,
+      assetClass: sourceAssetClass(asset),
+      currentConfidence,
+      suggestedConfidence,
+      evidenceLabel: "local-confirmed",
+      evidenceSource: summaryRel,
+      sessionPath: summaryRel,
+      reason: mention?.positiveRuntime
+        ? "Manifest sourceAsset matched a runtime-observed session path."
+        : forcedTarget ? "Session review named this manifest sourceAsset for confidence tracking."
+          : "Manifest sourceAsset matched a session path mention.",
+      source: "manifest-sourceAssets",
+      canApply: Boolean(subject.summaryPath || subject.evidencePath),
+      blockedReason: "",
+      line: mention?.lines?.[0] || ""
+    });
+  }
+
+  const suggestionList = [...suggestions.values()].map((suggestion) => {
+    let canApply = suggestion.canApply;
+    let blockedReason = suggestion.blockedReason || "";
+    if (suggestion.suggestedConfidence === "mod-proven" && !sessionCanSupportModProven(subject)) {
+      canApply = false;
+      blockedReason = "mod-proven requires a passing behavior-proof session.";
+    }
+    return {
+      ...suggestion,
+      canApply,
+      blockedReason,
+      workflow: {
+        from: suggestion.currentConfidence,
+        to: suggestion.suggestedConfidence,
+        evidenceStatus: suggestion.sessionPath ? "ok" : "warning",
+        nextAction: assetRelationshipWorkflow(settings, { ...suggestion, confidence: suggestion.suggestedConfidence }).nextAction
+      }
+    };
+  }).sort((a, b) => assetConfidenceRank(b.suggestedConfidence) - assetConfidenceRank(a.suggestedConfidence)
+    || String(a.assetPath).localeCompare(String(b.assetPath)));
+
+  return {
+    ok: true,
+    checkedUtc: new Date().toISOString(),
+    sessionPath: subject.summaryRel || subject.evidenceRel,
+    manifestPath: subject.manifestPath ? relFromProject(subject.manifestPath) : "",
+    manifestId: subject.manifest?.id || subject.session?.manifest?.id || "",
+    topic: subject.topic,
+    result: subject.result,
+    targetConfidence: requested,
+    counts: {
+      sourceAssets: sourceAssets.length,
+      mentions: mentions.length,
+      suggestions: suggestionList.length,
+      applyable: suggestionList.filter((item) => item.canApply).length,
+      blocked: suggestionList.filter((item) => !item.canApply).length
+    },
+    suggestions: suggestionList
+  };
+}
+
+function applyAssetSessionSuggestions(settings, body = {}) {
+  const report = assetSessionSuggestionReport(settings, body);
+  const now = new Date().toISOString();
+  const store = readAssetRelationshipStore(settings);
+  const records = [...(store.records || [])];
+  const applied = [];
+  const skipped = [];
+  for (const suggestion of report.suggestions || []) {
+    if (!suggestion.canApply) {
+      skipped.push({ assetPath: suggestion.assetPath, reason: suggestion.blockedReason || "suggestion is not applyable" });
+      continue;
+    }
+    const current = existingAssetRelationshipForPath(listAssetRelationships(settings), suggestion.assetPath);
+    if (current && assetConfidenceRank(current.confidence) > assetConfidenceRank(suggestion.suggestedConfidence)) {
+      skipped.push({ assetPath: suggestion.assetPath, reason: `existing confidence '${current.confidence}' is higher` });
+      continue;
+    }
+    const nextRecord = {
+      topic: suggestion.topic || report.topic || "general",
+      visibleName: suggestion.visibleName || visibleNameFromAssetPath(suggestion.assetPath),
+      assetPath: suggestion.assetPath,
+      assetClass: suggestion.assetClass || "",
+      runtimeClass: suggestion.runtimeClass || "",
+      confidence: suggestion.suggestedConfidence,
+      evidenceLabel: suggestion.evidenceLabel || "local-confirmed",
+      evidenceSource: suggestion.evidenceSource || "",
+      sessionPath: suggestion.sessionPath || report.sessionPath,
+      notes: [String(body.notes || "").trim(), suggestion.reason].filter(Boolean).join(" ").slice(0, 800),
+      created: now,
+      updated: now
+    };
+    const key = assetRelationshipKey(nextRecord);
+    const index = records.findIndex((record) => assetRelationshipKey(record) === key);
+    if (index >= 0) {
+      records[index] = { ...records[index], ...nextRecord, created: records[index].created || now, updated: now };
+    } else {
+      records.push(nextRecord);
+    }
+    applied.push({ assetPath: suggestion.assetPath, confidence: suggestion.suggestedConfidence, reason: suggestion.reason });
+  }
+  let target = assetRelationshipPath(settings);
+  let relationships = listAssetRelationships(settings);
+  if (applied.length) {
+    target = writeAssetRelationshipStore(settings, { ...store, records });
+    relationships = listAssetRelationships(settings);
+  }
+  const result = {
+    ...report,
+    ok: true,
+    path: target,
+    counts: {
+      ...report.counts,
+      applied: applied.length,
+      skipped: skipped.length
+    },
+    applied,
+    skipped,
+    relationships
+  };
+  writeStatus(`${applied.length ? "Applied" : "Found"} ${applied.length} asset confidence suggestion(s) from ${report.sessionPath || "session evidence"}.`);
+  return result;
 }
 
 function savedSearchFileName(query, includeContent) {
@@ -8535,6 +8987,14 @@ async function handleApi(req, res, pathname, url = null) {
   if (req.method === "POST" && pathname === "/api/assets/relationships") {
     const body = await readBody(req);
     return json(res, 200, saveAssetRelationship(settings, body));
+  }
+  if (req.method === "POST" && pathname === "/api/assets/relationships/session-suggestions") {
+    const body = await readBody(req);
+    return json(res, 200, assetSessionSuggestionReport(settings, body));
+  }
+  if (req.method === "POST" && pathname === "/api/assets/relationships/apply-session") {
+    const body = await readBody(req);
+    return json(res, 200, applyAssetSessionSuggestions(settings, body));
   }
   if (req.method === "GET" && pathname === "/api/assets/searches") return json(res, 200, listSavedAssetSearches(settings));
   if (req.method === "POST" && pathname === "/api/assets/searches/save") {

@@ -295,7 +295,10 @@
           </label>
           <div class="row-actions spaced">
             <button id="save-asset-confidence" class="primary">Save Confidence</button>
+            <button id="suggest-asset-confidence">Suggest From Session</button>
+            <button id="apply-asset-confidence">Apply Session Suggestions</button>
           </div>
+          <div id="asset-session-suggestions" class="list compact"></div>
         </section>
 
         <section class="panel">
@@ -534,6 +537,10 @@
             <input id="session-mirror-summary" type="checkbox" checked>
             Mirror summary to mod sessions
           </label>
+          <label class="check-field">
+            <input id="session-promote-assets" type="checkbox">
+            Promote asset confidence from summary
+          </label>
         </div>
         <div class="grid two">
           <label>
@@ -555,6 +562,10 @@
           <label>
             <span>Important Markers</span>
             <textarea id="session-markers" spellcheck="false"></textarea>
+          </label>
+          <label>
+            <span>Asset Targets</span>
+            <textarea id="session-asset-targets" spellcheck="false" placeholder="/R5BusinessRules/... or /Game/..."></textarea>
           </label>
           <label>
             <span>Next Action</span>

@@ -16,6 +16,7 @@ const state = {
   currentAssetSearch: null,
   characterEditorEvidence: null,
   assetRelationships: null,
+  assetSessionSuggestions: null,
   workspaceHealth: null,
   assetRequest: null,
   assetBusy: false,
@@ -78,6 +79,8 @@ function setAssetBusy(isBusy, title = "Working", detail = "Please wait...") {
     "asset-confidence-session",
     "asset-confidence-notes",
     "save-asset-confidence",
+    "suggest-asset-confidence",
+    "apply-asset-confidence",
     "refresh-asset-relationships"
   ];
   for (const id of controls) {
@@ -1206,8 +1209,10 @@ function renderAssetRelationships(data) {
   }
   for (const record of records.slice(0, 40)) {
     const title = record.visibleName || record.assetPath || "asset target";
-    const meta = `${record.confidence || "candidate"} | ${record.topic || "general"}${record.sessionPath ? ` | ${record.sessionPath}` : ""}${record.notes ? ` | ${record.notes}` : ""}`;
-    list.append(row(title, meta, "", `health ${record.confidence === "mod-proven" ? "ok" : record.confidence === "runtime-confirmed" ? "ok" : "warning"}`));
+    const next = record.workflow?.nextConfidence && record.workflow?.nextConfidence !== record.confidence ? ` | next=${record.workflow.nextConfidence}` : "";
+    const evidence = record.workflow?.evidenceStatus && record.workflow.evidenceStatus !== "ok" ? ` | evidence=${record.workflow.evidenceStatus}` : "";
+    const meta = `${record.confidence || "candidate"}${next}${evidence} | ${record.topic || "general"}${record.sessionPath ? ` | ${record.sessionPath}` : ""}${record.notes ? ` | ${record.notes}` : ""}`;
+    list.append(row(title, meta, "", `health ${record.workflow?.evidenceStatus === "error" ? "error" : record.confidence === "mod-proven" ? "ok" : record.confidence === "runtime-confirmed" ? "ok" : "warning"}`));
   }
 }
 
@@ -1231,6 +1236,55 @@ async function saveAssetConfidence() {
     renderAssetRelationships(data);
     if (state.currentAssetSearch) renderAssetSearchResults(state.currentAssetSearch);
     toast(`Saved ${data.record?.confidence || body.confidence} confidence.`);
+  });
+}
+
+function assetSessionSuggestionBody() {
+  const selectedAsset = state.assetResults.find((item) => item.fullName === state.selectedAssetPath);
+  return {
+    topic: $("asset-topic").value.trim() || $("asset-request-topic").value.trim() || "general",
+    path: $("asset-confidence-session").value.trim(),
+    confidence: $("asset-confidence-level").value,
+    assetPath: selectedAsset?.relativePath || state.selectedAssetPath || "",
+    visibleName: $("asset-confidence-visible").value.trim(),
+    notes: $("asset-confidence-notes").value.trim()
+  };
+}
+
+function renderAssetSessionSuggestions(data) {
+  state.assetSessionSuggestions = data;
+  const list = $("asset-session-suggestions");
+  if (!list) return;
+  list.innerHTML = "";
+  if (!data) return;
+  const suggestions = data.suggestions || [];
+  if (!suggestions.length) {
+    list.append(row("No session suggestions", "The chosen summary did not name promotable asset paths, or records are already current.", "", "health info"));
+    return;
+  }
+  for (const suggestion of suggestions.slice(0, 30)) {
+    const flow = `${suggestion.currentConfidence || "candidate"} -> ${suggestion.suggestedConfidence || ""}`;
+    const meta = `${flow} | ${suggestion.reason || ""}${suggestion.sessionPath ? ` | ${suggestion.sessionPath}` : ""}${suggestion.blockedReason ? ` | blocked=${suggestion.blockedReason}` : ""}`;
+    list.append(row(suggestion.visibleName || suggestion.assetPath, meta, "", `health ${suggestion.canApply ? "ok" : "warning"}`));
+  }
+  if (suggestions.length > 30) list.append(row("More suggestions", `${suggestions.length - 30} more suggestion(s) hidden.`, "", "health info"));
+}
+
+async function suggestAssetConfidenceFromSession() {
+  await withAssetBusy("Reading session evidence", "Looking for asset paths that can update local confidence records.", async () => {
+    const data = await api("/api/assets/relationships/session-suggestions", { method: "POST", body: JSON.stringify(assetSessionSuggestionBody()) });
+    renderAssetSessionSuggestions(data);
+    toast(`Found ${data.counts?.suggestions ?? 0} asset confidence suggestion(s).`);
+  });
+}
+
+async function applyAssetConfidenceSuggestions() {
+  await withAssetBusy("Applying asset confidence", "Writing distilled local relationship records from session evidence.", async () => {
+    const data = await api("/api/assets/relationships/apply-session", { method: "POST", body: JSON.stringify(assetSessionSuggestionBody()) });
+    renderAssetSessionSuggestions(data);
+    if (data.relationships) renderAssetRelationships(data.relationships);
+    if (state.currentAssetSearch) renderAssetSearchResults(state.currentAssetSearch);
+    toast(`Applied ${data.counts?.applied ?? 0} asset confidence suggestion(s).`);
   });
 }
 
@@ -1659,7 +1713,9 @@ function sessionReviewBody({ finalize = false } = {}) {
     proofLimitations: $("session-limits")?.value.trim() || "",
     importantMarkers: $("session-markers")?.value.trim() || "",
     nextAction: $("session-next-action")?.value.trim() || "",
-    mirrorToModSessions: finalize && Boolean($("session-mirror-summary")?.checked)
+    mirrorToModSessions: finalize && Boolean($("session-mirror-summary")?.checked),
+    promoteAssetConfidence: finalize && Boolean($("session-promote-assets")?.checked),
+    assetTargets: $("session-asset-targets")?.value.trim() || ""
   };
 }
 
@@ -1683,6 +1739,7 @@ function renderGameplaySession(data) {
     ["Log lines", data.logSummary?.totalLines ?? 0],
     ["Stale runtime files", data.runtimeInstallMatchCounts?.stale ?? 0],
     ["Runtime warnings", data.runtimeInstallMatchCounts?.warnings ?? 0],
+    ["Asset promotions", data.assetConfidencePromotions?.counts?.applied ?? 0],
     ["Summary", data.summaryPath || ""],
     ["Mod summary", data.mirroredSummaryPath || ""],
     ["Folder", data.path || ""]
@@ -1699,6 +1756,7 @@ function renderGameplaySession(data) {
     data.commandError ? `Command note: ${data.commandError}` : "",
     data.review?.proofClaim ? `What this proves: ${data.review.proofClaim}` : "",
     data.review?.observedBehavior ? `Observed: ${data.review.observedBehavior}` : "",
+    data.assetConfidencePromotions ? `Asset confidence promotions: ${data.assetConfidencePromotions.counts?.applied ?? 0} applied, ${data.assetConfidencePromotions.counts?.skipped ?? 0} skipped` : "",
     data.summaryPath ? `Summary: ${data.summaryPath}` : "",
     data.mirroredSummaryPath ? `Mod evidence summary: ${data.mirroredSummaryPath}` : "",
     "",
@@ -1729,7 +1787,7 @@ async function finalizeGameplaySession() {
   const path = state.gameplaySession?.path || "";
   const data = await api("/api/gameplay/session/finalize", { method: "POST", body: JSON.stringify({ path, ...sessionReviewBody({ finalize: true }) }) });
   renderGameplaySession(data);
-  await Promise.allSettled([loadDebugArtifacts()]);
+  await Promise.allSettled([loadDebugArtifacts(), data.assetConfidencePromotions ? loadAssetRelationships() : Promise.resolve()]);
   toast(data.mirroredSummaryPath ? "Session summary finalized and mirrored." : "Session summary finalized.");
   return data;
 }
@@ -2062,6 +2120,8 @@ function wireEvents() {
     }).catch((e) => toast(e.message));
   });
   $("save-asset-confidence").addEventListener("click", () => saveAssetConfidence().catch((e) => toast(e.message)));
+  $("suggest-asset-confidence").addEventListener("click", () => suggestAssetConfidenceFromSession().catch((e) => toast(e.message)));
+  $("apply-asset-confidence").addEventListener("click", () => applyAssetConfidenceSuggestions().catch((e) => toast(e.message)));
   $("build-asset-index").addEventListener("click", () => buildAssetIndex().catch((e) => toast(e.message)));
   $("load-asset-index").addEventListener("click", () => loadAssetIndex().catch((e) => toast(e.message)));
   $("search-assets").addEventListener("click", () => searchAssets().catch((e) => toast(e.message)));
