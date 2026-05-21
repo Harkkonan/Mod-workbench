@@ -178,3 +178,17 @@ Status: second slice implemented. The dashboard now exposes a Mods page Communit
 - Preserve the Workbench's core functional categories in the design: Mod Shelf, Build And Package Bench, Install And Rollback, Live Test Console, Logs And Crash Notes, Discovery Tools, Release Readiness, and Documentation / Truth Notes.
 
 Status: Brian plans to bring in a trusted private graphite artist/design consultant for the next Workbench UI direction pass.
+
+## Priority 17: Selected Mod Next Test Instructions
+
+- Add a compact "Next Test" view for the selected mod so the Workbench user can quickly see what to do before launching or resuming a gameplay test.
+- Prefer canonical project evidence over local helper pages or cached suggestions:
+  - latest current-version `sessions/*/summary.md` with a prepared, pending, or next-action test route
+  - manifest-declared test/session instructions when present
+  - top `CHANGELOG.md` section for the current version
+  - local helper or localhost tracker suggestions only as a clearly labeled fallback
+- Show the instruction source, mod version, last evidence date, command list, setup steps, stop conditions, and whether the directions are stale against current source/stage/manifest files.
+- Warn when a local helper suggestion disagrees with the latest mod session or changelog, such as PTD v0.60 showing the older Whale lore display route instead of the drunk/alcohol status scout.
+- Keep this as a Workbench visibility feature first; do not make the localhost tracker a durable project source of truth.
+
+Status: backlog item added after the PTD v0.60 localhost tracker showed stale Whale test directions while current project evidence pointed to the drunk/alcohol status scout.
