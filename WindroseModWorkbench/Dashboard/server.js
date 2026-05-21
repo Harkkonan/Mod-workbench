@@ -781,7 +781,7 @@ function combineReleaseGate(categories, manifest) {
     ? `${blocked} release gate area(s) block sharing.`
     : status === "caution"
       ? `${cautions} release gate area(s) need human review before sharing.`
-      : "Release channel, documentation, evidence, runtime safety, before-test runtime truth, command risk, community source, conflict, release archive, local-only sweep, package boundary, and manifest checks are clear.";
+      : "Release channel, documentation, evidence freshness, runtime safety, before-test runtime truth, command risk, community source, conflict, release archive, local-only sweep, package boundary, and manifest checks are clear.";
   return { status, label, summary };
 }
 
@@ -821,12 +821,22 @@ function releaseGateSessionEvidence(root, manifest) {
   const evidence = [];
   for (const session of manifest?.testSessions || []) {
     const summaryPath = releaseGateResolveEvidencePath(root, session.summaryPath || session.path || "");
+    const exists = summaryPath ? fs.existsSync(summaryPath) : false;
+    const text = exists ? readTextIfExists(summaryPath) : "";
+    const proof = exists ? evidenceProofDate(text, summaryPath) : null;
     evidence.push({
       source: "manifest",
       sessionId: session.sessionId || path.basename(summaryPath || ""),
       result: String(session.result || "").trim(),
       summaryPath,
-      exists: summaryPath ? fs.existsSync(summaryPath) : false
+      exists,
+      text,
+      relativeSummaryPath: summaryPath ? relFromProject(summaryPath) : "",
+      evidenceUtc: proof?.proofUtc || "",
+      evidenceMs: proof?.proofMs || 0,
+      updatedUtc: proof?.updatedUtc || "",
+      mtimeMs: proof?.mtimeMs || 0,
+      sha256: proof?.sha256 || ""
     });
   }
   const sessionsRoot = path.join(root, "sessions");
@@ -835,17 +845,313 @@ function releaseGateSessionEvidence(root, manifest) {
       if (!/summary\.md$/i.test(path.basename(file))) continue;
       const text = fs.readFileSync(file, "utf8");
       const resultMatch = text.match(/(?:result|latest result|status)\s*:\s*([^\r\n]+)/i);
+      const proof = evidenceProofDate(text, file);
       evidence.push({
         source: "sessions-folder",
         sessionId: path.basename(path.dirname(file)),
         result: resultMatch ? resultMatch[1].trim() : "",
         summaryPath: file,
         exists: true,
+        relativeSummaryPath: relFromProject(file),
+        evidenceUtc: proof?.proofUtc || "",
+        evidenceMs: proof?.proofMs || 0,
+        updatedUtc: proof?.updatedUtc || "",
+        mtimeMs: proof?.mtimeMs || 0,
+        sha256: proof?.sha256 || "",
         text
       });
     }
   }
   return evidence;
+}
+
+const evidenceAgingGraceMs = 2000;
+
+function evidenceAgingFileMeta(filePath, extra = {}) {
+  const stat = fs.statSync(filePath);
+  return {
+    path: filePath,
+    relativePath: relFromProject(filePath),
+    sizeBytes: stat.size,
+    updatedUtc: stat.mtime.toISOString(),
+    mtimeMs: stat.mtimeMs,
+    sha256: stat.size <= 16 * 1024 * 1024 ? sha256File(filePath) : "",
+    ...extra
+  };
+}
+
+function evidenceDeclaredDateMs(text) {
+  const value = String(text || "");
+  const patterns = [
+    /^(?:date|created utc|created|test date|session date)\s*:\s*([^\r\n]+)/im,
+    /^#\s*(\d{4}-\d{2}-\d{2}(?:[T ][0-9:.+-Z]+)?)/m
+  ];
+  for (const pattern of patterns) {
+    const match = value.match(pattern);
+    if (!match) continue;
+    const parsed = Date.parse(match[1].trim());
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return 0;
+}
+
+function evidenceProofDate(text, filePath) {
+  if (!filePath || !fs.existsSync(filePath)) return null;
+  const meta = evidenceAgingFileMeta(filePath);
+  const declaredMs = evidenceDeclaredDateMs(text);
+  const proofMs = declaredMs || meta.mtimeMs;
+  return {
+    ...meta,
+    declaredUtc: declaredMs ? new Date(declaredMs).toISOString() : "",
+    proofUtc: proofMs ? new Date(proofMs).toISOString() : ""
+  };
+}
+
+function newestFileRecord(files) {
+  let newest = null;
+  for (const file of files) {
+    try {
+      if (!fs.existsSync(file) || !fs.statSync(file).isFile()) continue;
+      const record = evidenceAgingFileMeta(file);
+      if (!newest || record.mtimeMs > newest.mtimeMs) newest = record;
+    } catch {}
+  }
+  return newest;
+}
+
+function evidenceAgingRelevantFile(root, filePath) {
+  const relative = path.relative(root, filePath).replace(/\\/g, "/");
+  const lower = relative.toLowerCase();
+  if (!relative || relative.startsWith("..")) return false;
+  if (/(^|\/)(dist|sessions|notes|backups|packagecache|raw|scratch)(\/|$)/i.test(lower)) return false;
+  if (/\.(log|dmp|tmp|bak|sav|save|zip|7z|rar)$/i.test(lower)) return false;
+  return true;
+}
+
+function newestModSurfaceFile(root) {
+  if (!root || !fs.existsSync(root)) return null;
+  const files = [];
+  for (const relative of ["README.md", "README.txt", "CHANGELOG.md", "CHANGELOG.txt", "mod.json", "manifest/mod.json"]) {
+    const candidate = path.join(root, ...relative.split("/"));
+    if (fs.existsSync(candidate)) files.push(candidate);
+  }
+  for (const lane of ["source", "stage", "files"]) {
+    const laneRoot = path.join(root, lane);
+    if (!fs.existsSync(laneRoot)) continue;
+    files.push(...walkFilesLimited(laneRoot, 10).filter((file) => evidenceAgingRelevantFile(root, file)));
+  }
+  return newestFileRecord([...new Set(files.map((file) => path.resolve(file)))]);
+}
+
+function latestEvidenceRecord(evidence) {
+  let latest = null;
+  for (const item of evidence || []) {
+    if (!item?.exists || !item.summaryPath) continue;
+    const proofMs = Number(item.evidenceMs || item.mtimeMs || 0);
+    if (!proofMs) continue;
+    if (!latest || proofMs > latest.proofMs) {
+      latest = {
+        sessionId: item.sessionId || "",
+        result: item.result || "",
+        summaryPath: item.summaryPath,
+        relativePath: item.relativeSummaryPath || relFromProject(item.summaryPath),
+        proofUtc: item.evidenceUtc || new Date(proofMs).toISOString(),
+        proofMs,
+        updatedUtc: item.updatedUtc || "",
+        mtimeMs: item.mtimeMs || 0,
+        sha256: item.sha256 || ""
+      };
+    }
+  }
+  return latest;
+}
+
+function releaseGateRuntimeHashSnapshot(root, manifest, settings) {
+  const runtimeNames = new Set(manifest ? manifestRuntimeFolders({ manifest, modRoot: root }) : []);
+  const records = [];
+  const addRuntimeFile = (runtimeModName, lane, rootPath, relativePath) => {
+    const fingerprint = runtimeFileFingerprint(rootPath, relativePath);
+    if (fingerprint) records.push({ runtimeModName, lane, ...fingerprint });
+  };
+  for (const runtimeModName of runtimeNames) {
+    const slot = runtimeWorkspaceSlot(runtimeModName);
+    for (const lane of ["source", "stage", "files"]) {
+      const rootRecord = slot?.roots?.[lane];
+      if (!rootRecord?.root) continue;
+      for (const relativePath of runtimeMatchFiles) addRuntimeFile(runtimeModName, lane, rootRecord.root, relativePath);
+    }
+    const installed = installedRuntimeSummary(settings, runtimeModName);
+    if (installed?.folderExists) {
+      for (const relativePath of runtimeMatchFiles) addRuntimeFile(runtimeModName, "installed", installed.root, relativePath);
+    }
+  }
+  const byName = new Set([...runtimeNames].map((name) => String(name).toLowerCase()));
+  const matchReport = runtimeInstallMatchReport(settings);
+  const comparisons = (matchReport.comparisons || [])
+    .filter((comparison) => byName.has(String(comparison.mod || "").toLowerCase()));
+  const mismatches = comparisons.filter((comparison) => comparison.status !== "match");
+  return {
+    runtimeNames: [...runtimeNames].sort((a, b) => a.localeCompare(b)),
+    records: records.sort((a, b) => (b.mtimeMs || 0) - (a.mtimeMs || 0)),
+    newestWorkspace: newestFileRecord(records.filter((record) => record.lane !== "installed").map((record) => record.path)),
+    newestInstalled: newestFileRecord(records.filter((record) => record.lane === "installed").map((record) => record.path)),
+    comparisons,
+    mismatchCount: mismatches.length,
+    mismatches: mismatches.slice(0, 12)
+  };
+}
+
+function releaseGateAssetAliasSet(manifest) {
+  const aliases = new Set();
+  for (const entry of manifest?.sourceAssets || []) {
+    for (const value of [entry?.assetPath, entry?.objectPath, entry?.packagePath, entry?.evidence]) {
+      for (const alias of assetPathAliases(value || "")) aliases.add(alias);
+    }
+  }
+  return aliases;
+}
+
+function assetRelationshipMatchesRelease(record, root, manifest, settings, aliases = releaseGateAssetAliasSet(manifest)) {
+  const session = resolveAssetEvidenceSession(settings, record.sessionPath || "");
+  if (session.exists && isInsideOrSame(root, session.path)) return true;
+  for (const alias of assetPathAliases(record.assetPath || "")) {
+    if (aliases.has(alias)) return true;
+  }
+  const rootRelative = relFromProject(root).toLowerCase();
+  const haystack = `${record.sessionPath || ""} ${record.evidence || ""} ${record.notes || ""} ${record.assetPath || ""}`.replace(/\\/g, "/").toLowerCase();
+  return Boolean(rootRelative && haystack.includes(rootRelative));
+}
+
+function assetRelationshipEvidenceAge(settings, record, options = {}) {
+  const sessionPathRaw = record.sessionPath || "";
+  const session = options.session || resolveAssetEvidenceSession(settings, sessionPathRaw);
+  if (!sessionPathRaw) return { status: "unknown", message: "No linked session path.", sessionUpdatedUtc: "", newerFile: null };
+  if (!session.exists) return { status: "missing", message: "Linked session path was not found.", sessionUpdatedUtc: "", newerFile: null };
+  const sessionEvidencePath = fs.statSync(session.path).isDirectory() && fs.existsSync(path.join(session.path, "summary.md"))
+    ? path.join(session.path, "summary.md")
+    : session.path;
+  const sessionStat = fs.statSync(sessionEvidencePath);
+  const root = options.root || (() => {
+    const manifestPath = nearestManifestPathFrom(sessionEvidencePath);
+    if (!manifestPath) return "";
+    return path.basename(path.dirname(manifestPath)).toLowerCase() === "manifest" ? path.dirname(path.dirname(manifestPath)) : path.dirname(manifestPath);
+  })();
+  if (!root) {
+    return {
+      status: "unknown",
+      message: "Linked session exists, but no owning mod manifest was found for freshness comparison.",
+      sessionUpdatedUtc: sessionStat.mtime.toISOString(),
+      sessionMtimeMs: sessionStat.mtimeMs,
+      newerFile: null
+    };
+  }
+  const newest = options.newestSurface || newestModSurfaceFile(root);
+  if (newest && newest.mtimeMs > sessionStat.mtimeMs + evidenceAgingGraceMs) {
+    return {
+      status: "stale",
+      message: `Linked session is older than ${newest.relativePath}.`,
+      sessionUpdatedUtc: sessionStat.mtime.toISOString(),
+      sessionMtimeMs: sessionStat.mtimeMs,
+      newerFile: newest
+    };
+  }
+  return {
+    status: "current",
+    message: "Linked session is current against the owning mod surface.",
+    sessionUpdatedUtc: sessionStat.mtime.toISOString(),
+    sessionMtimeMs: sessionStat.mtimeMs,
+    newerFile: null
+  };
+}
+
+function releaseGateAssetEvidenceAging(root, manifest, settings, newestSurface) {
+  const records = readAssetRelationshipStore(settings).records || [];
+  const aliases = releaseGateAssetAliasSet(manifest);
+  const relevant = records
+    .filter((record) => assetRelationshipMatchesRelease(record, root, manifest, settings, aliases))
+    .map((record) => ({
+      ...record,
+      confidence: normalizeAssetConfidence(record.confidence) || "candidate",
+      age: assetRelationshipEvidenceAge(settings, record, { root, newestSurface })
+    }));
+  const stale = relevant.filter((record) => record.age.status === "stale" && assetConfidenceAtLeast(record.confidence, "runtime-confirmed"));
+  const current = relevant.filter((record) => record.age.status === "current");
+  return { records: relevant, stale, current };
+}
+
+function releaseGateEvidenceAgingReport(subject, details, manifest, evidence, settings) {
+  const root = details.root;
+  const channel = String(manifest?.releaseChannel || "").toLowerCase();
+  const findings = [];
+  const add = (level, message, extra = {}) => addReleaseGateItem(findings, level, "evidence-aging", message, extra);
+  const latest = latestEvidenceRecord(evidence);
+  const newestSurface = newestModSurfaceFile(root);
+  const runtimeHashes = releaseGateRuntimeHashSnapshot(root, manifest, settings);
+  const assetAging = releaseGateAssetEvidenceAging(root, manifest, settings, newestSurface);
+  const staleLevel = releaseGatePackageLevel(channel, "error", "warning", "warning");
+
+  if (!latest) {
+    add(releaseGatePackageLevel(channel, "error", "warning", "warning"), "No dated session summary exists, so evidence freshness cannot be checked.");
+  } else {
+    if (newestSurface && newestSurface.mtimeMs > latest.proofMs + evidenceAgingGraceMs) {
+      add(staleLevel, `Latest session evidence (${latest.sessionId || "summary"}) is older than current source/stage/manifest file ${newestSurface.relativePath}. Retest before promoting or sharing.`, {
+        path: newestSurface.relativePath,
+        latestEvidence: latest.relativePath,
+        evidenceUtc: latest.proofUtc,
+        changedUtc: newestSurface.updatedUtc
+      });
+    } else {
+      add("ok", "Latest session evidence is current against source/stage/manifest files.");
+    }
+
+    if (runtimeHashes.newestInstalled && runtimeHashes.newestInstalled.mtimeMs > latest.proofMs + evidenceAgingGraceMs) {
+      add("warning", `Installed runtime file ${runtimeHashes.newestInstalled.relativePath} is newer than the latest session evidence. The game may be loading behavior not covered by that proof.`, {
+        path: runtimeHashes.newestInstalled.relativePath,
+        evidenceUtc: latest.proofUtc,
+        changedUtc: runtimeHashes.newestInstalled.updatedUtc
+      });
+    }
+  }
+
+  if (runtimeHashes.runtimeNames.length && runtimeHashes.mismatchCount) {
+    add("warning", `Current source/stage/installed runtime hash comparisons have ${runtimeHashes.mismatchCount} mismatch(es) for ${runtimeHashes.runtimeNames.join(", ")}. Treat older proof as stale until staged and installed files agree.`, {
+      runtimeNames: runtimeHashes.runtimeNames.join(", ")
+    });
+  } else if (runtimeHashes.runtimeNames.length) {
+    add("ok", `Current runtime hash comparisons are clean for ${runtimeHashes.runtimeNames.join(", ")}.`);
+  } else {
+    add("info", "No selected UE4SS runtime folders were found for evidence-aging hash comparison.");
+  }
+
+  for (const record of assetAging.stale.slice(0, 12)) {
+    add("warning", `Asset confidence '${record.visibleName || record.assetPath || "asset target"}' is ${record.confidence}, but its linked session is older than current mod files. Reconfirm before using it as release proof.`, {
+      path: record.age.newerFile?.relativePath || "",
+      assetPath: record.assetPath || "",
+      sessionPath: record.sessionPath || ""
+    });
+  }
+  if (assetAging.records.length && !assetAging.stale.length) {
+    add("ok", `Checked ${assetAging.records.length} asset confidence record(s); no runtime-confirmed/mod-proven stale proof was found.`);
+  } else if (!assetAging.records.length) {
+    add("info", "No matching local asset confidence records were found for this release surface.");
+  }
+
+  const errors = findings.filter((item) => item.level === "error").length;
+  const warnings = findings.filter((item) => item.level === "warning").length;
+  return {
+    ok: true,
+    status: errors ? "blocked" : warnings ? "stale" : "current",
+    label: errors ? "Evidence is too stale to share" : warnings ? "Evidence needs refresh review" : "Evidence is current",
+    latestEvidence: latest,
+    newestSurface,
+    runtimeHashes,
+    assetConfidence: {
+      checked: assetAging.records.length,
+      current: assetAging.current.length,
+      stale: assetAging.stale.length
+    },
+    findings
+  };
 }
 
 function releaseGatePackageLevel(channel, stableLevel = "error", scoutLevel = "warning", labLevel = "warning") {
@@ -3203,6 +3509,11 @@ function releaseGateReport(inputPath, settings) {
     : { ok: true, status: "blocked", profilesChecked: 0, runtimeNames: [], findings: [], reports: [] };
   items.push(...preTestTruth.findings);
 
+  const evidenceAging = manifest
+    ? releaseGateEvidenceAgingReport(subject, details, manifest, evidence, settings)
+    : { ok: true, status: "blocked", label: "Evidence age not checked", latestEvidence: null, newestSurface: null, runtimeHashes: { runtimeNames: [], records: [], comparisons: [], mismatchCount: 0, mismatches: [] }, assetConfidence: { checked: 0, current: 0, stale: 0 }, findings: [] };
+  items.push(...evidenceAging.findings);
+
   const localOnlySweep = manifest
     ? localOnlySweepReport({ mode: "release", path: root, maxDepth: 8 })
     : { ok: true, mode: "release", counts: { errors: 0, warnings: 0, info: 0 }, items: [] };
@@ -3295,6 +3606,7 @@ function releaseGateReport(inputPath, settings) {
     releaseGateCategory("release-channel", "Release channel and confidence", items, "Release channel and confidence are coherent."),
     releaseGateCategory("readme-transparency", "README commands and risks", items, "README transparency checks are clear."),
     releaseGateCategory("test-evidence", "Test evidence", items, "Test evidence is present."),
+    releaseGateCategory("evidence-aging", "Evidence age and drift", items, "Evidence is current against source, stage, installed runtime, and asset confidence records."),
     releaseGateCategory("runtime-safety", "Runtime safety and crash guards", items, "Runtime safety checks are clear."),
     releaseGateCategory("pre-test-truth", "Before-test truth gate", items, "Before-test runtime truth checks are clear."),
     releaseGateCategory("command-risk", "Command risk tiers", items, "Command risk surface is documented and acceptable."),
@@ -3332,6 +3644,7 @@ function releaseGateReport(inputPath, settings) {
     categories,
     items,
     evidence,
+    evidenceAging,
     runtimeSafety,
     preTestTruth,
     localOnlySweep,
@@ -6032,6 +6345,7 @@ function runtimeFileFingerprint(root, relativePath) {
     relativePath: relFromProject(file),
     sizeBytes: stat.size,
     updatedUtc: stat.mtime.toISOString(),
+    mtimeMs: stat.mtimeMs,
     sha256: sha256File(file)
   };
 }
@@ -7709,8 +8023,10 @@ function assetRelationshipWorkflow(settings, record) {
   const session = resolveAssetEvidenceSession(settings, sessionPathRaw);
   const hasSession = Boolean(sessionPathRaw && session.exists);
   const sessionMissing = Boolean(sessionPathRaw && !session.exists);
+  const age = assetRelationshipEvidenceAge(settings, record, { session });
   const evidenceLevel = confidence === "mod-proven" && !hasSession ? "error"
     : assetConfidenceAtLeast(confidence, "runtime-confirmed") && !hasSession ? "warning"
+      : assetConfidenceAtLeast(confidence, "runtime-confirmed") && age.status === "stale" ? "warning"
       : sessionMissing ? "warning"
         : "ok";
   const nextAction = {
@@ -7727,7 +8043,11 @@ function assetRelationshipWorkflow(settings, record) {
     sessionPath: sessionPathRaw,
     sessionExists: hasSession,
     evidenceStatus: evidenceLevel,
-    evidenceMessage: hasSession ? "Linked session evidence exists."
+    evidenceAgeStatus: age.status,
+    evidenceAgeMessage: age.message,
+    evidenceSessionUpdatedUtc: age.sessionUpdatedUtc,
+    evidenceNewerFile: age.newerFile,
+    evidenceMessage: hasSession ? (age.status === "stale" ? age.message : "Linked session evidence exists.")
       : sessionPathRaw ? "Linked session path was not found."
         : assetConfidenceAtLeast(confidence, "runtime-confirmed") ? "Runtime-confirmed and mod-proven records should link a session summary."
           : "No session evidence linked yet."

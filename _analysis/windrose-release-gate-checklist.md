@@ -117,6 +117,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Expected version/start/end markers were found in logs when applicable.
 - The loaded game log version matches the intended staged/source build, not a stale installed runtime folder.
 - Installed runtime folder match was checked after the latest source/stage edit when applicable.
+- Latest linked session evidence is newer than the current source/stage/manifest surface, or the stale evidence warning is explicitly accepted as lab-only.
 - Restart/no-restart reason is recorded.
 - Release Gate's Before-test truth category is clear or explicitly reviewed for runtime install match, profile marker drift, pending command/ack state, and restart status.
 - Dedicated per-mod log path and file-log startup marker are recorded when the mod writes its own log.

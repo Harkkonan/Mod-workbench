@@ -240,6 +240,7 @@ function renderReleaseGate(data) {
     ["Mod", data.name || ""],
     ["Root", data.relativeRoot || data.root || ""],
     ["Archive", data.releaseArchive?.archiveFileName || "not selected"],
+    ["Evidence age", data.evidenceAging?.label || data.evidenceAging?.status || "not checked"],
     ["Pak families", (data.releaseArchive?.pakFamilies || []).length],
     ["Runtime scripts", data.runtimeSafety?.scriptsChecked ?? 0],
     ["Safety blocks", data.runtimeSafety?.explicitSafetyBlocks ?? 0],
@@ -270,6 +271,10 @@ function renderReleaseGate(data) {
     `Channel: ${data.releaseChannel || "missing"} | confidence: ${data.confidence || "missing"}`,
     `Package boundary: ${data.relativeRoot || data.root || ""}`,
     `Release archive: ${data.releaseArchive?.archiveFileName || "not selected"}`,
+    `Evidence age: ${data.evidenceAging?.label || data.evidenceAging?.status || "not checked"}`,
+    data.evidenceAging?.latestEvidence ? `Latest evidence: ${data.evidenceAging.latestEvidence.proofUtc || data.evidenceAging.latestEvidence.updatedUtc || ""} | ${data.evidenceAging.latestEvidence.relativePath || ""}` : "",
+    data.evidenceAging?.newestSurface ? `Newest source/stage/manifest file: ${data.evidenceAging.newestSurface.updatedUtc || ""} | ${data.evidenceAging.newestSurface.relativePath || ""}` : "",
+    data.evidenceAging?.runtimeHashes?.newestInstalled ? `Newest installed runtime file: ${data.evidenceAging.runtimeHashes.newestInstalled.updatedUtc || ""} | ${data.evidenceAging.runtimeHashes.newestInstalled.relativePath || ""}` : "",
     `Runtime safety blocks: ${data.runtimeSafety?.explicitSafetyBlocks ?? 0}`,
     `Before-test truth: ${data.preTestTruth?.status || "not checked"} (${data.preTestTruth?.profilesChecked ?? 0} profile(s))`,
     `Local-only sweep: ${data.localOnlySweep?.ok ? "clear" : "blocked"} (${data.localOnlySweep?.counts?.errors ?? 0} error(s), ${data.localOnlySweep?.counts?.warnings ?? 0} warning(s))`,
@@ -1196,12 +1201,19 @@ function renderAssetRelationships(data) {
   list.innerHTML = "";
   const counts = {};
   for (const record of data.records || []) counts[record.confidence || "unknown"] = (counts[record.confidence || "unknown"] || 0) + 1;
+  const ageCounts = {};
+  for (const record of data.records || []) {
+    const age = record.workflow?.evidenceAgeStatus || "unknown";
+    ageCounts[age] = (ageCounts[age] || 0) + 1;
+  }
   const fields = [
     ["Records", data.count ?? 0],
     ["candidate", counts.candidate || 0],
     ["linked", counts.linked || 0],
     ["runtime-confirmed", counts["runtime-confirmed"] || 0],
     ["mod-proven", counts["mod-proven"] || 0],
+    ["age current", ageCounts.current || 0],
+    ["age stale", ageCounts.stale || 0],
     ["Store", data.path || ""]
   ];
   for (const [key, value] of fields) {
@@ -1220,8 +1232,13 @@ function renderAssetRelationships(data) {
     const title = record.visibleName || record.assetPath || "asset target";
     const next = record.workflow?.nextConfidence && record.workflow?.nextConfidence !== record.confidence ? ` | next=${record.workflow.nextConfidence}` : "";
     const evidence = record.workflow?.evidenceStatus && record.workflow.evidenceStatus !== "ok" ? ` | evidence=${record.workflow.evidenceStatus}` : "";
-    const meta = `${record.confidence || "candidate"}${next}${evidence} | ${record.topic || "general"}${record.sessionPath ? ` | ${record.sessionPath}` : ""}${record.notes ? ` | ${record.notes}` : ""}`;
-    list.append(row(title, meta, "", `health ${record.workflow?.evidenceStatus === "error" ? "error" : record.confidence === "mod-proven" ? "ok" : record.confidence === "runtime-confirmed" ? "ok" : "warning"}`));
+    const age = record.workflow?.evidenceAgeStatus && record.workflow.evidenceAgeStatus !== "unknown" ? ` | age=${record.workflow.evidenceAgeStatus}` : "";
+    const meta = `${record.confidence || "candidate"}${next}${evidence}${age} | ${record.topic || "general"}${record.sessionPath ? ` | ${record.sessionPath}` : ""}${record.notes ? ` | ${record.notes}` : ""}`;
+    const rowState = record.workflow?.evidenceStatus === "error" ? "error"
+      : record.workflow?.evidenceAgeStatus === "stale" || record.workflow?.evidenceStatus === "warning" ? "warning"
+        : record.confidence === "mod-proven" || record.confidence === "runtime-confirmed" ? "ok"
+          : "warning";
+    list.append(row(title, meta, "", `health ${rowState}`));
   }
 }
 
