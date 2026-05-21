@@ -382,11 +382,20 @@ function runtimeMods(modsPath) {
   return [...state.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+function supportedArchiveExt(filePath) {
+  const ext = path.extname(String(filePath || "")).toLowerCase();
+  return ext === ".zip" || ext === ".7z";
+}
+
+function archiveCacheTarget(archivePath) {
+  const safeName = path.basename(archivePath, path.extname(archivePath)).replace(/[^A-Za-z0-9_.-]+/g, "_");
+  return path.join(packageCacheRoot, safeName);
+}
+
 function expandArchiveToCache(archivePath) {
   if (!fs.existsSync(archivePath)) throw new Error(`Archive not found: ${archivePath}`);
   fs.mkdirSync(packageCacheRoot, { recursive: true });
-  const safeName = path.basename(archivePath, path.extname(archivePath)).replace(/[^A-Za-z0-9_.-]+/g, "_");
-  const target = path.join(packageCacheRoot, safeName);
+  const target = archiveCacheTarget(archivePath);
   assertInside(packageCacheRoot, target);
   fs.rmSync(target, { recursive: true, force: true });
   fs.mkdirSync(target, { recursive: true });
@@ -406,8 +415,17 @@ function resolvePackageRoot(inputPath) {
   assertNotArchivedWorkspaceSource(resolvedInput);
   if (!fs.existsSync(resolvedInput)) throw new Error(`Mod source not found: ${resolvedInput}`);
   let root = resolvedInput;
-  if (!fs.statSync(root).isDirectory()) root = expandArchiveToCache(root);
+  let archiveRoot = "";
+  if (!fs.statSync(root).isDirectory()) {
+    root = expandArchiveToCache(root);
+    archiveRoot = root;
+  }
   assertNotArchivedWorkspaceSource(root);
+  if (archiveRoot) {
+    const entries = fs.readdirSync(archiveRoot, { withFileTypes: true });
+    const dirs = entries.filter((entry) => entry.isDirectory()).map((entry) => path.join(archiveRoot, entry.name));
+    if (dirs.length === 1 && looksLikePackage(dirs[0])) return dirs[0];
+  }
   if (looksLikePackage(root)) return root;
   const dirs = walkDirs(root);
   const candidate = dirs.find(looksLikePackage);
@@ -690,6 +708,22 @@ function workspaceModRootForPath(itemPath) {
 }
 
 function inspectReleaseSubject(inputPath) {
+  const requested = path.resolve(String(inputPath || "").trim());
+  const requestedIsArchive = requested
+    && fs.existsSync(requested)
+    && fs.statSync(requested).isFile()
+    && supportedArchiveExt(requested);
+  if (requestedIsArchive) {
+    const details = inspectPackage(requested);
+    return {
+      details,
+      selectedRoot: requested,
+      releaseRoot: details.root,
+      selectedNestedSource: false,
+      archivePath: requested,
+      archiveExtractedRoot: archiveCacheTarget(requested)
+    };
+  }
   const selectedRoot = resolvePackageRoot(inputPath);
   const owningModRoot = workspaceModRootForPath(selectedRoot);
   if (owningModRoot && fs.existsSync(path.join(owningModRoot, "manifest", "mod.json"))) {
@@ -698,11 +732,13 @@ function inspectReleaseSubject(inputPath) {
       details,
       selectedRoot,
       releaseRoot: details.root,
-      selectedNestedSource: path.resolve(selectedRoot).toLowerCase() !== path.resolve(details.root).toLowerCase()
+      selectedNestedSource: path.resolve(selectedRoot).toLowerCase() !== path.resolve(details.root).toLowerCase(),
+      archivePath: "",
+      archiveExtractedRoot: ""
     };
   }
   const details = inspectPackage(inputPath);
-  return { details, selectedRoot: details.root, releaseRoot: details.root, selectedNestedSource: false };
+  return { details, selectedRoot: details.root, releaseRoot: details.root, selectedNestedSource: false, archivePath: "", archiveExtractedRoot: "" };
 }
 
 function addReleaseGateItem(items, level, category, message, extra = {}) {
@@ -740,7 +776,7 @@ function combineReleaseGate(categories, manifest) {
     ? `${blocked} release gate area(s) block sharing.`
     : status === "caution"
       ? `${cautions} release gate area(s) need human review before sharing.`
-      : "Release channel, documentation, evidence, runtime safety, command risk, conflict, package boundary, and manifest checks are clear.";
+      : "Release channel, documentation, evidence, runtime safety, command risk, conflict, release archive, package boundary, and manifest checks are clear.";
   return { status, label, summary };
 }
 
@@ -805,6 +841,275 @@ function releaseGateSessionEvidence(root, manifest) {
     }
   }
   return evidence;
+}
+
+function releaseGatePackageLevel(channel, stableLevel = "error", scoutLevel = "warning", labLevel = "warning") {
+  if (channel === "stable") return stableLevel;
+  if (channel === "scout") return scoutLevel;
+  return labLevel;
+}
+
+function releaseGateManifestFileRecords(root, manifest) {
+  const records = [];
+  for (const entry of manifest?.files || []) {
+    const relativePath = String(entry?.relativePath || "").replace(/\\/g, "/").trim();
+    if (!relativePath) {
+      records.push({ entry, relativePath: "", exists: false, error: "missing relativePath" });
+      continue;
+    }
+    const fullPath = path.resolve(root, relativePath);
+    const ext = path.extname(relativePath).toLowerCase();
+    const fileName = path.basename(relativePath);
+    const record = {
+      entry,
+      relativePath,
+      fullPath,
+      fileName,
+      ext,
+      basename: path.parse(fileName).name,
+      exists: false,
+      sizeBytes: null,
+      sha256: "",
+      role: entry?.installRole || entry?.role || ext.replace(/^\./, "") || "file"
+    };
+    try {
+      assertInside(root, fullPath);
+      if (fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
+        const stat = fs.statSync(fullPath);
+        record.exists = true;
+        record.sizeBytes = stat.size;
+        record.sha256 = sha256File(fullPath);
+      }
+    } catch (error) {
+      record.error = error.message;
+    }
+    records.push(record);
+  }
+  return records;
+}
+
+function releaseGatePackageFamilies(records) {
+  const families = new Map();
+  for (const record of records || []) {
+    if (![".pak", ".ucas", ".utoc"].includes(record.ext)) continue;
+    if (!families.has(record.basename)) families.set(record.basename, { basename: record.basename, records: [], extensions: new Set() });
+    const family = families.get(record.basename);
+    family.records.push(record);
+    family.extensions.add(record.ext.replace(/^\./, ""));
+  }
+  return [...families.values()].map((family) => ({
+    basename: family.basename,
+    records: family.records,
+    extensions: [...family.extensions].sort()
+  })).sort((a, b) => a.basename.localeCompare(b.basename));
+}
+
+function releaseGateSidecarList(value) {
+  const raw = Array.isArray(value) ? value : String(value || "").split(/[,\s]+/);
+  return raw
+    .map((item) => String(item || "").trim().toLowerCase().replace(/^\./, ""))
+    .filter(Boolean)
+    .sort();
+}
+
+function releaseGateProvenance(manifest) {
+  const value = manifest?.packageProvenance || manifest?.pakProvenance || manifest?.packagingProvenance || {};
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+
+function releaseGateArchiveSummary(subject, details, manifest) {
+  const root = details.root;
+  const channel = String(manifest?.releaseChannel || "").toLowerCase();
+  const findings = [];
+  const add = (level, message, extra = {}) => addReleaseGateItem(findings, level, "release-archive", message, extra);
+  const archivePath = subject?.archivePath || "";
+  const releaseShaped = channel === "stable" || channel === "scout";
+  const packageReady = manifest?.packageReady === true || releaseShaped;
+  const records = releaseGateManifestFileRecords(root, manifest);
+  const families = releaseGatePackageFamilies(records);
+  const provenance = releaseGateProvenance(manifest);
+
+  if (!archivePath) {
+    add(packageReady ? "warning" : "info", "No release .zip/.7z archive was selected. Validate the built dist archive before publishing or uploading.", { path: relFromProject(root) });
+  } else {
+    const ext = path.extname(archivePath).toLowerCase();
+    if (!supportedArchiveExt(archivePath)) add("error", `Release archive extension '${ext}' is not supported. Use .zip or .7z.`);
+    const expandedRoot = subject.archiveExtractedRoot || archiveCacheTarget(archivePath);
+    const entries = fs.existsSync(expandedRoot) ? fs.readdirSync(expandedRoot, { withFileTypes: true }) : [];
+    const rootFiles = entries.filter((entry) => entry.isFile()).map((entry) => entry.name).sort();
+    const rootDirs = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+    if (rootFiles.length) add("error", `Archive has loose root file(s): ${rootFiles.slice(0, 8).join(", ")}. Put all release contents under one top-level folder.`);
+    if (rootDirs.length !== 1) {
+      add("error", `Archive should have exactly one top-level folder; found ${rootDirs.length}.`);
+    } else {
+      add("ok", `Archive has one top-level folder: ${rootDirs[0]}.`);
+      if (manifest?.id && rootDirs[0].toLowerCase() !== String(manifest.id).toLowerCase()) {
+        add("warning", `Archive top-level folder '${rootDirs[0]}' does not match manifest id '${manifest.id}'.`);
+      }
+    }
+  }
+
+  if (archivePath && manifest && !fs.existsSync(path.join(root, "mod.json"))) {
+    add("error", "Release archive should include mod.json at the top of the mod folder, not only manifest/mod.json.");
+  }
+  if (archivePath && !fs.existsSync(path.join(root, "README.md"))) add("warning", "Release archive should include README.md at the top of the mod folder.");
+  if (archivePath && !fs.existsSync(path.join(root, "CHANGELOG.md"))) add("warning", "Release archive should include CHANGELOG.md at the top of the mod folder.");
+
+  const workspaceShaped = records.filter((record) => /^(source|stage|sessions|notes|manifest)\//i.test(record.relativePath));
+  if (archivePath && workspaceShaped.length) {
+    add("warning", `Release archive manifest lists workspace-shaped path(s): ${workspaceShaped.slice(0, 6).map((item) => item.relativePath).join(", ")}. Prefer files/pak or files/ue4ss layout for shareable archives.`);
+  }
+  const pakOutsideFiles = records.filter((record) => [".pak", ".ucas", ".utoc"].includes(record.ext) && !/^files\/pak\//i.test(record.relativePath));
+  if (archivePath && pakOutsideFiles.length) {
+    add("warning", `Pak/IoStore files should normally live under files/pak/: ${pakOutsideFiles.slice(0, 6).map((item) => item.relativePath).join(", ")}.`);
+  }
+  const luaOutsideFiles = records.filter((record) => /Scripts\/main\.lua$/i.test(record.relativePath) && !/^files\/ue4ss\//i.test(record.relativePath));
+  if (archivePath && luaOutsideFiles.length) {
+    add("warning", `UE4SS Lua files should normally live under files/ue4ss/<ModName>/Scripts/: ${luaOutsideFiles.slice(0, 6).map((item) => item.relativePath).join(", ")}.`);
+  }
+
+  const missingHash = records.filter((record) => record.exists && (!record.entry?.sha256 || record.entry?.sizeBytes === undefined || record.entry?.sizeBytes === null));
+  if (missingHash.length) {
+    add(releaseGatePackageLevel(channel), `Manifest file hashes/sizes are incomplete for ${missingHash.length} file(s): ${missingHash.slice(0, 8).map((item) => item.relativePath).join(", ")}.`);
+  } else if (records.length) {
+    add("ok", `Manifest records SHA-256 and size for ${records.length} file(s).`);
+  }
+
+  const needsPakProvenance = families.length > 0
+    || /pak|iostore/i.test(String(manifest?.modType || ""))
+    || (manifest?.sourceAssets || []).some((asset) => /\/(Game|R5|R5BusinessRules)\//i.test(String(asset?.assetPath || asset?.objectPath || asset?.packagePath || "")));
+  for (const family of families) {
+    const exts = new Set(family.extensions);
+    const hasIoStore = exts.has("ucas") || exts.has("utoc");
+    if (hasIoStore && !(exts.has("pak") && exts.has("ucas") && exts.has("utoc"))) {
+      add("error", `IoStore family '${family.basename}' must ship .pak, .ucas, and .utoc together; found ${family.extensions.map((item) => `.${item}`).join(", ")}.`);
+    } else if (hasIoStore) {
+      add("ok", `IoStore family '${family.basename}' includes .pak/.ucas/.utoc sidecars.`);
+    }
+    if (!hasIoStore && exts.has("pak") && String(manifest?.modType || "").toLowerCase() === "pak-iostore") {
+      add("error", `Manifest modType is pak-iostore, but family '${family.basename}' only lists a .pak file.`);
+    }
+  }
+
+  if (needsPakProvenance && !Object.keys(provenance).length) {
+    add(releaseGatePackageLevel(channel, "error", "error", "warning"), "Pak/IoStore mods need packageProvenance before sharing: source container, original basename, packaging tool, version/path, sidecars, and engine evidence.");
+  } else if (needsPakProvenance) {
+    const sourceType = String(provenance.sourceContainerType || provenance.sourceType || "").toLowerCase();
+    const sourceBasename = provenance.sourceContainerBasename || provenance.originalBasename || provenance.sourceContainer || "";
+    const tool = String(provenance.packagingTool || provenance.tool || "").toLowerCase();
+    const toolVersion = String(provenance.packagingToolVersion || provenance.toolVersion || "");
+    const toolPath = String(provenance.packagingToolPath || provenance.toolPath || "");
+    const engineEvidence = String(provenance.gameEngineEvidence || provenance.engineEvidence || provenance.windroseBuildEvidence || "");
+    const declaredSidecars = releaseGateSidecarList(provenance.outputSidecars || provenance.sidecars || provenance.outputSidecarExtensions);
+    const observedSidecars = [...new Set(families.flatMap((family) => family.extensions))].sort();
+    const iostoreObserved = observedSidecars.includes("ucas") || observedSidecars.includes("utoc");
+    if (!sourceType || sourceType === "unknown") add(releaseGatePackageLevel(channel, "error", "warning", "warning"), "packageProvenance.sourceContainerType should be pak or iostore, not unknown.");
+    if (!sourceBasename) add(releaseGatePackageLevel(channel), "packageProvenance should record the original source container basename.");
+    if (!tool || tool === "unknown" || tool === "unverified") add(releaseGatePackageLevel(channel, "error", "warning", "warning"), "packageProvenance.packagingTool should name repak or retoc.");
+    if (!toolVersion) add(releaseGatePackageLevel(channel), "packageProvenance.packagingToolVersion is missing.");
+    if (!toolPath) add(releaseGatePackageLevel(channel, "error", "warning", "warning"), "packageProvenance.packagingToolPath is missing or not recorded.");
+    if (!engineEvidence) add(releaseGatePackageLevel(channel, "error", "warning", "warning"), "packageProvenance.gameEngineEvidence should record the checked Windrose build/UE metadata.");
+    if (iostoreObserved && sourceType && sourceType !== "iostore") add("error", "IoStore sidecars are present, so packageProvenance.sourceContainerType should be iostore.");
+    if (sourceType === "iostore" && tool && tool !== "retoc") add("error", "IoStore-sourced packages should record retoc as the packaging tool unless a newer package-load test proves another route.");
+    if (sourceType === "pak" && !iostoreObserved && tool && tool !== "repak") add(releaseGatePackageLevel(channel, "error", "warning", "warning"), "Plain pak-sourced packages should record repak as the packaging tool unless a package-load test proves another route.");
+    if (declaredSidecars.length) {
+      const missingDeclared = observedSidecars.filter((item) => !declaredSidecars.includes(item));
+      if (missingDeclared.length) add(releaseGatePackageLevel(channel), `packageProvenance.outputSidecars omits observed sidecar(s): ${missingDeclared.join(", ")}.`);
+    } else if (observedSidecars.length) {
+      add(releaseGatePackageLevel(channel), "packageProvenance.outputSidecars should list the shipped sidecars.");
+    }
+    if (/\b4\.27\b|UE_4\.27/i.test(`${toolVersion} ${toolPath} ${engineEvidence}`)) add("error", "Provenance mentions UE 4.27. Current local evidence does not support requiring UE 4.27 for Windrose.");
+    if (/\b5\.7\b|UE_5\.7/i.test(`${toolVersion} ${toolPath}`) && /\b5\.6\b|UE 5\.6|UE5\.6/i.test(engineEvidence)) {
+      add("warning", "Packaging tool appears to be UE 5.7 while engine evidence says Windrose UE 5.6.x; require package-load proof before sharing.");
+    }
+    if (!findings.some((item) => item.level === "error" && item.category === "release-archive")) {
+      add("ok", "Package provenance is present for the declared pak/IoStore surface.");
+    }
+  }
+
+  return {
+    archivePath,
+    archiveFileName: archivePath ? path.basename(archivePath) : "",
+    packageRoot: root,
+    packageRelativeRoot: relFromProject(root),
+    manifestFiles: records.map((record) => ({
+      relativePath: record.relativePath,
+      role: record.role,
+      exists: record.exists,
+      sizeBytes: record.sizeBytes,
+      sha256: record.sha256,
+      manifestSha256: record.entry?.sha256 || "",
+      manifestSizeBytes: record.entry?.sizeBytes ?? null
+    })),
+    pakFamilies: families.map((family) => ({ basename: family.basename, extensions: family.extensions })),
+    provenance,
+    findings
+  };
+}
+
+function releaseGateBuildReleaseNotes(details, manifest, verdict, evidence, archiveSummary) {
+  const name = manifest?.displayName || manifest?.id || details.name || "Windrose mod";
+  const id = manifest?.id || details.name || "unknown";
+  const version = manifest?.version || details.version || "unknown";
+  const lines = [
+    `# ${name} ${version} Release Notes`,
+    "",
+    `Mod ID: ${id}`,
+    `Release channel: ${manifest?.releaseChannel || "missing"}`,
+    `Confidence: ${manifest?.confidence || "missing"}`,
+    `Workbench build: ${manifest?.workbenchBuild || "not recorded"}`,
+    `Game version/tested date: ${manifest?.gameVersionTested || "not recorded"}`,
+    `Release Gate verdict: ${verdict?.label || "not checked"}`,
+    "",
+    "## Summary",
+    manifest?.summary || "Add a short player-facing summary before sharing.",
+    "",
+    "## Install Targets",
+    (manifest?.installTargets || []).length ? (manifest.installTargets || []).map((target) => `- ${target}`).join("\n") : "- not recorded",
+    "",
+    "## Package Files"
+  ];
+  const files = archiveSummary?.manifestFiles || [];
+  if (files.length) {
+    for (const file of files.slice(0, 40)) {
+      const hash = file.manifestSha256 || file.sha256 || "";
+      const size = file.manifestSizeBytes ?? file.sizeBytes ?? "";
+      lines.push(`- ${file.relativePath} (${file.role || "file"}, ${size || "unknown"} bytes, sha256 ${hash ? hash.slice(0, 16) : "missing"})`);
+    }
+    if (files.length > 40) lines.push(`- ${files.length - 40} more file(s) omitted from this draft.`);
+  } else {
+    lines.push("- No manifest file list was available.");
+  }
+  const provenance = archiveSummary?.provenance || {};
+  lines.push(
+    "",
+    "## Provenance",
+    `- Source container type: ${provenance.sourceContainerType || provenance.sourceType || "not recorded"}`,
+    `- Source container basename: ${provenance.sourceContainerBasename || provenance.originalBasename || "not recorded"}`,
+    `- Packaging tool: ${provenance.packagingTool || provenance.tool || "not recorded"}`,
+    `- Packaging tool version: ${provenance.packagingToolVersion || provenance.toolVersion || "not recorded"}`,
+    `- Output sidecars: ${releaseGateSidecarList(provenance.outputSidecars || provenance.sidecars || provenance.outputSidecarExtensions).join(", ") || "not recorded"}`,
+    `- Engine evidence: ${provenance.gameEngineEvidence || provenance.engineEvidence || provenance.windroseBuildEvidence || "not recorded"}`,
+    "",
+    "## Test Evidence"
+  );
+  const provenEvidence = (evidence || []).filter((item) => item.exists);
+  if (provenEvidence.length) {
+    for (const item of provenEvidence.slice(0, 12)) {
+      lines.push(`- ${item.sessionId || path.basename(item.summaryPath || "")}: ${item.result || "result not stated"} (${item.summaryPath ? relFromProject(item.summaryPath) : "no path"})`);
+    }
+  } else {
+    lines.push("- No linked session summary was found.");
+  }
+  lines.push(
+    "",
+    "## Known Risks",
+    (manifest?.knownRisks || []).length ? (manifest.knownRisks || []).map((risk) => `- ${risk}`).join("\n") : "- No knownRisks were listed in mod.json.",
+    "",
+    "## Uninstall",
+    manifest?.uninstall?.notes || `Strategy: ${manifest?.uninstall?.strategy || "not recorded"}. Remove only files listed in mod.json unless a session says otherwise.`
+  );
+  return lines.join("\n");
 }
 
 function releaseGateLocalOnlyReason(relativePath, manifestFileSet) {
@@ -1573,6 +1878,9 @@ function releaseGateReport(inputPath, settings) {
     : { findings: [], scriptsChecked: 0, runtimeNames: [] };
   items.push(...runtimeSafety.findings);
 
+  const releaseArchive = releaseGateArchiveSummary(subject, details, manifest);
+  items.push(...releaseArchive.findings);
+
   const bridgeSources = manifest ? collectBridgeSourceObjects(manifest) : [];
   let commandProfiles = 0;
   const seenProfileKeys = new Set();
@@ -1652,10 +1960,12 @@ function releaseGateReport(inputPath, settings) {
     releaseGateCategory("runtime-safety", "Runtime safety and crash guards", items, "Runtime safety checks are clear."),
     releaseGateCategory("command-risk", "Command risk tiers", items, "Command risk surface is documented and acceptable."),
     releaseGateCategory("conflict-check", "Conflict check", items, "No workspace conflicts were detected for this mod."),
+    releaseGateCategory("release-archive", "Release archive, hashes, and provenance", items, "Release archive layout, hashes, sidecars, and provenance are clear."),
     releaseGateCategory("package-boundary", "Generated/local evidence exclusion", items, "Generated packages and local evidence are excluded."),
     releaseGateCategory("manifest-package", "Manifest, files, and uninstall", items, "Manifest/package checks are clear.")
   ];
   const verdict = combineReleaseGate(categories, manifest);
+  const releaseNotes = releaseGateBuildReleaseNotes(details, manifest, verdict, evidence, releaseArchive);
   const counts = {
     errors: items.filter((item) => item.level === "error").length,
     warnings: items.filter((item) => item.level === "warning").length,
@@ -1682,6 +1992,8 @@ function releaseGateReport(inputPath, settings) {
     items,
     evidence,
     runtimeSafety,
+    releaseArchive,
+    releaseNotes,
     conflictReport,
     counts
   };

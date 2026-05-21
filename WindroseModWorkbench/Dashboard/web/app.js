@@ -220,6 +220,7 @@ function renderReleaseGate(data) {
   const summary = $("release-gate-summary");
   const list = $("release-gate-list");
   const output = $("release-gate-output");
+  const notes = $("release-notes-output");
   if (!summary || !list || !output) return;
   summary.innerHTML = "";
   list.innerHTML = "";
@@ -229,6 +230,8 @@ function renderReleaseGate(data) {
     ["Confidence", data.confidence || "missing"],
     ["Mod", data.name || ""],
     ["Root", data.relativeRoot || data.root || ""],
+    ["Archive", data.releaseArchive?.archiveFileName || "not selected"],
+    ["Pak families", (data.releaseArchive?.pakFamilies || []).length],
     ["Runtime scripts", data.runtimeSafety?.scriptsChecked ?? 0],
     ["Safety blocks", data.runtimeSafety?.explicitSafetyBlocks ?? 0],
     ["Errors", data.counts?.errors ?? 0],
@@ -254,6 +257,7 @@ function renderReleaseGate(data) {
     data.verdict?.summary || "",
     `Channel: ${data.releaseChannel || "missing"} | confidence: ${data.confidence || "missing"}`,
     `Package boundary: ${data.relativeRoot || data.root || ""}`,
+    `Release archive: ${data.releaseArchive?.archiveFileName || "not selected"}`,
     `Runtime safety blocks: ${data.runtimeSafety?.explicitSafetyBlocks ?? 0}`,
     "",
     "Gate categories:",
@@ -266,6 +270,7 @@ function renderReleaseGate(data) {
     "Evidence:",
     ...((data.evidence || []).slice(0, 20).map((item) => `  ${item.exists ? "found" : "missing"} ${item.sessionId || ""} ${item.result || ""} ${item.summaryPath || ""}`))
   ].join("\n").trim();
+  if (notes) notes.textContent = data.releaseNotes || "Validate Release to generate a release notes draft.";
 }
 
 function conflictLine(item) {

@@ -255,11 +255,12 @@ Use `_analysis/windrose-compatibility-matrix.md` for project-wide engine, packag
 
 - Required.
 - Every installed file should be listed.
-- Each file should eventually include `sha256` and `sizeBytes`.
+- Each file should include `sha256` and `sizeBytes` before sharing so the Release Gate can prove the archive contains the expected bytes.
 - Each file entry must include a `targetFolder` value.
   - For UE4SS runtime mods: use `ue4ss/Mods/ModName/Scripts` or `ue4ss/Mods/ModName` (canonical).
     - The dashboard also accepts the legacy format `R5/Binaries/Win64/ue4ss/Mods/...` for compatibility, but will warn.
   - For pak mods: use `R5/Content/Paks/~mods` (canonical).
+- In a release archive, prefer `relativePath` values under `files/pak/` for `.pak/.ucas/.utoc` groups and `files/ue4ss/<ModName>/...` for UE4SS runtime files. Workspace paths such as `source/`, `stage/`, `manifest/`, `sessions/`, and `notes/` are development layout, not the preferred public archive layout.
 
 `packageProvenance`
 
@@ -271,6 +272,7 @@ Use `_analysis/windrose-compatibility-matrix.md` for project-wide engine, packag
 - `gameEngineEvidence` should record the observed target build evidence, such as executable metadata, project notes, or session proof.
 - `packagingToolVersion` and `packagingToolPath` should be filled when a package is created or tested.
 - `outputSidecars` should list the shipped sidecars, for example `["pak"]` or `["pak", "ucas", "utoc"]`.
+- Release Gate treats missing provenance as a blocker or caution for cooked package sharing, depending on release channel.
 - Do not assume UE 4.27 for Windrose; local evidence on 2026-05-18 showed UE 5.6.1 metadata. Treat newer UE 5.7 packaging tools as unverified for that build until package-load proof exists.
 - Cross-check `_analysis/windrose-compatibility-matrix.md` before choosing a packaging tool or writing install instructions.
 
@@ -363,6 +365,9 @@ A manifest is valid when:
 - `modType` is one of the standard values
 - `installTargets` are standard values
 - every file listed exists in the package
+- release archives use one top-level folder with no loose root files
+- shareable archives include top-level `mod.json`, `README.md`, and `CHANGELOG.md`
+- release archive file records include size and SHA-256 hashes
 - pak-iostore mods include complete `.pak`, `.ucas`, `.utoc` groups when required
 - pak mods record package provenance before publishing
 - IoStore-sourced packages are generated with `retoc`; plain pak-sourced packages are generated with `repak`

@@ -94,7 +94,10 @@ Check:
 - README lists every console/dashboard bridge command the mod exposes, including console prefix, dashboard profile, command risk level, and whether it is mobile-safe
 - install files are listed in `mod.json`
 - pak provenance is documented for cooked asset overrides
-- file hashes are recorded when possible
+- package provenance records source container type, original basename, packaging tool, tool version/path, output sidecars, and checked engine/build evidence
+- IoStore families include complete `.pak`, `.ucas`, and `.utoc` sidecars
+- file sizes and SHA-256 hashes are recorded before sharing
+- release notes draft has been generated and checked against the actual evidence
 - uninstall strategy is clear
 - conflicts are declared
 
@@ -243,6 +246,8 @@ WR_ResourceClay_Yield10_Respawn1h/
 ```
 
 The workbench can also generate convenience installers, but the archive should remain understandable without them.
+
+Before publishing or uploading, select the built `.zip` or `.7z` in the Workbench Release Gate. The workspace mod folder is useful for development checks, but the built archive needs its own pass so loose root files, workspace-shaped paths, missing sidecars, stale hashes, and missing provenance are visible before sharing.
 
 Workspace versus archive manifest rule:
 

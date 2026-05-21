@@ -50,7 +50,7 @@ Active dashboard features:
 - Keep dated runtime backup folders and shared helper folders out of the Installed Runtime Mods list; runtime backups belong under Workbench backups, not beside active UE4SS mods.
 - Select a mod folder or `.7z`/`.zip` archive, inspect package details, and read README/install notes inside the Workbench before installing.
 - Show a package manifest, basic health check, and dry-run install plan before installing.
-- Validate whether the selected mod can be shared through a Release Gate. The gate combines release channel/confidence, README command and risk transparency, test evidence, command risk tiers, generated/local evidence exclusion, manifest-listed files, and uninstall rules into one "can this be shared?" verdict.
+- Validate whether the selected mod can be shared through a Release Gate. The gate combines release channel/confidence, README command and risk transparency, test evidence, runtime safety, command risk tiers, conflicts, release archive shape, pak/IoStore provenance, sidecars, hashes, generated/local evidence exclusion, manifest-listed files, and uninstall rules into one "can this be shared?" verdict, then drafts release notes from the checked metadata.
 - Back up existing runtime mod folders, UE4SS mod list files, or overwritten pak files before install when Backup is checked.
 - Install inspected UE4SS runtime mods or pak packages from the Mods page.
 - Copy the latest game output log from UE4SS into the project so it can be analyzed after in-game tool runs.

@@ -283,6 +283,10 @@ WR_ClayRuntimeInspector/
 
 The workbench may generate installer scripts, but the mod archive itself should remain understandable without them.
 
+Before sharing, validate the built archive rather than only the workspace mod folder. The Release Gate should check that the `.zip` or `.7z` has one top-level folder, top-level `mod.json`/`README.md`/`CHANGELOG.md`, manifest-listed files under clear `files/pak` or `files/ue4ss` layout, complete IoStore sidecars, recorded sizes, recorded SHA-256 hashes, and package provenance. Workspace folders can be inspected during development, but the final upload/archive should get its own release-gate pass.
+
+Release notes should be generated from checked metadata when possible. The draft should name the mod ID, version, release channel, confidence, install targets, package files, pak/IoStore provenance, linked test evidence, known risks, and uninstall strategy. Treat the draft as a truthfulness aid: polish wording by hand if needed, but do not remove uncertainty or missing proof.
+
 ## Manifest Rule
 
 Every generated or imported mod should have a `mod.json` manifest.

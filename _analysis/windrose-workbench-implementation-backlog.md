@@ -24,7 +24,7 @@ Status: first slice implemented in the dashboard package inspector and installer
 - Record file size and SHA-256 in `mod.json`.
 - Uninstall only files listed in the manifest.
 
-Status: first slice implemented for preview/install validation and installed-file snapshots. Automatic manifest rewriting is still pending.
+Status: second slice implemented. Preview/install validation and installed-file snapshots already check basic sidecars and hashes. Release Gate now adds a dedicated archive/provenance pass that warns when no built `.zip`/`.7z` was selected, validates one-folder archive shape, checks top-level release docs, flags workspace-shaped release file paths, checks manifest size/SHA-256 coverage, verifies pak/IoStore sidecar families, and validates `packageProvenance` source container, original basename, tool, tool version/path, output sidecars, and engine evidence. Automatic manifest rewriting is still pending.
 
 ## Priority 3: Conflict Detection
 
@@ -71,7 +71,7 @@ Status: second validation slice implemented. The dashboard now exposes a Profile
 - Check test sessions.
 - Block stable release when confidence is below `mod-proven`.
 
-Status: first per-mod release gate slice implemented on the Mods page and `/api/mod/release-gate`. The gate now produces one "can this be shared?" verdict across release channel/confidence, README command and risk transparency, test evidence summaries, command access tiers, conflict detection, generated/local evidence exclusion, manifest-listed files, and uninstall rules. It blocks `lab`, `workbench-only`, not-package-ready, missing-test-evidence, undocumented command/risk, stable-without-`mod-proven`, server-risk, mutating-outside-lab, exact install conflicts, and local/generated artifact cases. Remaining work: add archive-shape specifics for built release zips, package-provenance depth, intentional-compatibility acknowledgements, and one-click release note output.
+Status: second slice implemented on the Mods page and `/api/mod/release-gate`. The gate now produces one "can this be shared?" verdict across release channel/confidence, README command and risk transparency, test evidence summaries, command access tiers, conflict detection, release archive shape, pak/IoStore provenance, sidecars, file hashes/sizes, generated/local evidence exclusion, manifest-listed files, and uninstall rules. It blocks `lab`, `workbench-only`, not-package-ready, missing-test-evidence, undocumented command/risk, stable-without-`mod-proven`, server-risk, mutating-outside-lab, exact install conflicts, local/generated artifact cases, bad archive roots, missing IoStore sidecars, and missing/contradictory cooked-package provenance. Validate Release also generates a release notes draft from manifest metadata, package files, provenance, known risks, uninstall rules, and linked test evidence. Remaining work: intentional-compatibility acknowledgements and optional manifest hash/provenance backfill helpers.
 
 ## Priority 7: Asset Confidence Tracking
 

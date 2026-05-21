@@ -30,8 +30,12 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 
 - Archive has one top-level folder.
 - No loose mod files live at zip root.
+- Built `.zip` or `.7z` archive was selected for final validation, not only the workspace mod folder.
+- Archive includes top-level `mod.json`, `README.md`, and `CHANGELOG.md` inside the mod folder.
+- Manifest-listed release files use clear `files/pak` or `files/ue4ss` layout instead of development-only `source`, `stage`, `manifest`, `sessions`, or `notes` paths.
 - Pak files use the `_P` convention when appropriate.
 - `.pak`, `.ucas`, and `.utoc` sidecars stay together when required.
+- Manifest file entries include current `sizeBytes` and SHA-256 hashes.
 - Current Windrose engine/build evidence was checked before packaging.
 - `_analysis/windrose-compatibility-matrix.md` was checked before choosing package tools or install instructions.
 - Packaging tool path and version are recorded.
@@ -40,6 +44,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Original plain `.pak` sources were packed with `repak`; original IoStore `.utoc/.ucas` sources were packed with `retoc`.
 - UE4SS Lua mods use `Mods/<ModName>/Scripts/main.lua`.
 - Generated archives live in `dist/`; hand-edited work stays in `source/`.
+- Release notes draft names the mod ID, version, release channel, confidence, files, provenance, evidence, known risks, and uninstall strategy.
 
 ## Safety
 
