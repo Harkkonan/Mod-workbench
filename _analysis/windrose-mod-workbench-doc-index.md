@@ -1,6 +1,6 @@
 # Windrose Mod Workbench Document Index
 
-Last updated: 2026-05-19
+Last updated: 2026-05-21
 
 Purpose: make the durable Windrose modding rules easy for future chats, tools, or collaborators to find without needing chat history.
 
@@ -46,6 +46,10 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
 - `_analysis/windrose-mod-release-readiness-audit.md`
   - Current release-state table for each migrated `mods/` folder.
   - Read this before assuming a mod is active, lab-only, scout, stable, package-ready, or publishable.
+
+- `_analysis/windrose-workbench-ui-design-consultant-brief-2026-05-20.md`
+  - Current Workbench UI design consultant status and graphite-artist brief.
+  - Use this when Brian brings in private contributor feedback, sketches, or design notes; classify that input as `project-contributor-input`, not public web research.
 
 - `mods/AlphaGoatProject/notes/research-tool-pak-targets.md`
   - Current AlphaGoatProject direction record.

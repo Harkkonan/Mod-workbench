@@ -183,12 +183,16 @@ Use the evidence labels defined in `_analysis/windrose-agent-research-and-standa
 - `local-confirmed`
 - `official-source`
 - `community-claim`
+- `project-contributor-input`
 - `volatile-web-count`
 - `unverified`
 
 Rules:
 
 - Treat ChatGPT answers, Discord messages, forum posts, and remembered facts as leads until they are checked and labeled.
+- Treat invited contributor feedback as `project-contributor-input`, not as a public web/community claim. Record contributor role, date, scope, and permission before turning it into durable requirements.
+- Do not publish or commit raw private artwork, personal notes, photos, or source files from contributors unless Brian explicitly approves that artifact for the repo.
+- Do not use `project-contributor-input` as proof that a mod works, a package loads, or a runtime scan is safe unless paired with `local-confirmed` test evidence.
 - Do not write live mod counts, active project counts, contest status, or store/news status as durable facts unless they have a checked date and `volatile-web-count` label.
 - Do not convert a community packaging tip into a release rule until it is backed by local package-load evidence or a clearly documented official source.
 - Keep source links, checked dates, and evidence labels close to the claim they support.

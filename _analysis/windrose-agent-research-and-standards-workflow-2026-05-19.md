@@ -15,10 +15,12 @@ Use one of these labels whenever a claim affects tool choice, packaging, install
 | `local-confirmed` | Verified from this machine, repo, installed game files, logs, or controlled test sessions. | Engine metadata, loaded mod markers, package-load tests, saved session summaries. |
 | `official-source` | Verified from official project, vendor, platform, or tool documentation. | Tool docs, store pages, platform rules, official troubleshooting. |
 | `community-claim` | Reported by Discord, Nexus, CurseForge, GitHub issues, forums, or another modder, but not locally proven. | Modding-chat guidance, author notes, compatibility tips. |
+| `project-contributor-input` | Direct input from Brian or an invited private project contributor/consultant, recorded with role, date, scope, and permission notes. | UI design feedback, playtest observations, author intent, accessibility/readability concerns, private collaborator review. |
 | `volatile-web-count` | A live count or status that can change quickly. | Current mod counts, contest status, active project counts, store/news data. |
 | `unverified` | Plausible but not backed by local proof or a checked source. | ChatGPT answers, remembered facts, tool compatibility guesses. |
 
 Each durable research note should include the check date, source path or URL when available, and whether the evidence is enough to change a project rule.
+Treat `project-contributor-input` as design, intent, review, or playtest evidence, not proof of runtime behavior unless a controlled local test also supports the claim.
 
 ## Five-Pass Standards Review
 
@@ -28,7 +30,7 @@ Use this pass order when reviewing standards, adding new research, or reconcilin
 2. Contradiction pass: compare claims against the doc index, release-readiness audit, manifest schema, release gate, current game/tool evidence, and current mod notes.
 3. Windrose gap pass: look specifically for missing compatibility facts, package provenance, dependencies, conflicts, save risk, source policy, install target, and multiplayer authority notes.
 4. Agent-readiness pass: check whether a future assistant can find the rule from `AGENTS.md`, the doc index, and the relevant mod README without chat history.
-5. Rewrite pass: patch the smallest set of durable docs, preserve unrelated worktree changes, and mark any unproven claims as `unverified` or `community-claim`.
+5. Rewrite pass: patch the smallest set of durable docs, preserve unrelated worktree changes, and mark any unproven claims as `unverified`, `community-claim`, or `project-contributor-input` as appropriate.
 
 ## Manual-Run Roles
 
@@ -52,7 +54,7 @@ When a task clearly matches one of these triggers, Codex should briefly name the
 | New mod idea, new mod folder, manifest shape, standards impact, or release-state decision. | Standards Reviewer, Release Gatekeeper |
 | UE version, UnrealPak, `repak`, `retoc`, UE4SS, FModel, IoStore, install path, dependencies, or conflicts. | Compatibility Analyst |
 | Discord, ChatGPT output, web research, mod counts, community claims, or converting outside research into project rules. | Windrose Researcher |
-| Nexus/CurseForge import, third-party mod review, asset permissions, source trust, private data, save data, anti-cheat, or public-server boundary. | Source Policy Reviewer |
+| Nexus/CurseForge import, third-party mod review, private contributor input, raw artwork/design files, asset permissions, source trust, private data, save data, anti-cheat, or public-server boundary. | Source Policy Reviewer |
 | Crash, fatal error, UE4SS log, game log, dump file, dashboard command marker, or test-session evidence. | Log Triage |
 | Publishing, stable/scout/lab promotion, release archive, package validation, uninstall proof, or sharing with other players. | Release Gatekeeper |
 | Contradictory docs, stale guidance, duplicated standards, or future-chat discoverability. | Standards Reviewer |
@@ -69,6 +71,8 @@ Do not turn every tiny command into ceremony. Use the hat when it changes the qu
 
 - Manual reading of user-provided Discord context is allowed when the user asks for it, but do not scrape, bot, or archive Discord channels.
 - Prefer Nexus Mods and CurseForge for public Windrose mod source review, but still record source links, author notes, permissions, and check dates.
+- Treat invited contributor feedback, private sketches, and consultant notes as `project-contributor-input`, separate from public internet research. Record contributor role, date, scope, and permission before turning the input into durable project requirements.
+- Do not commit raw private artwork, personal notes, photos, or design source files unless Brian explicitly says they are meant to be tracked.
 - Treat raw Discord uploads, shortened links, masked links, unexplained download buttons, and rehosted mod files as untrusted until manually reviewed.
 - Keep third-party author files, extracted game assets, save data, raw logs, private account paths, and generated package binaries out of tracked docs.
 - Do not help bypass anti-cheat, public-server restrictions, platform protections, or another author's permissions.
@@ -105,6 +109,7 @@ Claim:
 Evidence label:
 Checked date:
 Source:
+Contributor role and permission, if `project-contributor-input`:
 Local evidence:
 Impact on standards:
 Impact on active mods:
