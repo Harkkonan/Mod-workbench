@@ -1,7 +1,7 @@
 Pirate Treasure Delusion
 
 Current build:
-v0.60-drunk-status-scout
+v0.61-rum-long-effect-scout
 
 Purpose:
 This is a tiny, separate UE4SS mod for finding whether Windrose exposes
@@ -42,11 +42,11 @@ been observed by the shallow Character Info effects scan. That observation
 expires after 60 seconds unless it is deliberately refreshed.
 
 Drunk/consumable route:
-v0.60 adds `ptd drunk` / `ptd alcohol` / `ptd drink` as a manual scout only.
-After using an in-game alcohol candidate, open Character Info effects and run
-the command to look for alcohol, drunk, intoxication, dizziness, blur, or
-hallucination status rows. It does not refresh trigger evidence, does not allow
-paint, and does not run automatically during normal play.
+v0.61 keeps `ptd drunk` / `ptd alcohol` / `ptd drink` as manual scouts only.
+After using Rum Bottle, open the long-effect tooltip/effects surface and run the
+command to label visible Rum Bottle long-effect tooltip evidence as
+`rum_long_effect`. It does not refresh trigger evidence, does not allow paint,
+and does not run automatically during normal play.
 
 Current hotkeys:
 F4 - After `ptd effects` observes the Conquistador trigger, hover Piastre or
@@ -83,7 +83,7 @@ ptd reset     - clear volatile trigger evidence; paint blocks until refreshed
 ptd triggers  - show trigger targets, freshness, paint gate, and last status signal
 ptd helm      - disabled after the v0.57 crash; logs disabled-after-crash only
 ptd effects   - manual trigger prep; safe shallow Character Info effects scout
-ptd drunk     - alcohol/drunk status scout; does not allow paint
+ptd drunk     - Rum Bottle long-effect/drunk scout; does not allow paint
 ptd piastre   - current low-impact Piastre tooltip watch; stops after first paint
 ptd guinea    - matching Guinea control watch; stops after first paint
 ptd handoff   - print compact status and Workbench handoff markers
@@ -114,27 +114,27 @@ walk is disabled after a crash. It does not read helmet fields and does not
 change paint gating.
 
 Next prepared route:
-Scout whether alcohol creates a stable visible drunk/intoxication status row.
+Scout whether Rum Bottle creates stable visible long-effect tooltip evidence.
 Run:
 
 ptd ping
 ptd cockpit
-ptd session ptd_v060_drunk_scout reset
-drink/use one alcohol candidate in-game
-open Character Info effects/status
+ptd session ptd_v061_rum_long reset
+drink/use Rum Bottle in-game
+open the long-effect tooltip/effects surface
 ptd drunk
 ptd triggers
-ptd mark drunk_candidate_seen
+ptd mark rum_long_effect_seen
 or
-ptd mark drunk_candidate_missing
+ptd mark rum_long_effect_missing
 ptd cockpit
 ptd handoff
 
-Expected result: `ptd drunk` reports `drunk-status-*` candidate evidence if the
-drink creates a visible status row, but paint remains blocked unless the proven
-Conquistador trigger route is deliberately refreshed separately. `ptd helm`
-stays disabled-after-crash if run separately; it is not part of the trigger
-gate.
+Expected result: `ptd drunk` reports `rum-long-effect-candidate observed=true`
+and `rum_long_effect observed=true` if the Rum Bottle long-effect tooltip is
+visible, but paint remains blocked unless the proven Conquistador trigger route
+is deliberately refreshed separately. `ptd helm` stays disabled-after-crash if
+run separately; it is not part of the trigger gate.
 
 Long inventory/equipment screen observation:
 If you stay in inventory/equipment for a long time, then return to normal play,
@@ -162,16 +162,18 @@ What v0.20 keeps from v0.13:
 9. Optionally prints a tiny property-name catalog only if explicitly enabled in
    Scripts\config.txt.
 
-What v0.60 includes:
-1. `ptd drunk`, `ptd alcohol`, and `ptd drink` scout visible Character Info
-   status/effect rows for alcohol, drunk, intoxication, dizziness, blur, and
-   hallucination text.
-2. The drunk scout records `drunk-status-ui-*`, `drunk-status-row`, and
-   `drunk-status-candidate` markers for Workbench Copy + Prepare Analysis.
-3. The drunk scout is not wired to the paint gate. It logs
+What v0.61 includes:
+1. `ptd drunk`, `ptd alcohol`, and `ptd drink` still scout visible
+   alcohol/drunk surfaces only when manually run.
+2. The scout now promotes the observed `WBP_LongEffectsPanel_C` /
+   `WBP_LongEffectEntity_C` / `WBP_Tooltip_Item_C` Rum Bottle text into a
+   `rum_long_effect` candidate.
+3. It records `rum-long-effect-candidate`, `rum_long_effect`, and existing
+   `drunk-status-*` markers for Workbench Copy + Prepare Analysis.
+4. The rum long-effect scout is not wired to the paint gate. It logs
    `gated_for_paint=false` and leaves Conquistador trigger evidence unchanged.
-4. The current test route is `ptd_v060_drunk_scout`; use `ptd effects` only as
-   a separate Conquistador comparison route.
+5. The current test route is `ptd_v061_rum_long`; use `ptd effects` only as a
+   separate Conquistador comparison route.
 
 What v0.59 includes:
 1. Trigger observations expire after 60 seconds. `ptd reset` and
@@ -256,7 +258,7 @@ What v0.59 includes:
     static tooltip, currency, equipment, and status UI targets to the console
     and log as `console-research` markers.
 35. The Workbench dashboard command list now puts the current
-    `ptd_v060_drunk_scout` route first and keeps older scout
+    `ptd_v061_rum_long` route first and keeps older scout
     commands as lab-only compatibility choices.
 36. `ptd hunt` arms a short safe treasure watch that repeats the same guarded
     display-paint scan while you hover Piastre or Guinea.
@@ -314,7 +316,7 @@ What v0.59 includes:
     Workbench dropdown point at the current low-impact smoke path first.
 54. v0.57 attempted `ptd helm`, a read-only direct helmet identity scout, but
     the live equipment property walk crashed Windrose immediately after reaching
-    R5PlayerEquipment. v0.57.1 through v0.60 keep `ptd helm` as a
+    R5PlayerEquipment. v0.57.1 through v0.61 keep `ptd helm` as a
     disabled-after-crash marker only. Helmet-only trigger work must move to
     static, UI-only, or save/editor evidence before any future promotion.
 

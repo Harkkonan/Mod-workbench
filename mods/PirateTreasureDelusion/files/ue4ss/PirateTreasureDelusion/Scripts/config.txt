@@ -227,6 +227,7 @@ MAX_STATUS_EFFECT_TEXT_REPORTS=40
 MAX_STATUS_EFFECT_ROWS=16
 DRUNK_STATUS_TEXT_FILTER=drunk,drunken,intoxicated,intoxication,alcohol,rum,grog,ale,beer,wine,mead,tavern,booze,liquor,spirits,dizzy,dizziness,sway,blur,blurred,hallucination,hallucinations,delusion
 DRUNK_STATUS_PATH_FILTER=effect,status,buff,stat,bonus,long,character,info,panel,screen
+RUM_LONG_EFFECT_NAME_FILTER=rum bottle
 MAX_DRUNK_STATUS_TEXT_OBJECTS=1200
 MAX_DRUNK_STATUS_TEXT_REPORTS=24
 MAX_DRUNK_STATUS_ROWS=12

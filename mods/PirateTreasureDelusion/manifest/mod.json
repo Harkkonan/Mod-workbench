@@ -3,10 +3,10 @@
   "id": "PirateTreasureDelusion",
   "displayName": "Pirate Treasure Delusion",
   "author": "Brian",
-  "version": "0.60.0",
-  "workbenchBuild": "v0.60-drunk-status-scout",
+  "version": "0.61.0",
+  "workbenchBuild": "v0.61-rum-long-effect-scout",
   "modType": "ue4ss-lua",
-  "summary": "Adds a scout-only alcohol/drunk consumable status route while keeping display-only Piastre/Guinea tooltip lore paint gated on proven Conquistador status/effect evidence. ptd drunk/ptd alcohol/ptd drink record drunk-status markers only; they do not refresh trigger evidence, allow paint, or mutate inventory/save state.",
+  "summary": "Adds a scout-only Rum Bottle long-effect route while keeping display-only Piastre/Guinea tooltip lore paint gated on proven Conquistador status/effect evidence. ptd drunk/ptd alcohol/ptd drink record rum-long-effect and drunk-status markers only; they do not refresh trigger evidence, allow paint, or mutate inventory/save state.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
@@ -68,7 +68,10 @@
       "disabled-after-crash",
       "drunk-status-candidate",
       "drunk-status-scout",
-      "drunk_status"
+      "drunk_status",
+      "rum-long-effect-candidate",
+      "rum_long_effect",
+      "long-effect-tooltip"
     ],
     "retiredUnsafeScans": [
       "DumpAllActors",
@@ -80,13 +83,14 @@
     "mobileMutationAllowed": false
   },
   "variants": {
-    "runtimeTool": "drunk-status-scout-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
-    "triggerPlan": "drunk-consumable-status-scout-only-v0.60; status-effect-ui-gate-active-with-60-second-freshness; direct-helmet-property-walk-disabled-after-crash",
+    "runtimeTool": "rum-long-effect-scout-plus-drunk-status-scout-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
+    "triggerPlan": "rum-long-effect-scout-only-v0.61; drunk-consumable-status-scout-only-v0.60; status-effect-ui-gate-active-with-60-second-freshness; direct-helmet-property-walk-disabled-after-crash",
     "currencyTargets": "Piastre, Guinea",
     "connectedLoreState": "Reads CurrencyLoreMarketState.txt directMessage/message/provider fields for display-only connected-mod tooltip lines.",
     "bridgeCommands": [
       "ptd ping",
       "ptd cockpit",
+      "ptd session ptd_v061_rum_long reset",
       "ptd session ptd_v059_trigger_lifecycle reset",
       "ptd session ptd_v058_helmet_only_blocked_no_effects",
       "ptd session ptd_v058_connected_lore_state",
@@ -142,10 +146,10 @@
       "ptd alcohol": "scout",
       "ptd drink": "scout"
     },
-    "nextTest": "ptd_v060_drunk_scout: drink/use one alcohol candidate, open Character Info effects, run ptd drunk, confirm any drunk-status candidate evidence, and verify paint remains blocked unless the Conquistador route is deliberately refreshed separately."
+    "nextTest": "ptd_v061_rum_long: drink/use Rum Bottle, open the long-effect tooltip/effects surface, run ptd drunk, confirm rum_long_effect candidate evidence, and verify paint remains blocked unless the Conquistador route is deliberately refreshed separately."
   },
   "runtimeMarkers": {
-    "version": "v0.60-drunk-status-scout",
+    "version": "v0.61-rum-long-effect-scout",
     "consoleCommand": "ptd",
     "important": [
       "console-interface registered",
@@ -323,7 +327,13 @@
       "drunk-status-candidate",
       "drunk-status-scout",
       "drunk_status",
-      "drunk_consumable_status"
+      "drunk_consumable_status",
+      "v0.61-rum-long-effect-scout",
+      "ptd session ptd_v061_rum_long reset",
+      "rum-long-effect-candidate",
+      "rum_long_effect",
+      "long-effect-tooltip",
+      "console-rum-long-effect"
     ]
   },
   "files": [
@@ -331,22 +341,22 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
-      "sha256": "0E2CEF32D706353715E42F56AD6ADF39BB95911D5EA0D16C5ABFB1FA0064E755",
-      "sizeBytes": 22015
+      "sha256": "36180A5F8101A3F7D43F87B8E6B2B32A386300C2F6D9E7C42F3B9BB8ACD7814D",
+      "sizeBytes": 22172
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
       "installRole": "ue4ss-lua-main",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "7675769C83B1C9EE1C348FC7DCAE185DCFC9D87683AA962370116C7C15A9E803",
-      "sizeBytes": 261312
+      "sha256": "25B98C73C52D98E938A5CABD480545F9B944BE501394F97EC2511182295F7E57",
+      "sizeBytes": 267954
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/config.txt",
       "installRole": "ue4ss-config",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "32D1FB63F032E8EDE5AF16AF80F09C1627267BD729BD36C646146CF30D1B1670",
-      "sizeBytes": 14957
+      "sha256": "5B9FB8B2BBDB88B02857A0FCDB4E5CA6A878B63F96989A37A0D69358C3AF8F59",
+      "sizeBytes": 14996
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/CurrencyLoreTooltipMessages.json",
@@ -626,6 +636,11 @@
     {
       "sessionId": "2026-05-21_PirateTreasureDelusion_v0.60_drunk_status_scout",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-21_PirateTreasureDelusion_v0.60_drunk_status_scout/summary.md",
+      "result": "runtime-confirmed-rum-bottle-long-effect-visible-status-row-candidate-missing-display-only"
+    },
+    {
+      "sessionId": "2026-05-21_PirateTreasureDelusion_v0.61_rum_long_effect_scout",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-21_PirateTreasureDelusion_v0.61_rum_long_effect_scout/summary.md",
       "result": "prepared-pending-in-game-test"
     }
   ],
@@ -657,7 +672,8 @@
     "The v0.59 trigger lifecycle path is runtime-confirmed for reset, missing-trigger block, fresh 60-second status/effect observation, one display-only Piastre tooltip paint, and stale-trigger block; it still relies on the status/effect UI signal rather than direct single-helmet identity.",
     "The prepared v0.58 helmet-only blocked no-effects pass must run before any ptd effects refresh in that game session; otherwise the status/effect gate state may no longer represent a fresh helmet-only boundary test.",
     "The 2026-05-20 lore_retry pass revalidated Whale-to-PTD direct lore with Whale v013 loaded, but it did not run whale ui or whale ui 10; keep Whale v013 UI-count parser proof separate.",
-    "The v0.60 drunk/alcohol status scout is prepared but runtime proof is pending; it must remain scout-only and cannot gate paint until a stable low-impact status signal is locally confirmed."
+    "The v0.60 drunk/alcohol scout found Rum Bottle text in a long-effect tooltip surface, but did not prove a stable Character Info drunk status row.",
+    "The v0.61 Rum Bottle long-effect scout is prepared but runtime proof is pending; it must remain scout-only and cannot gate paint until stability and low gameplay impact are locally confirmed."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",

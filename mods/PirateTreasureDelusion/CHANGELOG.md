@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.61-rum-long-effect-scout - 2026-05-21
+
+- Promoted the observed Rum Bottle long-effect tooltip surface into an explicit
+  scout signal: `rum-long-effect-candidate` / `rum_long_effect`.
+- Kept `ptd drunk`, `ptd alcohol`, and `ptd drink` manual and scout-only; they
+  still do not refresh Conquistador trigger evidence, allow tooltip paint, or
+  mutate inventory/save state.
+- Updated cockpit, status, config, safety, route, goals, handoff, Workbench
+  handoff patterns, and dashboard command lists so the v0.61 Rum Bottle route is
+  visible before testing.
+- Preserved the v0.59 60-second Conquistador trigger lifecycle, v0.56
+  stop-after-first-paint behavior, v0.58 connected lore state support, disabled
+  direct helmet scout, disabled icon-count badge painter, and no-inventory-write
+  posture.
+
 ## v0.60-drunk-status-scout - 2026-05-21
 
 - Added `ptd drunk` / `ptd alcohol` / `ptd drink` as a manual scout for
