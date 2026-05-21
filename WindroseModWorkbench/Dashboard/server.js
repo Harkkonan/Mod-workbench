@@ -1218,6 +1218,406 @@ function summarizeUe4ssLogLines(lines, profiles = Object.values(allBridgeProfile
   };
 }
 
+function collectProfileTextValues(value, out = []) {
+  if (value === null || value === undefined) return out;
+  if (Array.isArray(value)) {
+    for (const item of value) collectProfileTextValues(item, out);
+    return out;
+  }
+  if (typeof value === "object") {
+    for (const item of Object.values(value)) collectProfileTextValues(item, out);
+    return out;
+  }
+  const text = String(value).trim();
+  if (text) out.push(text);
+  return out;
+}
+
+function uniqueProfileTextValues(values) {
+  const seen = new Set();
+  const result = [];
+  for (const value of values || []) {
+    const text = String(value || "").trim();
+    const key = text.toLowerCase();
+    if (!text || seen.has(key)) continue;
+    seen.add(key);
+    result.push(text);
+  }
+  return result;
+}
+
+function runtimeMarkerGroups(markers = {}) {
+  const groups = {
+    version: [],
+    consoleCommand: [],
+    start: [],
+    end: [],
+    important: [],
+    error: [],
+    warning: [],
+    other: []
+  };
+  for (const [key, value] of Object.entries(markers || {})) {
+    const normalized = String(key || "").replace(/[_ -]+/g, "").toLowerCase();
+    const group = normalized === "version" ? "version"
+      : normalized === "consolecommand" ? "consoleCommand"
+        : normalized === "start" || normalized === "startmarkers" ? "start"
+          : normalized === "end" || normalized === "endmarkers" ? "end"
+            : normalized === "important" || normalized === "importantmarkers" ? "important"
+              : normalized === "error" || normalized === "errors" || normalized === "errormarkers" ? "error"
+                : normalized === "warning" || normalized === "warnings" || normalized === "warningmarkers" ? "warning"
+                  : "other";
+    groups[group].push(...collectProfileTextValues(value));
+  }
+  for (const key of Object.keys(groups)) groups[key] = uniqueProfileTextValues(groups[key]);
+  return groups;
+}
+
+function markerNeedlesForCoverage(groups) {
+  return uniqueProfileTextValues([
+    ...groups.version,
+    ...groups.start,
+    ...groups.end,
+    ...groups.error,
+    ...groups.warning,
+    ...groups.important,
+    ...groups.other
+  ]);
+}
+
+function textHasNeedle(text, needle) {
+  if (!needle) return true;
+  return String(text || "").toLowerCase().includes(String(needle).toLowerCase());
+}
+
+function readOptionalTextFile(filePath, maxBytes = 512 * 1024) {
+  const result = {
+    path: filePath,
+    relativePath: relFromProject(filePath),
+    exists: false,
+    sizeBytes: 0,
+    truncated: false,
+    text: "",
+    error: ""
+  };
+  if (!filePath || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) return result;
+  try {
+    const stat = fs.statSync(filePath);
+    result.exists = true;
+    result.sizeBytes = stat.size;
+    result.truncated = stat.size > maxBytes;
+    if (!result.truncated) {
+      result.text = fs.readFileSync(filePath, "utf8");
+    } else {
+      const fd = fs.openSync(filePath, "r");
+      try {
+        const buffer = Buffer.alloc(maxBytes);
+        fs.readSync(fd, buffer, 0, maxBytes, 0);
+        result.text = buffer.toString("utf8");
+      } finally {
+        fs.closeSync(fd);
+      }
+    }
+  } catch (error) {
+    result.error = error.message;
+  }
+  return result;
+}
+
+function manifestRootForProfile(profile) {
+  if (!profile.manifestPath) return "";
+  const manifestDir = path.dirname(profile.manifestPath);
+  return path.basename(manifestDir).toLowerCase() === "manifest" ? path.dirname(manifestDir) : manifestDir;
+}
+
+function profileRuntimeTextBundle(settings, profile) {
+  const workspaceSlot = runtimeWorkspaceSlot(profile.runtimeModName);
+  const intended = workspaceSlot?.roots.stage || workspaceSlot?.roots.source || workspaceSlot?.roots.files || null;
+  const installed = installedRuntimeSummary(settings, profile.runtimeModName);
+  const runtimeRoot = intended?.root || installed?.root || "";
+  const main = runtimeRoot ? readOptionalTextFile(path.join(runtimeRoot, "Scripts", "main.lua")) : readOptionalTextFile("");
+  const config = runtimeRoot ? readOptionalTextFile(path.join(runtimeRoot, "Scripts", "config.txt")) : readOptionalTextFile("");
+  const readmes = [];
+  if (runtimeRoot) {
+    readmes.push(readOptionalTextFile(path.join(runtimeRoot, "README.txt")));
+    readmes.push(readOptionalTextFile(path.join(runtimeRoot, "README.md")));
+  }
+  const manifestRoot = manifestRootForProfile(profile);
+  if (manifestRoot) {
+    readmes.push(readOptionalTextFile(path.join(manifestRoot, "README.md")));
+    readmes.push(readOptionalTextFile(path.join(manifestRoot, "README.txt")));
+  }
+  const uniqueReadmes = [];
+  const seen = new Set();
+  for (const readme of readmes) {
+    if (!readme.exists) continue;
+    const key = readme.path.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    uniqueReadmes.push(readme);
+  }
+  const mainText = main.text || "";
+  const configText = config.text || "";
+  const readmeText = uniqueReadmes.map((item) => item.text).join("\n");
+  return {
+    workspaceSlot,
+    intended,
+    installed,
+    runtimeRoot,
+    manifestRoot,
+    main,
+    config,
+    readmes: uniqueReadmes,
+    mainText,
+    configText,
+    readmeText,
+    allText: [mainText, configText, readmeText].join("\n")
+  };
+}
+
+function manifestBridgePrefixesForProfile(profile) {
+  const manifest = readJsonIfExists(profile.manifestPath);
+  if (!manifest) return [];
+  const prefixes = new Set();
+  const addPrefix = (value) => {
+    const match = String(value || "").trim().match(/^([A-Za-z0-9_-]+)/);
+    if (match) prefixes.add(match[1].toLowerCase());
+  };
+  addPrefix(manifest.runtimeMarkers?.consoleCommand);
+  addPrefix(manifest.variants?.consoleCommand);
+  addPrefix(manifest.variants?.labConsoleCommand);
+  for (const source of collectBridgeSourceObjects(manifest)) {
+    addPrefix(source.consoleCommand);
+    addPrefix(source.labConsoleCommand);
+    addPrefix(source.dashboardBridge?.consoleCommand);
+    for (const commandSource of [
+      source.bridgeCommands,
+      source.labBridgeCommands,
+      source.testCommands,
+      source.mobileSafeCommands,
+      source.mobileSafeBridgeCommands,
+      source.desktopOnlyCommands,
+      source.desktopOnlyBridgeCommands,
+      source.dashboardBridge?.bridgeCommands
+    ]) {
+      for (const item of splitCommandishList(commandSource)) {
+        const match = item.match(/^([A-Za-z0-9_-]+)\s+[A-Za-z0-9_-]+/);
+        if (match) prefixes.add(match[1].toLowerCase());
+      }
+    }
+  }
+  return [...prefixes].sort((a, b) => a.localeCompare(b));
+}
+
+function addProfileMarkerItem(items, level, profile, message, extra = {}) {
+  items.push({
+    level,
+    profile: profile.id,
+    mod: profile.runtimeModName,
+    prefix: profile.prefix,
+    message,
+    ...extra
+  });
+}
+
+function profileOwnedMarkerReport(settings, options = {}) {
+  const requested = String(options.profile || "").trim().toLowerCase();
+  const profiles = Object.values(allBridgeProfiles())
+    .filter((profile) => {
+      if (!requested) return true;
+      return [profile.id, profile.prefix, profile.runtimeModName].some((value) => String(value || "").toLowerCase() === requested);
+    })
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+  const items = [];
+  const profileSummaries = [];
+  const prefixOwners = new Map();
+  const serverText = fs.existsSync(__filename) ? fs.readFileSync(__filename, "utf8") : "";
+  const add = (level, profile, message, extra = {}) => addProfileMarkerItem(items, level, profile, message, extra);
+
+  for (const profile of profiles) {
+    const before = items.length;
+    const groups = runtimeMarkerGroups(profile.runtimeMarkers || {});
+    const markerNeedles = markerNeedlesForCoverage(groups);
+    const bundle = profileRuntimeTextBundle(settings, profile);
+    const bridgeStatus = consoleBridgeStatus(settings, profile);
+    const manifestPrefixes = manifestBridgePrefixesForProfile(profile);
+    const prefixKey = profile.prefix.toLowerCase();
+    if (!prefixOwners.has(prefixKey)) prefixOwners.set(prefixKey, []);
+    prefixOwners.get(prefixKey).push(profile.id);
+
+    if (!profile.manifestPath) {
+      add("warning", profile, "Bridge profile is built into the dashboard but has no owning mod.json path. Move ownership into the mod manifest before treating the profile as release-shaped.");
+    }
+    if (!groups.version.length) {
+      add("warning", profile, "Profile has no runtimeMarkers.version value, so log proof cannot tie the runtime to a named build.", { path: relFromProject(profile.manifestPath || "") });
+    }
+    if (groups.consoleCommand.length && groups.consoleCommand[0].toLowerCase() !== prefixKey) {
+      add("error", profile, `runtimeMarkers.consoleCommand is '${groups.consoleCommand[0]}' but the dashboard profile prefix is '${profile.prefix}'.`, { path: relFromProject(profile.manifestPath || "") });
+    }
+    if (manifestPrefixes.length > 1) {
+      add("warning", profile, `Manifest declares multiple bridge prefixes (${manifestPrefixes.join(", ")}). Split them into explicit dashboard profiles or this profile only validates '${profile.prefix}'.`, { path: relFromProject(profile.manifestPath || "") });
+    } else if (manifestPrefixes.length === 1 && manifestPrefixes[0] !== prefixKey) {
+      add("error", profile, `Manifest bridge command prefix '${manifestPrefixes[0]}' does not match dashboard prefix '${profile.prefix}'.`, { path: relFromProject(profile.manifestPath || "") });
+    } else if (!groups.consoleCommand.length && !manifestPrefixes.includes(prefixKey)) {
+      add("warning", profile, "No manifest console prefix declaration was found. Add runtimeMarkers.consoleCommand or a profile bridge command prefix so markers have a clear owner.", { path: relFromProject(profile.manifestPath || "") });
+    }
+
+    for (const command of ["ping", "cockpit", "handoff"]) {
+      if (!profile.safeCommands.has(command)) add("error", profile, `Required bridge command '${profile.prefix} ${command}' is missing from the profile allowlist.`);
+    }
+    for (const command of ["session", "mark"]) {
+      if (!profile.safeCommands.has(command)) {
+        add("warning", profile, `Test-session command '${profile.prefix} ${command}' is missing from the profile allowlist.`);
+      } else if (!profile.commandsWithArgs.has(command)) {
+        add("warning", profile, `Test-session command '${profile.prefix} ${command}' is allowlisted but does not allow arguments.`);
+      }
+    }
+
+    const commandFileName = path.basename(profile.commandFile || "");
+    const ackFileName = path.basename(profile.ackFile || "");
+    if (!profile.commandFile) add("error", profile, "Profile does not define a dashboard command file.");
+    if (!profile.ackFile) add("error", profile, "Profile does not define an acknowledgement file.");
+    if (!bundle.main.exists) {
+      add("warning", profile, "No source/stage/installed Scripts/main.lua was found for this profile. The Workbench cannot verify script-owned bridge markers.", { path: bundle.runtimeRoot ? relFromProject(bundle.runtimeRoot) : "" });
+    } else {
+      if (!textHasNeedle(bundle.mainText, profile.magic)) add("warning", profile, `Scripts/main.lua does not mention command magic '${profile.magic}'.`, { path: bundle.main.relativePath });
+      if (!textHasNeedle(bundle.mainText, profile.ackMagic)) add("warning", profile, `Scripts/main.lua does not mention ack magic '${profile.ackMagic}'.`, { path: bundle.main.relativePath });
+      if (commandFileName && !textHasNeedle(bundle.mainText, commandFileName)) add("warning", profile, `Scripts/main.lua does not mention command file '${commandFileName}'.`, { path: bundle.main.relativePath });
+      if (ackFileName && !textHasNeedle(bundle.mainText, ackFileName)) add("warning", profile, `Scripts/main.lua does not mention ack file '${ackFileName}'.`, { path: bundle.main.relativePath });
+      for (const version of groups.version) {
+        if (!textHasNeedle(bundle.mainText, version)) add("warning", profile, `Scripts/main.lua does not mention runtime marker version '${version}'.`, { path: bundle.main.relativePath });
+      }
+    }
+
+    if (!bundle.readmes.length) {
+      add("warning", profile, "No README was found beside the runtime or mod manifest. Reviewers will not have a plain-language command/marker explanation.", { path: bundle.runtimeRoot ? relFromProject(bundle.runtimeRoot) : "" });
+    } else {
+      for (const command of ["ping", "cockpit", "handoff"]) {
+        const consoleLine = `${profile.prefix} ${command}`;
+        if (!textHasNeedle(bundle.readmeText, consoleLine)) add("warning", profile, `README does not mention '${consoleLine}'.`, { path: bundle.readmes[0].relativePath });
+      }
+      for (const version of groups.version) {
+        if (!textHasNeedle(bundle.readmeText, version)) add("warning", profile, `README does not mention runtime marker version '${version}'.`, { path: bundle.readmes[0].relativePath });
+      }
+      if (commandFileName && !textHasNeedle(bundle.readmeText, commandFileName)) add("warning", profile, `README does not mention dashboard command file '${commandFileName}'.`, { path: bundle.readmes[0].relativePath });
+      if (ackFileName && !textHasNeedle(bundle.readmeText, ackFileName)) add("warning", profile, `README does not mention acknowledgement file '${ackFileName}'.`, { path: bundle.readmes[0].relativePath });
+    }
+
+    const handoffNeedles = uniqueProfileTextValues([
+      profile.runtimeModName,
+      profile.magic,
+      profile.ackMagic,
+      ...groups.version,
+      `${profile.prefix} ping`,
+      `${profile.prefix} cockpit`,
+      `${profile.prefix} handoff`
+    ]);
+    const missingHandoffCore = handoffNeedles.filter((needle) => !textHasNeedle(serverText, needle));
+    if (missingHandoffCore.length) {
+      add("warning", profile, `Copy + Prepare Analysis handoff does not search for: ${missingHandoffCore.slice(0, 8).join(", ")}.`, { path: relFromProject(__filename) });
+    }
+    const missingImportant = markerNeedles.filter((needle) => !textHasNeedle(serverText, needle));
+    if (missingImportant.length) {
+      add("warning", profile, `Handoff patterns miss ${missingImportant.length} runtime marker(s), including: ${missingImportant.slice(0, 6).join(", ")}.`, { path: relFromProject(__filename), missingMarkerCount: missingImportant.length });
+    }
+
+    const mobileAllowed = new Set(mobileBridgeCommandsForProfile(profile));
+    for (const command of profile.mobileSafeCommands || []) {
+      const accessTier = inferredBridgeCommandAccess(command, profile);
+      if (bridgeAccessAtLeast(accessTier, "mutating-lab")) {
+        add("error", profile, `Mobile-safe command '${profile.prefix} ${command}' is classified as ${accessTier}. Mobile/LAN should not expose mutating or server-risk commands.`);
+      } else if (!mobileAllowed.has(command)) {
+        add("warning", profile, `Manifest marks '${profile.prefix} ${command}' mobile-safe, but the dashboard mobile filter does not expose it.`);
+      }
+    }
+    const blockedServerRisk = [...profile.safeCommands]
+      .map((command) => bridgeCommandDescriptor(profile, command))
+      .filter((item) => item.serverRiskBlocked);
+    if (blockedServerRisk.length) {
+      add("warning", profile, `Profile allowlist includes server-risk commands blocked by normal routing: ${blockedServerRisk.map((item) => item.consoleLine).slice(0, 8).join(", ")}.`);
+    }
+
+    if (bridgeStatus.pending) {
+      add("warning", profile, `A pending dashboard command exists for this profile: ${bridgeStatus.pending.console_line || bridgeStatus.pending.command || bridgeStatus.pending.id || "unknown"}.`, { path: relFromProject(bridgeStatus.pending.path || bridgeStatus.commandPath) });
+    }
+    if (bridgeStatus.ack && /error|fail/i.test(`${bridgeStatus.ack.status || ""} ${bridgeStatus.ack.error || ""}`)) {
+      add("warning", profile, `Last dashboard acknowledgement looks failed: ${bridgeStatus.ack.status || bridgeStatus.ack.error || "unknown"}.`, { path: relFromProject(bridgeStatus.ack.path || bridgeStatus.ackPath) });
+    }
+
+    const profileItems = items.slice(before);
+    profileSummaries.push({
+      id: profile.id,
+      displayName: profile.displayName,
+      runtimeModName: profile.runtimeModName,
+      prefix: profile.prefix,
+      source: profile.source || "built-in",
+      manifestPath: profile.manifestPath || "",
+      releaseChannel: profile.releaseChannel || "",
+      markerCounts: {
+        version: groups.version.length,
+        important: groups.important.length,
+        start: groups.start.length,
+        end: groups.end.length,
+        error: groups.error.length,
+        warning: groups.warning.length,
+        other: groups.other.length
+      },
+      commandFile: profile.commandFile || "",
+      ackFile: profile.ackFile || "",
+      mobileSafeCommands: [...(profile.mobileSafeCommands || [])].sort().map((command) => `${profile.prefix} ${command}`),
+      errors: profileItems.filter((item) => item.level === "error").length,
+      warnings: profileItems.filter((item) => item.level === "warning").length
+    });
+  }
+
+  for (const [prefix, owners] of prefixOwners.entries()) {
+    const uniqueOwners = uniqueProfileTextValues(owners);
+    if (uniqueOwners.length > 1) {
+      const profile = profiles.find((item) => item.prefix.toLowerCase() === prefix);
+      if (profile) add("error", profile, `Console prefix '${prefix}' is owned by multiple dashboard profiles: ${uniqueOwners.join(", ")}.`);
+    }
+  }
+
+  const errors = items.filter((item) => item.level === "error").length;
+  const warnings = items.filter((item) => item.level === "warning").length;
+  const info = items.filter((item) => item.level === "info").length;
+  return {
+    ok: true,
+    ready: errors === 0 && warnings === 0,
+    healthy: errors === 0,
+    checkedUtc: new Date().toISOString(),
+    profilesChecked: profiles.length,
+    counts: { errors, warnings, info },
+    profiles: profileSummaries,
+    items
+  };
+}
+
+function profileMarkerReportHandoffLines(report) {
+  const status = report.ready ? "clean" : (report.healthy ? "needs warning review" : "blocked by errors");
+  const lines = [
+    "## Profile-Owned Marker Check",
+    "",
+    `Status: ${status}`,
+    `Profiles checked: ${report.profilesChecked}`,
+    `Errors: ${report.counts.errors}`,
+    `Warnings: ${report.counts.warnings}`,
+    ""
+  ];
+  const importantItems = (report.items || []).filter((item) => item.level !== "info").slice(0, 80);
+  if (!importantItems.length) {
+    lines.push("- No profile marker drift found by the automated check.", "");
+    return lines;
+  }
+  for (const item of importantItems) {
+    const subject = [item.mod, item.prefix].filter(Boolean).join(" / ");
+    const location = item.path ? ` (${item.path})` : "";
+    lines.push(`- ${item.level.toUpperCase()} ${subject}: ${item.message}${location}`);
+  }
+  lines.push("");
+  return lines;
+}
+
 function createLogHandoff(settings) {
   const logPath = settings.LastLogCopyPath;
   if (!fs.existsSync(logPath)) throw new Error(`Project log was not found at ${logPath}`);
@@ -1272,6 +1672,7 @@ function createLogHandoff(settings) {
     "tooltip paint-gate, blocked-trigger-gate, display-paint, display-repaint, currency-lore, disabled guarded icon-count-paint, icon-count-repaint, tooltip_counts, icon_paints, and ambiguous-skip lines"
   ];
   const interesting = lines.filter((line) => interestingPatterns.some((pattern) => pattern.test(line)));
+  const profileMarkerReport = profileOwnedMarkerReport(settings);
   const folder = path.join(projectDir, "_analysis", "WindroseModWorkbench");
   fs.mkdirSync(folder, { recursive: true });
   const handoffPath = path.join(folder, "latest-log-handoff.md");
@@ -1304,6 +1705,7 @@ function createLogHandoff(settings) {
     "- F7 Character Info effects/status text scout plus grouped effect-row, grouped row field, and buff-widget data/source scout",
     "- F4 Piastre/Guinea tooltip paint behavior",
     "",
+    ...profileMarkerReportHandoffLines(profileMarkerReport),
     "## Handoff Pattern Maintenance",
     "",
     "When a mod adds or changes UE4SS log markers, update `createLogHandoff()` in `WindroseModWorkbench/Dashboard/server.js` before testing so this button captures the new lines.",
@@ -1320,7 +1722,13 @@ function createLogHandoff(settings) {
   ].join("\\n");
   fs.writeFileSync(handoffPath, body, "utf8");
   writeStatus(`Created log analysis handoff: ${handoffPath}`);
-  return { path: handoffPath, interestingLineCount: interesting.length, recentInterestingLines: interesting.slice(-80) };
+  return {
+    path: handoffPath,
+    interestingLineCount: interesting.length,
+    recentInterestingLines: interesting.slice(-80),
+    profileMarkerCounts: profileMarkerReport.counts,
+    profileMarkerItems: profileMarkerReport.items.slice(0, 80)
+  };
 }
 
 const bridgeProfiles = {
@@ -3006,6 +3414,7 @@ function gameplayTestPrepReport(settings, body = {}) {
   const commandDescriptors = commandDescriptorsForPlan(settings, commandPlan);
   const installMatch = runtimeInstallMatchReport(settings);
   const safety = runtimeSafetyReport(settings);
+  const profileMarkers = profileOwnedMarkerReport(settings, { profile: profile.id });
   const installedMods = runtimeMods(settings.UE4SSModsPath);
   const installed = installedRuntimeSummary(settings, profile.runtimeModName);
   const workspaceSlot = runtimeWorkspaceSlot(profile.runtimeModName);
@@ -3068,6 +3477,9 @@ function gameplayTestPrepReport(settings, body = {}) {
   }
   for (const item of selectedSafetyItems.filter((item) => item.level !== "info").slice(0, 12)) {
     addTestPrepItem(items, item.level, `Runtime safety: ${item.message}`, { mod: item.mod || profile.runtimeModName, path: item.path || "" });
+  }
+  for (const item of profileMarkers.items.filter((item) => item.level !== "info").slice(0, 12)) {
+    addTestPrepItem(items, item.level, `Profile markers: ${item.message}`, { mod: item.mod || profile.runtimeModName, path: item.path || "" });
   }
 
   if (!bridgeStatus.scriptsFolderExists) {
@@ -3184,9 +3596,11 @@ function gameplayTestPrepReport(settings, body = {}) {
     enabledRuntimeMods: installedMods.filter(runtimeModIsEnabled).map((mod) => ({ name: mod.name, version: mod.version })),
     selectedMatchItems,
     selectedSafetyItems,
+    selectedProfileMarkerItems: profileMarkers.items,
     counts: { errors, warnings, info: items.filter((item) => item.level === "info").length },
     installMatchCounts: installMatch.counts,
     safetyCounts: safety.counts,
+    profileMarkerCounts: profileMarkers.counts,
     items
   };
 }
@@ -3299,6 +3713,7 @@ function createGameplayTestSession(settings, body = {}) {
   const bridgeStatus = consoleBridgeStatus(settings, profile);
   const runtimeInstallMatch = runtimeInstallMatchReport(settings);
   const safety = runtimeSafetyReport(settings);
+  const profileMarkers = profileOwnedMarkerReport(settings, { profile: profile.id });
   const testPrep = gameplayTestPrepReport(settings, body);
   const crashDumps = newestCrashDumps(settings);
   const installed = runtimeMods(settings.UE4SSModsPath);
@@ -3328,6 +3743,7 @@ function createGameplayTestSession(settings, body = {}) {
     restartAction: testPrep.restart?.action || "",
     runtimeInstallMatchCounts: runtimeInstallMatch.counts,
     safetyCounts: safety.counts,
+    profileMarkerCounts: profileMarkers.counts,
     installedMods: installed,
     testPrep
   };
@@ -3336,6 +3752,7 @@ function createGameplayTestSession(settings, body = {}) {
   fs.writeFileSync(path.join(folder, "test-prep.json"), JSON.stringify(testPrep, null, 2), "utf8");
   fs.writeFileSync(path.join(folder, "runtime-install-match.json"), JSON.stringify(runtimeInstallMatch, null, 2), "utf8");
   fs.writeFileSync(path.join(folder, "runtime-safety.json"), JSON.stringify(safety, null, 2), "utf8");
+  fs.writeFileSync(path.join(folder, "profile-marker-check.json"), JSON.stringify(profileMarkers, null, 2), "utf8");
   fs.writeFileSync(path.join(folder, "crash-dumps.json"), JSON.stringify(crashDumps, null, 2), "utf8");
   fs.writeFileSync(path.join(folder, "installed-mods.json"), JSON.stringify(installed, null, 2), "utf8");
   fs.writeFileSync(path.join(folder, "log-summary.json"), JSON.stringify(logSummary, null, 2), "utf8");
@@ -3367,6 +3784,7 @@ function createGameplayTestSession(settings, body = {}) {
     `Restart note: ${testPrep.restart?.action || ""}`,
     `Runtime install stale file comparisons: ${runtimeInstallMatch.counts.stale}`,
     `Runtime install warnings: ${runtimeInstallMatch.counts.warnings}`,
+    `Profile marker errors/warnings: ${profileMarkers.counts.errors}/${profileMarkers.counts.warnings}`,
     "",
     "## Next Review Prompt",
     "",
@@ -4578,6 +4996,7 @@ async function handleApi(req, res, pathname) {
   if (req.method === "GET" && pathname === "/api/debug/artifacts") return json(res, 200, debugArtifacts(settings));
   if (req.method === "GET" && pathname === "/api/ue4ss/safety") return json(res, 200, runtimeSafetyReport(settings));
   if (req.method === "GET" && pathname === "/api/ue4ss/log-helper") return json(res, 200, { ok: true, text: ue4ssLogHelperSnippet() });
+  if (req.method === "GET" && pathname === "/api/profiles/markers") return json(res, 200, profileOwnedMarkerReport(settings));
   if (req.method === "GET" && pathname === "/api/runtime/install-match") return json(res, 200, runtimeInstallMatchReport(settings));
   if (req.method === "POST" && pathname === "/api/gameplay/test-prep") {
     const body = await readBody(req);

@@ -55,7 +55,7 @@ Status: install actions now generate a basic session folder with `session.json`,
 - Add a handoff coverage check.
 - Include missing marker, bridge command, pending-command, acknowledgement, and mobile-safe warnings in the handoff file.
 
-Status: manual dashboard bridge profiles and mobile-safe subsets exist for the current shared console bridge. Recent handoff-marker drift was fixed manually for Pirate Treasure Delusion v0.51, which confirms automated cross-file validation is still pending.
+Status: first automated validation slice implemented. The dashboard now exposes a Profile Marker Check on the Debug page and `/api/profiles/markers`, and Copy + Prepare Analysis includes the same drift warnings in the handoff. The check compares dashboard bridge profile IDs, manifest `runtimeMarkers`, console prefixes, command/ack files, mobile-safe subsets, script constants, README command claims, pending command state, acknowledgement failures, and handoff marker coverage. Remaining work: split multi-prefix manifests into explicit profile records where needed and keep growing marker coverage as new mods become testable.
 
 ## Priority 6: Release Gate
 

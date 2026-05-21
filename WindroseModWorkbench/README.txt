@@ -45,6 +45,7 @@ Active dashboard features:
 - Compare workspace `source/ue4ss`, `stage/ue4ss`, and installed UE4SS runtime files before gameplay tests, including `Scripts/main.lua`, `Scripts/config.txt`, and reviewer README files.
 - Show stale installed runtime warnings when the game may load code/config or reviewer notes that no longer match the selected source or stage folder.
 - Prepare a gameplay test from the Debug page before launching or reviewing results. The prep report combines selected bridge profile, source/stage/installed runtime truth, enabled-mod state, risky command tiers, pending bridge commands, Windrose process/restart status, and expected log markers.
+- Validate profile-owned marker truth from the Debug page. The check compares dashboard bridge profile IDs, manifest runtime markers, console prefixes, command and acknowledgement files, mobile-safe command subsets, script constants, README command claims, and Copy + Prepare Analysis handoff coverage.
 - Keep dated runtime backup folders and shared helper folders out of the Installed Runtime Mods list; runtime backups belong under Workbench backups, not beside active UE4SS mods.
 - Select a mod folder or `.7z`/`.zip` archive, inspect package details, and read README/install notes inside the Workbench before installing.
 - Show a package manifest, basic health check, and dry-run install plan before installing.
@@ -52,6 +53,7 @@ Active dashboard features:
 - Install inspected UE4SS runtime mods or pak packages from the Mods page.
 - Copy the latest game output log from UE4SS into the project so it can be analyzed after in-game tool runs.
 - Create a latest-log handoff note for analysis after copying the game output log.
+- Include profile-owned marker drift warnings in the latest-log handoff so marker, command, pending-command, acknowledgement, and mobile-safe issues are visible before review.
 - Load and search the copied log.
 - Send profile-routed console/dashboard bridge commands from the Logs page through file-backed command bridges, with one durable pending command per bridge profile and an acknowledgement file from the game runtime.
 - Bridge commands are tiered as read-only, scout, mutating-lab, or server-risk. The desktop dashboard asks for confirmation before mutating-lab commands, Mobile/LAN only receives read-only or explicitly mobile-safe scout commands, and server-risk commands are blocked from normal routing.

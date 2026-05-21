@@ -16,6 +16,7 @@ const state = {
   mobileInfo: null,
   debugArtifacts: null,
   ue4ssSafety: null,
+  profileMarkers: null,
   gameplayTestPrep: null,
   gameplaySession: null,
   gitStatus: null,
@@ -395,9 +396,13 @@ async function copyLogAndPrepareAnalysis() {
   $("log-handoff").textContent = [
     `Handoff file: ${handoff.path}`,
     `Interesting lines found: ${handoff.interestingLineCount}`,
+    handoff.profileMarkerCounts ? `Profile marker warnings: ${handoff.profileMarkerCounts.warnings ?? 0}` : "",
+    handoff.profileMarkerCounts ? `Profile marker errors: ${handoff.profileMarkerCounts.errors ?? 0}` : "",
     "",
+    ...((handoff.profileMarkerItems || []).slice(0, 10).map((item) => `${item.level.toUpperCase()} ${item.mod || item.profile}: ${item.message}`)),
+    handoff.profileMarkerItems?.length ? "" : "",
     ...(handoff.recentInterestingLines || [])
-  ].join("\n");
+  ].filter((line) => line !== "").join("\n");
   toast("Prepared log analysis handoff.");
 }
 
@@ -1018,6 +1023,44 @@ async function loadRuntimeInstallMatch() {
   return data;
 }
 
+function renderProfileMarkerCheck(data) {
+  state.profileMarkers = data;
+  const summary = $("profile-marker-summary");
+  const list = $("profile-marker-list");
+  if (!summary || !list) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  const fields = [
+    ["Status", data.ready ? "clean" : (data.healthy ? "needs warning review" : "blocked")],
+    ["Profiles", data.profilesChecked ?? 0],
+    ["Errors", data.counts?.errors ?? 0],
+    ["Warnings", data.counts?.warnings ?? 0],
+    ["Info", data.counts?.info ?? 0]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    summary.append(dt, dd);
+  }
+  const items = data.items || [];
+  if (!items.length) {
+    list.innerHTML = `<div class="row health ok"><div class="row-main">Profile IDs, command files, README markers, handoff patterns, and mobile-safe command sets agree.</div></div>`;
+    return;
+  }
+  for (const item of items.slice(0, 120)) {
+    const meta = [item.mod || item.profile || "", item.path || ""].filter(Boolean).join(" | ");
+    list.append(row(item.level.toUpperCase(), meta ? `${item.message} | ${meta}` : item.message, "", `health ${item.level}`));
+  }
+}
+
+async function loadProfileMarkerCheck() {
+  const data = await api("/api/profiles/markers");
+  renderProfileMarkerCheck(data);
+  return data;
+}
+
 function renderGameplayTestPrep(data) {
   state.gameplayTestPrep = data;
   const summary = $("test-prep-summary");
@@ -1079,7 +1122,7 @@ async function prepareGameplayTest() {
   const command = $("debug-test-command")?.value.trim() || "";
   const data = await api("/api/gameplay/test-prep", { method: "POST", body: JSON.stringify({ command }) });
   renderGameplayTestPrep(data);
-  await Promise.allSettled([loadConsoleBridge(), loadRuntimeInstallMatch(), loadUe4ssSafety()]);
+  await Promise.allSettled([loadConsoleBridge(), loadRuntimeInstallMatch(), loadUe4ssSafety(), loadProfileMarkerCheck()]);
   toast(data.ready ? (data.status === "ready" ? "Gameplay test prep is clean." : "Gameplay test prep has cautions.") : "Gameplay test prep is blocked.");
   return data;
 }
@@ -1131,7 +1174,7 @@ async function startGameplaySession() {
   const command = $("debug-test-command")?.value.trim() || "";
   const data = await api("/api/gameplay/session", { method: "POST", body: JSON.stringify({ command }) });
   renderGameplaySession(data);
-  await Promise.allSettled([loadConsoleBridge(), loadDebugArtifacts(), loadRuntimeInstallMatch(), loadUe4ssSafety()]);
+  await Promise.allSettled([loadConsoleBridge(), loadDebugArtifacts(), loadRuntimeInstallMatch(), loadUe4ssSafety(), loadProfileMarkerCheck()]);
   toast("Gameplay test session created.");
 }
 
@@ -1339,8 +1382,8 @@ function wireEvents() {
       document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
       btn.classList.add("active");
       $(btn.dataset.tab).classList.add("active");
-      if (btn.dataset.tab === "debug" && (!state.debugArtifacts || !state.ue4ssSafety || !state.runtimeInstallMatch)) {
-        Promise.allSettled([loadDebugArtifacts(), loadRuntimeInstallMatch(), loadUe4ssSafety()]).catch((e) => toast(e.message));
+      if (btn.dataset.tab === "debug" && (!state.debugArtifacts || !state.ue4ssSafety || !state.runtimeInstallMatch || !state.profileMarkers)) {
+        Promise.allSettled([loadDebugArtifacts(), loadRuntimeInstallMatch(), loadUe4ssSafety(), loadProfileMarkerCheck()]).catch((e) => toast(e.message));
       }
     });
   });
@@ -1378,6 +1421,7 @@ function wireEvents() {
   $("refresh-debug-artifacts").addEventListener("click", () => loadDebugArtifacts().then(() => toast("Debug artifacts refreshed.")).catch((e) => toast(e.message)));
   $("prepare-gameplay-test").addEventListener("click", () => prepareGameplayTest().catch((e) => toast(e.message)));
   $("check-runtime-match").addEventListener("click", () => loadRuntimeInstallMatch().then((data) => toast(data.ready ? "Runtime install files match." : "Runtime install match needs attention.")).catch((e) => toast(e.message)));
+  $("check-profile-markers").addEventListener("click", () => loadProfileMarkerCheck().then((data) => toast(data.ready ? "Profile marker check is clean." : "Profile marker check needs attention.")).catch((e) => toast(e.message)));
   $("run-ue4ss-safety").addEventListener("click", () => loadUe4ssSafety().then((data) => toast(data.healthy ? "Runtime safety check passed." : "Runtime safety check needs attention.")).catch((e) => toast(e.message)));
   $("start-gameplay-session").addEventListener("click", () => startGameplaySession().catch((e) => toast(e.message)));
   $("queue-bridge-smoke").addEventListener("click", () => queueBridgeSmoke().catch((e) => toast(e.message)));

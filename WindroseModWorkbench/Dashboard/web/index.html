@@ -349,6 +349,7 @@
         <button id="queue-bridge-smoke">Queue Ping Smoke</button>
         <button id="refresh-debug-artifacts">Refresh Artifacts</button>
         <button id="check-runtime-match">Check Install Match</button>
+        <button id="check-profile-markers">Check Profile Markers</button>
         <button id="run-ue4ss-safety">Run Safety Check</button>
         <button id="load-log-helper">Load Lua Helper</button>
       </div>
@@ -376,11 +377,19 @@
 
       <div class="grid two lower">
         <section class="panel">
+          <h2>Profile Marker Check</h2>
+          <dl id="profile-marker-summary" class="details"></dl>
+          <div id="profile-marker-list" class="list"></div>
+        </section>
+
+        <section class="panel">
           <h2>Runtime Install Match</h2>
           <dl id="runtime-match-summary" class="details"></dl>
           <div id="runtime-match-list" class="list"></div>
         </section>
+      </div>
 
+      <div class="grid two lower">
         <section class="panel">
           <h2>Runtime Safety</h2>
           <dl id="ue4ss-safety-summary" class="details"></dl>
