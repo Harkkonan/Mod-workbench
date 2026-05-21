@@ -11,7 +11,6 @@ Use this document before recommending Unreal Engine installs, UnrealPak, retoc, 
 - `local-confirmed`: verified from this machine, repo, installed game files, logs, or controlled test sessions.
 - `official-source`: verified from official project, vendor, platform, or tool documentation.
 - `community-claim`: reported by Discord, Nexus, CurseForge, GitHub issues, forums, or another modder, but not locally proven.
-- `project-contributor-input`: direct input from Brian or an invited private project contributor/consultant. Use for design, intent, review, or playtest context; do not use as compatibility proof unless paired with local test evidence.
 - `volatile-web-count`: a live count or status that can change quickly.
 - `unverified`: plausible but not backed by local proof or a checked source.
 

@@ -61,12 +61,10 @@ Use these labels in research notes, compatibility entries, and release decisions
 - `local-confirmed`: verified from this machine, repo, installed game files, logs, or controlled test sessions.
 - `official-source`: verified from official project, vendor, platform, or tool documentation.
 - `community-claim`: reported by Discord, Nexus, CurseForge, GitHub issues, forums, or another modder, but not locally proven.
-- `project-contributor-input`: direct input from Brian or an invited private project contributor/consultant, recorded with role, date, scope, and permission notes.
 - `volatile-web-count`: a live count or status that can change, such as mod counts, active projects, or store metadata.
 - `unverified`: plausible but not yet backed by local proof or a checked source.
 
 Do not turn ChatGPT output, Discord messages, or web counts into durable project facts without a source link, check date, and evidence label.
-Treat `project-contributor-input` as design, intent, review, or playtest evidence, not proof of game behavior unless paired with a `local-confirmed` test.
 
 ## Manual-Run Agent Workflows
 
@@ -79,7 +77,7 @@ When a task clearly matches a reviewer role, briefly name the reviewer hat you a
 - New mod idea, folder creation, manifest shape, or release-state decision: use Standards Reviewer and Release Gatekeeper.
 - UE version, UnrealPak, `repak`, `retoc`, UE4SS, FModel, IoStore, install path, dependencies, or conflicts: use Compatibility Analyst.
 - Discord, ChatGPT, web research, mod counts, community claims, or changing a project rule from outside evidence: use Windrose Researcher.
-- Nexus/CurseForge imports, third-party mods, private contributor input, raw artwork/design files, asset permissions, source trust, save data, or anti-cheat/server-boundary questions: use Source Policy Reviewer.
+- Nexus/CurseForge imports, third-party mods, asset permissions, source trust, save data, or anti-cheat/server-boundary questions: use Source Policy Reviewer.
 - Crash, fatal error, UE4SS log, game log, dump file, dashboard command marker, or test-session evidence: use Log Triage.
 - Publishing, calling something stable, promoting from lab/scout, or packaging for other players: use Release Gatekeeper.
 - Contradictory docs, old guidance, duplicated standards, or future-chat discoverability: use Standards Reviewer.

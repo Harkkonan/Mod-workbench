@@ -42,7 +42,6 @@ _analysis/*
 !_analysis/windrose-save-cloud-safety-notes.md
 !_analysis/windrose-tuner-pak-checker-guide.md
 !_analysis/windrose-workbench-implementation-backlog.md
-!_analysis/windrose-workbench-ui-design-consultant-brief-2026-05-20.md
 !_analysis/windrose-workbench-dashboard-commentary-brief.md
 !_analysis/windrose-workbench-timelapse-imagegen-brief.md
 !_analysis/windrose-ethical-modding-policy.md
@@ -58,6 +57,7 @@ _analysis/*
 !_analysis/windrose-third-party-radius-harvest-mods-review-2026-05-17.md
 !_analysis/windrose-discord-modding-research-2026-05-18.md
 !_analysis/windrose-public-modding-research-update-2026-05-20.md
+!_analysis/windrose-public-item-id-source-sweep-2026-05-21.md
 !_analysis/windrose-project-task-tree-2026-05-18.md
 !_analysis/pirate-treasure-delusion-next-step-plan.md
 !_analysis/mod-workbench-migration-plan-2026-05-16.md
