@@ -357,7 +357,9 @@ function conflictLine(item) {
     : item.level === "warning" ? "CAUTION"
       : item.level === "ok" ? "OK"
         : "INFO";
-  return `${prefix} ${item.label || item.kind}: ${item.key} | ${item.message}`;
+  const ack = item.acknowledged ? ` | acknowledgement=${item.evidenceBacked ? "evidence-backed" : "needs linked evidence"}` : "";
+  const notes = (item.acknowledgements || []).map((entry) => entry.notes || entry.evidence || "").filter(Boolean).slice(0, 2).join(" / ");
+  return `${prefix} ${item.label || item.kind}: ${item.key} | ${item.message}${ack}${notes ? ` | ${notes}` : ""}`;
 }
 
 function renderConflictReport(data) {
@@ -375,7 +377,10 @@ function renderConflictReport(data) {
     ["Mods checked", data.modsChecked ?? 0],
     ["Blockers", data.counts?.errors ?? 0],
     ["Cautions", data.counts?.warnings ?? 0],
-    ["Info", data.counts?.info ?? 0]
+    ["Info", data.counts?.info ?? 0],
+    ["Acknowledged", data.acknowledgements?.matched ?? 0],
+    ["Evidence-backed", data.acknowledgements?.evidenceBacked ?? 0],
+    ["Archive", data.archiveLayout?.checked ? data.archiveLayout.archiveFileName : "not checked"]
   ];
   for (const [key, value] of fields) {
     const dt = document.createElement("dt");
@@ -393,7 +398,9 @@ function renderConflictReport(data) {
       const title = item.level === "error" ? "Blocked"
         : item.level === "warning" ? "Caution"
           : "Info";
-      const meta = `${item.label || item.kind}: ${item.key}${mods ? ` | ${mods}` : ""}`;
+      const ack = item.acknowledged ? ` | acknowledged=${item.evidenceBacked ? "evidence-backed" : "needs evidence"}` : "";
+      const archive = item.kind === "archive-layout" ? ` | archive=${data.archiveLayout?.archiveFileName || ""}` : "";
+      const meta = `${item.label || item.kind}: ${item.key}${mods ? ` | ${mods}` : ""}${ack}${archive}`;
       list.append(row(title, meta, "", `health ${item.level}`));
     }
     if (conflicts.length > 80) list.append(row("More", `${conflicts.length - 80} more finding(s) omitted from this view.`, "", "health warning"));
@@ -402,6 +409,8 @@ function renderConflictReport(data) {
     `Conflict check: ${data.ready ? "clear" : "review needed"}`,
     `Scope: ${data.selectedOnly ? "selected mod" : "workspace"} | checked ${data.modsChecked ?? 0} mod(s)`,
     `Findings: ${data.counts?.errors ?? 0} blocker(s), ${data.counts?.warnings ?? 0} caution(s), ${data.counts?.info ?? 0} info`,
+    `Intentional compatibility: ${data.acknowledgements?.matched ?? 0} matched, ${data.acknowledgements?.evidenceBacked ?? 0} evidence-backed`,
+    `Built archive layout: ${data.archiveLayout?.checked ? data.archiveLayout.archiveFileName : "not checked"}`,
     "",
     ...(conflicts.slice(0, 80).map((item) => `  ${conflictLine(item)}`))
   ].join("\n").trim();

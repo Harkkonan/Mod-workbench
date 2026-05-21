@@ -1549,6 +1549,158 @@ function normalizeConflictSeverity(value, fallback = "warning") {
   return "info";
 }
 
+function normalizeCompatibilityStatus(value) {
+  const text = String(value || "").trim().toLowerCase();
+  if (["compatible", "intentional", "intentional-overlap", "acknowledged", "supported", "compatibility-patch", "coexists"].includes(text)) return text;
+  if (["blocked", "incompatible", "conflict", "unsafe"].includes(text)) return "blocked";
+  if (text) return text;
+  return "unknown";
+}
+
+function compatibilityStatusIsIntentional(value) {
+  return ["compatible", "intentional", "intentional-overlap", "acknowledged", "supported", "compatibility-patch", "coexists"].includes(normalizeCompatibilityStatus(value));
+}
+
+function splitCompatibilityList(value) {
+  if (!value) return [];
+  if (Array.isArray(value)) return value.flatMap(splitCompatibilityList);
+  if (typeof value === "object") return splitCompatibilityList(value.id || value.name || value.modId || value.displayName || value.folder);
+  return String(value).split(/[\r\n,;]+/).map((item) => item.trim()).filter(Boolean);
+}
+
+function resolveCompatibilityEvidencePath(value) {
+  const raw = String(value || "").trim();
+  if (!raw || /^https?:\/\//i.test(raw)) return { raw, path: raw, relativePath: raw, exists: false, external: /^https?:\/\//i.test(raw) };
+  const candidates = [];
+  if (path.isAbsolute(raw)) candidates.push(path.resolve(raw));
+  candidates.push(path.resolve(projectDir, raw));
+  for (const candidate of candidates) {
+    if (!isInsideOrSame(projectDir, candidate)) continue;
+    if (fs.existsSync(candidate)) return { raw, path: candidate, relativePath: relFromProject(candidate), exists: true, external: false };
+  }
+  const fallback = candidates.find((candidate) => isInsideOrSame(projectDir, candidate)) || path.resolve(projectDir, raw);
+  return { raw, path: fallback, relativePath: isInsideOrSame(projectDir, fallback) ? relFromProject(fallback) : raw, exists: false, external: false };
+}
+
+function conflictModMatchTokens(record) {
+  const info = conflictModInfo(record);
+  const tokens = new Set([
+    info.id,
+    info.displayName,
+    info.folder,
+    path.basename(info.folder || ""),
+    info.manifestPath
+  ].map((item) => String(item || "").toLowerCase()).filter(Boolean));
+  for (const folder of manifestRuntimeFolders(record)) tokens.add(String(folder || "").toLowerCase());
+  return tokens;
+}
+
+function rawCompatibilityAcknowledgementItems(record) {
+  const manifest = record.manifest || {};
+  const groups = [];
+  const addGroup = (value, source) => {
+    if (Array.isArray(value)) groups.push({ value, source });
+  };
+  addGroup(manifest.compatibilityAcknowledgements, "compatibilityAcknowledgements");
+  addGroup(manifest.conflictAcknowledgements, "conflictAcknowledgements");
+  addGroup(manifest.overlapNotes, "overlapNotes");
+  addGroup(manifest.compatibility?.acknowledgements, "compatibility.acknowledgements");
+  addGroup(manifest.compatibility?.acknowledgedOverlaps, "compatibility.acknowledgedOverlaps");
+  addGroup(manifest.compatibility?.intentionalOverlaps, "compatibility.intentionalOverlaps");
+  addGroup(manifest.compatibility?.overlapNotes, "compatibility.overlapNotes");
+  for (const declaration of manifest.conflicts || []) {
+    if (declaration && typeof declaration === "object" && (declaration.compatibleWith || declaration.acknowledged || declaration.compatibilityStatus || declaration.status || declaration.evidence || declaration.summaryPath)) {
+      groups.push({ value: [declaration], source: "conflicts" });
+    }
+  }
+  return groups.flatMap((group) => group.value.map((item) => ({ item, source: group.source })));
+}
+
+function compatibilityAcknowledgementsForRecord(record) {
+  const owner = conflictModInfo(record);
+  return rawCompatibilityAcknowledgementItems(record)
+    .map(({ item, source }) => {
+      const value = typeof item === "string" ? { notes: item } : (item || {});
+      const evidenceRaw = value.evidence || value.summaryPath || value.sessionPath || value.evidencePath || value.proof || value.link || "";
+      const evidence = resolveCompatibilityEvidencePath(evidenceRaw);
+      const status = normalizeCompatibilityStatus(value.status || value.compatibilityStatus || value.decision || value.compatibility || (value.acknowledged || value.compatible ? "acknowledged" : ""));
+      return {
+        owner,
+        source,
+        id: String(value.id || value.acknowledgementId || value.name || "").trim(),
+        kind: String(value.kind || value.conflictKind || value.surface || value.type || "").trim(),
+        key: String(value.key || value.conflictKey || value.target || value.assetPath || value.packagePath || value.pakBasename || value.runtimeModName || value.runtimeFolder || value.id || "").trim(),
+        mods: splitCompatibilityList(value.mods || value.modIds || value.with || value.targets || value.targetMods || value.compatibleWith || value.mod || value.targetMod),
+        status,
+        evidence: evidence.relativePath || evidence.raw,
+        evidenceExists: evidence.exists,
+        evidenceExternal: evidence.external,
+        evidenceLabel: String(value.evidenceLabel || value.label || (evidence.exists ? "local-confirmed" : "")).trim(),
+        notes: String(value.notes || value.reason || value.explanation || value.summary || "").trim()
+      };
+    })
+    .filter((item) => item.kind || item.key || item.mods.length || item.notes || item.evidence);
+}
+
+function compatibilityAcknowledgementMatches(ack, conflict, records) {
+  const ackKind = normalizeConflictKey(ack.kind);
+  const conflictKind = normalizeConflictKey(conflict.kind);
+  if (ackKind && ackKind !== conflictKind && ackKind !== "any" && ackKind !== "all") return false;
+  const ackKey = normalizeConflictKey(ack.key);
+  const conflictKey = normalizeConflictKey(conflict.key);
+  if (ackKey && ackKey !== "*" && conflictKey && !conflictKey.includes(ackKey) && !ackKey.includes(conflictKey)) return false;
+  if (!ack.mods.length) return Boolean(ackKind || ackKey || ack.notes || ack.evidence);
+  const conflictRecords = records.filter((record) => (conflict.mods || []).some((mod) => {
+    const info = conflictModInfo(record);
+    return info.id === mod.id && info.folder === mod.folder;
+  }));
+  const tokens = new Set(conflictRecords.flatMap((record) => [...conflictModMatchTokens(record)]));
+  return ack.mods.some((mod) => tokens.has(String(mod || "").toLowerCase()));
+}
+
+function acknowledgementSummary(ack) {
+  return {
+    owner: ack.owner,
+    source: ack.source,
+    id: ack.id,
+    status: ack.status,
+    evidence: ack.evidence,
+    evidenceExists: ack.evidenceExists,
+    evidenceExternal: ack.evidenceExternal,
+    evidenceLabel: ack.evidenceLabel,
+    notes: ack.notes
+  };
+}
+
+function applyCompatibilityAcknowledgements(conflicts, records) {
+  const acknowledgements = records.flatMap((record) => compatibilityAcknowledgementsForRecord(record));
+  return conflicts.map((conflict) => {
+    const matches = acknowledgements.filter((ack) => compatibilityAcknowledgementMatches(ack, conflict, records));
+    if (!matches.length) return conflict;
+    const intentional = matches.some((ack) => compatibilityStatusIsIntentional(ack.status));
+    const evidenceBacked = matches.some((ack) => ack.evidenceExists && compatibilityStatusIsIntentional(ack.status));
+    const installOverwriteRisk = conflict.kind === "pak-basename" || conflict.kind === "ue4ss-folder";
+    let level = conflict.level;
+    let message = conflict.message;
+    if (level === "warning" && intentional && evidenceBacked && !installOverwriteRisk) {
+      level = "info";
+      message = `${message} Evidence-backed compatibility acknowledgement is present; keep notes visible for reviewers.`;
+    } else if (intentional && !evidenceBacked) {
+      message = `${message} Compatibility acknowledgement exists but needs linked local evidence before this overlap can be treated as intentional.`;
+    } else if (intentional && installOverwriteRisk) {
+      message = `${message} Compatibility acknowledgement noted, but exact install overwrite risks remain blockers.`;
+    }
+    return {
+      ...conflict,
+      level,
+      originalLevel: conflict.level,
+      acknowledged: intentional,
+      evidenceBacked,
+      acknowledgements: matches.map(acknowledgementSummary)
+    };
+  });
+}
+
 function addConflictIndex(index, kind, key, record, source = "") {
   const normalized = normalizeConflictKey(key);
   if (!normalized) return;
@@ -1577,6 +1729,7 @@ function conflictKindLabel(kind) {
     "ue4ss-folder": "UE4SS folder",
     "load-order": "Load-order space",
     "gameplay-target": "Gameplay target",
+    "archive-layout": "Built archive layout",
     declared: "Declared conflict"
   }[kind] || kind;
 }
@@ -1758,6 +1911,105 @@ function declaredConflictItems(records) {
   return items;
 }
 
+function conflictSurfaceForRecord(record) {
+  const manifest = record.manifest || {};
+  return {
+    id: manifest.id || "",
+    version: manifest.version || "",
+    installTargets: (manifest.installTargets || []).map(String).sort(),
+    pakBasenames: manifestPakBasenames(manifest).sort(),
+    cookedAssetPaths: manifestCookedAssetPaths(manifest).map(normalizeConflictKey).sort(),
+    runtimeFolders: manifestRuntimeFolders(record).map((item) => String(item || "").toLowerCase()).sort(),
+    loadOrderKeys: manifestLoadOrderKeys(manifest).map(normalizeConflictKey).sort(),
+    manifestFilePaths: (manifest.files || []).map((entry) => String(entry?.relativePath || "").replace(/\\/g, "/")).filter(Boolean).sort()
+  };
+}
+
+function conflictSetDiff(left, right) {
+  const rightSet = new Set(right || []);
+  return (left || []).filter((item) => !rightSet.has(item));
+}
+
+function conflictLatestDistArchive(record) {
+  const dist = path.join(record.modRoot || "", "dist");
+  if (!fs.existsSync(dist)) return "";
+  const archives = walkFilesLimited(dist, 2)
+    .filter((file) => supportedArchiveExt(file))
+    .map((file) => ({ file, mtimeMs: fs.statSync(file).mtimeMs }))
+    .sort((a, b) => b.mtimeMs - a.mtimeMs || a.file.localeCompare(b.file));
+  return archives[0]?.file || "";
+}
+
+function conflictArchivePathForSubject(subject, selectedRecord) {
+  if (subject?.archivePath) return subject.archivePath;
+  return selectedRecord ? conflictLatestDistArchive(selectedRecord) : "";
+}
+
+function conflictArchiveLayoutComparison(subject, selectedRecord) {
+  const archivePath = conflictArchivePathForSubject(subject, selectedRecord);
+  const result = {
+    checked: false,
+    archivePath: archivePath ? relFromProject(archivePath) : "",
+    archiveFileName: archivePath ? path.basename(archivePath) : "",
+    findings: []
+  };
+  const add = (level, message, extra = {}) => {
+    result.findings.push({
+      level,
+      kind: "archive-layout",
+      label: conflictKindLabel("archive-layout"),
+      key: result.archiveFileName || "built archive",
+      message,
+      mods: selectedRecord ? [conflictModInfo(selectedRecord)] : [],
+      ...extra
+    });
+  };
+  if (!selectedRecord) return result;
+  if (!archivePath) {
+    add("info", "No built .zip/.7z archive was found for layout comparison. This is fine for source-only lab work, but check the built archive before sharing.");
+    return result;
+  }
+  result.checked = true;
+  try {
+    const archiveDetails = inspectPackage(archivePath);
+    const archiveRecord = {
+      modRoot: archiveDetails.root,
+      manifestPath: archiveDetails.manifestPath || path.join(archiveDetails.root, "mod.json"),
+      manifest: archiveDetails.manifest || {}
+    };
+    const sourceInfo = conflictModInfo(selectedRecord);
+    const archiveInfo = conflictModInfo(archiveRecord);
+    const sourceSurface = conflictSurfaceForRecord(selectedRecord);
+    const archiveSurface = conflictSurfaceForRecord(archiveRecord);
+    result.archiveMod = archiveInfo;
+    if (sourceSurface.id && archiveSurface.id && sourceSurface.id !== archiveSurface.id) {
+      add("error", `Built archive manifest id '${archiveSurface.id}' does not match selected workspace mod '${sourceSurface.id}'.`);
+    }
+    if (sourceSurface.version && archiveSurface.version && sourceSurface.version !== archiveSurface.version) {
+      add("warning", `Built archive version '${archiveSurface.version}' differs from workspace version '${sourceSurface.version}'.`);
+    }
+    const checks = [
+      ["pak basename", "pakBasenames"],
+      ["UE4SS folder", "runtimeFolders"],
+      ["cooked asset path", "cookedAssetPaths"],
+      ["load-order key", "loadOrderKeys"],
+      ["manifest file path", "manifestFilePaths"]
+    ];
+    for (const [label, key] of checks) {
+      const onlyInArchive = conflictSetDiff(archiveSurface[key], sourceSurface[key]);
+      const missingFromArchive = conflictSetDiff(sourceSurface[key], archiveSurface[key]);
+      if (onlyInArchive.length) add("warning", `Built archive has ${label}(s) not in the workspace manifest: ${onlyInArchive.slice(0, 8).join(", ")}.`);
+      if (missingFromArchive.length) add("warning", `Built archive is missing workspace ${label}(s): ${missingFromArchive.slice(0, 8).join(", ")}.`);
+    }
+    if (!result.findings.some((item) => item.level === "error" || item.level === "warning")) {
+      add("ok", `Built archive layout matches the selected workspace conflict surface for ${sourceInfo.displayName}.`);
+    }
+  } catch (error) {
+    add("warning", `Could not compare built archive layout: ${error.message}`);
+  }
+  return result;
+}
+
 function workspaceConflictReport(inputPath, settings, options = {}) {
   const subject = options.subject || (inputPath ? inspectReleaseSubject(inputPath) : null);
   const records = workspaceManifestRecords();
@@ -1771,7 +2023,7 @@ function workspaceConflictReport(inputPath, settings, options = {}) {
     for (const target of manifestGameplayTargets(record.manifest)) addConflictIndex(index, "gameplay-target", target, record, "manifest targets");
   }
 
-  const conflicts = [];
+  let conflicts = [];
   for (const [kind, groups] of index.entries()) {
     for (const group of groups.values()) {
       const mods = conflictUniqueMods(group.entries);
@@ -1788,6 +2040,8 @@ function workspaceConflictReport(inputPath, settings, options = {}) {
     }
   }
   conflicts.push(...declaredConflictItems(records));
+  conflicts = applyCompatibilityAcknowledgements(conflicts, records);
+  const archiveLayout = conflictArchiveLayoutComparison(subject, selectedRecord);
 
   const selectedKey = selectedRecord ? conflictRecordKey(selectedRecord) : "";
   const selectedMod = selectedRecord ? conflictModInfo(selectedRecord) : null;
@@ -1797,6 +2051,10 @@ function workspaceConflictReport(inputPath, settings, options = {}) {
         return record && conflictRecordKey(record) === selectedKey;
       }))
     : conflicts;
+  for (const finding of archiveLayout.findings || []) {
+    if (finding.level === "ok") continue;
+    filtered.push(finding);
+  }
   filtered.sort((a, b) => {
     const rank = { error: 0, warning: 1, info: 2, ok: 3 };
     return (rank[a.level] ?? 9) - (rank[b.level] ?? 9) || a.kind.localeCompare(b.kind) || a.key.localeCompare(b.key);
@@ -1816,6 +2074,12 @@ function workspaceConflictReport(inputPath, settings, options = {}) {
     selectedOnly: Boolean(selectedKey && options.selectedOnly !== false),
     modsChecked: records.length,
     workspaceConflictCount: conflicts.length,
+    archiveLayout,
+    acknowledgements: {
+      total: records.reduce((sum, record) => sum + compatibilityAcknowledgementsForRecord(record).length, 0),
+      matched: filtered.filter((item) => item.acknowledged).length,
+      evidenceBacked: filtered.filter((item) => item.evidenceBacked).length
+    },
     counts,
     conflicts: filtered
   };
@@ -3005,7 +3269,10 @@ function releaseGateReport(inputPath, settings) {
       add(conflict.level, "conflict-check", conflict.message, {
         kind: conflict.kind,
         conflictKey: conflict.key,
-        mod: conflict.mods.map((mod) => mod.displayName || mod.id).join(", ")
+        mod: conflict.mods.map((mod) => mod.displayName || mod.id).join(", "),
+        acknowledged: conflict.acknowledged === true,
+        evidenceBacked: conflict.evidenceBacked === true,
+        originalLevel: conflict.originalLevel || conflict.level
       });
     }
     if (conflictReport.conflicts.length > 40) add("warning", "conflict-check", `${conflictReport.conflicts.length - 40} more conflict finding(s) were omitted from the release view.`);

@@ -160,6 +160,17 @@ Use `_analysis/windrose-compatibility-matrix.md` for project-wide engine, packag
       "reason": "Multiple mods changing the same resource spawner may override each other."
     }
   ],
+  "compatibilityAcknowledgements": [
+    {
+      "kind": "gameplay-target",
+      "key": "target:example-shared-surface",
+      "mods": ["WR_ExampleOptionalPartner"],
+      "status": "intentional-overlap",
+      "evidence": "mods/ExampleMod/sessions/2026-05-21_example_compatibility/summary.md",
+      "evidenceLabel": "local-confirmed",
+      "notes": "The overlap is intentional and the linked session proves both mods can coexist for this surface."
+    }
+  ],
   "testSessions": [
     {
       "sessionId": "2026-05-15_WR_ResourceClay_Yield10_Respawn1h_v001",
@@ -358,6 +369,21 @@ Use `_analysis/windrose-compatibility-matrix.md` for project-wide engine, packag
 - Optional but should exist as an empty array.
 - Include same cooked asset path, same pak basename, same UE4SS mod folder, same gameplay target, incompatible load-order expectations, and popular known conflicts when relevant.
 - Do not treat volatile web counts or unverified community reports as release-blocking conflicts without local or official evidence.
+
+`compatibilityAcknowledgements`
+
+- Optional.
+- Use only when a conflict or overlap is intentional and reviewer-visible.
+- Each item should include:
+  - `kind`: `cooked-asset`, `gameplay-target`, `load-order`, `declared`, `pak-basename`, `ue4ss-folder`, or another Workbench conflict kind.
+  - `key`: the exact or recognizable conflict key shown by the Workbench.
+  - `mods`: the mod IDs, display names, folders, or runtime folders involved.
+  - `status`: `intentional-overlap`, `compatible`, `supported`, `compatibility-patch`, or `blocked`.
+  - `evidence`: a local session summary, compatibility note, or other durable proof path.
+  - `evidenceLabel`: normally `local-confirmed` for compatibility downgrades.
+  - `notes`: plain-language explanation of why the overlap is safe or expected.
+- The Workbench may downgrade caution-level overlaps to info when the acknowledgement is intentional and the local evidence path exists.
+- Exact pak basename and UE4SS folder collisions remain blockers even when acknowledged, because they are install-overwrite risks.
 
 `testSessions`
 

@@ -140,6 +140,8 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Same UE4SS mod folder conflicts checked.
 - Last-load prefix conflicts checked.
 - Known popular mod conflicts documented if relevant.
+- Intentional compatibility acknowledgements have local evidence and plain overlap notes.
+- Built release archive layout was compared against the workspace manifest before sharing.
 - Dependencies, optional requirements, incompatible mods, and same-target conflicts are listed or explicitly empty/unknown.
 - Community claims and volatile web counts are dated and not treated as release proof without local or official evidence.
 - Raw Discord uploads, shortened links, masked links, and unexplained download buttons are marked untrusted unless manually reviewed.
