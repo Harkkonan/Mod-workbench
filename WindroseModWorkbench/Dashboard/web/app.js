@@ -2,6 +2,7 @@ const state = {
   settings: null,
   inspected: null,
   preview: null,
+  releaseGate: null,
   sources: [],
   projectLogText: "",
   assetResults: [],
@@ -193,6 +194,71 @@ function renderPreview(preview) {
     const meta = [item.from ? `from ${item.from}` : "", item.to ? `to ${item.to}` : "", item.file || "", item.entry || "", item.reason || ""].filter(Boolean).join(" | ");
     plan.append(row(title, meta, ""));
   }
+}
+
+function releaseGateLine(item) {
+  const prefix = item.level === "error" ? "BLOCKED"
+    : item.level === "warning" ? "CAUTION"
+      : item.level === "ok" ? "OK"
+        : "INFO";
+  return `${prefix} ${item.message}`;
+}
+
+function renderReleaseGate(data) {
+  state.releaseGate = data;
+  const summary = $("release-gate-summary");
+  const list = $("release-gate-list");
+  const output = $("release-gate-output");
+  if (!summary || !list || !output) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  const fields = [
+    ["Verdict", data.verdict?.label || ""],
+    ["Channel", data.releaseChannel || "missing"],
+    ["Confidence", data.confidence || "missing"],
+    ["Mod", data.name || ""],
+    ["Root", data.relativeRoot || data.root || ""],
+    ["Errors", data.counts?.errors ?? 0],
+    ["Warnings", data.counts?.warnings ?? 0],
+    ["Evidence", (data.evidence || []).filter((item) => item.exists).length]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    summary.append(dt, dd);
+  }
+  for (const category of data.categories || []) {
+    list.append(row(category.label, `${category.status} | ${category.message}`, "", `health ${category.status === "blocked" ? "error" : category.status === "caution" ? "warning" : "ok"}`));
+    for (const item of (category.items || []).slice(0, 8)) {
+      const meta = [item.path || "", item.profile || "", item.mod || ""].filter(Boolean).join(" | ");
+      list.append(row(item.level.toUpperCase(), meta ? `${item.message} | ${meta}` : item.message, "", `health ${item.level}`));
+    }
+  }
+  output.textContent = [
+    `Release gate verdict: ${data.verdict?.label || ""}`,
+    data.verdict?.summary || "",
+    `Channel: ${data.releaseChannel || "missing"} | confidence: ${data.confidence || "missing"}`,
+    `Package boundary: ${data.relativeRoot || data.root || ""}`,
+    "",
+    "Gate categories:",
+    ...((data.categories || []).map((category) => `  ${category.status.toUpperCase()} ${category.label}: ${category.message}`)),
+    "",
+    "Findings:",
+    ...((data.items || []).filter((item) => item.level !== "ok").slice(0, 40).map((item) => `  ${releaseGateLine(item)}`)),
+    "",
+    "Evidence:",
+    ...((data.evidence || []).slice(0, 20).map((item) => `  ${item.exists ? "found" : "missing"} ${item.sessionId || ""} ${item.result || ""} ${item.summaryPath || ""}`))
+  ].join("\n").trim();
+}
+
+async function validateReleaseGate() {
+  const path = $("mod-path").value.trim();
+  const data = await api("/api/mod/release-gate", { method: "POST", body: JSON.stringify({ path }) });
+  renderReleaseGate(data);
+  toast(data.verdict?.status === "shareable" ? "Release gate is clean." : data.verdict?.status === "caution" ? "Release gate needs review." : "Release gate blocks sharing.");
+  return data;
 }
 
 function row(title, meta, actionsHtml, extraClass = "") {
@@ -1425,6 +1491,7 @@ function wireEvents() {
   });
   $("inspect-mod").addEventListener("click", () => inspectMod().catch((e) => toast(e.message)));
   $("preview-mod").addEventListener("click", () => previewMod().catch((e) => toast(e.message)));
+  $("validate-release").addEventListener("click", () => validateReleaseGate().catch((e) => toast(e.message)));
   $("install-mod").addEventListener("click", () => installMod().catch((e) => toast(e.message)));
   $("refresh-runtime").addEventListener("click", () => refreshRuntime().catch((e) => toast(e.message)));
   $("refresh-paks").addEventListener("click", () => refreshPaks().catch((e) => toast(e.message)));

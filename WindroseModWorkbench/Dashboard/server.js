@@ -661,6 +661,312 @@ function checkPackageHealth(details) {
   return checks;
 }
 
+function workspaceModRootForPath(itemPath) {
+  const modsRoot = path.join(projectDir, "mods");
+  const resolved = path.resolve(itemPath || "");
+  if (!isInsideOrSame(modsRoot, resolved)) return "";
+  const relative = path.relative(modsRoot, resolved);
+  const first = relative.split(path.sep).filter(Boolean)[0];
+  return first ? path.join(modsRoot, first) : "";
+}
+
+function inspectReleaseSubject(inputPath) {
+  const selectedRoot = resolvePackageRoot(inputPath);
+  const owningModRoot = workspaceModRootForPath(selectedRoot);
+  if (owningModRoot && fs.existsSync(path.join(owningModRoot, "manifest", "mod.json"))) {
+    const details = inspectPackage(owningModRoot);
+    return {
+      details,
+      selectedRoot,
+      releaseRoot: details.root,
+      selectedNestedSource: path.resolve(selectedRoot).toLowerCase() !== path.resolve(details.root).toLowerCase()
+    };
+  }
+  const details = inspectPackage(inputPath);
+  return { details, selectedRoot: details.root, releaseRoot: details.root, selectedNestedSource: false };
+}
+
+function addReleaseGateItem(items, level, category, message, extra = {}) {
+  items.push({ level, category, message, ...extra });
+}
+
+function releaseGateCategory(id, label, items, emptyMessage) {
+  const scoped = items.filter((item) => item.category === id);
+  const errors = scoped.filter((item) => item.level === "error").length;
+  const warnings = scoped.filter((item) => item.level === "warning").length;
+  const status = errors ? "blocked" : warnings ? "caution" : "clear";
+  return {
+    id,
+    label,
+    status,
+    message: errors || warnings
+      ? `${errors} blocker(s), ${warnings} caution(s).`
+      : (scoped.find((item) => item.level === "ok")?.message || emptyMessage),
+    items: scoped
+  };
+}
+
+function combineReleaseGate(categories, manifest) {
+  const blocked = categories.filter((item) => item.status === "blocked").length;
+  const cautions = categories.filter((item) => item.status === "caution").length;
+  const channel = String(manifest?.releaseChannel || "").toLowerCase();
+  const status = blocked ? "blocked" : cautions ? "caution" : "shareable";
+  const channelLabel = channel === "stable" ? "stable" : channel === "scout" ? "scout" : "this channel";
+  const label = status === "blocked"
+    ? "Do not share yet"
+    : status === "caution"
+      ? `Review before sharing as ${channelLabel}`
+      : `Shareable as ${channelLabel}`;
+  const summary = status === "blocked"
+    ? `${blocked} release gate area(s) block sharing.`
+    : status === "caution"
+      ? `${cautions} release gate area(s) need human review before sharing.`
+      : "Release channel, documentation, evidence, command risk, package boundary, and manifest checks are clear.";
+  return { status, label, summary };
+}
+
+function includesAnyText(text, needles) {
+  const lower = String(text || "").toLowerCase();
+  return needles.some((needle) => lower.includes(String(needle || "").toLowerCase()));
+}
+
+function releaseGateReadmeFiles(details) {
+  const files = details.readmes || [];
+  return {
+    readmes: files.filter((file) => /^readme/i.test(file.name)),
+    changelogs: files.filter((file) => /^changelog/i.test(file.name)),
+    combinedText: files.map((file) => file.text || "").join("\n\n")
+  };
+}
+
+function releaseGateManifestFileSet(manifest) {
+  const set = new Set();
+  for (const entry of manifest?.files || []) {
+    if (entry?.relativePath) set.add(String(entry.relativePath).replace(/\\/g, "/").toLowerCase());
+  }
+  return set;
+}
+
+function releaseGateResolveEvidencePath(root, value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const candidates = [];
+  if (path.isAbsolute(raw)) candidates.push(raw);
+  candidates.push(path.resolve(root, raw));
+  candidates.push(path.resolve(projectDir, raw));
+  return candidates.find((candidate) => fs.existsSync(candidate)) || candidates[0] || "";
+}
+
+function releaseGateSessionEvidence(root, manifest) {
+  const evidence = [];
+  for (const session of manifest?.testSessions || []) {
+    const summaryPath = releaseGateResolveEvidencePath(root, session.summaryPath || session.path || "");
+    evidence.push({
+      source: "manifest",
+      sessionId: session.sessionId || path.basename(summaryPath || ""),
+      result: String(session.result || "").trim(),
+      summaryPath,
+      exists: summaryPath ? fs.existsSync(summaryPath) : false
+    });
+  }
+  const sessionsRoot = path.join(root, "sessions");
+  if (fs.existsSync(sessionsRoot)) {
+    for (const file of walkFilesLimited(sessionsRoot, 4)) {
+      if (!/summary\.md$/i.test(path.basename(file))) continue;
+      const text = fs.readFileSync(file, "utf8");
+      const resultMatch = text.match(/(?:result|latest result|status)\s*:\s*([^\r\n]+)/i);
+      evidence.push({
+        source: "sessions-folder",
+        sessionId: path.basename(path.dirname(file)),
+        result: resultMatch ? resultMatch[1].trim() : "",
+        summaryPath: file,
+        exists: true,
+        text
+      });
+    }
+  }
+  return evidence;
+}
+
+function releaseGateLocalOnlyReason(relativePath, manifestFileSet) {
+  const relative = String(relativePath || "").replace(/\\/g, "/");
+  const lower = relative.toLowerCase();
+  const ext = path.extname(lower);
+  if (/(^|\/)ue4ss\.log$/i.test(relative)) return "copied game log";
+  if (/(^|\/)settings\.json$/i.test(relative) && !manifestFileSet.has(lower)) return "unlisted settings.json may be machine-specific";
+  if (/(^|\/)(backups|packagecache|fmodel|saveprofiles|_local_crash_dumps)(\/|$)/i.test(relative)) return "local-only evidence/cache folder";
+  if (/^_analysis\/(windroseassetlibrary|windrosecompanion|uploaded-mods)(\/|$)/i.test(lower)) return "local-only research/evidence folder";
+  if (/^_analysis\/windrosemodworkbench\/sessions(\/|$)/i.test(lower)) return "generated Workbench session evidence";
+  if (/(^|\/)dist\/.+\.(zip|7z|rar|pak|ucas|utoc)$/i.test(relative)) return "generated package output in dist";
+  if ([".dmp", ".log", ".tmp", ".bak", ".sav", ".save", ".sqlite", ".db", ".rocksdb", ".uasset", ".uexp", ".ubulk"].includes(ext)) return "local-only, raw game, save, dump, or temporary file";
+  if ([".zip", ".7z", ".rar"].includes(ext)) return "archive/package output should not be inside another shareable package";
+  if ([".pak", ".ucas", ".utoc"].includes(ext) && !manifestFileSet.has(lower)) return "generated package sidecar is not listed in mod.json files";
+  if ([".exe", ".dll", ".pdb"].includes(ext) && !manifestFileSet.has(lower)) return "binary file is not listed in mod.json files";
+  return "";
+}
+
+function releaseGateReport(inputPath, settings) {
+  const subject = inspectReleaseSubject(inputPath);
+  const details = subject.details;
+  const root = details.root;
+  const manifest = details.manifestSource === "package" ? details.manifest : null;
+  const items = [];
+  const add = (level, category, message, extra = {}) => addReleaseGateItem(items, level, category, message, extra);
+  const channel = String(manifest?.releaseChannel || "").toLowerCase();
+  const confidence = String(manifest?.confidence || "").toLowerCase();
+  const releaseShaped = channel === "stable" || channel === "scout";
+  const { readmes, changelogs, combinedText } = releaseGateReadmeFiles(details);
+
+  if (subject.selectedNestedSource) {
+    add("info", "manifest-package", "Selected source is inside a workspace mod; release gate evaluated the owning mod folder.", { path: relFromProject(root) });
+  }
+  for (const item of details.health || []) {
+    if (item.level === "ok") continue;
+    add(item.level, "manifest-package", item.message);
+  }
+  if (!manifest) {
+    add("error", "release-channel", "No canonical mod.json was found, so release channel and confidence cannot be trusted.");
+  } else {
+    if (!["stable", "scout", "lab"].includes(channel)) add("error", "release-channel", "releaseChannel must be stable, scout, or lab before sharing.");
+    if (channel === "lab") add("error", "release-channel", "releaseChannel=lab means private/local only. Do not share this as a public mod yet.");
+    if (!confidence) add("error", "release-channel", "confidence is missing; use candidate, linked, runtime-confirmed, or mod-proven.");
+    if (channel === "stable" && confidence !== "mod-proven") add("error", "release-channel", "Stable release requires confidence=mod-proven.");
+    if (channel === "scout" && !["runtime-confirmed", "mod-proven"].includes(confidence)) add("warning", "release-channel", "Scout releases should have runtime-confirmed evidence before sharing as a useful diagnostic.");
+    if (manifest.isInstallable === false || manifest.packageReady === false) add("error", "release-channel", "Manifest says this is not installable or package-ready yet.");
+    if ((manifest.installTargets || []).includes("workbench-only")) add("error", "release-channel", "installTargets includes workbench-only; this is not a shareable Windrose mod package.");
+    if (!manifest.gameVersionTested) add(channel === "stable" ? "error" : "warning", "release-channel", "gameVersionTested or a tested date should be recorded before sharing.");
+  }
+
+  if (!readmes.length) {
+    add("error", "readme-transparency", "README.md is missing.");
+  } else {
+    if (!/(^|\n)\s*#{1,3}\s*(How It Works|Reviewer Notes)\b/i.test(combinedText)) {
+      add(releaseShaped ? "error" : "warning", "readme-transparency", "README should include a plain-language How It Works or Reviewer Notes section.");
+    }
+    if (!includesAnyText(combinedText, ["risk", "safety", "known risk", "rollback", "uninstall", "crash", "save", "multiplayer", "server"])) {
+      add(releaseShaped ? "error" : "warning", "readme-transparency", "README should explain safety/risk, rollback/uninstall, save, multiplayer, or crash boundaries in plain language.");
+    }
+  }
+  if (!changelogs.length) add("warning", "readme-transparency", "CHANGELOG.md is missing or not visible to the package inspector.");
+  if (manifest?.knownRisks?.length && !includesAnyText(combinedText, ["known risk", "risk", "caution", "warning"])) {
+    add("warning", "readme-transparency", "Manifest has knownRisks but README does not visibly discuss risks.");
+  }
+  if (manifest?.saveRisk && String(manifest.saveRisk.level || "").toLowerCase() !== "none-known" && !includesAnyText(combinedText, ["save", "backup", "steam cloud"])) {
+    add("warning", "readme-transparency", "Manifest saveRisk should be mirrored in README save/backup guidance.");
+  }
+
+  const evidence = manifest ? releaseGateSessionEvidence(root, manifest) : [];
+  const evidenceWithFiles = evidence.filter((item) => item.exists);
+  const nonPendingEvidence = evidenceWithFiles.filter((item) => !/^(pending|todo|planned|blocked)?$/i.test(String(item.result || "").trim()));
+  if (!evidence.length) {
+    add(releaseShaped ? "error" : "warning", "test-evidence", "No testSessions entries or sessions/summary.md evidence found.");
+  } else if (!evidenceWithFiles.length) {
+    add(releaseShaped ? "error" : "warning", "test-evidence", "Test evidence is declared, but no referenced summary file was found.");
+  } else if (!nonPendingEvidence.length) {
+    add(releaseShaped ? "error" : "warning", "test-evidence", "Only pending/unclear test evidence was found; sharing needs a controlled result summary.");
+  } else {
+    add("ok", "test-evidence", `Found ${nonPendingEvidence.length} non-pending test evidence record(s).`);
+  }
+  if (channel === "stable" && confidence !== "mod-proven") {
+    add("error", "test-evidence", "Stable sharing needs behavior proof, not only package presence or source inspection.");
+  }
+
+  const bridgeSources = manifest ? collectBridgeSourceObjects(manifest) : [];
+  let commandProfiles = 0;
+  const seenProfileKeys = new Set();
+  const seenReadmeCommandLines = new Set();
+  for (const source of bridgeSources) {
+    const profile = bridgeProfileFromManifestSource({ manifest, manifestPath: details.manifestPath, modRoot: root }, source);
+    if (!profile) continue;
+    const profileKey = `${profile.id}:${profile.prefix}:${profile.runtimeModName}`.toLowerCase();
+    if (seenProfileKeys.has(profileKey)) continue;
+    seenProfileKeys.add(profileKey);
+    commandProfiles += 1;
+    const commands = [...profile.safeCommands].sort();
+    const commandLines = commands.map((command) => `${profile.prefix} ${command}`);
+    const hasAccessPolicy = [
+      source?.commandAccess,
+      source?.bridgeCommandAccess,
+      source?.dashboardBridge?.commandAccess,
+      source?.dashboardBridge?.bridgeCommandAccess,
+      source?.dashboardBridge?.commandAccessTiers,
+      manifest?.variants?.commandAccess,
+      manifest?.variants?.bridgeCommandAccess
+    ].some(Boolean);
+    if (commands.length && !hasAccessPolicy && channel !== "lab") add("error", "command-risk", `${profile.prefix} commands do not declare command access tiers.`);
+    const serverRisk = commands.filter((command) => inferredBridgeCommandAccess(command, profile) === "server-risk");
+    const mutating = commands.filter((command) => inferredBridgeCommandAccess(command, profile) === "mutating-lab");
+    const mobileRisky = [...profile.mobileSafeCommands].filter((command) => bridgeAccessAtLeast(inferredBridgeCommandAccess(command, profile), "mutating-lab"));
+    if (serverRisk.length) add("error", "command-risk", `${profile.prefix} exposes server-risk commands: ${serverRisk.map((command) => `${profile.prefix} ${command}`).join(", ")}.`);
+    if (mutating.length && channel !== "lab") add("error", "command-risk", `${profile.prefix} exposes mutating-lab commands outside a lab release: ${mutating.map((command) => `${profile.prefix} ${command}`).join(", ")}.`);
+    if (mutating.length && channel === "lab") add("warning", "command-risk", `${profile.prefix} has mutating-lab commands; keep them desktop-confirmed and private: ${mutating.map((command) => `${profile.prefix} ${command}`).join(", ")}.`);
+    if (mobileRisky.length) add("error", "command-risk", `${profile.prefix} mobile-safe list includes mutating/server-risk commands: ${mobileRisky.map((command) => `${profile.prefix} ${command}`).join(", ")}.`);
+    for (const line of commandLines.slice(0, 40)) {
+      const lineKey = line.toLowerCase();
+      if (seenReadmeCommandLines.has(lineKey)) continue;
+      seenReadmeCommandLines.add(lineKey);
+      if (combinedText && !includesAnyText(combinedText, [line])) add(releaseShaped ? "error" : "warning", "readme-transparency", `README does not document command '${line}'.`);
+    }
+    const riskyLines = [...serverRisk, ...mutating].map((command) => `${profile.prefix} ${command}`);
+    for (const line of riskyLines) {
+      if (!includesAnyText(combinedText, [line]) || !includesAnyText(combinedText, ["desktop-only", "lab", "server-risk", "mutating-lab", "blocked", "private"])) {
+        add("warning", "command-risk", `Risky command '${line}' needs explicit README documentation and boundary language.`);
+      }
+    }
+  }
+  if (!commandProfiles) add("info", "command-risk", "No console/dashboard command profiles declared for this mod.");
+
+  const manifestFileSet = releaseGateManifestFileSet(manifest);
+  const localOnly = [];
+  for (const file of walkFiles(root)) {
+    const relative = path.relative(root, file).replace(/\\/g, "/");
+    const reason = releaseGateLocalOnlyReason(relative, manifestFileSet);
+    if (reason) localOnly.push({ relativePath: relative, reason });
+  }
+  for (const item of localOnly.slice(0, 20)) {
+    add("error", "package-boundary", `${item.relativePath} should not be in a shareable source/package boundary: ${item.reason}.`, { path: item.relativePath });
+  }
+  if (localOnly.length > 20) add("error", "package-boundary", `${localOnly.length - 20} more local-only/generated file(s) were found.`);
+  if (!localOnly.length) add("ok", "package-boundary", "No generated packages, raw local evidence, logs, dumps, saves, or unlisted sidecars were found inside this boundary.");
+
+  const categories = [
+    releaseGateCategory("release-channel", "Release channel and confidence", items, "Release channel and confidence are coherent."),
+    releaseGateCategory("readme-transparency", "README commands and risks", items, "README transparency checks are clear."),
+    releaseGateCategory("test-evidence", "Test evidence", items, "Test evidence is present."),
+    releaseGateCategory("command-risk", "Command risk tiers", items, "Command risk surface is documented and acceptable."),
+    releaseGateCategory("package-boundary", "Generated/local evidence exclusion", items, "Generated packages and local evidence are excluded."),
+    releaseGateCategory("manifest-package", "Manifest, files, and uninstall", items, "Manifest/package checks are clear.")
+  ];
+  const verdict = combineReleaseGate(categories, manifest);
+  const counts = {
+    errors: items.filter((item) => item.level === "error").length,
+    warnings: items.filter((item) => item.level === "warning").length,
+    info: items.filter((item) => item.level === "info").length,
+    ok: items.filter((item) => item.level === "ok").length
+  };
+  return {
+    ok: true,
+    shareable: verdict.status === "shareable",
+    checkedUtc: new Date().toISOString(),
+    selectedRoot: subject.selectedRoot,
+    root,
+    relativeRoot: relFromProject(root),
+    name: details.name,
+    kind: details.kind,
+    version: details.version,
+    manifestPath: details.manifestPath || "",
+    releaseChannel: manifest?.releaseChannel || "",
+    confidence: manifest?.confidence || "",
+    packageReady: manifest?.packageReady,
+    isInstallable: manifest?.isInstallable,
+    verdict,
+    categories,
+    items,
+    evidence,
+    counts
+  };
+}
+
 function previewInstall(inputPath, settings) {
   const details = inspectPackage(inputPath);
   const plan = [];
@@ -5241,6 +5547,10 @@ async function handleApi(req, res, pathname) {
   if (req.method === "POST" && pathname === "/api/mod/preview") {
     const body = await readBody(req);
     return json(res, 200, previewInstall(body.path, settings));
+  }
+  if (req.method === "POST" && pathname === "/api/mod/release-gate") {
+    const body = await readBody(req);
+    return json(res, 200, releaseGateReport(body.path || settings.SelectedRuntimeModPath, settings));
   }
   if (req.method === "POST" && pathname === "/api/mod/install") {
     const body = await readBody(req);

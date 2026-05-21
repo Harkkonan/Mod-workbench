@@ -68,7 +68,7 @@ Status: second validation slice implemented. The dashboard now exposes a Profile
 - Check test sessions.
 - Block stable release when confidence is below `mod-proven`.
 
-Status: workspace-health validation slice implemented in the dashboard Settings page. Full per-package release validation and stable-release blocking are still pending.
+Status: first per-mod release gate slice implemented on the Mods page and `/api/mod/release-gate`. The gate now produces one "can this be shared?" verdict across release channel/confidence, README command and risk transparency, test evidence summaries, command access tiers, generated/local evidence exclusion, manifest-listed files, and uninstall rules. It blocks `lab`, `workbench-only`, not-package-ready, missing-test-evidence, undocumented command/risk, stable-without-`mod-proven`, server-risk, mutating-outside-lab, and local/generated artifact cases. Remaining work: add archive-shape specifics for built release zips, conflict integration, package-provenance depth, and one-click release note output.
 
 ## Priority 7: Asset Confidence Tracking
 
@@ -96,7 +96,7 @@ Status: first request-oriented slice implemented. The Asset page can create loca
 - Add a specific warning when a runtime tool exposes `StaticFindObject`, broad `FindAllOf`/`ForEachUObject` hunts, broad widget/property dumps, or combat/mining-time field scans without an explicit `lab` gate and retired-scan note.
 - Validate that bridge/handoff profiles include dedicated per-mod log markers and loaded-version markers for active runtime scouts.
 
-Status: pre-test safety slices are implemented in the Debug page and gameplay session snapshot. The Workbench now flags known crash-prone Dump All Actors references, broad object/static lookup APIs without obvious caps, safe-mode-off config, scan/dump/apply/discovery config toggles, risky bridge command tiers in the selected test ladder, pending bridge commands, other enabled runtime mods, and process/restart cautions. Gameplay test prep now also shows one combined before-test truth gate verdict across runtime file truth, profile marker ownership, command risk, pending/ack state, restart state, and selected-profile runtime safety warnings. Full release validation integration is still pending.
+Status: pre-test safety slices are implemented in the Debug page and gameplay session snapshot. The Workbench now flags known crash-prone Dump All Actors references, broad object/static lookup APIs without obvious caps, safe-mode-off config, scan/dump/apply/discovery config toggles, risky bridge command tiers in the selected test ladder, pending bridge commands, other enabled runtime mods, and process/restart cautions. Gameplay test prep now also shows one combined before-test truth gate verdict across runtime file truth, profile marker ownership, command risk, pending/ack state, restart state, and selected-profile runtime safety warnings. The first Release Gate slice now consumes command risk tiers and local/generated artifact checks; richer runtime safety cross-links, kill-switch documentation checks, and crash-protection pattern scoring remain pending.
 
 ## Priority 9: Path And Input Hardening
 

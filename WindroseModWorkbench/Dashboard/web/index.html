@@ -43,6 +43,7 @@
         <button id="refresh-sources">Scan Sources</button>
         <button id="inspect-mod">Inspect</button>
         <button id="preview-mod">Preview Install</button>
+        <button id="validate-release">Validate Release</button>
         <button id="install-mod" class="primary">Install Selected</button>
         <label class="check-field"><input id="backup-before-install" type="checkbox" checked> Backup</label>
       </div>
@@ -89,6 +90,19 @@
         <section class="panel">
           <h2>Manifest</h2>
           <pre id="package-manifest" class="text-view short">Inspect or preview a package to see its manifest.</pre>
+        </section>
+      </div>
+
+      <div class="grid two lower">
+        <section class="panel">
+          <h2>Release Gate</h2>
+          <dl id="release-gate-summary" class="details"></dl>
+          <div id="release-gate-list" class="list"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Can This Be Shared?</h2>
+          <pre id="release-gate-output" class="text-view short">Validate Release checks channel, README transparency, test evidence, command risk, package boundary, manifest files, and uninstall rules.</pre>
         </section>
       </div>
 
