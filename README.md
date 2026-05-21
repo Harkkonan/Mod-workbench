@@ -88,6 +88,8 @@ The Git tab blocks local-only artifacts such as generated packages, logs, dumps,
 
 The Mods page has release-safety gates for everyday testing and sharing decisions. Use Inspect, Preview Install, Check Conflicts, and Validate Release to see whether the selected mod's source/stage/install claims, README evidence, runtime crash guards, command risk tiers, community source trust, entry behavior, conflict surface, release archive shape, pak/IoStore provenance, sidecars, hashes, generated/local file boundary, manifest files, and uninstall rules agree before treating a package as shareable. Validate Release also drafts plain release notes from the manifest, package files, provenance, known risks, and linked test evidence.
 
+The Mods page also has Manifest Backfill helpers. Use them after Release Gate, Community Research, Runtime Safety, Asset Confidence, or Archive Provenance warnings identify missing manifest facts. The Workbench can safely apply locally provable fields such as current file hashes/sizes and Workbench-authored source trust; provenance, runtime safety promises, entry behavior classifications, and asset confidence promotions stay review-first drafts unless a person confirms the evidence.
+
 The Mods page also has a Decision Index / Retired Knowledge view. Use it to separate current source routes from lab evidence, generated output, retired attempts, and older notes that need status banners.
 
 The Mods page Community Research view keeps public claims and imported-mod questions separate from local proof. Use it for Nexus/CurseForge/manual-review source trust, entry behavior, Discord candidate target leads, and fatal-error support triage.

@@ -2278,6 +2278,442 @@ function communityResearchReport() {
   };
 }
 
+function manifestBackfillToday() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function cloneJson(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function manifestPathValue(target, pathParts, value) {
+  if (!target || !Array.isArray(pathParts) || !pathParts.length) return;
+  let cursor = target;
+  for (const part of pathParts.slice(0, -1)) {
+    if (!cursor[part] || typeof cursor[part] !== "object" || Array.isArray(cursor[part])) cursor[part] = {};
+    cursor = cursor[part];
+  }
+  cursor[pathParts[pathParts.length - 1]] = cloneJson(value);
+}
+
+function addManifestBackfillSuggestion(suggestions, suggestion) {
+  const pathParts = suggestion.pathParts || String(suggestion.fieldPath || "").split(".").filter(Boolean);
+  const fieldPath = suggestion.fieldPath || pathParts.join(".");
+  suggestions.push({
+    id: suggestion.id || safeFileStem(`${suggestion.category || "manifest"}-${fieldPath || suggestions.length}`, "backfill"),
+    category: suggestion.category || "manifest",
+    label: suggestion.label || fieldPath || "Manifest field",
+    fieldPath,
+    pathParts,
+    level: suggestion.level || (suggestion.safeToApply ? "safe" : "review"),
+    safeToApply: suggestion.safeToApply === true,
+    reason: suggestion.reason || "",
+    evidence: suggestion.evidence || "",
+    value: suggestion.value,
+    details: suggestion.details || []
+  });
+}
+
+function manifestBackfillDraftManifest(manifest, suggestions, safeOnly = true) {
+  const draft = cloneJson(manifest || {});
+  for (const suggestion of suggestions || []) {
+    if (safeOnly && !suggestion.safeToApply) continue;
+    if (!suggestion.pathParts?.length || suggestion.value === undefined) continue;
+    manifestPathValue(draft, suggestion.pathParts, suggestion.value);
+  }
+  return draft;
+}
+
+function manifestBackfillCanWrite(manifestPath) {
+  if (!manifestPath) return false;
+  const resolved = path.resolve(manifestPath);
+  const modsRoot = path.join(projectDir, "mods");
+  return isInsideOrSame(modsRoot, resolved) && path.basename(resolved).toLowerCase() === "mod.json";
+}
+
+function sourceTrustBackfillValue(manifest, trust, imported) {
+  const today = manifestBackfillToday();
+  if (!imported || trust.status === "workbench-authored") {
+    return {
+      ...(manifest.sourceTrust && typeof manifest.sourceTrust === "object" && !Array.isArray(manifest.sourceTrust) ? manifest.sourceTrust : {}),
+      status: "workbench-authored",
+      sourceUrl: trust.sourceUrl || "",
+      checkedDate: trust.checkedDate || today,
+      evidenceLabel: trust.evidenceLabel || "local-confirmed",
+      notes: trust.notes || "Workbench-authored source in this repo; source trust does not prove runtime behavior.",
+      permissions: trust.permissions || "Original hand-authored mod/workbench files; no third-party package reuse declared."
+    };
+  }
+  return {
+    status: trust.status || "unknown",
+    sourceUrl: trust.sourceUrl || "",
+    checkedDate: trust.checkedDate || today,
+    evidenceLabel: trust.evidenceLabel || "community-claim",
+    notes: trust.notes || "Review the source page/package and record permission or redistribution boundaries before applying.",
+    permissions: trust.permissions || ""
+  };
+}
+
+function addManifestBackfillSourceTrust(suggestions, manifest) {
+  const trust = communitySourceTrustRecord(manifest);
+  const imported = communityManifestLooksImported(manifest, trust);
+  const hasExplicit = Object.prototype.hasOwnProperty.call(manifest || {}, "sourceTrust");
+  const needsWorkbenchFields = trust.status === "workbench-authored" && (!trust.checkedDate || !trust.evidenceLabel || !trust.notes);
+  if (hasExplicit && trust.status && !needsWorkbenchFields) return;
+  const value = sourceTrustBackfillValue(manifest, trust, imported);
+  addManifestBackfillSuggestion(suggestions, {
+    category: "source-trust",
+    label: "Source trust",
+    fieldPath: "sourceTrust",
+    pathParts: ["sourceTrust"],
+    safeToApply: !imported || trust.status === "workbench-authored",
+    reason: (!imported || trust.status === "workbench-authored")
+      ? "The selected workspace mod is locally Workbench-authored; this can be recorded without claiming gameplay proof."
+      : "The mod appears to have an imported/community source. Record this only after a human source and permission review.",
+    evidence: imported ? (trust.sourceUrl || "manifest import/link metadata") : relFromProject(projectDir),
+    value
+  });
+}
+
+function addManifestBackfillEntryBehavior(suggestions, manifest) {
+  const entry = communityEntryBehaviorRecord(manifest);
+  const needsEntry = communityNeedsEntryBehavior(manifest);
+  const hasExplicit = Object.prototype.hasOwnProperty.call(manifest || {}, "entryBehavior");
+  if (hasExplicit && entry.kind) return;
+  const value = needsEntry
+    ? {
+        kind: entry.kind || "unknown",
+        notes: entry.notes || "Classify as replacement, hidden-entry-reuse, new-user-facing-entry, or original-new-entry after asset/session review."
+      }
+    : {
+        kind: "not-applicable",
+        notes: entry.notes || "Workbench did not detect item, decor, recipe, build-menu, or UI-entry behavior in the current manifest text."
+      };
+  addManifestBackfillSuggestion(suggestions, {
+    category: "entry-behavior",
+    label: "Entry behavior",
+    fieldPath: "entryBehavior",
+    pathParts: ["entryBehavior"],
+    safeToApply: !needsEntry,
+    reason: needsEntry
+      ? "This mod mentions an entry-like surface, so a person should classify how the entry appears to players."
+      : "No entry-like surface was detected, so not-applicable is the conservative metadata value.",
+    evidence: needsEntry ? "manifest text mentions item/decor/recipe/build-menu/UI behavior" : "community entry scan",
+    value
+  });
+}
+
+function addManifestBackfillFileHashes(suggestions, root, manifest) {
+  if (!Array.isArray(manifest?.files) || !manifest.files.length) return;
+  const records = releaseGateManifestFileRecords(root, manifest);
+  const updatedFiles = manifest.files.map((entry) => ({ ...entry }));
+  const changed = [];
+  const missing = [];
+  records.forEach((record, index) => {
+    if (!record.relativePath) return;
+    if (!record.exists) {
+      missing.push(record.relativePath);
+      return;
+    }
+    const entry = updatedFiles[index];
+    const currentHash = String(entry.sha256 || "").toLowerCase();
+    const currentSize = entry.sizeBytes === undefined || entry.sizeBytes === null ? null : Number(entry.sizeBytes);
+    if (currentHash !== record.sha256 || currentSize !== record.sizeBytes) {
+      entry.sha256 = record.sha256;
+      entry.sizeBytes = record.sizeBytes;
+      changed.push(`${record.relativePath} (${record.sizeBytes} bytes)`);
+    }
+  });
+  if (changed.length) {
+    addManifestBackfillSuggestion(suggestions, {
+      category: "file-hashes",
+      label: "Manifest file hashes and sizes",
+      fieldPath: "files",
+      pathParts: ["files"],
+      safeToApply: true,
+      reason: "The Workbench recalculated SHA-256 and byte size from files that currently exist under the selected mod root.",
+      evidence: changed.slice(0, 12).join("; "),
+      value: updatedFiles,
+      details: changed
+    });
+  }
+  if (missing.length) {
+    addManifestBackfillSuggestion(suggestions, {
+      category: "file-hashes",
+      label: "Missing manifest-listed files",
+      fieldPath: "files",
+      safeToApply: false,
+      reason: "Some manifest-listed files are missing, so the Workbench cannot safely refresh their hashes.",
+      evidence: missing.slice(0, 12).join("; "),
+      details: missing
+    });
+  }
+}
+
+function manifestBackfillCollectMarkers(manifest) {
+  const markers = new Set();
+  const addMarker = (value) => {
+    const textValue = String(value || "").trim();
+    if (textValue) markers.add(textValue);
+  };
+  const addMarkerBlock = (block) => {
+    if (!block || typeof block !== "object") return;
+    addMarker(block.version);
+    addMarker(block.consoleCommand);
+    for (const marker of block.important || block.stableMarkers || block.markers || []) addMarker(marker);
+  };
+  addMarkerBlock(manifest?.runtimeMarkers);
+  for (const source of collectBridgeSourceObjects(manifest)) {
+    addMarkerBlock(source?.runtimeMarkers);
+    addMarkerBlock(source?.dashboardBridge?.runtimeMarkers);
+  }
+  return [...markers].slice(0, 16);
+}
+
+function manifestBackfillRuntimeDraft(root, details, manifest) {
+  const scripts = releaseGateRuntimeScriptRecords(root);
+  const scriptText = scripts.map((record) => record.text).join("\n\n");
+  const configText = scripts.map((record) => record.configText).join("\n\n");
+  const readmeText = `${details?.readmeText || ""}\n${scripts.map((record) => record.runtimeReadmeText).join("\n\n")}`;
+  const allText = `${scriptText}\n${configText}\n${readmeText}\n${releaseGateCompactText(manifest || {})}`;
+  const sourceText = `${scriptText}\n${configText}`;
+  const safeModePresent = /\b(safe[-_ ]?mode|safeMode|SAFE_MODE|safe_mode)\b/i.test(allText);
+  const safeModeOffDefault = /\b(safeMode|SAFE_MODE|safe_mode)\s*[:=]\s*(false|0|off)\b/i.test(configText);
+  const startupMutationOn = /\b(APPLY_ON_STARTUP|STARTUP_APPLY|AUTO_APPLY|RUN_ON_STARTUP)\s*[:=]\s*(true|1|yes|on)\b/i.test(sourceText);
+  const startupMutationOff = /\b(APPLY_ON_STARTUP|STARTUP_APPLY|AUTO_APPLY|RUN_ON_STARTUP)\s*[:=]\s*(false|0|no|off)\b/i.test(sourceText)
+    || /startup[^.\n]{0,80}(off|disabled|false|report-only|manual)/i.test(allText);
+  const mutationSurface = /(SetPropertyValue|:\s*Set\b|obj\s*\[[^\]]+\]\s*=|Inventory[^.\n]{0,60}=|itemParams[^.\n]{0,60}=|grant[-_ ]?(success|reward|currency)|reward[-_ ]?(grant|apply))/i.test(sourceText);
+  const broadDiscovery = /\b(DumpAllActors|ForEachUObject|FindObjects|FindAllOf|StaticFindObject)\b|dump\s+all\s+actors|all-object|all object|all-property|recursive widget|widget-tree/i.test(sourceText);
+  const activeBroadToggle = /(ENABLE_|ALLOW_|RUN_|AUTO_|USE_)[A-Z0-9_]*(SCAN|DUMP|DISCOVERY|STATIC|LOOKUP|PROBE)[A-Z0-9_]*\s*=\s*(true|1|yes|on)/i.test(configText);
+  const loopsOrHooks = /\b(LoopAsync|ExecuteWithDelay|RegisterHook)\b/i.test(sourceText);
+  const capsPresent = /\b(MAX_|LIMIT|CAP|BUDGET|SAMPLE_LIMIT|COOLDOWN|INTERVAL|POLL_MS|RATE_LIMIT|MAX[A-Z0-9_]+|max_[a-z0-9_]+)\b/i.test(allText);
+  const pcallPresent = /\b(pcall|xpcall)\b/i.test(sourceText);
+  const nilGuardPresent = /\b(nil|type\s*\(|IsValid|missing|unavailable|guard|skip|pcall)\b/i.test(sourceText);
+  const retiredUnsafe = /(disabled-after-crash|disabled-after-repeat-crash|retired|unsafe scan|crash-prone|do not re-enable|disabled by default|blocked after crash|crashed-retired)/i.test(allText);
+  const disableCommand = /\b(disable|safe|stop|restore|disarm)\b/i.test(readmeText) && /\b(disable|safe|stop|restore|disarm)\b/i.test(sourceText);
+  const bridgeSources = collectBridgeSourceObjects(manifest);
+  let mobileRisky = false;
+  for (const source of bridgeSources) {
+    const profile = bridgeProfileFromManifestSource({ manifest, manifestPath: details?.manifestPath || "", modRoot: root }, source);
+    if (!profile) continue;
+    for (const command of profile.mobileSafeCommands || []) {
+      if (bridgeAccessAtLeast(inferredBridgeCommandAccess(command, profile), "mutating-lab")) mobileRisky = true;
+    }
+  }
+  const draft = {
+    reviewStatus: "draft-from-workbench-scan",
+    reviewNotes: "Confirm these safety promises against source, config, README, and a controlled session before sharing."
+  };
+  if (safeModePresent || safeModeOffDefault) draft.safeModeDefault = safeModePresent && !safeModeOffDefault;
+  if (startupMutationOff || startupMutationOn || !mutationSurface) draft.startupMutation = startupMutationOn ? true : false;
+  if (loopsOrHooks) draft.startupLoops = false;
+  if (bridgeSources.length || startupMutationOff || !mutationSurface) draft.manualActivationOnly = true;
+  if (broadDiscovery || activeBroadToggle) draft.broadDiscoveryDefault = activeBroadToggle ? true : false;
+  if (capsPresent) draft.scanCaps = { observed: "Caps, limits, budgets, or cooldown markers were detected; confirm exact numeric values before release." };
+  if (pcallPresent) draft.protectedCalls = true;
+  if (nilGuardPresent) draft.nilGuards = true;
+  if (disableCommand) draft.killSwitch = { command: "disable/safe command detected", marker: "disabled" };
+  const markers = manifestBackfillCollectMarkers(manifest);
+  if (markers.length) draft.stableMarkers = markers;
+  if (retiredUnsafe || /DumpAllActors|dump\s+all\s+actors/i.test(allText)) draft.retiredUnsafeScans = retiredUnsafe ? ["retired unsafe scan documented"] : ["DumpAllActors"];
+  if (!mobileRisky) draft.mobileMutationAllowed = false;
+  return { draft, scriptsChecked: scripts.length, runtimeLike: Boolean(scripts.length || bridgeSources.length || /ue4ss|runtime|hybrid/i.test(String(manifest?.modType || details?.kind || ""))) };
+}
+
+function addManifestBackfillRuntimeSafety(suggestions, root, details, manifest) {
+  const explicitRecords = runtimeSafetyPromiseRecords(manifest);
+  const runtime = manifestBackfillRuntimeDraft(root, details, manifest);
+  if (!runtime.runtimeLike || explicitRecords.length) return;
+  addManifestBackfillSuggestion(suggestions, {
+    category: "runtime-safety",
+    label: "Runtime safety promises",
+    fieldPath: "runtimeSafety",
+    pathParts: ["runtimeSafety"],
+    safeToApply: false,
+    reason: "Runtime safety is a promise about behavior. The Workbench can draft from source/config markers, but a person should confirm it before writing it into mod.json.",
+    evidence: `${runtime.scriptsChecked} runtime script(s) inspected`,
+    value: runtime.draft
+  });
+}
+
+function addManifestBackfillProvenance(suggestions, root, manifest) {
+  const records = releaseGateManifestFileRecords(root, manifest);
+  const families = releaseGatePackageFamilies(records);
+  const observedSidecars = [...new Set(families.flatMap((family) => family.extensions))].sort();
+  const needsPakProvenance = families.length > 0
+    || /pak|iostore/i.test(String(manifest?.modType || manifest?.plannedGeneratedModType || ""))
+    || (manifest?.sourceAssets || []).some((asset) => /^\/(game|r5|r5businessrules)\//i.test(String(asset?.assetPath || asset?.objectPath || asset?.packagePath || "")));
+  if (!needsPakProvenance) return;
+  const provenance = releaseGateProvenance(manifest);
+  const hasValue = Object.keys(provenance).length > 0;
+  const declaredSidecars = releaseGateSidecarList(provenance.outputSidecars || provenance.sidecars || provenance.outputSidecarExtensions);
+  const weakValue = (value) => {
+    const textValue = String(value || "").trim().toLowerCase();
+    return !textValue || ["unknown", "unverified", "not recorded", "n/a", "null"].includes(textValue) || /\bcandidate\b|\bunverified\b/.test(textValue);
+  };
+  const missingCore = !hasValue
+    || weakValue(provenance.gameEngineEvidence)
+    || weakValue(provenance.sourceContainerType)
+    || weakValue(provenance.sourceContainerBasename)
+    || weakValue(provenance.packagingTool)
+    || weakValue(provenance.packagingToolVersion)
+    || weakValue(provenance.packagingToolPath)
+    || !declaredSidecars.length;
+  const missingObservedSidecars = observedSidecars.filter((item) => !declaredSidecars.includes(item));
+  if (!missingCore && !missingObservedSidecars.length) return;
+  const draftSidecars = observedSidecars.length ? observedSidecars : declaredSidecars;
+  const iostoreObserved = draftSidecars.includes("ucas") || draftSidecars.includes("utoc");
+  const draft = {
+    ...provenance,
+    gameEngineEvidence: weakValue(provenance.gameEngineEvidence) ? "Windrose executable metadata observed as UE 5.6.1 on 2026-05-18" : provenance.gameEngineEvidence,
+    sourceContainerType: weakValue(provenance.sourceContainerType) ? (iostoreObserved ? "iostore" : draftSidecars.includes("pak") ? "pak" : "unknown") : provenance.sourceContainerType,
+    sourceContainerBasename: weakValue(provenance.sourceContainerBasename) ? (families.length === 1 ? families[0].basename : "unknown") : provenance.sourceContainerBasename,
+    packagingTool: weakValue(provenance.packagingTool || provenance.tool) ? (iostoreObserved ? "retoc" : draftSidecars.includes("pak") ? "repak" : "unknown") : (provenance.packagingTool || provenance.tool),
+    packagingToolVersion: weakValue(provenance.packagingToolVersion || provenance.toolVersion) ? "" : (provenance.packagingToolVersion || provenance.toolVersion),
+    packagingToolPath: provenance.packagingToolPath || provenance.toolPath || "",
+    outputSidecars: [...new Set([...declaredSidecars, ...observedSidecars])].sort(),
+    notes: provenance.notes || "Workbench draft only. Confirm original source container, packaging tool, version/path, and package-load evidence before release."
+  };
+  addManifestBackfillSuggestion(suggestions, {
+    category: "package-provenance",
+    label: "Package provenance",
+    fieldPath: "packageProvenance",
+    pathParts: ["packageProvenance"],
+    safeToApply: false,
+    reason: "The Workbench can infer observed sidecars and known engine evidence, but source container and packaging tool facts need human proof.",
+    evidence: observedSidecars.length ? `Observed sidecars: ${observedSidecars.join(", ")}` : "Pak/IoStore-shaped manifest or source asset targets",
+    value: draft
+  });
+}
+
+function addManifestBackfillAssetLinks(suggestions, settings, manifest) {
+  const assets = Array.isArray(manifest?.sourceAssets) ? manifest.sourceAssets : [];
+  if (!assets.length) return;
+  let relationshipReport = null;
+  try {
+    relationshipReport = listAssetRelationships(settings);
+  } catch {
+    relationshipReport = null;
+  }
+  const byAssetPath = relationshipReport?.byAssetPath || {};
+  const updatedAssets = assets.map((asset) => ({ ...asset }));
+  const linked = [];
+  const missing = [];
+  assets.forEach((asset, index) => {
+    const assetPath = String(asset?.assetPath || asset?.objectPath || asset?.packagePath || "").toLowerCase();
+    if (!assetPath) return;
+    const relationship = byAssetPath[assetPath];
+    if (relationship && (!asset.confidence || !asset.evidence)) {
+      if (!updatedAssets[index].confidence && relationship.confidence) updatedAssets[index].confidence = relationship.confidence;
+      if (!updatedAssets[index].evidenceLabel && relationship.evidenceLabel) updatedAssets[index].evidenceLabel = relationship.evidenceLabel;
+      if (!updatedAssets[index].evidence && (relationship.sessionPath || relationship.evidenceSource)) {
+        updatedAssets[index].evidence = relationship.sessionPath || relationship.evidenceSource;
+      }
+      linked.push(asset.assetPath || asset.objectPath || asset.packagePath);
+    } else if (!asset.confidence || !asset.evidence) {
+      missing.push(asset.assetPath || asset.objectPath || asset.packagePath);
+    }
+  });
+  if (linked.length) {
+    addManifestBackfillSuggestion(suggestions, {
+      category: "asset-confidence",
+      label: "Asset confidence links",
+      fieldPath: "sourceAssets",
+      pathParts: ["sourceAssets"],
+      safeToApply: false,
+      reason: "Local asset relationship records can seed sourceAssets confidence, but a person should confirm what belongs in tracked manifest metadata.",
+      evidence: linked.slice(0, 12).join("; "),
+      value: updatedAssets,
+      details: linked
+    });
+  }
+  if (missing.length) {
+    addManifestBackfillSuggestion(suggestions, {
+      category: "asset-confidence",
+      label: "Source assets needing confidence",
+      fieldPath: "sourceAssets",
+      safeToApply: false,
+      reason: "Some sourceAssets still need confidence and evidence links. Use the Asset Confidence panel or a session summary before promoting them.",
+      evidence: missing.slice(0, 12).join("; "),
+      details: missing
+    });
+  }
+}
+
+function manifestBackfillReport(inputPath, settings) {
+  const subject = inspectReleaseSubject(inputPath || settings.SelectedRuntimeModPath);
+  const details = subject.details;
+  const root = details.root;
+  const manifest = details.manifestSource === "package" ? details.manifest : null;
+  if (!manifest) {
+    return {
+      ok: true,
+      checkedUtc: new Date().toISOString(),
+      selectedRoot: subject.selectedRoot,
+      root,
+      relativeRoot: relFromProject(root),
+      manifestPath: details.manifestPath || "",
+      canApply: false,
+      applyBlockedReason: "No canonical mod.json was found.",
+      counts: { safe: 0, review: 0, info: 1, total: 0 },
+      suggestions: [],
+      safeDraftManifest: null
+    };
+  }
+  const suggestions = [];
+  addManifestBackfillSourceTrust(suggestions, manifest);
+  addManifestBackfillEntryBehavior(suggestions, manifest);
+  addManifestBackfillFileHashes(suggestions, root, manifest);
+  addManifestBackfillProvenance(suggestions, root, manifest);
+  addManifestBackfillRuntimeSafety(suggestions, root, details, manifest);
+  addManifestBackfillAssetLinks(suggestions, settings, manifest);
+  const safeDraftManifest = manifestBackfillDraftManifest(manifest, suggestions, true);
+  const canApply = manifestBackfillCanWrite(details.manifestPath) && suggestions.some((item) => item.safeToApply);
+  const counts = {
+    safe: suggestions.filter((item) => item.safeToApply).length,
+    review: suggestions.filter((item) => !item.safeToApply && item.level !== "info").length,
+    info: suggestions.filter((item) => item.level === "info").length,
+    total: suggestions.length
+  };
+  return {
+    ok: true,
+    checkedUtc: new Date().toISOString(),
+    selectedRoot: subject.selectedRoot,
+    root,
+    relativeRoot: relFromProject(root),
+    name: details.name,
+    kind: details.kind,
+    manifestPath: details.manifestPath || "",
+    manifestRelativePath: relFromProject(details.manifestPath || ""),
+    canApply,
+    applyBlockedReason: !manifestBackfillCanWrite(details.manifestPath)
+      ? "Safe apply is only allowed for workspace mod manifests under mods/."
+      : suggestions.some((item) => item.safeToApply) ? "" : "No safe auto-apply suggestions are available.",
+    counts,
+    suggestions,
+    safeDraftManifest
+  };
+}
+
+function applyManifestBackfill(inputPath, settings) {
+  const report = manifestBackfillReport(inputPath || settings.SelectedRuntimeModPath, settings);
+  if (!report.canApply) throw new Error(report.applyBlockedReason || "No safe manifest backfills are available.");
+  const manifestPath = path.resolve(report.manifestPath);
+  if (!manifestBackfillCanWrite(manifestPath)) throw new Error("Refusing to edit a manifest outside mods/.");
+  const manifest = readJsonIfExists(manifestPath);
+  if (!manifest) throw new Error("Could not reread mod.json before applying backfills.");
+  const applied = report.suggestions.filter((item) => item.safeToApply && item.pathParts?.length && item.value !== undefined);
+  const nextManifest = manifestBackfillDraftManifest(manifest, applied, false);
+  fs.writeFileSync(manifestPath, `${JSON.stringify(nextManifest, null, 2)}\n`, "utf8");
+  writeStatus(`Applied ${applied.length} safe manifest backfill(s) to ${relFromProject(manifestPath)}.`);
+  return {
+    ok: true,
+    manifestPath,
+    applied: applied.map((item) => ({ fieldPath: item.fieldPath, label: item.label, reason: item.reason })),
+    report: manifestBackfillReport(inputPath || report.root, settings)
+  };
+}
+
 function releaseGateReport(inputPath, settings) {
   const subject = inspectReleaseSubject(inputPath);
   const details = subject.details;
@@ -7914,6 +8350,14 @@ async function handleApi(req, res, pathname, url = null) {
   if (req.method === "POST" && pathname === "/api/mod/release-gate") {
     const body = await readBody(req);
     return json(res, 200, releaseGateReport(body.path || settings.SelectedRuntimeModPath, settings));
+  }
+  if (req.method === "POST" && pathname === "/api/mod/manifest-backfill") {
+    const body = await readBody(req);
+    return json(res, 200, manifestBackfillReport(body.path || settings.SelectedRuntimeModPath, settings));
+  }
+  if (req.method === "POST" && pathname === "/api/mod/manifest-backfill/apply") {
+    const body = await readBody(req);
+    return json(res, 200, applyManifestBackfill(body.path || settings.SelectedRuntimeModPath, settings));
   }
   if (req.method === "GET" && pathname === "/api/community-research") return json(res, 200, communityResearchReport());
   if (req.method === "POST" && pathname === "/api/mod/conflicts") {

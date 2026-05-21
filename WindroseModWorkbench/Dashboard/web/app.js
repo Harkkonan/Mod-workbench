@@ -6,6 +6,7 @@ const state = {
   conflictReport: null,
   decisionIndex: null,
   communityResearch: null,
+  manifestBackfill: null,
   sources: [],
   projectLogText: "",
   assetResults: [],
@@ -277,6 +278,70 @@ function renderReleaseGate(data) {
   if (notes) notes.textContent = data.releaseNotes || "Validate Release to generate a release notes draft.";
 }
 
+function renderManifestBackfill(data) {
+  state.manifestBackfill = data;
+  const summary = $("manifest-backfill-summary");
+  const list = $("manifest-backfill-list");
+  const output = $("manifest-backfill-output");
+  if (!summary || !list || !output) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  if (!data) {
+    output.textContent = "Suggest backfills to see manifest fields the Workbench can safely fill or draft for review.";
+    return;
+  }
+  const fields = [
+    ["Mod", data.name || ""],
+    ["Manifest", data.manifestRelativePath || data.manifestPath || ""],
+    ["Safe", data.counts?.safe ?? 0],
+    ["Review", data.counts?.review ?? 0],
+    ["Total", data.counts?.total ?? 0],
+    ["Can apply", data.canApply ? "yes" : "no"]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    summary.append(dt, dd);
+  }
+  if (!(data.suggestions || []).length) {
+    list.append(row("Clear", "No manifest backfill suggestions for this selection.", "", "health ok"));
+  }
+  for (const item of data.suggestions || []) {
+    const level = item.safeToApply ? "ok" : item.level === "info" ? "info" : "warning";
+    const title = item.safeToApply ? "Safe" : item.level === "info" ? "Info" : "Review";
+    const meta = [
+      item.label || item.fieldPath,
+      item.fieldPath || "",
+      item.reason || ""
+    ].filter(Boolean).join(" | ");
+    list.append(row(title, meta, "", `health ${level}`));
+  }
+  const safeItems = (data.suggestions || []).filter((item) => item.safeToApply);
+  const reviewItems = (data.suggestions || []).filter((item) => !item.safeToApply);
+  output.textContent = [
+    `Manifest backfill: ${data.counts?.safe ?? 0} safe, ${data.counts?.review ?? 0} review-needed.`,
+    data.applyBlockedReason ? `Apply note: ${data.applyBlockedReason}` : "",
+    "",
+    "Safe to apply:",
+    ...(safeItems.length ? safeItems.map((item) => `  ${item.fieldPath}: ${item.reason}`) : ["  none"]),
+    "",
+    "Needs review before writing:",
+    ...(reviewItems.length ? reviewItems.map((item) => `  ${item.fieldPath || item.label}: ${item.reason}`) : ["  none"]),
+    "",
+    "Suggested values:",
+    JSON.stringify((data.suggestions || []).map((item) => ({
+      fieldPath: item.fieldPath,
+      safeToApply: item.safeToApply,
+      value: item.value
+    })), null, 2),
+    "",
+    "Safe draft manifest:",
+    data.safeDraftManifest ? JSON.stringify(data.safeDraftManifest, null, 2) : "none"
+  ].filter((line) => line !== "").join("\n");
+}
+
 function conflictLine(item) {
   const prefix = item.level === "error" ? "BLOCKED"
     : item.level === "warning" ? "CAUTION"
@@ -468,6 +533,29 @@ async function validateReleaseGate() {
   return data;
 }
 
+async function suggestManifestBackfill() {
+  const path = $("mod-path").value.trim();
+  const data = await api("/api/mod/manifest-backfill", { method: "POST", body: JSON.stringify({ path }) });
+  renderManifestBackfill(data);
+  toast(data.counts?.safe ? `Backfill suggestions ready: ${data.counts.safe} safe.` : "Backfill suggestions ready for review.");
+  return data;
+}
+
+async function applyManifestBackfill() {
+  const path = $("mod-path").value.trim();
+  const current = state.manifestBackfill || await suggestManifestBackfill();
+  if (!current.canApply) {
+    toast(current.applyBlockedReason || "No safe backfills are available.");
+    return current;
+  }
+  if (!confirm(`Apply ${current.counts?.safe ?? 0} safe manifest backfill(s) to mod.json?`)) return current;
+  const data = await api("/api/mod/manifest-backfill/apply", { method: "POST", body: JSON.stringify({ path }) });
+  renderManifestBackfill(data.report);
+  await inspectMod();
+  toast(`Applied ${data.applied?.length ?? 0} safe manifest backfill(s).`);
+  return data.report;
+}
+
 async function checkConflicts() {
   const path = $("mod-path").value.trim();
   const data = await api("/api/mod/conflicts", { method: "POST", body: JSON.stringify({ path }) });
@@ -597,6 +685,7 @@ async function inspectMod() {
   const path = $("mod-path").value.trim();
   const details = await api("/api/mod/inspect", { method: "POST", body: JSON.stringify({ path }) });
   renderDetails(details);
+  renderManifestBackfill(null);
   toast(`Inspected ${details.name}.`);
 }
 
@@ -1869,6 +1958,8 @@ function wireEvents() {
   $("inspect-mod").addEventListener("click", () => inspectMod().catch((e) => toast(e.message)));
   $("preview-mod").addEventListener("click", () => previewMod().catch((e) => toast(e.message)));
   $("validate-release").addEventListener("click", () => validateReleaseGate().catch((e) => toast(e.message)));
+  $("suggest-manifest-backfill").addEventListener("click", () => suggestManifestBackfill().catch((e) => toast(e.message)));
+  $("apply-manifest-backfill").addEventListener("click", () => applyManifestBackfill().catch((e) => toast(e.message)));
   $("check-conflicts").addEventListener("click", () => checkConflicts().catch((e) => toast(e.message)));
   $("refresh-decision-index").addEventListener("click", () => loadDecisionIndex().then((data) => toast(`Decision index refreshed: ${data.counts?.mods ?? 0} mod(s).`)).catch((e) => toast(e.message)));
   $("refresh-community-research").addEventListener("click", () => loadCommunityResearch().then((data) => toast(`Community research refreshed: ${data.counts?.warnings ?? 0} warning(s).`)).catch((e) => toast(e.message)));

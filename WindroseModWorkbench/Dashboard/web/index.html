@@ -44,6 +44,8 @@
         <button id="inspect-mod">Inspect</button>
         <button id="preview-mod">Preview Install</button>
         <button id="validate-release">Validate Release</button>
+        <button id="suggest-manifest-backfill">Suggest Backfills</button>
+        <button id="apply-manifest-backfill">Apply Safe Backfills</button>
         <button id="check-conflicts">Check Conflicts</button>
         <button id="install-mod" class="primary">Install Selected</button>
         <label class="check-field"><input id="backup-before-install" type="checkbox" checked> Backup</label>
@@ -91,6 +93,19 @@
         <section class="panel">
           <h2>Manifest</h2>
           <pre id="package-manifest" class="text-view short">Inspect or preview a package to see its manifest.</pre>
+        </section>
+      </div>
+
+      <div class="grid two lower">
+        <section class="panel">
+          <h2>Manifest Backfill</h2>
+          <dl id="manifest-backfill-summary" class="details"></dl>
+          <div id="manifest-backfill-list" class="list"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Backfill Draft</h2>
+          <pre id="manifest-backfill-output" class="text-view short">Suggest backfills to see manifest fields the Workbench can safely fill or draft for review.</pre>
         </section>
       </div>
 
