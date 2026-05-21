@@ -47,6 +47,10 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
   - Current release-state table for each migrated `mods/` folder.
   - Read this before assuming a mod is active, lab-only, scout, stable, package-ready, or publishable.
 
+- `_analysis/windrose-workbench-ui-design-consultant-brief-2026-05-20.md`
+  - Current Workbench UI design consultant status and graphite-artist brief.
+  - Use this when Brian brings in private contributor feedback, sketches, or design notes; classify that input as `project-contributor-input`, not public web research.
+
 - `mods/AlphaGoatProject/notes/research-tool-pak-targets.md`
   - Current AlphaGoatProject direction record.
   - Treat AlphaGoatProject as pak/IoStore research with `isInstallable=false` and `packageReady=false` until a dedicated build/test proves otherwise.
