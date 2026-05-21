@@ -11,6 +11,7 @@ const state = {
   assetIndex: null,
   savedSearches: [],
   currentAssetSearch: null,
+  characterEditorEvidence: null,
   workspaceHealth: null,
   assetRequest: null,
   assetBusy: false,
@@ -65,7 +66,8 @@ function setAssetBusy(isBusy, title = "Working", detail = "Please wait...") {
     "create-asset-request",
     "asset-topic",
     "read-asset",
-    "attach-asset"
+    "attach-asset",
+    "refresh-character-evidence"
   ];
   for (const id of controls) {
     const control = $(id);
@@ -436,7 +438,7 @@ function renderSourceChoices() {
 
 async function saveSettings() {
   const next = { ...state.settings };
-  for (const key of ["WindroseInstallPath", "UE4SSPath", "UE4SSModsPath", "PaksModsPath", "UnrealPakPath", "IoStoreUtilitiesModulePath", "LastLogCopyPath", "CompanionEndpoint", "FModelExportsPath", "AssetResearchRoot"]) {
+  for (const key of ["WindroseInstallPath", "UE4SSPath", "UE4SSModsPath", "PaksModsPath", "UnrealPakPath", "IoStoreUtilitiesModulePath", "LastLogCopyPath", "CompanionEndpoint", "FModelExportsPath", "AssetResearchRoot", "CharacterEditorAgentRoot"]) {
     next[key] = $(`setting-${key}`).value;
   }
   const data = await api("/api/settings", { method: "POST", body: JSON.stringify(next) });
@@ -758,6 +760,65 @@ async function loadAssetStatus() {
     dd.textContent = value ?? "";
     dl.append(dt, dd);
   }
+}
+
+function renderCharacterEditorEvidence(data) {
+  state.characterEditorEvidence = data;
+  const summary = $("character-evidence-summary");
+  const list = $("character-evidence-list");
+  const output = $("character-evidence-output");
+  if (!summary || !list || !output) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  const foundCommands = (data.commands || []).filter((command) => command.exists);
+  const fields = [
+    ["Root", data.root || ""],
+    ["Exports", data.exportsRoot || ""],
+    ["Found", data.exists ? "yes" : "no"],
+    ["Latest folders", `${foundCommands.length}/5`],
+    ["Warnings", data.warnings?.length ?? 0],
+    ["Checked", data.checkedUtc || ""]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    summary.append(dt, dd);
+  }
+  if (!foundCommands.length) {
+    list.append(row("No Agent exports", "Run Agent report, health, fleet, worlds, or diff to create read-only evidence.", "", "health warning"));
+  } else {
+    for (const command of data.commands || []) {
+      const level = command.exists ? (command.excludedLocalOnlyFiles ? "warning" : "ok") : "warning";
+      const fileCount = (command.files || []).length;
+      const meta = command.exists
+        ? `${command.folderName} | ${fileCount} distilled file(s) | ${command.excludedLocalOnlyFiles || 0} local-only excluded`
+        : "missing";
+      list.append(row(command.command, meta, "", `health ${level}`));
+    }
+  }
+  const lines = [
+    data.policy || "",
+    "",
+    "Latest Agent folders:",
+    ...((data.commands || [])
+      .filter((command) => command.exists)
+      .map((command) => `  ${command.command}: ${command.folderName}`)),
+    "",
+    "Distilled facts:",
+    ...((data.facts || []).slice(0, 60).map((fact) => `  ${fact}`)),
+    "",
+    "Cautions:",
+    ...((data.warnings || []).map((warning) => `  ${warning}`))
+  ].filter((line, index, listLines) => line || listLines[index - 1]);
+  output.textContent = lines.join("\n").trim() || "No Character Editor Agent evidence was found.";
+}
+
+async function loadCharacterEditorEvidence() {
+  const data = await api("/api/character-editor/evidence");
+  renderCharacterEditorEvidence(data);
+  return data;
 }
 
 async function buildAssetIndex() {
@@ -1559,7 +1620,7 @@ async function copyGitSummary() {
 }
 
 async function refreshAll() {
-  await Promise.all([refreshRuntime(), refreshPaks(), loadStatusLog(), loadSources(), loadAssetStatus(), loadSavedSearches(), loadWorkspaceHealth(), loadConsoleBridge(), loadMobileInfo(), loadGitStatus()]);
+  await Promise.all([refreshRuntime(), refreshPaks(), loadStatusLog(), loadSources(), loadAssetStatus(), loadCharacterEditorEvidence(), loadSavedSearches(), loadWorkspaceHealth(), loadConsoleBridge(), loadMobileInfo(), loadGitStatus()]);
 }
 
 function wireEvents() {
@@ -1626,6 +1687,12 @@ function wireEvents() {
     withAssetBusy("Refreshing asset status", "Checking the local asset library folders.", async () => {
       await loadAssetStatus();
       toast("Asset status refreshed.");
+    }).catch((e) => toast(e.message));
+  });
+  $("refresh-character-evidence").addEventListener("click", () => {
+    withAssetBusy("Refreshing Agent evidence", "Reading distilled Character Editor Agent CSV/TXT facts only.", async () => {
+      await loadCharacterEditorEvidence();
+      toast("Character Editor Agent evidence refreshed.");
     }).catch((e) => toast(e.message));
   });
   $("build-asset-index").addEventListener("click", () => buildAssetIndex().catch((e) => toast(e.message)));

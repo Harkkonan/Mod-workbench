@@ -85,6 +85,8 @@ The Git tab blocks local-only artifacts such as generated packages, logs, dumps,
 
 The Mods page has release-safety gates for everyday testing and sharing decisions. Use Inspect, Preview Install, Check Conflicts, and Validate Release to see whether the selected mod's source/stage/install claims, README evidence, runtime crash guards, command risk tiers, conflict surface, generated/local file boundary, manifest files, and uninstall rules agree before treating a package as shareable.
 
+The Assets page can also show read-only Character Editor Agent evidence from the local `Agent edit` folder. It reports latest `report`, `health`, `fleet`, `worlds`, and `diff` export folders and only imports distilled CSV/TXT facts; raw JSON, presets, save UUIDs, account paths, copied saves, and backup inventories stay local-only.
+
 The Debug page can prepare and finalize gameplay evidence. Start Gameplay Session captures local logs, runtime state, conflict status, and safety reports into the ignored Workbench session area; Finalize Summary turns the result into a readable proof summary and can mirror only the sanitized `summary.md` into the owning mod's `sessions/` folder for Release Gate evidence.
 
 After a meaningful completed slice, Codex should decide whether the work is checkpoint-worthy. If the relevant reviewer hat says the slice is proper and the required checks pass, Codex may stage only the completed task files and create a local checkpoint commit with a concise message. Codex should list unrelated dirty files that were left alone.

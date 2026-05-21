@@ -77,7 +77,8 @@ function defaultSettings() {
     SessionsRoot: path.join(projectDir, "_analysis\\\\WindroseModWorkbench\\\\sessions"),
     CurrentSessionPath: "",
     FModelExportsPath: path.join(projectDir, "FModel\\\\Output\\\\Exports\\\\R5"),
-    AssetResearchRoot: path.join(projectDir, "_analysis\\\\WindroseAssetLibrary")
+    AssetResearchRoot: path.join(projectDir, "_analysis\\\\WindroseAssetLibrary"),
+    CharacterEditorAgentRoot: path.join(os.homedir(), "OneDrive", "Documents", "Agent edit")
   };
 }
 
@@ -795,8 +796,11 @@ function releaseGateLocalOnlyReason(relativePath, manifestFileSet) {
   if (/(^|\/)ue4ss\.log$/i.test(relative)) return "copied game log";
   if (/(^|\/)settings\.json$/i.test(relative) && !manifestFileSet.has(lower)) return "unlisted settings.json may be machine-specific";
   if (/(^|\/)(backups|packagecache|fmodel|saveprofiles|_local_crash_dumps)(\/|$)/i.test(relative)) return "local-only evidence/cache folder";
+  if (/(^|\/)(agent edit|character-editor-agent|charactereditoragent|presets|raw)(\/|$)/i.test(lower)) return "local Character Editor Agent raw export or preset folder";
   if (/^_analysis\/(windroseassetlibrary|windrosecompanion|uploaded-mods)(\/|$)/i.test(lower)) return "local-only research/evidence folder";
   if (/^_analysis\/windrosemodworkbench\/sessions(\/|$)/i.test(lower)) return "generated Workbench session evidence";
+  if (/\b[a-f0-9]{32}\b/i.test(relative)) return "save UUID or raw Character Editor export identifier";
+  if (/(^|\/)(backups|game_zip_backups)\.csv$/i.test(relative)) return "Character Editor backup inventory/list";
   if (/(^|\/)dist\/.+\.(zip|7z|rar|pak|ucas|utoc)$/i.test(relative)) return "generated package output in dist";
   if ([".dmp", ".log", ".tmp", ".bak", ".sav", ".save", ".sqlite", ".db", ".rocksdb", ".uasset", ".uexp", ".ubulk"].includes(ext)) return "local-only, raw game, save, dump, or temporary file";
   if ([".zip", ".7z", ".rar"].includes(ext)) return "archive/package output should not be inside another shareable package";
@@ -990,6 +994,53 @@ function releaseGateRuntimeSafetyFindings(details, manifest, combinedReadmeText,
     add("ok", "Runtime safety, crash-guard, kill-switch, safe-mode, cap, and retired-scan checks are clear for the selected release surface.");
   }
   return { findings, scriptsChecked: scripts.length, runtimeNames: [...runtimeNames] };
+}
+
+function releaseGateSensitiveEvidenceFindings(manifest, combinedReadmeText, evidence) {
+  const findings = [];
+  const add = (level, message, extra = {}) => addReleaseGateItem(findings, level, "test-evidence", message, extra);
+  if (!manifest) return findings;
+  const manifestText = releaseGateCompactText({
+    id: manifest.id,
+    displayName: manifest.displayName,
+    summary: manifest.summary,
+    sourceAssets: manifest.sourceAssets || [],
+    knownRisks: manifest.knownRisks || [],
+    saveRisk: manifest.saveRisk || {},
+    testSessions: manifest.testSessions || [],
+    gameplayTargets: manifest.gameplayTargets || [],
+    variants: manifest.variants || []
+  });
+  const evidenceText = (evidence || []).map((item) => `${item.sessionId || ""}\n${item.result || ""}\n${item.summaryPath || ""}\n${item.text || ""}`).join("\n");
+  const text = `${manifestText}\n${combinedReadmeText || ""}\n${evidenceText}`;
+  const sensitiveTerms = [
+    ["save", /\bsave(?:s|game|Risk)?\b|steam cloud|backup/i],
+    ["inventory", /\binventor(?:y|ies)\b|itemParams|wallet/i],
+    ["fleet", /\bfleet\b|\bship(?:s| loadout)?\b/i],
+    ["recipe", /\brecipe(?:s)?\b|crafting/i],
+    ["currency", /\bcurrency\b|piastre|guinea|coins?\b/i],
+    ["world-storage", /\bworld[-_ ]?storage\b|storage inventory|container inventory/i]
+  ];
+  const matched = sensitiveTerms.filter(([, pattern]) => pattern.test(text)).map(([label]) => label);
+  const saveRiskLevel = String(manifest.saveRisk?.level || "").toLowerCase();
+  const evidenceClaim = /\b(evidence|proof|verified|confirmed|observed|tested|report|health|diff|fleet|worlds|inventory|save state)\b/i.test(text);
+  const meaningfulClaim = matched.length && (evidenceClaim || (saveRiskLevel && saveRiskLevel !== "none-known"));
+  if (!meaningfulClaim) return findings;
+  const sourceMatches = [];
+  if (/\b(Character Editor|Agent edit|Agent report|Agent health|Agent diff|Agent fleet|Agent worlds|agent `?(report|health|fleet|worlds|diff)|character-editor-evidence)\b/i.test(text)) {
+    sourceMatches.push("Character Editor Agent");
+  }
+  if ((manifest.sourceAssets || []).length || /\bFModel\b|asset library/i.test(text)) sourceMatches.push("FModel/source asset");
+  if (/\bUE4SS\b|UE4SS\.log|console bridge|runtime log|session summary|local-confirmed/i.test(text)) sourceMatches.push("UE4SS/session log");
+  if (!sourceMatches.length) {
+    add("warning", `Save/inventory/fleet/recipe/currency/world-storage claims need a linked evidence source. Matched sensitive surface: ${matched.join(", ")}.`);
+  } else {
+    add("ok", `Sensitive evidence claims cite linked source(s): ${[...new Set(sourceMatches)].join(", ")}.`);
+  }
+  if (sourceMatches.includes("Character Editor Agent") && !/\b(report|health|fleet|worlds|diff)\b/i.test(text)) {
+    add("warning", "Character Editor Agent evidence is mentioned, but the command/report folder is not named. Link the report, health, fleet, worlds, or diff folder in the session summary.");
+  }
+  return findings;
 }
 
 function conflictRecordKey(record) {
@@ -1359,6 +1410,7 @@ function releaseGateReport(inputPath, settings) {
   if (channel === "stable" && confidence !== "mod-proven") {
     add("error", "test-evidence", "Stable sharing needs behavior proof, not only package presence or source inspection.");
   }
+  items.push(...releaseGateSensitiveEvidenceFindings(manifest, combinedText, evidence));
 
   const runtimeSafety = manifest
     ? releaseGateRuntimeSafetyFindings(details, manifest, combinedText, evidence, settings)
@@ -4816,6 +4868,7 @@ function gameplaySessionSummaryMarkdown(session, context, options = {}) {
   const crashDumps = context.crashDumps || session.crashDumps || [];
   const installedMods = context.installedMods || session.installedMods || [];
   const installedPaksSnapshot = context.installedPaks || session.installedPaks || [];
+  const characterEditorEvidence = context.characterEditorEvidence || session.characterEditorEvidence || {};
   const markerLines = selectedSessionMarkerLines(logSummary, profile);
   const conflictCounts = conflictReport.counts || {};
   const result = resultLabel(review.result);
@@ -4915,6 +4968,10 @@ function gameplaySessionSummaryMarkdown(session, context, options = {}) {
     `Newest crash dump/log timestamp checked: ${crashDumps[0]?.lastWriteTime || crashDumps[0]?.mtime || "none recorded"}`,
     `Crash dump metadata records: ${crashDumps.length}`,
     "",
+    "## Character Editor Agent Evidence",
+    "",
+    ...characterEditorEvidenceMarkdown(characterEditorEvidence, sanitized),
+    "",
     "## Command And Handoff Coverage",
     "",
     profileUsesDashboardBridge(profile) ? "Bridge command ladder:" : "Console command ladder:",
@@ -4972,7 +5029,8 @@ function loadGameplaySessionContext(folder, session) {
     installedMods: readJsonArtifact(folder, "installed-mods.json", session.installedMods || []),
     installedPaks: readJsonArtifact(folder, "installed-paks.json", session.installedPaks || []),
     logSummary: readJsonArtifact(folder, "log-summary.json", session.logSummary || {}),
-    conflictReport: readJsonArtifact(folder, "conflict-report.json", session.conflictReport || {})
+    conflictReport: readJsonArtifact(folder, "conflict-report.json", session.conflictReport || {}),
+    characterEditorEvidence: readJsonArtifact(folder, "character-editor-evidence.json", session.characterEditorEvidence || {})
   };
 }
 
@@ -5074,6 +5132,7 @@ function createGameplayTestSession(settings, body = {}) {
   const installedPakFiles = installedPaks(settings.PaksModsPath);
   const manifestRoot = manifestRootForProfile(profile);
   const conflictReport = manifestRoot ? workspaceConflictReport(manifestRoot, settings) : { ok: true, ready: true, counts: { errors: 0, warnings: 0, info: 0, total: 0 }, conflicts: [] };
+  const characterEditorEvidence = characterEditorEvidenceReport(settings);
   const session = {
     ok: true,
     sessionId,
@@ -5108,6 +5167,7 @@ function createGameplayTestSession(settings, body = {}) {
     profileMarkerCounts: profileMarkers.counts,
     installedMods: installed,
     installedPaks: installedPakFiles,
+    characterEditorEvidence: characterEditorEvidenceSessionSummary(characterEditorEvidence),
     conflictCounts: conflictReport.counts,
     conflictReport,
     testPrep
@@ -5123,6 +5183,7 @@ function createGameplayTestSession(settings, body = {}) {
   writeJsonArtifact(folder, "installed-paks.json", installedPakFiles);
   writeJsonArtifact(folder, "log-summary.json", logSummary);
   writeJsonArtifact(folder, "conflict-report.json", conflictReport);
+  writeJsonArtifact(folder, "character-editor-evidence.json", characterEditorEvidence);
   fs.writeFileSync(path.join(folder, "bridge-commands.txt"), `${commandPlan.join("\n")}\n`, "utf8");
   const context = loadGameplaySessionContext(folder, session);
   const written = writeGameplaySessionSummary(folder, session, context, { mirrorToModSessions: false });
@@ -5362,6 +5423,264 @@ function assetLibraryStatus(settings) {
     counts,
     policy: "Local reference only. Do not redistribute extracted proprietary game assets; save notes and paths unless a project-specific reason requires a private local copy."
   };
+}
+
+function characterEditorAgentRoot(settings) {
+  const root = String(settings.CharacterEditorAgentRoot || "").trim()
+    || path.join(os.homedir(), "OneDrive", "Documents", "Agent edit");
+  return path.resolve(root);
+}
+
+function characterEditorExportsRoot(settings) {
+  const root = characterEditorAgentRoot(settings);
+  const exportsRoot = path.join(root, "exports");
+  return fs.existsSync(exportsRoot) ? exportsRoot : root;
+}
+
+function characterEditorCommandFromFolder(folderName) {
+  const match = String(folderName || "").match(/^windrose-(report|health|fleet|worlds|diff)-/i);
+  return match ? match[1].toLowerCase() : "";
+}
+
+function sanitizeCharacterEvidenceText(value) {
+  return String(value ?? "")
+    .replace(/[A-Za-z]:\\Users\\[^\\\r\n]+(?:\\[^,\r\n]*)?/g, "[local-user-path]")
+    .replace(/[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}/g, "[save-id]")
+    .replace(/\b[A-Fa-f0-9]{32}\b/g, "[save-id]")
+    .replace(/SaveProfiles-[A-Za-z0-9_.-]+/g, "SaveProfiles-[local]")
+    .slice(0, 1200);
+}
+
+function isCharacterEvidenceLocalOnlyFile(filePath) {
+  const normalized = String(filePath || "").replace(/\\/g, "/").toLowerCase();
+  const base = path.basename(normalized);
+  const ext = path.extname(base);
+  return normalized.includes("/raw/")
+    || normalized.includes("/presets/")
+    || /(^|[/-])(backup|backups|game_zip_backups|saveprofiles|preset)/i.test(base)
+    || /\b[a-f0-9]{32}\b/i.test(base)
+    || [".json", ".sav", ".save", ".zip", ".7z", ".bak", ".db", ".sqlite"].includes(ext);
+}
+
+function parseCsvLine(line) {
+  const cells = [];
+  let current = "";
+  let quoted = false;
+  for (let i = 0; i < String(line || "").length; i += 1) {
+    const ch = line[i];
+    if (ch === '"' && quoted && line[i + 1] === '"') {
+      current += '"';
+      i += 1;
+    } else if (ch === '"') {
+      quoted = !quoted;
+    } else if (ch === "," && !quoted) {
+      cells.push(current);
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  cells.push(current);
+  return cells;
+}
+
+function characterEvidenceCsvLabel(fileName) {
+  const base = String(fileName || "").toLowerCase();
+  if (base === "save_health.csv") return "Save health records";
+  if (base === "fleet_report.csv") return "Fleet summary records";
+  if (base === "ship_loadout.csv") return "Ship loadout records";
+  if (base === "ship_slot_compatibility.csv") return "Ship slot compatibility rows";
+  if (base === "world_storage_inventory.csv") return "World-storage inventory rows";
+  if (base === "diff_summary.csv") return "Diff summary rows";
+  if (base === "inventory_delta.csv") return "Inventory delta rows";
+  if (base === "facts_delta.csv") return "Fact delta rows";
+  if (base === "recipes_delta.csv") return "Recipe delta rows";
+  if (base === "completion_summary.csv") return "Completion summary rows";
+  if (base === "missing_recipes.csv") return "Missing recipe rows";
+  if (base === "missing_recipe_papers.csv") return "Missing recipe-paper rows";
+  if (base === "adventure_report.csv") return "Adventure report rows";
+  if (base === "discoveries_report.csv") return "Discovery report rows";
+  if (base === "quests_report.csv") return "Quest report rows";
+  return `${fileName} rows`;
+}
+
+function summarizeCharacterEvidenceCsv(filePath, exportsRoot) {
+  const stat = fs.statSync(filePath);
+  const rawText = fs.readFileSync(filePath, "utf8").replace(/^\uFEFF/, "");
+  const lines = rawText.split(/\r?\n/).filter((line) => line.trim() !== "");
+  const header = lines.length ? parseCsvLine(lines[0]).map((cell) => sanitizeCharacterEvidenceText(cell).slice(0, 80)) : [];
+  const rows = Math.max(0, lines.length - 1);
+  const name = path.basename(filePath);
+  const relativePath = path.relative(exportsRoot, filePath).replace(/\\/g, "/");
+  const metadataOnly = /(^|_)(backup|backups)|game_zip_backups/i.test(name);
+  return {
+    name,
+    relativePath,
+    kind: "csv",
+    bytes: stat.size,
+    lastWriteTime: stat.mtime.toISOString(),
+    rows,
+    columns: header.length,
+    header: metadataOnly ? [] : header.slice(0, 16),
+    contentPolicy: metadataOnly ? "metadata-only; backup lists stay local-only" : "distilled row/column facts only",
+    highlights: [`${characterEvidenceCsvLabel(name)}: ${rows} row(s)`]
+  };
+}
+
+function summarizeCharacterEvidenceText(filePath, exportsRoot) {
+  const stat = fs.statSync(filePath);
+  const text = fs.readFileSync(filePath, "utf8");
+  const lines = text.split(/\r?\n/)
+    .map((line) => sanitizeCharacterEvidenceText(line).trim())
+    .filter(Boolean)
+    .slice(0, 8);
+  return {
+    name: path.basename(filePath),
+    relativePath: path.relative(exportsRoot, filePath).replace(/\\/g, "/"),
+    kind: "text",
+    bytes: stat.size,
+    lastWriteTime: stat.mtime.toISOString(),
+    rows: lines.length,
+    columns: 0,
+    header: [],
+    contentPolicy: "sanitized short note preview",
+    highlights: lines.length ? lines : [`${path.basename(filePath)} has no non-empty note lines.`]
+  };
+}
+
+function characterEditorEvidenceReport(settings) {
+  const root = characterEditorAgentRoot(settings);
+  const exportsRoot = characterEditorExportsRoot(settings);
+  const exists = fs.existsSync(root);
+  const exportsExists = fs.existsSync(exportsRoot);
+  const warnings = [];
+  const policy = "Read-only local Character Editor Agent evidence. The dashboard imports only distilled CSV/TXT facts; raw JSON, presets, save UUIDs, account paths, copied saves, and backup inventories stay local-only and out of Git.";
+  if (!exists) {
+    warnings.push(`Character Editor Agent root was not found: ${root}`);
+    return {
+      ok: true,
+      exists: false,
+      root,
+      exportsRoot,
+      checkedUtc: new Date().toISOString(),
+      policy,
+      warnings,
+      commands: [],
+      facts: []
+    };
+  }
+  if (!exportsExists) warnings.push(`Agent exports folder was not found: ${exportsRoot}`);
+  const commandNames = ["report", "health", "fleet", "worlds", "diff"];
+  const candidates = new Map(commandNames.map((command) => [command, []]));
+  if (exportsExists) {
+    for (const entry of fs.readdirSync(exportsRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const command = characterEditorCommandFromFolder(entry.name);
+      if (!command || !candidates.has(command)) continue;
+      const fullPath = path.join(exportsRoot, entry.name);
+      const stat = fs.statSync(fullPath);
+      candidates.get(command).push({ name: entry.name, path: fullPath, lastWriteTime: stat.mtime.toISOString(), mtimeMs: stat.mtimeMs });
+    }
+  }
+
+  const commands = [];
+  const allFacts = [];
+  for (const command of commandNames) {
+    const folders = candidates.get(command).sort((a, b) => b.mtimeMs - a.mtimeMs || b.name.localeCompare(a.name));
+    const latest = folders[0] || null;
+    if (!latest) {
+      commands.push({ command, exists: false, folderName: "", folderRelativePath: "", lastWriteTime: "", files: [], excludedLocalOnlyFiles: 0, highlights: [] });
+      warnings.push(`No Agent ${command} export folder was found.`);
+      continue;
+    }
+    const directFiles = fs.readdirSync(latest.path, { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => path.join(latest.path, entry.name));
+    const summarized = [];
+    const excludedSet = new Set();
+    for (const filePath of directFiles) {
+      const ext = path.extname(filePath).toLowerCase();
+      try {
+        if (ext === ".csv") summarized.push(summarizeCharacterEvidenceCsv(filePath, exportsRoot));
+        else if (ext === ".txt") summarized.push(summarizeCharacterEvidenceText(filePath, exportsRoot));
+        else if (isCharacterEvidenceLocalOnlyFile(filePath)) excludedSet.add(path.resolve(filePath).toLowerCase());
+      } catch (error) {
+        warnings.push(`Could not summarize ${path.basename(filePath)} in Agent ${command}: ${error.message}`);
+      }
+    }
+    const nestedFiles = walkFilesLimited(latest.path, 3).filter((filePath) => isCharacterEvidenceLocalOnlyFile(filePath));
+    for (const filePath of nestedFiles) excludedSet.add(path.resolve(filePath).toLowerCase());
+    const excludedLocalOnlyFiles = excludedSet.size;
+    const highlights = summarized.flatMap((file) => file.highlights || []);
+    allFacts.push(...highlights.map((fact) => `${command}: ${fact}`));
+    commands.push({
+      command,
+      exists: true,
+      folderName: latest.name,
+      folderRelativePath: path.relative(exportsRoot, latest.path).replace(/\\/g, "/"),
+      lastWriteTime: latest.lastWriteTime,
+      folderCount: folders.length,
+      files: summarized,
+      excludedLocalOnlyFiles,
+      highlights
+    });
+  }
+  if (commands.some((command) => command.excludedLocalOnlyFiles > 0)) {
+    warnings.push("Raw JSON, backup, preset, save-id, or copied-save material is present and intentionally excluded from the Workbench evidence view.");
+  }
+  return {
+    ok: true,
+    exists,
+    root,
+    exportsRoot,
+    checkedUtc: new Date().toISOString(),
+    policy,
+    warnings,
+    commands,
+    facts: allFacts.slice(0, 80)
+  };
+}
+
+function characterEditorEvidenceSessionSummary(report) {
+  return {
+    exists: report.exists,
+    checkedUtc: report.checkedUtc,
+    latestFolders: (report.commands || [])
+      .filter((command) => command.exists)
+      .map((command) => ({ command: command.command, folderName: command.folderName, lastWriteTime: command.lastWriteTime })),
+    facts: (report.facts || []).slice(0, 30),
+    warnings: report.warnings || [],
+    policy: report.policy
+  };
+}
+
+function characterEditorEvidenceMarkdown(report, sanitized = false) {
+  if (!report?.exists) {
+    return [
+      "Agent evidence: not available",
+      ...(report?.warnings?.length ? markdownBullets(report.warnings) : ["- Agent root was not found or has no exports."])
+    ];
+  }
+  const commandRecords = (report.commands || []).length
+    ? report.commands
+    : (report.latestFolders || []).map((item) => ({ ...item, exists: true }));
+  const latest = commandRecords
+    .filter((command) => command.exists)
+    .map((command) => `${command.command}: ${command.folderName}`);
+  return [
+    `Agent root: ${sanitized ? "retained in local Agent edit folder" : report.root || "not recorded"}`,
+    `Exports root: ${sanitized ? "local-only exports folder" : report.exportsRoot || "not recorded"}`,
+    `Policy: ${report.policy || "distilled facts only; raw exports stay local-only"}`,
+    "",
+    "Latest Agent folders:",
+    "",
+    ...markdownCode(latest, "No latest Agent command folders were detected."),
+    "",
+    "Distilled Agent conclusions:",
+    "",
+    ...markdownCode((report.facts || []).slice(0, 30), "No distilled Agent facts were available."),
+    ...(report.warnings?.length ? ["", "Agent evidence cautions:", "", ...markdownBullets(report.warnings)] : [])
+  ];
 }
 
 function assetIndexPath(settings) {
@@ -6394,6 +6713,7 @@ async function handleApi(req, res, pathname) {
     return json(res, 200, { path: statusLogPath, text: fs.existsSync(statusLogPath) ? fs.readFileSync(statusLogPath, "utf8") : "" });
   }
   if (req.method === "GET" && pathname === "/api/assets/status") return json(res, 200, assetLibraryStatus(settings));
+  if (req.method === "GET" && pathname === "/api/character-editor/evidence") return json(res, 200, characterEditorEvidenceReport(settings));
   if (req.method === "GET" && pathname === "/api/assets/index") return json(res, 200, readAssetMetadataIndex(settings));
   if (req.method === "POST" && pathname === "/api/assets/index") return json(res, 200, buildAssetMetadataIndex(settings));
   if (req.method === "GET" && pathname === "/api/assets/searches") return json(res, 200, listSavedAssetSearches(settings));

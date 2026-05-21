@@ -219,6 +219,22 @@
 
       <div class="grid two lower">
         <section class="panel">
+          <div class="panel-head">
+            <h2>Character Editor Agent Evidence</h2>
+            <button id="refresh-character-evidence">Refresh</button>
+          </div>
+          <dl id="character-evidence-summary" class="details"></dl>
+          <div id="character-evidence-list" class="list compact"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Distilled Save / Fleet / World Facts</h2>
+          <pre id="character-evidence-output" class="text-view short">Refresh Character Editor Agent evidence to see read-only, sanitized CSV/TXT facts from the local Agent edit exports.</pre>
+        </section>
+      </div>
+
+      <div class="grid two lower">
+        <section class="panel">
           <h2>Metadata Index</h2>
           <dl id="asset-index-status" class="details"></dl>
           <h3>Top Folders</h3>
@@ -575,6 +591,7 @@
         <label><span>Companion endpoint</span><input id="setting-CompanionEndpoint" type="text"></label>
         <label><span>FModel exports</span><input id="setting-FModelExportsPath" type="text"></label>
         <label><span>Asset research notes</span><input id="setting-AssetResearchRoot" type="text"></label>
+        <label><span>Character Editor Agent</span><input id="setting-CharacterEditorAgentRoot" type="text"></label>
       </div>
       <button id="save-settings" class="primary">Save Settings</button>
       <div class="grid two lower">

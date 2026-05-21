@@ -137,6 +137,8 @@ Status: first slice implemented in the browser dashboard. It can initialize the 
 - Let a session summary reference the Agent command/report folder and selected distilled conclusions.
 - Add release/session warnings when a mod claims save, inventory, fleet, recipe, currency, or world-storage evidence without a linked Agent/FModel/UE4SS source.
 
+Status: first slice implemented. The Assets page now has a Character Editor Agent Evidence panel backed by `/api/character-editor/evidence`; it detects latest local `Agent edit` `report`, `health`, `fleet`, `worlds`, and `diff` exports, shows only distilled CSV/TXT facts, and marks raw JSON, presets, save UUIDs, account paths, copied saves, and backup inventories as excluded. Gameplay session snapshots now write `character-editor-evidence.json` locally and include sanitized Agent folder/fact references in generated summaries. The Release Gate now warns when save, inventory, fleet, recipe, currency, or world-storage claims lack a linked Character Editor Agent, FModel/source asset, or UE4SS/session-log source.
+
 ## Priority 13: Runtime Install Match Verification
 
 - Compare intended `source/`, `stage/`, and installed UE4SS `Scripts/main.lua`, `Scripts/config.txt`, and README files before a gameplay test.
