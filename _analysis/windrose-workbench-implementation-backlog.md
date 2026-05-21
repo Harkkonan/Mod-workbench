@@ -186,9 +186,9 @@ Status: Brian plans to bring in a trusted private graphite artist/design consult
   - latest current-version `sessions/*/summary.md` with a prepared, pending, or next-action test route
   - manifest-declared test/session instructions when present
   - top `CHANGELOG.md` section for the current version
-  - local helper or localhost tracker suggestions only as a clearly labeled fallback
+  - old local helper or localhost tracker suggestions should be ignored, because the Workbench project evidence is now the source of truth
 - Show the instruction source, mod version, last evidence date, command list, setup steps, stop conditions, and whether the directions are stale against current source/stage/manifest files.
-- Warn when a local helper suggestion disagrees with the latest mod session or changelog, such as PTD v0.60 showing the older Whale lore display route instead of the drunk/alcohol status scout.
+- Warn when selected project evidence is stale or falls back to older/non-route evidence, such as PTD v0.60 previously showing the older Whale lore display route instead of the drunk/alcohol status scout.
 - Keep this as a Workbench visibility feature first; do not make the localhost tracker a durable project source of truth.
 
-Status: backlog item added after the PTD v0.60 localhost tracker showed stale Whale test directions while current project evidence pointed to the drunk/alcohol status scout.
+Status: first slice implemented. The Mods and Debug pages now show a selected-mod Next Test route from current session summaries, manifest guidance, or changelog evidence; the old `local/mod-change-sync` localhost tracker is explicitly ignored. `Use In Debug` copies the route into session proof fields without sending a command, and the PTD v0.60 route now points at the drunk/alcohol status scout instead of stale Whale lore directions.

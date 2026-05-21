@@ -966,6 +966,395 @@ function latestEvidenceRecord(evidence) {
   return latest;
 }
 
+function nextTestVersionTokens(manifest) {
+  const tokens = new Set();
+  const add = (value) => {
+    const textValue = String(value || "").trim().toLowerCase();
+    if (!textValue) return;
+    tokens.add(textValue);
+    if (/^\d+\.\d+/.test(textValue)) tokens.add(`v${textValue}`);
+    const short = textValue.match(/^v?(\d+\.\d+)/);
+    if (short) {
+      tokens.add(short[1]);
+      tokens.add(`v${short[1]}`);
+    }
+    for (const match of textValue.matchAll(/v?\d+\.\d+(?:\.\d+)?/g)) {
+      tokens.add(match[0]);
+      tokens.add(match[0].replace(/^v/i, ""));
+      tokens.add(match[0].replace(/^([^v])/i, "v$1"));
+    }
+  };
+  add(manifest?.version);
+  add(manifest?.workbenchBuild);
+  return [...tokens].filter((token) => token.length >= 3);
+}
+
+function nextTestTextMatchesCurrent(text, manifest) {
+  const haystack = String(text || "").toLowerCase();
+  return nextTestVersionTokens(manifest).some((token) => haystack.includes(token));
+}
+
+function nextTestPrettyTitle(value, fallback = "Next Test") {
+  return String(value || fallback)
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function nextTestSectionLines(text, labelPattern) {
+  const lines = String(text || "").split(/\r?\n/);
+  const start = lines.findIndex((line) => labelPattern.test(line.trim()));
+  if (start < 0) return [];
+  const out = [];
+  let inFence = false;
+  let sawFence = false;
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const rawLine = lines[index] || "";
+    const trimmed = rawLine.trim();
+    if (/^```/.test(trimmed)) {
+      if (!sawFence) {
+        sawFence = true;
+        inFence = true;
+        continue;
+      }
+      break;
+    }
+    if (sawFence) {
+      if (inFence && trimmed) out.push(trimmed);
+      continue;
+    }
+    if (/^#{1,6}\s+/.test(trimmed) && out.length) break;
+    if (/^[A-Z][A-Za-z0-9 /()-]{1,48}:$/.test(trimmed) && out.length) break;
+    if (!trimmed) {
+      if (out.length) break;
+      continue;
+    }
+    out.push(trimmed.replace(/^[-*]\s+/, ""));
+  }
+  return out;
+}
+
+function nextTestJoinWrappedLines(lines) {
+  const out = [];
+  for (const line of lines || []) {
+    const value = String(line || "").trim();
+    if (!value) continue;
+    const previous = out[out.length - 1] || "";
+    const startsFresh = !previous
+      || nextTestLooksLikeCommand(value)
+      || /^or$/i.test(value)
+      || /[.!?:;)]$/.test(previous)
+      || /^[A-Z][A-Za-z0-9 /()-]{1,48}:$/.test(value);
+    if (startsFresh) out.push(value);
+    else out[out.length - 1] = `${previous} ${value}`;
+  }
+  return out;
+}
+
+function nextTestTopChangelogSection(root) {
+  const changelog = path.join(root, "CHANGELOG.md");
+  const text = readTextIfExists(changelog);
+  if (!text) return null;
+  const match = text.match(/^##\s+([^\r\n]+)\r?\n([\s\S]*?)(?=^##\s+|\s*$)/m);
+  if (!match) return null;
+  return {
+    path: changelog,
+    title: match[1].trim(),
+    text: match[2].trim()
+  };
+}
+
+function nextTestBacktickedCommands(text) {
+  const prefixes = new Set(Object.values(allBridgeProfiles()).map((profile) => String(profile.prefix || "").toLowerCase()));
+  const commands = [];
+  for (const match of String(text || "").matchAll(/`([^`]+)`/g)) {
+    const value = match[1].trim().replace(/\s+/g, " ");
+    const first = value.split(/\s+/)[0]?.toLowerCase() || "";
+    if (prefixes.has(first) && value.includes(" ")) commands.push(value);
+  }
+  return [...new Set(commands)];
+}
+
+function nextTestLooksLikeCommand(line) {
+  const first = String(line || "").trim().split(/\s+/)[0]?.toLowerCase() || "";
+  const prefixes = new Set(Object.values(allBridgeProfiles()).map((profile) => String(profile.prefix || "").toLowerCase()));
+  return prefixes.has(first) && /\s/.test(String(line || "").trim());
+}
+
+function nextTestSplitRoute(lines) {
+  const setup = [];
+  const commands = [];
+  const notes = [];
+  for (const line of lines || []) {
+    const value = String(line || "").trim();
+    if (!value) continue;
+    if (/^or$/i.test(value)) {
+      notes.push("Choose the matching mark command for the observed result.");
+    } else if (nextTestLooksLikeCommand(value)) {
+      commands.push(value);
+    } else if (/workbench|copy|prepare analysis|handoff/i.test(value)) {
+      notes.push(value);
+    } else {
+      setup.push(value);
+    }
+  }
+  return { setup, commands: [...new Set(commands)], notes };
+}
+
+function nextTestSuggestedCommand(commands) {
+  const baseline = new Set(["help", "ping", "cockpit", "status", "goals", "route", "config", "safe", "handoff", "session"]);
+  const firstUseful = (commands || []).find((line) => {
+    const parts = String(line || "").trim().split(/\s+/);
+    return parts.length >= 2 && !baseline.has(parts[1].toLowerCase());
+  });
+  return firstUseful || (commands || [])[0] || "";
+}
+
+function nextTestResultLooksPending(result, text) {
+  return /pending|prepared|next|todo|planned/i.test(`${result || ""}\n${text || ""}`);
+}
+
+function nextTestCandidateFromSummary(item, manifest) {
+  const text = item.text || "";
+  const titleMatch = text.match(/^#\s+([^\r\n]+)/m);
+  const expectedRoute = nextTestSectionLines(text, /^Expected route:\s*$/i);
+  const purpose = nextTestJoinWrappedLines(nextTestSectionLines(text, /^Purpose:\s*$/i));
+  const expected = nextTestJoinWrappedLines(nextTestSectionLines(text, /^Pass criteria:\s*$/i));
+  const stopConditions = nextTestJoinWrappedLines(nextTestSectionLines(text, /^Stop conditions:\s*$/i));
+  const nextActionMatch = text.match(/^Next action:\s*([^\r\n]+)/im);
+  const route = nextTestSplitRoute(expectedRoute);
+  const currentVersionMatched = nextTestTextMatchesCurrent(`${item.sessionId}\n${text}`, manifest);
+  const hasRoute = Boolean(route.commands.length || route.setup.length || nextActionMatch);
+  if (!hasRoute) return null;
+  const pending = nextTestResultLooksPending(item.result, text);
+  const score = (currentVersionMatched ? 1000 : 450)
+    + (expectedRoute.length ? 120 : 0)
+    + (pending ? 40 : 0)
+    + Math.min(30, Math.floor((item.evidenceMs || item.mtimeMs || 0) / 1000000000000));
+  return {
+    kind: "session-summary",
+    sourcePriority: currentVersionMatched ? 1 : 4,
+    score,
+    title: titleMatch ? titleMatch[1].trim() : nextTestPrettyTitle(item.sessionId, "Session Next Test"),
+    summary: purpose.join(" ") || nextActionMatch?.[1]?.trim() || item.result || "",
+    setup: route.setup,
+    commands: route.commands,
+    expected,
+    stopConditions,
+    notes: [...route.notes, nextActionMatch?.[1] ? `Next action: ${nextActionMatch[1].trim()}` : ""].filter(Boolean),
+    result: item.result || "",
+    currentVersionMatched,
+    source: {
+      kind: "session-summary",
+      label: currentVersionMatched ? "current-version session summary" : "older session summary",
+      path: item.relativeSummaryPath || relFromProject(item.summaryPath || ""),
+      absolutePath: item.summaryPath || "",
+      evidenceUtc: item.evidenceUtc || "",
+      updatedUtc: item.updatedUtc || "",
+      mtimeMs: item.mtimeMs || 0,
+      proofMs: item.evidenceMs || item.mtimeMs || 0
+    }
+  };
+}
+
+function nextTestManifestCandidate(root, manifest, details) {
+  const variants = manifest?.variants || {};
+  const summary = manifest?.nextTest || variants.nextTest || variants.firstProof || variants.testPlan || "";
+  const commands = [];
+  commands.push(...nextTestBacktickedCommands(summary));
+  for (const scout of variants.runtimeScouts || []) {
+    for (const command of scout.bridgeCommands || []) {
+      if (/\b(status|report|disable)\b/i.test(command)) commands.push(command);
+    }
+  }
+  const text = releaseGateCompactText({ summary, runtimeBridgePolicy: variants.runtimeBridgePolicy || "", runtimeScouts: variants.runtimeScouts || [] });
+  if (!summary && !commands.length) return null;
+  const manifestPath = details?.manifestPath || path.join(root, "manifest", "mod.json");
+  const stat = fs.existsSync(manifestPath) ? fs.statSync(manifestPath) : null;
+  return {
+    kind: "manifest-guidance",
+    sourcePriority: 2,
+    score: 800,
+    title: `${manifest?.displayName || details?.name || "Selected mod"} ${manifest?.workbenchBuild || manifest?.version || ""} next test`.trim(),
+    summary: String(summary || manifest?.summary || "").trim(),
+    setup: [],
+    commands: [...new Set(commands)],
+    expected: summary ? [String(summary).trim()] : [],
+    stopConditions: [],
+    notes: [
+      variants.runtimeBridgePolicy ? String(variants.runtimeBridgePolicy).trim() : "",
+      /dump all actors|dumpallactors/i.test(text) ? "Dump All Actors is documented as unsafe/retired; do not use it as a normal next-test route." : ""
+    ].filter(Boolean),
+    currentVersionMatched: true,
+    source: {
+      kind: "manifest-guidance",
+      label: "manifest guidance",
+      path: relFromProject(manifestPath),
+      absolutePath: manifestPath,
+      evidenceUtc: manifest?.updatedUtc || "",
+      updatedUtc: stat ? stat.mtime.toISOString() : "",
+      mtimeMs: stat?.mtimeMs || 0,
+      proofMs: stat?.mtimeMs || 0
+    }
+  };
+}
+
+function nextTestChangelogCandidate(root, manifest) {
+  const section = nextTestTopChangelogSection(root);
+  if (!section) return null;
+  const stat = fs.statSync(section.path);
+  const currentVersionMatched = nextTestTextMatchesCurrent(`${section.title}\n${section.text}`, manifest);
+  const commands = nextTestBacktickedCommands(section.text);
+  return {
+    kind: "changelog",
+    sourcePriority: currentVersionMatched ? 3 : 5,
+    score: currentVersionMatched ? 700 : 300,
+    title: section.title,
+    summary: section.text.split(/\r?\n/).map((line) => line.trim().replace(/^[-*]\s+/, "")).filter(Boolean).slice(0, 4).join(" "),
+    setup: [],
+    commands,
+    expected: [],
+    stopConditions: [],
+    notes: [],
+    currentVersionMatched,
+    source: {
+      kind: "changelog",
+      label: currentVersionMatched ? "current changelog section" : "top changelog section",
+      path: relFromProject(section.path),
+      absolutePath: section.path,
+      evidenceUtc: "",
+      updatedUtc: stat.mtime.toISOString(),
+      mtimeMs: stat.mtimeMs,
+      proofMs: stat.mtimeMs
+    }
+  };
+}
+
+function nextTestFallbackCandidate(root, manifest, details) {
+  return {
+    kind: "fallback",
+    sourcePriority: 9,
+    score: 0,
+    title: `${manifest?.displayName || details?.name || "Selected mod"} needs test instructions`.trim(),
+    summary: "No current session, manifest, or changelog next-test route was found. Inspect the manifest and latest session evidence before launching a gameplay test.",
+    setup: [],
+    commands: [],
+    expected: [],
+    stopConditions: [],
+    notes: [],
+    currentVersionMatched: false,
+    source: {
+      kind: "fallback",
+      label: "fallback",
+      path: relFromProject(root),
+      absolutePath: root,
+      evidenceUtc: "",
+      updatedUtc: "",
+      mtimeMs: 0,
+      proofMs: 0
+    }
+  };
+}
+
+function nextTestReport(inputPath, settings) {
+  const requested = String(inputPath || settings.SelectedRuntimeModPath || "").trim();
+  if (!requested) throw new Error("Choose a mod folder before checking next-test instructions.");
+  const subject = inspectReleaseSubject(requested);
+  const details = subject.details;
+  const root = details.root;
+  const manifest = details.manifestSource === "package" ? details.manifest : null;
+  const evidence = manifest ? releaseGateSessionEvidence(root, manifest) : [];
+  const candidates = [];
+  const seenEvidence = new Set();
+  for (const item of evidence) {
+    const evidenceKey = String(item.summaryPath || item.relativeSummaryPath || item.sessionId || "").toLowerCase();
+    if (evidenceKey && seenEvidence.has(evidenceKey)) continue;
+    if (evidenceKey) seenEvidence.add(evidenceKey);
+    const candidate = nextTestCandidateFromSummary(item, manifest);
+    if (candidate) candidates.push(candidate);
+  }
+  if (manifest) {
+    const manifestCandidate = nextTestManifestCandidate(root, manifest, details);
+    if (manifestCandidate) candidates.push(manifestCandidate);
+  }
+  const changelogCandidate = nextTestChangelogCandidate(root, manifest || {});
+  if (changelogCandidate) candidates.push(changelogCandidate);
+  candidates.push(nextTestFallbackCandidate(root, manifest || {}, details));
+  candidates.sort((a, b) => (a.sourcePriority - b.sourcePriority) || (b.score - a.score) || ((b.source?.proofMs || 0) - (a.source?.proofMs || 0)));
+  const selected = candidates[0];
+  const newestSurface = newestModSurfaceFile(root);
+  const warnings = [];
+  const proofMs = selected.source?.proofMs || selected.source?.mtimeMs || 0;
+  if (proofMs && newestSurface && newestSurface.mtimeMs > proofMs + evidenceAgingGraceMs) {
+    warnings.push(`Instructions may be stale: ${newestSurface.relativePath} is newer than ${selected.source.path || selected.source.label}.`);
+  }
+  if (selected.kind === "session-summary" && !selected.currentVersionMatched) {
+    warnings.push("Selected session instructions do not appear to match the current manifest version or workbench build.");
+  }
+  if (selected.kind === "fallback") {
+    warnings.push("No current next-test route was found in sessions, manifest guidance, or changelog evidence.");
+  }
+  if (selected.result && /crash|unsafe|fail/i.test(selected.result)) {
+    warnings.push(`Selected evidence result needs care: ${selected.result}.`);
+  }
+  const combinedText = releaseGateCompactText(selected);
+  if (/dump all actors|dumpallactors/i.test(combinedText)) {
+    warnings.push("Dump All Actors appears in the surrounding evidence. Treat it as unsafe/retired, not as a normal next-test step.");
+  }
+  const suggestedCommand = nextTestSuggestedCommand(selected.commands);
+  return {
+    ok: true,
+    checkedUtc: new Date().toISOString(),
+    selectedRoot: subject.selectedRoot,
+    root,
+    relativeRoot: relFromProject(root),
+    name: details.name,
+    kind: details.kind,
+    manifestPath: details.manifestPath || "",
+    manifestRelativePath: details.manifestPath ? relFromProject(details.manifestPath) : "",
+    manifest: manifest ? {
+      id: manifest.id || "",
+      displayName: manifest.displayName || "",
+      version: manifest.version || "",
+      workbenchBuild: manifest.workbenchBuild || "",
+      releaseChannel: manifest.releaseChannel || "",
+      confidence: manifest.confidence || ""
+    } : null,
+    source: selected.source,
+    title: selected.title,
+    summary: selected.summary,
+    setup: selected.setup || [],
+    commands: selected.commands || [],
+    expected: selected.expected || [],
+    stopConditions: selected.stopConditions || [],
+    notes: selected.notes || [],
+    suggestedCommand,
+    freshness: {
+      status: warnings.length ? "caution" : "current",
+      label: warnings.length ? "Needs review" : "Current",
+      newestSurface: newestSurface ? {
+        path: newestSurface.relativePath,
+        updatedUtc: newestSurface.updatedUtc,
+        mtimeMs: newestSurface.mtimeMs
+      } : null,
+      sourceMtimeMs: selected.source?.mtimeMs || 0
+    },
+    warnings,
+    candidates: candidates.slice(0, 8).map((candidate) => ({
+      kind: candidate.kind,
+      title: candidate.title,
+      source: candidate.source,
+      currentVersionMatched: candidate.currentVersionMatched,
+      commandCount: candidate.commands?.length || 0,
+      score: candidate.score
+    })),
+    legacyTracker: {
+      status: "ignored",
+      note: "local/mod-change-sync is intentionally not used as Workbench next-test evidence."
+    }
+  };
+}
+
 function releaseGateRuntimeHashSnapshot(root, manifest, settings) {
   const runtimeNames = new Set(manifest ? manifestRuntimeFolders({ manifest, modRoot: root }) : []);
   const records = [];
@@ -9645,6 +10034,10 @@ async function handleApi(req, res, pathname, url = null) {
   if (req.method === "POST" && pathname === "/api/mod/release-gate") {
     const body = await readBody(req);
     return json(res, 200, releaseGateReport(body.path || settings.SelectedRuntimeModPath, settings));
+  }
+  if (req.method === "POST" && pathname === "/api/mod/next-test") {
+    const body = await readBody(req);
+    return json(res, 200, nextTestReport(body.path || settings.SelectedRuntimeModPath, settings));
   }
   if (req.method === "POST" && pathname === "/api/mod/manifest-backfill") {
     const body = await readBody(req);

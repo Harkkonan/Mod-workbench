@@ -71,6 +71,25 @@
 
       <div class="grid two lower">
         <section class="panel">
+          <div class="panel-head">
+            <h2>Next Test</h2>
+            <div class="row-actions">
+              <button id="refresh-next-test">Refresh</button>
+              <button id="use-next-test-debug" class="primary">Use In Debug</button>
+            </div>
+          </div>
+          <dl id="next-test-summary" class="details"></dl>
+          <div id="next-test-list" class="list compact"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Test Route</h2>
+          <pre id="next-test-output" class="text-view short">Inspect a mod, then refresh next-test instructions.</pre>
+        </section>
+      </div>
+
+      <div class="grid two lower">
+        <section class="panel">
           <h2>Package Details</h2>
           <dl id="package-details" class="details"></dl>
           <h3>Files</h3>
@@ -493,6 +512,25 @@
         <button id="check-profile-markers">Check Profile Markers</button>
         <button id="run-ue4ss-safety">Run Safety Check</button>
         <button id="load-log-helper">Load Lua Helper</button>
+      </div>
+
+      <div class="grid two">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Next Test</h2>
+            <div class="row-actions">
+              <button id="refresh-debug-next-test">Refresh</button>
+              <button id="use-debug-next-test" class="primary">Use In Debug</button>
+            </div>
+          </div>
+          <dl id="debug-next-test-summary" class="details"></dl>
+          <div id="debug-next-test-list" class="list compact"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Test Route</h2>
+          <pre id="debug-next-test-output" class="text-view short">Refresh next-test instructions for the selected mod.</pre>
+        </section>
       </div>
 
       <section class="panel">

@@ -1,5 +1,11 @@
 # Windrose Mod Workbench Changelog
 
+## 2026-05-21 - selected next-test guidance
+
+- Added a selected-mod Next Test view to the Mods and Debug pages so the Workbench can show the current test route from project evidence.
+- Ignored the retired `local/mod-change-sync` localhost tracker as a source of next-test truth and surfaced stale/fallback warnings instead.
+- Added Use In Debug prep so a selected route can fill session proof fields without queueing a live console command.
+
 ## 2026-05-17 - polish safety pass
 
 - Added ConsoleEnablerMod as a first-class Workbench utility package for the visible in-game console.

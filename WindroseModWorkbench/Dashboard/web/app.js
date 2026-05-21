@@ -4,6 +4,7 @@ const state = {
   preview: null,
   releaseGate: null,
   conflictReport: null,
+  nextTest: null,
   decisionIndex: null,
   communityResearch: null,
   manifestBackfill: null,
@@ -588,6 +589,102 @@ async function checkConflicts() {
   return data;
 }
 
+function renderNextTestTarget(data, prefix) {
+  const summary = $(`${prefix}-summary`);
+  const list = $(`${prefix}-list`);
+  const output = $(`${prefix}-output`);
+  if (!summary || !list || !output) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  if (!data) {
+    output.textContent = "Inspect a mod, then refresh next-test instructions.";
+    return;
+  }
+  const fields = [
+    ["Mod", data.manifest?.displayName || data.name || ""],
+    ["Version", [data.manifest?.version, data.manifest?.workbenchBuild].filter(Boolean).join(" | ")],
+    ["Source", data.source?.label || ""],
+    ["Freshness", data.freshness?.label || ""],
+    ["Commands", data.commands?.length ?? 0],
+    ["Suggested", data.suggestedCommand || "manual review"]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    summary.append(dt, dd);
+  }
+
+  for (const warning of data.warnings || []) {
+    list.append(row("WARNING", warning, "", "health warning"));
+  }
+  if (!(data.warnings || []).length) {
+    list.append(row("CURRENT", "Next-test evidence is current against the selected mod surface.", "", "health ok"));
+  }
+  if (data.source?.path) list.append(row("Source", data.source.path, "", "health info"));
+  if (data.legacyTracker?.status === "ignored") list.append(row("Legacy tracker", data.legacyTracker.note || "Ignored.", "", "health info"));
+
+  const section = (label, values, empty = "none") => [
+    `${label}:`,
+    ...((values || []).length ? values.map((item) => `  ${item}`) : [`  ${empty}`])
+  ];
+  output.textContent = [
+    data.title || "Next Test",
+    data.summary || "",
+    "",
+    ...section("Setup", data.setup),
+    "",
+    ...section("Commands", data.commands),
+    "",
+    ...section("Expected", data.expected),
+    "",
+    ...section("Stop conditions", data.stopConditions),
+    "",
+    ...section("Notes", data.notes),
+    "",
+    data.freshness?.newestSurface?.path ? `Newest mod surface: ${data.freshness.newestSurface.path}` : "",
+    data.source?.path ? `Instruction source: ${data.source.path}` : ""
+  ].filter((line) => line !== "").join("\n");
+}
+
+function renderNextTest(data) {
+  state.nextTest = data;
+  renderNextTestTarget(data, "next-test");
+  renderNextTestTarget(data, "debug-next-test");
+}
+
+async function loadNextTest() {
+  const path = $("mod-path").value.trim();
+  const data = await api("/api/mod/next-test", { method: "POST", body: JSON.stringify({ path }) });
+  renderNextTest(data);
+  return data;
+}
+
+function activateTab(tabId) {
+  document.querySelectorAll(".tab").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabId));
+  document.querySelectorAll(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.id === tabId));
+}
+
+async function useNextTestInDebug() {
+  const data = state.nextTest || await loadNextTest();
+  activateTab("debug");
+  if ($("debug-test-command")) $("debug-test-command").value = data.suggestedCommand || "";
+  if ($("session-goal")) $("session-goal").value = data.title || "";
+  if ($("session-expected")) {
+    $("session-expected").value = [data.summary || "", ...(data.expected || [])].filter(Boolean).join("\n");
+  }
+  if ($("session-markers")) $("session-markers").value = (data.commands || []).join("\n");
+  if ($("session-limits")) $("session-limits").value = ((data.stopConditions || []).length ? data.stopConditions : (data.warnings || [])).join("\n");
+  if ($("session-next-action")) {
+    $("session-next-action").value = [
+      data.suggestedCommand ? `Prepare and run ${data.suggestedCommand}.` : "Prepare and run the listed next-test route.",
+      "Copy logs and finalize the session summary after the in-game pass."
+    ].join("\n");
+  }
+  toast(data.suggestedCommand ? `Debug prep filled for ${data.suggestedCommand}.` : "Debug prep filled for manual next-test review.");
+}
+
 function row(title, meta, actionsHtml, extraClass = "") {
   const el = document.createElement("div");
   el.className = `row ${extraClass}`.trim();
@@ -710,6 +807,7 @@ async function inspectMod() {
   const details = await api("/api/mod/inspect", { method: "POST", body: JSON.stringify({ path }) });
   renderDetails(details);
   renderManifestBackfill(null);
+  await loadNextTest().catch((error) => toast(error.message));
   toast(`Inspected ${details.name}.`);
 }
 
@@ -2070,7 +2168,7 @@ function wireEvents() {
       btn.classList.add("active");
       $(btn.dataset.tab).classList.add("active");
       if (btn.dataset.tab === "debug" && (!state.debugArtifacts || !state.ue4ssSafety || !state.runtimeInstallMatch || !state.profileMarkers)) {
-        Promise.allSettled([loadDebugArtifacts(), loadRuntimeInstallMatch(), loadUe4ssSafety(), loadProfileMarkerCheck()]).catch((e) => toast(e.message));
+        Promise.allSettled([loadDebugArtifacts(), loadRuntimeInstallMatch(), loadUe4ssSafety(), loadProfileMarkerCheck(), loadNextTest()]).catch((e) => toast(e.message));
       }
     });
   });
@@ -2099,6 +2197,8 @@ function wireEvents() {
   $("suggest-manifest-backfill").addEventListener("click", () => suggestManifestBackfill().catch((e) => toast(e.message)));
   $("apply-manifest-backfill").addEventListener("click", () => applyManifestBackfill().catch((e) => toast(e.message)));
   $("check-conflicts").addEventListener("click", () => checkConflicts().catch((e) => toast(e.message)));
+  $("refresh-next-test").addEventListener("click", () => loadNextTest().then((data) => toast(data.freshness?.status === "current" ? "Next test is current." : "Next test needs review.")).catch((e) => toast(e.message)));
+  $("use-next-test-debug").addEventListener("click", () => useNextTestInDebug().catch((e) => toast(e.message)));
   $("refresh-decision-index").addEventListener("click", () => loadDecisionIndex().then((data) => toast(`Decision index refreshed: ${data.counts?.mods ?? 0} mod(s).`)).catch((e) => toast(e.message)));
   $("refresh-community-research").addEventListener("click", () => loadCommunityResearch().then((data) => toast(`Community research refreshed: ${data.counts?.warnings ?? 0} warning(s).`)).catch((e) => toast(e.message)));
   $("install-mod").addEventListener("click", () => installMod().catch((e) => toast(e.message)));
@@ -2112,6 +2212,8 @@ function wireEvents() {
   $("clear-console-bridge").addEventListener("click", () => clearConsoleBridgeCommand().catch((e) => toast(e.message)));
   $("refresh-mobile-info").addEventListener("click", () => loadMobileInfo().then(() => toast("Mobile companion refreshed.")).catch((e) => toast(e.message)));
   $("refresh-debug-artifacts").addEventListener("click", () => loadDebugArtifacts().then(() => toast("Debug artifacts refreshed.")).catch((e) => toast(e.message)));
+  $("refresh-debug-next-test").addEventListener("click", () => loadNextTest().then((data) => toast(data.freshness?.status === "current" ? "Next test is current." : "Next test needs review.")).catch((e) => toast(e.message)));
+  $("use-debug-next-test").addEventListener("click", () => useNextTestInDebug().catch((e) => toast(e.message)));
   $("prepare-gameplay-test").addEventListener("click", () => prepareGameplayTest().catch((e) => toast(e.message)));
   $("check-runtime-match").addEventListener("click", () => loadRuntimeInstallMatch().then((data) => toast(data.ready ? "Runtime install files match." : "Runtime install match needs attention.")).catch((e) => toast(e.message)));
   $("check-profile-markers").addEventListener("click", () => loadProfileMarkerCheck().then((data) => toast(data.ready ? "Profile marker check is clean." : "Profile marker check needs attention.")).catch((e) => toast(e.message)));
