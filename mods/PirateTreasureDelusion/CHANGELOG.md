@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.59-trigger-lifecycle - 2026-05-21
+
+- Added trigger lifecycle safety before new worn-item or consumable trigger work.
+- Added `TRIGGER_OBSERVATION_TTL_SECONDS=60`; a positive status/effect
+  observation now becomes stale after 60 seconds and paint blocks with
+  `reason=trigger-stale`.
+- Added `ptd reset` and `ptd trigger reset` to clear volatile trigger evidence
+  without restarting Windrose.
+- Added `ptd session <label> reset` so a labeled test can start from a clean
+  trigger gate; plain `ptd session <label>` now warns that trigger evidence is
+  unchanged.
+- Updated `ptd cockpit`, `ptd triggers`, `ptd status`, and handoff output to
+  report trigger freshness, `age_seconds`, `expires_in`, and `ttl_seconds`.
+- Kept `ptd helm` disabled-after-crash; no direct equipment property walk was
+  reenabled.
+
 ## Test evidence - 2026-05-20
 
 - Revalidated the Whale-to-PTD direct lore bridge with Whale

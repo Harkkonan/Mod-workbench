@@ -1,5 +1,5 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.58-connected-lore-state"
+local MOD_VERSION = "v0.59-trigger-lifecycle"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -82,6 +82,7 @@ local config = {
     MAX_STATUS_EFFECT_ROWS = "16",
     TRIGGER_TARGET_ID = "conquistador_helmet",
     TRIGGER_REQUIRE_FOR_PAINT = "true",
+    TRIGGER_OBSERVATION_TTL_SECONDS = "60",
     TRIGGER_STATUS_NAME_FILTER = "conquistador,bulwark",
     TRIGGER_STATUS_DESCRIPTION_FILTER = "damage resistance,bulwark",
     ENABLE_HELMET_IDENTITY_SCOUT = "false",
@@ -173,7 +174,9 @@ local runtime_state = {
     trigger_status_name = "",
     trigger_status_description = "",
     trigger_last_scan = "",
+    trigger_last_scan_epoch = 0,
     trigger_last_seen = "",
+    trigger_last_seen_epoch = 0,
     trigger_last_result = "not-run",
     helmet_identity_observed = false,
     helmet_identity_source = "not-run",
@@ -394,6 +397,9 @@ local function load_config()
     config.TRIGGER_TARGET_ID = trim(config.TRIGGER_TARGET_ID or "conquistador_helmet")
     if config.TRIGGER_TARGET_ID == "" then config.TRIGGER_TARGET_ID = "conquistador_helmet" end
     config.TRIGGER_REQUIRE_FOR_PAINT = tostring(config.TRIGGER_REQUIRE_FOR_PAINT or "false"):lower()
+    config.TRIGGER_OBSERVATION_TTL_SECONDS = tonumber(config.TRIGGER_OBSERVATION_TTL_SECONDS) or 60
+    if config.TRIGGER_OBSERVATION_TTL_SECONDS < 1 then config.TRIGGER_OBSERVATION_TTL_SECONDS = 1 end
+    if config.TRIGGER_OBSERVATION_TTL_SECONDS > 3600 then config.TRIGGER_OBSERVATION_TTL_SECONDS = 3600 end
     config.TRIGGER_STATUS_NAME_PATTERNS = split_csv(config.TRIGGER_STATUS_NAME_FILTER, true)
     config.TRIGGER_STATUS_DESCRIPTION_PATTERNS = split_csv(config.TRIGGER_STATUS_DESCRIPTION_FILTER, true)
     config.ENABLE_HELMET_IDENTITY_SCOUT = tostring(config.ENABLE_HELMET_IDENTITY_SCOUT or "false"):lower()
@@ -3454,8 +3460,70 @@ function active_trigger_target()
     return trigger_targets[1]
 end
 
+function trigger_ttl_seconds()
+    return tonumber(config.TRIGGER_OBSERVATION_TTL_SECONDS) or 60
+end
+
+function trigger_age_seconds()
+    if not runtime_state.trigger_observed then return nil end
+    local seen = tonumber(runtime_state.trigger_last_seen_epoch or 0) or 0
+    if seen <= 0 then return nil end
+    local age = os.time() - seen
+    if age < 0 then age = 0 end
+    return math.floor(age)
+end
+
+function trigger_freshness_state()
+    local ttl = trigger_ttl_seconds()
+    if not runtime_state.trigger_observed then
+        return "missing", nil, nil, ttl
+    end
+
+    local age = trigger_age_seconds()
+    if not age then
+        return "stale", nil, 0, ttl
+    end
+
+    local expires_in = ttl - age
+    if expires_in < 0 then
+        return "stale", age, 0, ttl
+    end
+
+    return "fresh", age, expires_in, ttl
+end
+
+function trigger_freshness_line()
+    local freshness, age, expires_in, ttl = trigger_freshness_state()
+    return "trigger_freshness state=" .. tostring(freshness)
+        .. " age_seconds=" .. tostring(age ~= nil and age or "<none>")
+        .. " expires_in=" .. tostring(expires_in ~= nil and expires_in or "<none>")
+        .. " ttl_seconds=" .. tostring(ttl)
+end
+
+function reset_trigger_observation(reason)
+    local target = active_trigger_target()
+    runtime_state.trigger_target_id = target and target.id or tostring(config.TRIGGER_TARGET_ID or "conquistador_helmet")
+    runtime_state.trigger_observed = false
+    runtime_state.trigger_source = "reset"
+    runtime_state.trigger_status_name = ""
+    runtime_state.trigger_status_description = ""
+    runtime_state.trigger_last_scan = ""
+    runtime_state.trigger_last_scan_epoch = 0
+    runtime_state.trigger_last_seen = ""
+    runtime_state.trigger_last_seen_epoch = 0
+    runtime_state.trigger_last_result = tostring(reason or "reset")
+    runtime_state.last_paint_gate = "blocked"
+    runtime_state.last_paint_gate_reason = "trigger-reset"
+    if log_info then
+        log_info("trigger-reset reason=" .. trigger_log_token(reason or "reset")
+            .. " target=" .. trigger_log_token(runtime_state.trigger_target_id)
+            .. " ttl_seconds=" .. tostring(trigger_ttl_seconds()))
+    end
+end
+
 function trigger_status_line()
     local target = active_trigger_target()
+    local freshness, age, expires_in, ttl = trigger_freshness_state()
     return "trigger target=" .. tostring(target and target.id or runtime_state.trigger_target_id or "<none>")
         .. " observed=" .. (runtime_state.trigger_observed and "true" or "false")
         .. " source=" .. tostring(runtime_state.trigger_source ~= "" and runtime_state.trigger_source or "<none>")
@@ -3463,6 +3531,10 @@ function trigger_status_line()
         .. " description=" .. tostring(runtime_state.trigger_status_description ~= "" and runtime_state.trigger_status_description or "<none>")
         .. " last_scan=" .. tostring(runtime_state.trigger_last_scan ~= "" and runtime_state.trigger_last_scan or "<none>")
         .. " last_seen=" .. tostring(runtime_state.trigger_last_seen ~= "" and runtime_state.trigger_last_seen or "<none>")
+        .. " freshness=" .. tostring(freshness)
+        .. " age_seconds=" .. tostring(age ~= nil and age or "<none>")
+        .. " expires_in=" .. tostring(expires_in ~= nil and expires_in or "<none>")
+        .. " ttl_seconds=" .. tostring(ttl)
         .. " require_for_paint=" .. tostring(config.TRIGGER_REQUIRE_FOR_PAINT)
 end
 
@@ -3485,9 +3557,16 @@ function paint_gate_state()
     end
 
     if runtime_state.trigger_observed then
+        local freshness = trigger_freshness_state()
+        if freshness ~= "fresh" then
+            runtime_state.last_paint_gate = "blocked"
+            runtime_state.last_paint_gate_reason = "trigger-stale"
+            return false, "blocked", "trigger-stale"
+        end
+
         runtime_state.last_paint_gate = "allowed"
-        runtime_state.last_paint_gate_reason = "trigger-observed"
-        return true, "allowed", "trigger-observed"
+        runtime_state.last_paint_gate_reason = "trigger-observed-fresh"
+        return true, "allowed", "trigger-observed-fresh"
     end
 
     runtime_state.last_paint_gate = "blocked"
@@ -3526,9 +3605,11 @@ end
 
 function observe_trigger_from_status_rows(rows, order)
     local target = active_trigger_target()
+    local scan_epoch = os.time()
     runtime_state.trigger_target_id = target and target.id or tostring(config.TRIGGER_TARGET_ID or "conquistador_helmet")
     runtime_state.trigger_source = "status-effect-ui"
     runtime_state.trigger_last_scan = os.date("%H:%M:%S")
+    runtime_state.trigger_last_scan_epoch = scan_epoch
     runtime_state.trigger_observed = false
     runtime_state.trigger_status_name = ""
     runtime_state.trigger_status_description = ""
@@ -3567,12 +3648,14 @@ function observe_trigger_from_status_rows(rows, order)
         runtime_state.trigger_status_name = best.name ~= "" and best.name or "<none>"
         runtime_state.trigger_status_description = best.description ~= "" and best.description or "<none>"
         runtime_state.trigger_last_seen = runtime_state.trigger_last_scan
+        runtime_state.trigger_last_seen_epoch = scan_epoch
         runtime_state.trigger_last_result = "observed"
         log_info("trigger-observed source=status-effect-ui target=" .. trigger_log_token(runtime_state.trigger_target_id)
             .. " observed=true row=" .. tostring(best.index)
             .. " score=" .. tostring(best.score)
             .. " status=" .. trigger_log_token(runtime_state.trigger_status_name)
-            .. " description=" .. trigger_log_token(runtime_state.trigger_status_description))
+            .. " description=" .. trigger_log_token(runtime_state.trigger_status_description)
+            .. " ttl_seconds=" .. tostring(trigger_ttl_seconds()))
         return true
     end
 
@@ -3940,6 +4023,7 @@ local function status_lines()
         "effects reports=" .. tostring(runtime_state.last_effect_reports)
             .. " rows=" .. tostring(runtime_state.last_effect_rows),
         trigger_status_line(),
+        trigger_freshness_line(),
         helmet_identity_line(),
         paint_gate_line(),
         "dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status)
@@ -3985,6 +4069,24 @@ local function console_join_params(params, start_index)
         index = index + 1
     end
     return trim(table.concat(parts, " "))
+end
+
+local function console_session_params(params, start_index)
+    local parts = {}
+    local reset_requested = false
+    local index = start_index or 1
+    while true do
+        local value = console_param(params, index)
+        if value == "" then break end
+        local lowered = tostring(value):lower()
+        if lowered == "reset" or lowered == "clear" or lowered == "fresh" or lowered == "--reset" then
+            reset_requested = true
+        else
+            parts[#parts + 1] = value
+        end
+        index = index + 1
+    end
+    return trim(table.concat(parts, " ")), reset_requested
 end
 
 local function read_enabled_runtime_mods()
@@ -4141,7 +4243,7 @@ local function console_treasure_hunt(output_device, target)
         runtime_state.treasure_hunt_target = hunt_target
         runtime_state.treasure_hunt_last = "blocked-trigger-gate"
         block_paint_for_trigger_gate("treasure-hunt", hunt_target)
-        console_log(output_device, "treasure hunt blocked: Conquistador trigger not observed; open Character Info and run ptd effects")
+        console_log(output_device, "treasure hunt blocked: Conquistador trigger missing or stale; run ptd reset for a clean gate or refresh deliberately with ptd effects")
         console_event("treasure-hunt", {
             result = "blocked-trigger-gate",
             target = hunt_target,
@@ -4198,8 +4300,9 @@ local function console_help(output_device)
     console_log(output_device, "Current smoke path:")
     console_log(output_device, "ptd ping      - prove the console command path is alive")
     console_log(output_device, "ptd cockpit   - show loaded state, safety, evidence, and next commands")
-    console_log(output_device, "ptd session X - label this test session in logs")
-    console_log(output_device, "ptd triggers  - show trigger targets, gate state, and last observed status row")
+    console_log(output_device, "ptd session X - label this test session; add reset to clear trigger evidence")
+    console_log(output_device, "ptd reset     - clear volatile trigger evidence; paint blocks until a fresh signal")
+    console_log(output_device, "ptd triggers  - show trigger targets, freshness, gate state, and last observed status row")
     console_log(output_device, "ptd helm      - disabled after v0.57 crash; logs a disabled marker only")
     console_log(output_device, "ptd effects   - manual trigger prep; shallow Character Info effects scout")
     console_log(output_device, "ptd piastre   - current low-impact Piastre tooltip watch; stops after first paint")
@@ -4234,10 +4337,10 @@ local function console_goal_lines()
         "Loaded build: " .. MOD_VERSION .. " session=" .. tostring(runtime_state.session_label),
         "Enabled UE4SS mods: " .. (#enabled_names > 0 and table.concat(enabled_names, ", ") or "unavailable from mods.txt"),
         "1. Prove the ptd console is alive and loggable with ptd ping and ptd cockpit.",
-        "2. Label the run with ptd session <short-test-name> before the meaningful test action.",
-        "3. Use ptd triggers to review the current Conquistador trigger registry before testing.",
+        "2. Label the run with ptd session <short-test-name>; use ptd session <short-test-name> reset when a clean gate matters.",
+        "3. Use ptd triggers to review the current Conquistador trigger registry and 60-second freshness before testing.",
         "4. Do not run the old direct helmet property scout; ptd helm now records disabled-after-crash only.",
-        "5. Open Character Info and use ptd effects only for the proven status/effect route; this can visibly stall the UI and must not become a normal gameplay refresh.",
+        "5. Open Character Info and use ptd effects only for the proven status/effect route; this can visibly stall the UI, and its observation expires after 60 seconds.",
         "6. Hover Piastre and use ptd piastre only when confirming the already-proven low-impact tooltip watch; it stops after the first successful paint by default.",
         "7. Use ptd guinea only as the matching currency control, and ptd hunt only for a deliberate broad Piastre/Guinea lab pass.",
         "8. Keep longer watch behavior as lab-only by changing TREASURE_HUNT_STOP_AFTER_PAINT=false deliberately.",
@@ -4332,6 +4435,7 @@ function trigger_lines()
         "Active slot tag: " .. tostring(target.slot_tag),
         "Active status text: " .. tostring(target.status_names) .. " / " .. tostring(target.status_descriptions),
         "Current observation: " .. trigger_status_line(),
+        "Freshness: " .. trigger_freshness_line(),
         "Direct helmet identity: " .. helmet_identity_line(),
         "Gating: " .. paint_gate_line(),
     }
@@ -4346,6 +4450,7 @@ function trigger_lines()
 end
 
 function console_triggers(output_device)
+    local freshness, age, expires_in = trigger_freshness_state()
     for _, line in ipairs(trigger_lines()) do
         console_log(output_device, line)
         log_info("console-triggers " .. line)
@@ -4355,8 +4460,25 @@ function console_triggers(output_device)
         target = runtime_state.trigger_target_id,
         observed = runtime_state.trigger_observed and "true" or "false",
         source = runtime_state.trigger_source,
+        freshness = freshness,
+        age_seconds = tostring(age ~= nil and age or ""),
+        expires_in = tostring(expires_in ~= nil and expires_in or ""),
         helmet_identity_observed = runtime_state.helmet_identity_observed and "true" or "false",
     })
+end
+
+local function console_trigger_reset(output_device, reason)
+    reset_trigger_observation(reason or "console-reset")
+    runtime_state.last_action = "trigger-reset"
+    runtime_state.last_result = "trigger_reset target=" .. tostring(runtime_state.trigger_target_id)
+    runtime_state.last_scan_time = os.date("%H:%M:%S")
+    console_log(output_device, "trigger evidence reset; paint is blocked until a fresh observation")
+    console_event("trigger-reset", {
+        result = "cleared",
+        target = runtime_state.trigger_target_id,
+        ttl_seconds = tostring(trigger_ttl_seconds()),
+    })
+    console_triggers(output_device)
 end
 
 local function print_goals_to_log()
@@ -4403,6 +4525,7 @@ local function cockpit_lines()
             .. " display_paints=" .. tostring(runtime_state.last_display_paints)
             .. " icon_paints=" .. tostring(runtime_state.last_icon_paints),
         "Trigger: " .. trigger_status_line(),
+        "Trigger freshness: " .. trigger_freshness_line(),
         "Helmet identity: " .. helmet_identity_line(),
         "Paint gate: " .. paint_gate_line(),
         "Research route: WBP_Tooltip_Item_C txt_ItemName -> txt_Amount; run ptd research for static targets.",
@@ -4427,7 +4550,7 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd ping")
     end
     if not has_named_session then
-        append_cockpit_step(lines, step, "ptd session <short-test-name>")
+        append_cockpit_step(lines, step, "ptd session <short-test-name> reset when you need a clean trigger gate")
     end
     if runtime_state.helmet_identity_last_result == "not-run" then
         append_cockpit_step(lines, step, "skip ptd helm; it is disabled after the v0.57 crash")
@@ -4442,9 +4565,11 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd mark panel_ok")
     end
     if tonumber(runtime_state.last_effect_rows or 0) <= 0 and tonumber(runtime_state.last_effect_reports or 0) <= 0 then
-            append_cockpit_step(lines, step, "optional comparison: open Character Info effects, then ptd effects once")
+            append_cockpit_step(lines, step, "optional comparison: open Character Info effects, then ptd effects once; the observation expires after 60 seconds")
     elseif not runtime_state.trigger_observed then
         append_cockpit_step(lines, step, "ptd triggers to review why the Conquistador status trigger was not observed; paint should stay blocked")
+    elseif trigger_freshness_state() ~= "fresh" then
+        append_cockpit_step(lines, step, "ptd reset for a clean blocked gate, or deliberately refresh with ptd effects")
     else
         append_cockpit_step(lines, step, "ptd mark trigger_ok")
     end
@@ -4464,6 +4589,7 @@ local function cockpit_lines()
 end
 
 local function console_cockpit(output_device)
+    local freshness, age, expires_in = trigger_freshness_state()
     for _, line in ipairs(cockpit_lines()) do
         console_log(output_device, line)
         log_info("console-cockpit " .. line)
@@ -4475,6 +4601,9 @@ local function console_cockpit(output_device)
         panel_reports = runtime_state.last_panel_reports,
         effects_rows = runtime_state.last_effect_rows,
         trigger_observed = runtime_state.trigger_observed and "true" or "false",
+        trigger_freshness = freshness,
+        trigger_age_seconds = tostring(age ~= nil and age or ""),
+        trigger_expires_in = tostring(expires_in ~= nil and expires_in or ""),
         helmet_identity_observed = runtime_state.helmet_identity_observed and "true" or "false",
         tooltip_matches = runtime_state.last_target_matches,
     })
@@ -4504,6 +4633,7 @@ local function console_config(output_device)
         .. " state_file=" .. tostring(currency_lore_config.settings.marketStateFile or "<none>"))
     console_log(output_device, "trigger_target=" .. tostring(config.TRIGGER_TARGET_ID)
         .. " trigger_require_for_paint=" .. tostring(config.TRIGGER_REQUIRE_FOR_PAINT)
+        .. " trigger_ttl_seconds=" .. tostring(config.TRIGGER_OBSERVATION_TTL_SECONDS)
         .. " trigger_names=" .. tostring(config.TRIGGER_STATUS_NAME_FILTER)
         .. " trigger_descriptions=" .. tostring(config.TRIGGER_STATUS_DESCRIPTION_FILTER))
     console_log(output_device, "helmet_identity_enabled=" .. tostring(config.ENABLE_HELMET_IDENTITY_SCOUT)
@@ -4529,7 +4659,8 @@ local function console_safe(output_device)
     console_log(output_device, "trigger_gating=" .. tostring(bool_enabled(config.TRIGGER_REQUIRE_FOR_PAINT))
         .. " report_only=" .. tostring(not bool_enabled(config.TRIGGER_REQUIRE_FOR_PAINT))
         .. " active_target=" .. tostring(config.TRIGGER_TARGET_ID)
-        .. " observed=" .. tostring(runtime_state.trigger_observed))
+        .. " observed=" .. tostring(runtime_state.trigger_observed)
+        .. " " .. trigger_freshness_line())
     console_log(output_device, "helmet_identity_scout=" .. tostring(bool_enabled(config.ENABLE_HELMET_IDENTITY_SCOUT) and "enabled" or "disabled-after-crash")
         .. " observed=" .. tostring(runtime_state.helmet_identity_observed)
         .. " gated_for_paint=false")
@@ -4541,6 +4672,7 @@ local function console_safe(output_device)
         icon_count_paint = config.ENABLE_ICON_COUNT_PAINT,
         trigger_gating = tostring(bool_enabled(config.TRIGGER_REQUIRE_FOR_PAINT)),
         trigger_observed = runtime_state.trigger_observed and "true" or "false",
+        trigger_freshness = trigger_freshness_state(),
         helmet_identity_observed = runtime_state.helmet_identity_observed and "true" or "false",
         effects_row_fields = config.ENABLE_STATUS_ROW_FIELD_SCOUT,
         effects_buff_widgets = config.ENABLE_STATUS_BUFF_WIDGET_SCOUT,
@@ -4553,10 +4685,10 @@ local function console_route(output_device)
         "Recommended PTD evidence route:",
         "1. ptd ping",
         "2. ptd cockpit",
-        "3. ptd session ptd_v0571_helm_crash_recovery",
+        "3. ptd session ptd_v059_trigger_lifecycle reset",
         "4. Do not rerun ptd helm for evidence; it is disabled after the v0.57 crash.",
-        "5. Use ptd triggers to review the current gate state.",
-        "6. If continuing the proven route, open Character Info and run ptd effects once, then ptd triggers.",
+        "5. Use ptd triggers to review the current gate state, freshness, age, and expires_in.",
+        "6. If continuing the proven route, open Character Info and run ptd effects once, then ptd triggers before the 60-second observation expires.",
         "7. Only after trigger_ok: hover Piastre or Guinea, then use ptd piastre or ptd guinea.",
         "8. ptd cockpit",
         "9. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
@@ -4644,16 +4776,27 @@ local function handle_console_command(full_command, params, output_device)
     elseif command == "currency" or command == "currencies" or command == "coins" or command == "wallet" then
         console_currency(output_device)
     elseif command == "trigger" or command == "triggers" then
-        console_triggers(output_device)
+        local trigger_action = console_param(params, arg_start):lower()
+        if trigger_action == "reset" or trigger_action == "clear" or trigger_action == "fresh" then
+            console_trigger_reset(output_device, "console-trigger-reset")
+        else
+            console_triggers(output_device)
+        end
     elseif command == "helm" or command == "helmet" or command == "head" then
         run_console_action(output_device, "helmet-identity", scan_helmet_identity)
     elseif command == "route" or command == "plan" then
         console_route(output_device)
     elseif command == "session" then
-        local label = console_join_params(params, arg_start)
+        local label, reset_requested = console_session_params(params, arg_start)
         runtime_state.session_label = label ~= "" and label or tostring(config.CONSOLE_DEFAULT_SESSION or "default")
         console_log(output_device, "session=" .. tostring(runtime_state.session_label))
-        console_event("session", { label = runtime_state.session_label })
+        if reset_requested then
+            reset_trigger_observation("session-reset")
+            console_log(output_device, "trigger evidence reset for session=" .. tostring(runtime_state.session_label))
+        else
+            console_log(output_device, "trigger evidence unchanged; use ptd reset or ptd session <name> reset for a clean gate")
+        end
+        console_event("session", { label = runtime_state.session_label, trigger_reset = reset_requested and "true" or "false" })
     elseif command == "mark" then
         local label = console_join_params(params, arg_start)
         runtime_state.last_mark = label ~= "" and label or "mark"
@@ -4671,6 +4814,8 @@ local function handle_console_command(full_command, params, output_device)
         console_event("config", { result = "printed" })
     elseif command == "safe" or command == "safety" then
         console_safe(output_device)
+    elseif command == "reset" or command == "clear" then
+        console_trigger_reset(output_device, "console-reset")
     elseif command == "hunt" or command == "arm" or command == "watch" or command == "treasure" then
         console_treasure_hunt(output_device, console_param(params, arg_start))
     elseif command == "piastre" or command == "piastres" then
@@ -4718,6 +4863,8 @@ local dashboard_allowed_commands = {
     wallet = true,
     trigger = true,
     triggers = true,
+    reset = true,
+    clear = true,
     helm = true,
     helmet = true,
     head = true,
@@ -4757,6 +4904,8 @@ local dashboard_commands_with_args = {
     session = true,
     mark = true,
     hunt = true,
+    trigger = true,
+    triggers = true,
 }
 
 local function dashboard_safe_file_name(value, fallback)
@@ -4985,7 +5134,7 @@ local function start_dashboard_bridge()
     log_info("dashboard-bridge watching command_file=" .. runtime_state.dashboard_command_file
         .. " ack_file=" .. runtime_state.dashboard_ack_file
         .. " poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS)
-        .. " allowed=help,ping,cockpit,goals,research,currency,triggers,helm,helmet,hunt,piastre,guinea,stop,paint,equipment,panel,effects,classes,route,session,mark,handoff,status,config,safe")
+        .. " allowed=help,ping,cockpit,goals,research,currency,triggers,reset,helm,helmet,hunt,piastre,guinea,stop,paint,equipment,panel,effects,classes,route,session,mark,handoff,status,config,safe")
     schedule_dashboard_bridge_poll(config.DASHBOARD_COMMAND_POLL_MS)
 end
 
@@ -5074,4 +5223,36 @@ RegisterKeyBind(console_goals_key, function()
     end)
 end)
 
-    log_info("loaded " .. MOD_VERSION .. " key=" .. tostring(config.SCAN_KEY) .. " equipment_status_key=" .. tostring(config.STATUS_SCAN_KEY) .. " equipment_ui_key=" .. tostring(config.EQUIPMENT_UI_SCAN_KEY) .. " status_effect_ui_key=" .. tostring(config.STATUS_EFFECT_UI_KEY) .. " equipment_class_key=" .. tostring(config.STATUS_CLASS_HUNT_KEY) .. " console_status_key=" .. tostring(config.CONSOLE_STATUS_KEY) .. " console_goals_key=" .. tostring(config.CONSOLE_GOALS_KEY) .. " console_command=" .. tostring(config.CONSOLE_COMMAND) .. " dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status) .. " dashboard_poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS) .. " treasure_hunt_ticks=" .. tostring(config.TREASURE_HUNT_TICKS) .. " treasure_hunt_interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS) .. " startup_scan=false inventory_mutation=false focused_equipment=true head_trigger_candidate=true helmet_identity_scout=" .. tostring(config.ENABLE_HELMET_IDENTITY_SCOUT) .. " helmet_identity_disabled_after_crash=" .. tostring(not bool_enabled(config.ENABLE_HELMET_IDENTITY_SCOUT)) .. " helmet_identity_gated_for_paint=false trigger_target=" .. tostring(config.TRIGGER_TARGET_ID) .. " trigger_require_for_paint=" .. tostring(config.TRIGGER_REQUIRE_FOR_PAINT) .. " trigger_registry=true equipment_panel_widget_tree=true status_effect_ui=true status_row_field_scout=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT) .. " status_buff_widget_scout=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT) .. " struct_field_probe=" .. tostring(config.ENABLE_STATUS_STRUCT_PROBE) .. " console_interface=true display_paint=" .. tostring(config.ENABLE_DISPLAY_PAINT) .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT) .. " CurrencyLoreTooltipFramework=true currency_lore=" .. tostring(runtime_state.currency_lore_status) .. " currency_lore_themes=" .. tostring(runtime_state.currency_lore_loaded_themes) .. " activeThemeIds=" .. tostring(runtime_state.currency_lore_active_themes ~= "" and runtime_state.currency_lore_active_themes or "<none>") .. " drowned_market_integration=" .. tostring(currency_lore_config.settings.enableDrownedMerchantIntegration) .. " file_log=" .. tostring(config.ENABLE_FILE_LOG))
+log_info("loaded " .. MOD_VERSION
+    .. " key=" .. tostring(config.SCAN_KEY)
+    .. " equipment_status_key=" .. tostring(config.STATUS_SCAN_KEY)
+    .. " equipment_ui_key=" .. tostring(config.EQUIPMENT_UI_SCAN_KEY)
+    .. " status_effect_ui_key=" .. tostring(config.STATUS_EFFECT_UI_KEY)
+    .. " equipment_class_key=" .. tostring(config.STATUS_CLASS_HUNT_KEY)
+    .. " console_status_key=" .. tostring(config.CONSOLE_STATUS_KEY)
+    .. " console_goals_key=" .. tostring(config.CONSOLE_GOALS_KEY)
+    .. " console_command=" .. tostring(config.CONSOLE_COMMAND)
+    .. " dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status)
+    .. " dashboard_poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS)
+    .. " treasure_hunt_ticks=" .. tostring(config.TREASURE_HUNT_TICKS)
+    .. " treasure_hunt_interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS))
+log_info("loaded-safety startup_scan=false inventory_mutation=false focused_equipment=true"
+    .. " head_trigger_candidate=true"
+    .. " helmet_identity_scout=" .. tostring(config.ENABLE_HELMET_IDENTITY_SCOUT)
+    .. " helmet_identity_disabled_after_crash=" .. tostring(not bool_enabled(config.ENABLE_HELMET_IDENTITY_SCOUT))
+    .. " helmet_identity_gated_for_paint=false"
+    .. " trigger_target=" .. tostring(config.TRIGGER_TARGET_ID)
+    .. " trigger_require_for_paint=" .. tostring(config.TRIGGER_REQUIRE_FOR_PAINT)
+    .. " trigger_observation_ttl_seconds=" .. tostring(config.TRIGGER_OBSERVATION_TTL_SECONDS)
+    .. " trigger_registry=true")
+log_info("loaded-ui equipment_panel_widget_tree=true status_effect_ui=true"
+    .. " status_row_field_scout=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT)
+    .. " status_buff_widget_scout=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT)
+    .. " struct_field_probe=" .. tostring(config.ENABLE_STATUS_STRUCT_PROBE)
+    .. " console_interface=true display_paint=" .. tostring(config.ENABLE_DISPLAY_PAINT)
+    .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT)
+    .. " CurrencyLoreTooltipFramework=true currency_lore=" .. tostring(runtime_state.currency_lore_status)
+    .. " currency_lore_themes=" .. tostring(runtime_state.currency_lore_loaded_themes)
+    .. " activeThemeIds=" .. tostring(runtime_state.currency_lore_active_themes ~= "" and runtime_state.currency_lore_active_themes or "<none>")
+    .. " drowned_market_integration=" .. tostring(currency_lore_config.settings.enableDrownedMerchantIntegration)
+    .. " file_log=" .. tostring(config.ENABLE_FILE_LOG))

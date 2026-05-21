@@ -1,11 +1,11 @@
 # Pirate Treasure Delusion - UI/text scout config
 #
-# v0.58 keeps the v0.56 stop-after-first-paint tooltip route, accepts a
+# v0.59 keeps the v0.56 stop-after-first-paint tooltip route, accepts a
 # connected-mod direct lore line from CurrencyLoreMarketState.txt, and disables the
 # v0.57 direct helmet identity scout after `ptd helm` crashed Windrose while
 # walking the live Equipment object. The proven status/effect paint gate remains
-# active; direct helmet-only work moves back to static/UI evidence until a safer
-# route exists. The row-field scout, buff-widget scout, and ST_CharacterBuff
+# active but expires after 60 seconds; direct helmet-only work moves back to
+# static/UI evidence until a safer route exists. The row-field scout, buff-widget scout, and ST_CharacterBuff
 # struct probe stay disabled by default after a crash dump proved the struct
 # probe can take down Windrose. The in-game console remains a repeatable evidence
 # workflow with session labels, markers, loaded-mod goals, a test cockpit
@@ -226,9 +226,11 @@ MAX_STATUS_EFFECT_ROWS=16
 # Conquistador/Bulwark Character Info status row by default. The v0.57 direct
 # helmet identity property scout crashed after entering `ptd helm`, so v0.57.1
 # keeps that command disabled unless a future lab build deliberately reenables a
-# safer route.
+# safer route. Status/effect observations expire after 60 seconds so stale
+# trigger evidence cannot keep paint allowed forever.
 TRIGGER_TARGET_ID=conquistador_helmet
 TRIGGER_REQUIRE_FOR_PAINT=true
+TRIGGER_OBSERVATION_TTL_SECONDS=60
 TRIGGER_STATUS_NAME_FILTER=conquistador,bulwark
 TRIGGER_STATUS_DESCRIPTION_FILTER=damage resistance,bulwark
 ENABLE_HELMET_IDENTITY_SCOUT=false

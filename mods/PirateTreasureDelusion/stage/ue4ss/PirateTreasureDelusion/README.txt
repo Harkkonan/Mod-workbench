@@ -1,7 +1,7 @@
 Pirate Treasure Delusion
 
 Current build:
-v0.58-connected-lore-state
+v0.59-trigger-lifecycle
 
 Purpose:
 This is a tiny, separate UE4SS mod for finding whether Windrose exposes
@@ -38,7 +38,8 @@ Fantasy:
 The pirate does not understand money as accounting. Gold and silver are simply
 treasure. Visible treasure counts can show a lore message without changing the
 real amount, but only after the proven Conquistador's Helmet status route has
-been observed by the shallow Character Info effects scan.
+been observed by the shallow Character Info effects scan. That observation
+expires after 60 seconds unless it is deliberately refreshed.
 
 Current hotkeys:
 F4 - After `ptd effects` observes the Conquistador trigger, hover Piastre or
@@ -70,8 +71,9 @@ ptd help
 Current smoke-test commands:
 ptd ping      - prove the console path is alive and log a command event
 ptd cockpit   - show loaded state, safety, evidence, and next commands
-ptd session X - label this test run in log markers
-ptd triggers  - show trigger targets, paint gate state, and last status signal
+ptd session X - label this test run; add reset to clear trigger evidence
+ptd reset     - clear volatile trigger evidence; paint blocks until refreshed
+ptd triggers  - show trigger targets, freshness, paint gate, and last status signal
 ptd helm      - disabled after the v0.57 crash; logs disabled-after-crash only
 ptd effects   - manual trigger prep; safe shallow Character Info effects scout
 ptd piastre   - current low-impact Piastre tooltip watch; stops after first paint
@@ -104,21 +106,29 @@ walk is disabled after a crash. It does not read helmet fields and does not
 change paint gating.
 
 Next prepared route:
-After a fresh restart, wear only the Conquistador helmet if practical and do not
-run `ptd effects`. Run:
+Verify v0.59 trigger lifecycle before adding worn-item or consumable triggers.
+Run:
 
 ptd ping
 ptd cockpit
-ptd session ptd_v058_helmet_only_blocked_no_effects
+ptd session ptd_v059_trigger_lifecycle reset
 ptd triggers
-ptd helm
 hover Piastre
 ptd piastre
+open Character Info only for the allowed route
+ptd effects
+ptd triggers
+wait more than 60 seconds
+ptd triggers
+hover Piastre
+ptd piastre
+ptd reset
 ptd handoff
 
-Expected result: `ptd helm` logs disabled-after-crash only, the paint gate stays
-blocked with reason=trigger-not-observed, `ptd piastre` logs
-blocked-trigger-gate, display_paints=0, icon_paints=0, and no_inventory_writes=true.
+Expected result: the reset gate blocks paint, the allowed observation reports
+fresh with expires_in near 60, the same observation becomes stale after 60
+seconds, and stale paint blocks with reason=trigger-stale. `ptd helm` stays
+disabled-after-crash if run separately; it is not part of the trigger gate.
 
 Long inventory/equipment screen observation:
 If you stay in inventory/equipment for a long time, then return to normal play,
@@ -146,10 +156,15 @@ What v0.20 keeps from v0.13:
 9. Optionally prints a tiny property-name catalog only if explicitly enabled in
    Scripts\config.txt.
 
-What v0.58 includes:
-1. Connected mods can provide message= or directMessage= through
+What v0.59 includes:
+1. Trigger observations expire after 60 seconds. `ptd reset` and
+   `ptd trigger reset` clear volatile trigger evidence, and
+   `ptd session <label> reset` starts a labeled test with a clean gate.
+2. `ptd cockpit`, `ptd triggers`, `ptd status`, and `ptd handoff` report
+   trigger freshness, age_seconds, expires_in, and ttl_seconds.
+3. Connected mods can provide message= or directMessage= through
    CurrencyLoreMarketState.txt for display-only currency tooltip lore.
-2. F5 is now a marker-only read-only equipment check after v0.20 froze during
+4. F5 is now a marker-only read-only equipment check after v0.20 froze during
    deep equipment probing.
 3. It follows the local player to R5PlayerEquipment and prints only short
    controller, pawn, equipment, and array summary markers.
@@ -224,7 +239,7 @@ What v0.58 includes:
     static tooltip, currency, equipment, and status UI targets to the console
     and log as `console-research` markers.
 35. The Workbench dashboard command list now puts the current
-    `ptd_v058_helmet_only_blocked_no_effects` route first and keeps older scout
+    `ptd_v059_trigger_lifecycle` route first and keeps older scout
     commands as lab-only compatibility choices.
 36. `ptd hunt` arms a short safe treasure watch that repeats the same guarded
     display-paint scan while you hover Piastre or Guinea.
@@ -282,7 +297,7 @@ What v0.58 includes:
     Workbench dropdown point at the current low-impact smoke path first.
 54. v0.57 attempted `ptd helm`, a read-only direct helmet identity scout, but
     the live equipment property walk crashed Windrose immediately after reaching
-    R5PlayerEquipment. v0.57.1 and v0.58 keep `ptd helm` as a
+    R5PlayerEquipment. v0.57.1 through v0.59 keep `ptd helm` as a
     disabled-after-crash marker only. Helmet-only trigger work must move to
     static, UI-only, or save/editor evidence before any future promotion.
 

@@ -2,7 +2,7 @@
 
 Pirate Treasure Delusion is a UE4SS Lua runtime tool for Windrose.
 
-Current workbench build: `v0.58-connected-lore-state`
+Current workbench build: `v0.59-trigger-lifecycle`
 
 ## Purpose
 
@@ -41,6 +41,13 @@ and stop-after-first-paint behavior. The first intended provider is Every ship
 is a Whale!, which can write `Every ship is a whale until sunrise.` through
 `whale lore`.
 
+`v0.59` adds trigger lifecycle safety before new trigger types. Status/effect
+observations expire after `60` seconds, `ptd reset` / `ptd trigger reset` clear
+volatile trigger evidence without restarting Windrose, and `ptd cockpit` /
+`ptd triggers` now report whether the trigger is fresh or stale with
+`age_seconds` and `expires_in`. `ptd session <label> reset` labels a run and
+starts from a clean trigger gate.
+
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
 still a backlog item until it is found in exported item data.
@@ -76,8 +83,9 @@ Current smoke-test commands:
 
 - `ptd ping`: prove the console path is alive and log a stable command event.
 - `ptd cockpit`: show loaded state, safety posture, evidence already captured, and the next best commands.
-- `ptd session <short-test-name>`: label the current test run in log markers.
-- `ptd triggers`: show the trigger registry, paint gate state, and last observed Character Info status signal.
+- `ptd session <short-test-name>`: label the current test run in log markers; add `reset` to clear volatile trigger evidence.
+- `ptd reset`: clear volatile trigger evidence; paint stays blocked until a fresh observation.
+- `ptd triggers`: show the trigger registry, trigger freshness, paint gate state, and last observed Character Info status signal.
 - `ptd helm`: disabled after the v0.57 crash; logs a `disabled-after-crash` marker only.
 - `ptd effects`: manual trigger prep; safe shallow Character Info effects scout. Use once when trigger evidence needs refreshing.
 - `ptd piastre`: current low-impact Piastre tooltip watch. It should stop after the first successful tooltip paint.
@@ -107,7 +115,7 @@ Lab-only or legacy-compatible commands:
 
 The PTD command bridge can execute allowlisted commands once a Workbench bridge
 profile queues them. The current in-game PTD bridge allowlist accepts `ping`,
-`status`, `cockpit`, `goals`, `research`, `currency`, `triggers`, `helm`,
+`status`, `cockpit`, `goals`, `research`, `currency`, `triggers`, `reset`, `helm`,
 `helmet`, `hunt`, `piastre`, `guinea`, `stop`, `paint`, `equipment`, `panel`,
 `effects`, `classes`, `route`, `session`, `mark`, `handoff`, `config`, and
 `safe`. The shared Workbench dashboard command list keeps the current safe
@@ -125,34 +133,25 @@ Bridge profile summary:
 - Current watched smoke actions: `ptd effects` when refreshing trigger evidence, then `ptd piastre` or `ptd guinea` while the matching tooltip is open.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and F4/F5/F6/F7 scout equivalents when you are actively watching the game. F8/`ptd classes` is deep diagnostic only.
 
-Current testing focus: run a fresh v0.58 helmet-only blocked pass without
-`ptd effects`. This verifies that a single Conquistador helmet does not
-accidentally open the current status/effect paint gate and that the retired
-`ptd helm` command remains a disabled-after-crash marker only. Do not rerun the
-direct equipment property scout for evidence. If the Whale direct lore state is
-present, PTD should still refuse to paint while the trigger gate is blocked.
-Use the console as the main control surface, label the run with
-`ptd session ptd_v058_helmet_only_blocked_no_effects`, use `ptd triggers` to
-review the gate state, run `ptd helm` only for the disabled marker, hover
-Piastre, and run `ptd piastre`. Use `ptd effects` only in a separate allowed
-status/effect route, because it can visibly stall the UI. End with
-`ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
+Current testing focus: verify v0.59 trigger lifecycle behavior before adding a
+new worn-item or consumable trigger. A fresh or reset gate should block paint;
+an allowed status/effect observation should become stale after 60 seconds; and
+`ptd helm` should remain a disabled-after-crash marker only. Use `ptd effects`
+only in a separate deliberate allowed route, because it can visibly stall the
+UI. End with `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
 
 ## Test Flow
 
 1. Confirm the current staged build is installed and restart Windrose.
 2. Start the optional CPU/memory watcher if this is a gameplay-impact pass:
-   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v058_helmet_only_blocked_no_effects -DurationSeconds 360`.
+   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v059_trigger_lifecycle -DurationSeconds 360`.
 3. Run `ptd ping`, then `ptd cockpit`.
-4. Run `ptd session ptd_v058_helmet_only_blocked_no_effects`.
-5. Run `ptd triggers` to confirm the fresh gate state.
-6. Run `ptd helm` and confirm it is still disabled after the v0.57 crash.
-7. Hover Piastre and run `ptd piastre`.
-8. Run `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
-
-Do not run `ptd effects` in this blocked pass. That command refreshes the
-proven status/effect route, can cause a visible UI stall, and would change what
-this helmet-only boundary test is measuring.
+4. Run `ptd session ptd_v059_trigger_lifecycle reset`.
+5. Run `ptd triggers` and confirm freshness is `missing` and the paint gate is blocked.
+6. Hover Piastre and run `ptd piastre`; expected result is `blocked-trigger-gate`.
+7. For the allowed route only, open Character Info, run `ptd effects`, then `ptd triggers`; freshness should be `fresh` with `expires_in` near 60.
+8. Wait more than 60 seconds, run `ptd triggers`, hover Piastre, and run `ptd piastre`; expected result is blocked with `reason=trigger-stale`.
+9. Run `ptd reset`, `ptd triggers`, and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
 
 Current evidence gate:
 
@@ -200,6 +199,9 @@ Current evidence gate:
 - v0.58 implementation note: connected-mod direct lore state is display-only.
   Whale or Drowned Merchant can provide a message, but PTD still owns the
   tooltip paint, trigger gate, and no-inventory-write posture.
+- v0.59 implementation note: the status/effect trigger is volatile. A positive
+  observation expires after 60 seconds, `ptd reset` clears it immediately, and
+  stale observations block paint with `reason=trigger-stale`.
 - v0.58 test note: the connected Whale direct-message bridge is now
   runtime-confirmed. Whale v011 wrote `CurrencyLoreMarketState.txt`; PTD used
   `pool=direct-market-state` to paint the Piastre tooltip with
@@ -223,10 +225,10 @@ Current evidence gate:
   `pool=direct-market-state`. A windowed-mode Alt+Tab left the live tooltip
   visually attached to the mouse until `Esc` refreshed the Windrose UI; record
   this as a stale-hover/window-focus observation, not as item persistence.
-- Next prepared pass: `ptd_v058_helmet_only_blocked_no_effects` should run
-  after a fresh restart with only the Conquistador helmet equipped if practical.
-  It should not run `ptd effects`; `ptd helm` should log
-  `disabled-after-crash`, and `ptd piastre` should stay blocked with
+- Next prepared pass: `ptd_v059_trigger_lifecycle` should prove reset, fresh,
+  stale, and blocked gate behavior before new worn-item or consumable triggers
+  are added. `ptd helm` should still log `disabled-after-crash` if checked
+  separately, and stale `ptd piastre` should stay blocked with
   `display_paints=0`.
 
 Published performance evidence to keep with PTD:
