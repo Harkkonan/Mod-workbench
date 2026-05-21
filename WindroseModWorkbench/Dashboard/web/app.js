@@ -1273,6 +1273,25 @@ async function prepareGameplayTest() {
   return data;
 }
 
+function sessionReviewBody({ finalize = false } = {}) {
+  return {
+    tester: "Brian",
+    goal: $("session-goal")?.value.trim() || "",
+    world: $("session-world")?.value.trim() || "",
+    result: $("session-result")?.value || "pending",
+    confidenceAfter: $("session-confidence-after")?.value || "candidate",
+    decision: $("session-decision")?.value || "continue",
+    expectedBehavior: $("session-expected")?.value.trim() || "",
+    expectedEvidence: $("session-markers")?.value.trim() || "",
+    observedBehavior: $("session-observed")?.value.trim() || "",
+    proofClaim: $("session-proof")?.value.trim() || "",
+    proofLimitations: $("session-limits")?.value.trim() || "",
+    importantMarkers: $("session-markers")?.value.trim() || "",
+    nextAction: $("session-next-action")?.value.trim() || "",
+    mirrorToModSessions: finalize && Boolean($("session-mirror-summary")?.checked)
+  };
+}
+
 function renderGameplaySession(data) {
   state.gameplaySession = data;
   if (data.testPrep) renderGameplayTestPrep(data.testPrep);
@@ -1282,6 +1301,8 @@ function renderGameplaySession(data) {
   summary.innerHTML = "";
   const fields = [
     ["Session", data.sessionId || ""],
+    ["Result", data.review?.result || ""],
+    ["Confidence", data.review?.confidenceAfter || ""],
     ["Profile", data.profile ? `${data.profile.displayName} (${data.profile.prefix})` : ""],
     ["Access", data.profile?.dashboardBridgeEnabled === false ? "console-only local lab"
       : data.accessMode?.mode === "lan-mobile" ? "desktop dashboard plus paired mobile subset"
@@ -1291,6 +1312,8 @@ function renderGameplaySession(data) {
     ["Log lines", data.logSummary?.totalLines ?? 0],
     ["Stale runtime files", data.runtimeInstallMatchCounts?.stale ?? 0],
     ["Runtime warnings", data.runtimeInstallMatchCounts?.warnings ?? 0],
+    ["Summary", data.summaryPath || ""],
+    ["Mod summary", data.mirroredSummaryPath || ""],
     ["Folder", data.path || ""]
   ];
   for (const [key, value] of fields) {
@@ -1303,6 +1326,11 @@ function renderGameplaySession(data) {
   output.textContent = [
     data.queueError ? `Queue issue: ${data.queueError}` : "",
     data.commandError ? `Command note: ${data.commandError}` : "",
+    data.review?.proofClaim ? `What this proves: ${data.review.proofClaim}` : "",
+    data.review?.observedBehavior ? `Observed: ${data.review.observedBehavior}` : "",
+    data.summaryPath ? `Summary: ${data.summaryPath}` : "",
+    data.mirroredSummaryPath ? `Mod evidence summary: ${data.mirroredSummaryPath}` : "",
+    "",
     data.profile?.dashboardBridgeEnabled === false ? "Console command ladder:" : "Bridge command ladder:",
     ...(data.commandPlan || []).map((command) => `  ${command}`),
     "",
@@ -1320,10 +1348,19 @@ function renderGameplaySession(data) {
 
 async function startGameplaySession() {
   const command = $("debug-test-command")?.value.trim() || "";
-  const data = await api("/api/gameplay/session", { method: "POST", body: JSON.stringify({ command }) });
+  const data = await api("/api/gameplay/session", { method: "POST", body: JSON.stringify({ command, ...sessionReviewBody({ finalize: false }) }) });
   renderGameplaySession(data);
   await Promise.allSettled([loadConsoleBridge(), loadDebugArtifacts(), loadRuntimeInstallMatch(), loadUe4ssSafety(), loadProfileMarkerCheck()]);
   toast("Gameplay test session created.");
+}
+
+async function finalizeGameplaySession() {
+  const path = state.gameplaySession?.path || "";
+  const data = await api("/api/gameplay/session/finalize", { method: "POST", body: JSON.stringify({ path, ...sessionReviewBody({ finalize: true }) }) });
+  renderGameplaySession(data);
+  await Promise.allSettled([loadDebugArtifacts()]);
+  toast(data.mirroredSummaryPath ? "Session summary finalized and mirrored." : "Session summary finalized.");
+  return data;
 }
 
 async function queueBridgeSmoke() {
@@ -1574,6 +1611,7 @@ function wireEvents() {
   $("check-profile-markers").addEventListener("click", () => loadProfileMarkerCheck().then((data) => toast(data.ready ? "Profile marker check is clean." : "Profile marker check needs attention.")).catch((e) => toast(e.message)));
   $("run-ue4ss-safety").addEventListener("click", () => loadUe4ssSafety().then((data) => toast(data.healthy ? "Runtime safety check passed." : "Runtime safety check needs attention.")).catch((e) => toast(e.message)));
   $("start-gameplay-session").addEventListener("click", () => startGameplaySession().catch((e) => toast(e.message)));
+  $("finalize-gameplay-session").addEventListener("click", () => finalizeGameplaySession().catch((e) => toast(e.message)));
   $("queue-bridge-smoke").addEventListener("click", () => queueBridgeSmoke().catch((e) => toast(e.message)));
   $("load-log-helper").addEventListener("click", () => loadLogHelper().catch((e) => toast(e.message)));
   $("console-bridge-custom").addEventListener("keydown", (event) => {

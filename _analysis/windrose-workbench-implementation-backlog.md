@@ -47,7 +47,7 @@ Status: first conflict-detection slice implemented on the Mods page and `/api/mo
 - Save Companion captures when available.
 - Record pass/fail/inconclusive/crash.
 
-Status: install actions now generate a basic session folder with `session.json`, `installed-files.json`, and `summary.md`. Full test-session flow is still pending.
+Status: full first-pass session summary generation is implemented. Install actions now generate polished install-only summaries with `session.json`, `installed-files.json`, `installed-mods.json`, `installed-paks.json`, backup notes, hashes/sizes, and a clear statement that install evidence is not gameplay proof. Gameplay sessions now capture a local evidence folder with log, crash metadata, runtime install match, runtime safety, profile marker, installed mod/pak, conflict, and command-ladder artifacts; the Debug page has a Session Proof form for goal, expected/observed behavior, result, confidence, decision, proof claim, markers, limits, and next action. Finalizing a gameplay session rewrites a readable `summary.md` and can mirror only that sanitized summary into the owning mod's `sessions/` folder so the Release Gate can count it without committing raw logs or local captures. Remaining work: copy structured Companion captures when that surface produces durable event/map files, and add a convenience picker for reopening older session folders.
 
 ## Priority 5: Profile-Owned Log Markers
 

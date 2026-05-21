@@ -1697,16 +1697,166 @@ function manifestRuntimeModNames(manifest) {
   return [...names].sort((a, b) => a.localeCompare(b));
 }
 
-function createInstallSession(settings, details, result) {
+function sessionRoot(settings) {
   const root = settings.SessionsRoot || path.join(projectDir, "_analysis", "WindroseModWorkbench", "sessions");
   assertInside(projectDir, root);
+  return root;
+}
+
+function splitSessionLines(value) {
+  if (!value) return [];
+  if (Array.isArray(value)) return value.flatMap(splitSessionLines);
+  return String(value)
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function sessionText(value, fallback = "not recorded") {
+  const textValue = Array.isArray(value) ? splitSessionLines(value).join("; ") : String(value || "").trim();
+  return textValue || fallback;
+}
+
+function markdownBullets(items, empty = "- not recorded") {
+  const lines = splitSessionLines(items);
+  return lines.length ? lines.map((line) => `- ${line}`) : [empty];
+}
+
+function markdownCode(lines, empty = "not recorded") {
+  const values = splitSessionLines(lines);
+  return ["```text", ...(values.length ? values : [empty]), "```"];
+}
+
+function sessionReviewInput(body = {}, profile = null) {
+  const allowedResults = new Set(["pending", "pass", "fail", "inconclusive", "crash-unsafe"]);
+  const allowedConfidence = new Set(["candidate", "linked", "runtime-confirmed", "mod-proven"]);
+  const result = String(body.result || "pending").trim().toLowerCase();
+  const confidenceBefore = String(body.confidenceBefore || profile?.confidence || "").trim();
+  const confidenceAfter = String(body.confidenceAfter || confidenceBefore || "candidate").trim();
+  return {
+    tester: sessionText(body.tester || "Brian"),
+    goal: sessionText(body.goal || body.testGoal || "", ""),
+    requestUnderstood: sessionText(body.requestUnderstood || "", ""),
+    gameplayPurpose: sessionText(body.gameplayPurpose || "", ""),
+    assumptions: splitSessionLines(body.assumptions),
+    confidenceBefore: allowedConfidence.has(confidenceBefore) ? confidenceBefore : (confidenceBefore || "candidate"),
+    confidenceAfter: allowedConfidence.has(confidenceAfter) ? confidenceAfter : (confidenceAfter || "candidate"),
+    result: allowedResults.has(result) ? result : "pending",
+    decision: sessionText(body.decision || "continue", "continue"),
+    mode: sessionText(body.mode || body.worldType || "", ""),
+    world: sessionText(body.world || "", ""),
+    location: sessionText(body.location || "", ""),
+    restartedBeforeTest: sessionText(body.restartedBeforeTest || "", ""),
+    restartReason: sessionText(body.restartReason || "", ""),
+    backupAvailable: sessionText(body.backupAvailable || "", ""),
+    steamCloudState: sessionText(body.steamCloudState || "unknown", "unknown"),
+    saveBackupPath: sessionText(body.saveBackupPath || "", ""),
+    expectedBehavior: sessionText(body.expectedBehavior || "", ""),
+    expectedEvidence: sessionText(body.expectedEvidence || "", ""),
+    observedBehavior: sessionText(body.observedBehavior || "", ""),
+    importantMarkers: splitSessionLines(body.importantMarkers),
+    unexpectedWarnings: splitSessionLines(body.unexpectedWarnings),
+    proofClaim: sessionText(body.proofClaim || "", ""),
+    proofLimitations: splitSessionLines(body.proofLimitations || body.doesNotProve),
+    knownRisks: splitSessionLines(body.knownRisks),
+    nextAction: sessionText(body.nextAction || "", ""),
+    openQuestions: splitSessionLines(body.openQuestions),
+    mirrorToModSessions: body.mirrorToModSessions === true
+  };
+}
+
+function resultLabel(result) {
+  return {
+    pending: "pending",
+    pass: "pass",
+    fail: "fail",
+    inconclusive: "inconclusive",
+    "crash-unsafe": "crash/unsafe"
+  }[result] || result || "pending";
+}
+
+function manifestSummaryFromPath(manifestPath) {
+  const manifest = readJsonIfExists(manifestPath) || {};
+  return {
+    id: manifest.id || "",
+    displayName: manifest.displayName || "",
+    version: manifest.version || "",
+    releaseChannel: manifest.releaseChannel || "",
+    confidence: manifest.confidence || "",
+    gameVersionTested: manifest.gameVersionTested || "",
+    installTargets: manifest.installTargets || [],
+    serverSupport: manifest.serverSupport || "",
+    requiresAllPlayers: manifest.requiresAllPlayers || ""
+  };
+}
+
+function writeJsonArtifact(folder, fileName, value) {
+  const target = path.join(folder, fileName);
+  fs.writeFileSync(target, JSON.stringify(value, null, 2), "utf8");
+  return target;
+}
+
+function installSessionSummaryMarkdown(session, installedMods, installedPakFiles) {
+  const copied = session.result?.copied || session.result?.installed || [];
+  const enabled = session.result?.enabledRuntimeMods || [];
+  const backup = session.backup;
+  return [
+    `# ${session.sessionId}`,
+    "",
+    "Result: install-session",
+    "",
+    "## What This Proves",
+    "",
+    "- The Workbench copied or installed the listed files during this local install action.",
+    "- The installed-file snapshot records sizes and SHA-256 hashes where available.",
+    "- This is install safety evidence only. It does not prove in-game behavior.",
+    "",
+    "## Session Identity",
+    "",
+    `Mod ID: ${session.mod.id || "unknown"}`,
+    `Mod: ${session.mod.displayName || "unknown"}`,
+    `Version: ${session.mod.version || "unknown"}`,
+    `Release channel: ${session.mod.releaseChannel || "unknown"}`,
+    `Confidence before test: ${session.mod.confidence || "unknown"}`,
+    `Manifest: ${session.manifestPath || "none"}`,
+    `Created UTC: ${session.createdUtc}`,
+    "",
+    "## Install Result",
+    "",
+    `Action: ${session.action}`,
+    `Backup path: ${backup?.path || "none"}`,
+    `Enabled runtime mods: ${enabled.length ? enabled.join(", ") : "none"}`,
+    "",
+    "## Installed Files",
+    "",
+    ...markdownCode(copied.map((item) => `${item.role || item.name || "file"} | ${item.to || item.targetPath || item.path || ""} | ${item.sizeBytes ?? item.length ?? ""} bytes | ${item.sha256 || ""}`), "No copied files recorded."),
+    "",
+    "## Installed Runtime Snapshot",
+    "",
+    ...markdownCode((installedMods || []).map((mod) => `${mod.name} | enabled=${mod.modsTxt === "1" || mod.enabledTxt === "1"} | version=${mod.version || "unknown"}`), "No runtime mods were found."),
+    "",
+    "## Installed Pak Snapshot",
+    "",
+    ...markdownCode((installedPakFiles || []).map((pak) => `${pak.name} | family=${pak.family} | bytes=${pak.length}`), "No pak files were found in ~mods."),
+    "",
+    "## Release Gate Note",
+    "",
+    "A gameplay test session is still required before this mod can be called working, stable, or behavior-proven."
+  ].join("\n");
+}
+
+function createInstallSession(settings, details, result, options = {}) {
+  const root = sessionRoot(settings);
   const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
   const safeId = String(details.manifest?.id || details.name || "mod").replace(/[^A-Za-z0-9_.-]+/g, "_");
   const folder = path.join(root, `${stamp}_${safeId}_install`);
   assertInside(root, folder);
   fs.mkdirSync(folder, { recursive: true });
+  const installedMods = runtimeMods(settings.UE4SSModsPath);
+  const installedPakFiles = installedPaks(settings.PaksModsPath);
   const session = {
     sessionId: path.basename(folder),
+    path: folder,
     createdUtc: new Date().toISOString(),
     action: "install",
     mod: {
@@ -1718,28 +1868,14 @@ function createInstallSession(settings, details, result) {
       confidence: details.manifest?.confidence || ""
     },
     manifestPath: details.manifestPath || "",
+    backup: options.backup || null,
     result
   };
-  fs.writeFileSync(path.join(folder, "session.json"), JSON.stringify(session, null, 2), "utf8");
-  fs.writeFileSync(path.join(folder, "installed-files.json"), JSON.stringify(result.copied || result.installed || result, null, 2), "utf8");
-  const summary = [
-    `# ${session.sessionId}`,
-    "",
-    `Mod: ${session.mod.displayName}`,
-    `Version: ${session.mod.version}`,
-    `Type: ${session.mod.modType}`,
-    `Manifest: ${session.manifestPath || "none"}`,
-    "",
-    "## Result",
-    "",
-    "Installed through Windrose Mod Workbench.",
-    "",
-    "## Installed Files",
-    "",
-    "```text",
-    ...(result.copied || []).map((item) => `${item.role || "file"} | ${item.to} | ${item.sizeBytes} bytes | ${item.sha256}`),
-    "```"
-  ].join("\\n");
+  writeJsonArtifact(folder, "session.json", session);
+  writeJsonArtifact(folder, "installed-files.json", result.copied || result.installed || result);
+  writeJsonArtifact(folder, "installed-mods.json", installedMods);
+  writeJsonArtifact(folder, "installed-paks.json", installedPakFiles);
+  const summary = installSessionSummaryMarkdown(session, installedMods, installedPakFiles);
   fs.writeFileSync(path.join(folder, "summary.md"), summary, "utf8");
   writeStatus(`Created install session snapshot: ${folder}`);
   return folder;
@@ -4431,6 +4567,247 @@ function copyRuntimeLogArtifacts(settings, folder, profile) {
   return copied;
 }
 
+function readJsonArtifact(folder, fileName, fallback = null) {
+  return readJsonIfExists(path.join(folder, fileName)) ?? fallback;
+}
+
+function resolveSessionFolder(settings, value = "") {
+  const root = sessionRoot(settings);
+  const raw = String(value || settings.CurrentSessionPath || "").trim();
+  if (!raw) throw new Error("No gameplay session folder is selected.");
+  const candidate = path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(root, raw);
+  assertInside(root, candidate);
+  if (!fs.existsSync(candidate) || !fs.statSync(candidate).isDirectory()) throw new Error(`Gameplay session folder not found: ${candidate}`);
+  if (!fs.existsSync(path.join(candidate, "session.json"))) throw new Error(`Gameplay session is missing session.json: ${candidate}`);
+  return candidate;
+}
+
+function selectedSessionMarkerLines(logSummary, profile) {
+  const prefix = String(profile?.prefix || "").toLowerCase();
+  const runtime = String(profile?.runtimeModName || "").toLowerCase();
+  const lines = [
+    ...(logSummary?.recentBridgeLines || []),
+    ...(logSummary?.recentErrors || [])
+  ];
+  return [...new Set(lines)]
+    .filter((line) => {
+      const lower = String(line || "").toLowerCase();
+      return lower.includes(prefix) || lower.includes(runtime) || /error|warn|crash|fatal|exception/i.test(line);
+    })
+    .slice(-40);
+}
+
+function sessionProofClaim(review) {
+  if (review.proofClaim) return review.proofClaim;
+  if (review.result === "pass") return "The observed result matched the expected behavior recorded for this session.";
+  if (review.result === "fail") return "This session proves the tested path did not meet the expected behavior.";
+  if (review.result === "crash-unsafe") return "This session proves the tested path is unsafe or crash-prone in the tested conditions.";
+  if (review.result === "inconclusive") return "This session does not prove the intended behavior; evidence was incomplete or ambiguous.";
+  return "No proof claim yet. Finalize this summary after the in-game test and log review.";
+}
+
+function companionCaptureSummary(accessMode) {
+  if (accessMode?.mode === "lan-mobile") return "Mobile/LAN mode was available; this slice records bridge status but does not copy separate phone-side captures.";
+  return "No Companion/mobile capture was available for this desktop-only session.";
+}
+
+function gameplaySessionSummaryMarkdown(session, context, options = {}) {
+  const review = session.review || sessionReviewInput({}, session.profile || {});
+  const profile = session.profile || {};
+  const manifest = session.manifest || manifestSummaryFromPath(profile.manifestPath || "");
+  const sanitized = options.sanitized === true;
+  const testPrep = context.testPrep || session.testPrep || {};
+  const logSummary = context.logSummary || session.logSummary || {};
+  const conflictReport = context.conflictReport || session.conflictReport || {};
+  const crashDumps = context.crashDumps || session.crashDumps || [];
+  const installedMods = context.installedMods || session.installedMods || [];
+  const installedPaksSnapshot = context.installedPaks || session.installedPaks || [];
+  const markerLines = selectedSessionMarkerLines(logSummary, profile);
+  const conflictCounts = conflictReport.counts || {};
+  const result = resultLabel(review.result);
+  const truthGate = testPrep.truthGate || {};
+  const commandPlan = session.commandPlan || [];
+  const commandDescriptors = testPrep.commandDescriptors || [];
+  const commandLines = commandDescriptors.length
+    ? commandDescriptors.map((item) => `${item.consoleLine}${item.accessTier ? ` [${item.accessTier}]` : ""}${item.requiresConfirmation ? " [desktop-confirm]" : ""}${item.serverRiskBlocked ? " [blocked]" : ""}`)
+    : commandPlan;
+  return [
+    `# ${session.sessionId}`,
+    "",
+    `Result: ${result}`,
+    `Status: ${result}`,
+    `Confidence before test: ${review.confidenceBefore}`,
+    `Confidence after test: ${review.confidenceAfter}`,
+    `Decision: ${review.decision}`,
+    "",
+    "## What This Test Proves",
+    "",
+    sessionProofClaim(review),
+    "",
+    "## What This Test Does Not Prove",
+    "",
+    ...markdownBullets(review.proofLimitations, "- not recorded"),
+    "",
+    "## Session Identity",
+    "",
+    `Date: ${session.createdUtc}`,
+    `Tester: ${review.tester}`,
+    `Mod ID: ${manifest.id || "unknown"}`,
+    `Mod or tool under test: ${manifest.displayName || profile.displayName || profile.runtimeModName || "unknown"}`,
+    `Version: ${manifest.version || "unknown"}`,
+    `Runtime profile: ${profile.displayName || "unknown"} (${profile.prefix || "unknown"})`,
+    `Runtime mod folder: ${profile.runtimeModName || "unknown"}`,
+    `Release channel: ${manifest.releaseChannel || "unknown"}`,
+    `Goal: ${sessionText(review.goal)}`,
+    `Request understood as: ${sessionText(review.requestUnderstood)}`,
+    `Gameplay purpose: ${sessionText(review.gameplayPurpose)}`,
+    "",
+    "Assumptions to verify:",
+    "",
+    ...markdownBullets(review.assumptions),
+    "",
+    "## Environment",
+    "",
+    `Game version/build or test date: ${manifest.gameVersionTested || "not recorded"}`,
+    `Mode: ${sessionText(review.mode)}`,
+    `World/save: ${sessionText(review.world)}`,
+    `Location: ${sessionText(review.location)}`,
+    `Restarted before test: ${sessionText(review.restartedBeforeTest)}`,
+    `Restart/no-restart reason: ${sessionText(review.restartReason || session.restartAction)}`,
+    `Backup or rollback available: ${sessionText(review.backupAvailable)}`,
+    `Steam Cloud state: ${sessionText(review.steamCloudState)}`,
+    `Save/profile backup path: ${sessionText(review.saveBackupPath)}`,
+    `Access mode: ${session.accessMode?.mode || "unknown"} - ${session.accessMode?.allowedSurface || ""}`,
+    `Companion captures: ${companionCaptureSummary(session.accessMode)}`,
+    "",
+    "## Installed Mods Snapshot",
+    "",
+    ...markdownCode(installedMods.map((mod) => `${mod.name} | enabled=${mod.modsTxt === "1" || mod.enabledTxt === "1"} | version=${mod.version || "unknown"}`), "No runtime mods were found."),
+    "",
+    "Installed pak/IoStore files:",
+    "",
+    ...markdownCode(installedPaksSnapshot.map((pak) => `${pak.name} | family=${pak.family} | bytes=${pak.length}`), "No pak or IoStore files were found in ~mods."),
+    "",
+    "## Before-Test Truth Gate",
+    "",
+    `Verdict: ${truthGate.label || session.testPrepStatus || "not recorded"}`,
+    truthGate.summary || "",
+    "",
+    ...((truthGate.categories || []).flatMap((category) => [
+      `- ${category.status}: ${category.label} - ${category.message}`,
+      ...((category.details || []).slice(0, 4).map((detail) => `  - ${detail}`))
+    ])),
+    "",
+    "## Expected Result",
+    "",
+    sessionText(review.expectedBehavior),
+    "",
+    "Evidence that should prove it:",
+    "",
+    ...markdownBullets(review.expectedEvidence),
+    "",
+    "## Observed Result",
+    "",
+    sessionText(review.observedBehavior),
+    "",
+    "Important counts, values, or log markers:",
+    "",
+    ...markdownCode(review.importantMarkers.length ? review.importantMarkers : markerLines, "No important markers recorded yet."),
+    "",
+    "Unexpected warnings/errors/crashes:",
+    "",
+    ...markdownCode(review.unexpectedWarnings.length ? review.unexpectedWarnings : (logSummary.recentErrors || []), "No unexpected warnings/errors/crashes recorded."),
+    "",
+    `Newest crash dump/log timestamp checked: ${crashDumps[0]?.lastWriteTime || crashDumps[0]?.mtime || "none recorded"}`,
+    `Crash dump metadata records: ${crashDumps.length}`,
+    "",
+    "## Command And Handoff Coverage",
+    "",
+    profileUsesDashboardBridge(profile) ? "Bridge command ladder:" : "Console command ladder:",
+    "",
+    ...markdownCode(commandLines, "No command ladder recorded."),
+    "",
+    `Queued first marker: ${session.queued ? session.queued.consoleLine : "no"}`,
+    `Queue issue: ${session.queueError || "none"}`,
+    `Command note: ${session.commandError || "none"}`,
+    `Pending command cleared: ${testPrep.bridge?.pending ? "no" : "yes/none"}`,
+    `Ack status/result: ${testPrep.bridge?.ack?.status || "none"}`,
+    "",
+    "Expected log proof:",
+    "",
+    ...markdownBullets(testPrep.expectedLogMarkers || []),
+    "",
+    "## Evidence Files",
+    "",
+    `Raw/local session folder: ${sanitized ? "retained in ignored Workbench session area" : session.path}`,
+    `Sanitized mod summary: ${sanitized ? "this file" : session.mirroredSummaryPath || "not mirrored"}`,
+    `Copied artifacts: ${(session.copied || []).length}`,
+    `Normalized log lines: ${logSummary.totalLines ?? 0}`,
+    `Errors/warnings/crashes: ${logSummary.errorsWarningsCrashes ?? 0}`,
+    `Runtime stale comparisons: ${session.runtimeInstallMatchCounts?.stale ?? 0}`,
+    `Runtime install warnings: ${session.runtimeInstallMatchCounts?.warnings ?? 0}`,
+    `Profile marker errors/warnings: ${session.profileMarkerCounts?.errors ?? 0}/${session.profileMarkerCounts?.warnings ?? 0}`,
+    `Conflict blockers/cautions/info: ${conflictCounts.errors ?? 0}/${conflictCounts.warnings ?? 0}/${conflictCounts.info ?? 0}`,
+    "",
+    "## Known Risks",
+    "",
+    ...markdownBullets(review.knownRisks),
+    "",
+    "## Notes For Next Session",
+    "",
+    `Next action: ${sessionText(review.nextAction)}`,
+    "",
+    "Questions still open:",
+    "",
+    ...markdownBullets(review.openQuestions),
+    "",
+    "## Next Review Prompt",
+    "",
+    `Analyze this gameplay test session. Decide whether the result supports '${review.confidenceAfter}' confidence, whether the Release Gate evidence is sufficient, and whether the mod should continue, be revised and retested, retired, or promoted. Focus on the command ladder, before-test truth gate, runtime install match report, normalized UE4SS log, per-mod logs, safety report, profile marker check, conflict report, and crash dump metadata.`
+  ].filter((line) => line !== undefined && line !== null).join("\n").replace(/\n{3,}/g, "\n\n");
+}
+
+function loadGameplaySessionContext(folder, session) {
+  return {
+    bridgeStatus: readJsonArtifact(folder, "bridge-status.json", {}),
+    testPrep: readJsonArtifact(folder, "test-prep.json", session.testPrep || {}),
+    runtimeInstallMatch: readJsonArtifact(folder, "runtime-install-match.json", {}),
+    safety: readJsonArtifact(folder, "runtime-safety.json", {}),
+    profileMarkers: readJsonArtifact(folder, "profile-marker-check.json", {}),
+    crashDumps: readJsonArtifact(folder, "crash-dumps.json", session.crashDumps || []),
+    installedMods: readJsonArtifact(folder, "installed-mods.json", session.installedMods || []),
+    installedPaks: readJsonArtifact(folder, "installed-paks.json", session.installedPaks || []),
+    logSummary: readJsonArtifact(folder, "log-summary.json", session.logSummary || {}),
+    conflictReport: readJsonArtifact(folder, "conflict-report.json", session.conflictReport || {})
+  };
+}
+
+function mirrorSummaryToModSessions(profile, session, summary) {
+  const modRoot = manifestRootForProfile(profile);
+  if (!modRoot || !isInsideOrSame(path.join(projectDir, "mods"), modRoot)) return "";
+  const folder = path.join(modRoot, "sessions", session.sessionId);
+  assertInside(modRoot, folder);
+  fs.mkdirSync(folder, { recursive: true });
+  const target = path.join(folder, "summary.md");
+  fs.writeFileSync(target, summary, "utf8");
+  return target;
+}
+
+function writeGameplaySessionSummary(folder, session, context, options = {}) {
+  const summary = gameplaySessionSummaryMarkdown(session, context);
+  const localPath = path.join(folder, "summary.md");
+  fs.writeFileSync(localPath, summary, "utf8");
+  let mirroredSummaryPath = session.mirroredSummaryPath || "";
+  if (options.mirrorToModSessions) {
+    mirroredSummaryPath = mirrorSummaryToModSessions(session.profile || {}, session, gameplaySessionSummaryMarkdown(session, context, { sanitized: true }));
+    if (mirroredSummaryPath) {
+      session.mirroredSummaryPath = mirroredSummaryPath;
+      fs.writeFileSync(path.join(folder, "summary.md"), gameplaySessionSummaryMarkdown(session, context), "utf8");
+    }
+  }
+  return { localPath, mirroredSummaryPath };
+}
+
 function gameplayBridgeCommandPlan(settings, profile, sessionId, requestedCommand = "") {
   const sessionLabel = safeFileStem(sessionId.replace(/_gameplay$/i, ""), "gameplay_session").slice(0, 72);
   const commands = profileUsesDashboardBridge(profile)
@@ -4457,14 +4834,15 @@ function gameplayBridgeCommandPlan(settings, profile, sessionId, requestedComman
 
 function createGameplayTestSession(settings, body = {}) {
   const profile = bridgeProfileForCommand(settings, body.command || "");
-  const root = settings.SessionsRoot || path.join(projectDir, "_analysis", "WindroseModWorkbench", "sessions");
-  assertInside(projectDir, root);
+  const root = sessionRoot(settings);
   fs.mkdirSync(root, { recursive: true });
   const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
   const sessionId = `${stamp}_${safeFileStem(profile.id, "ue4ss")}_gameplay`;
   const folder = path.join(root, sessionId);
   assertInside(root, folder);
   fs.mkdirSync(folder, { recursive: true });
+  const manifest = manifestSummaryFromPath(profile.manifestPath || "");
+  const review = sessionReviewInput(body, profile);
 
   const planned = gameplayBridgeCommandPlan(settings, profile, sessionId, body.command || "");
   const commandPlan = planned.commands;
@@ -4499,6 +4877,9 @@ function createGameplayTestSession(settings, body = {}) {
   const testPrep = gameplayTestPrepReport(settings, body);
   const crashDumps = newestCrashDumps(settings);
   const installed = runtimeMods(settings.UE4SSModsPath);
+  const installedPakFiles = installedPaks(settings.PaksModsPath);
+  const manifestRoot = manifestRootForProfile(profile);
+  const conflictReport = manifestRoot ? workspaceConflictReport(manifestRoot, settings) : { ok: true, ready: true, counts: { errors: 0, warnings: 0, info: 0, total: 0 }, conflicts: [] };
   const session = {
     ok: true,
     sessionId,
@@ -4511,8 +4892,13 @@ function createGameplayTestSession(settings, body = {}) {
       prefix: profile.prefix,
       displayName: profile.displayName,
       runtimeModName: profile.runtimeModName,
-      manifestPath: profile.manifestPath || ""
+      dashboardBridgeEnabled: profileUsesDashboardBridge(profile),
+      manifestPath: profile.manifestPath || "",
+      releaseChannel: profile.releaseChannel || "",
+      confidence: profile.confidence || manifest.confidence || ""
     },
+    manifest,
+    review,
     queued,
     queueError,
     commandError: planned.commandError,
@@ -4527,55 +4913,56 @@ function createGameplayTestSession(settings, body = {}) {
     safetyCounts: safety.counts,
     profileMarkerCounts: profileMarkers.counts,
     installedMods: installed,
+    installedPaks: installedPakFiles,
+    conflictCounts: conflictReport.counts,
+    conflictReport,
     testPrep
   };
-  fs.writeFileSync(path.join(folder, "session.json"), JSON.stringify(session, null, 2), "utf8");
-  fs.writeFileSync(path.join(folder, "bridge-status.json"), JSON.stringify(bridgeStatus, null, 2), "utf8");
-  fs.writeFileSync(path.join(folder, "test-prep.json"), JSON.stringify(testPrep, null, 2), "utf8");
-  fs.writeFileSync(path.join(folder, "runtime-install-match.json"), JSON.stringify(runtimeInstallMatch, null, 2), "utf8");
-  fs.writeFileSync(path.join(folder, "runtime-safety.json"), JSON.stringify(safety, null, 2), "utf8");
-  fs.writeFileSync(path.join(folder, "profile-marker-check.json"), JSON.stringify(profileMarkers, null, 2), "utf8");
-  fs.writeFileSync(path.join(folder, "crash-dumps.json"), JSON.stringify(crashDumps, null, 2), "utf8");
-  fs.writeFileSync(path.join(folder, "installed-mods.json"), JSON.stringify(installed, null, 2), "utf8");
-  fs.writeFileSync(path.join(folder, "log-summary.json"), JSON.stringify(logSummary, null, 2), "utf8");
+  writeJsonArtifact(folder, "session.json", session);
+  writeJsonArtifact(folder, "bridge-status.json", bridgeStatus);
+  writeJsonArtifact(folder, "test-prep.json", testPrep);
+  writeJsonArtifact(folder, "runtime-install-match.json", runtimeInstallMatch);
+  writeJsonArtifact(folder, "runtime-safety.json", safety);
+  writeJsonArtifact(folder, "profile-marker-check.json", profileMarkers);
+  writeJsonArtifact(folder, "crash-dumps.json", crashDumps);
+  writeJsonArtifact(folder, "installed-mods.json", installed);
+  writeJsonArtifact(folder, "installed-paks.json", installedPakFiles);
+  writeJsonArtifact(folder, "log-summary.json", logSummary);
+  writeJsonArtifact(folder, "conflict-report.json", conflictReport);
   fs.writeFileSync(path.join(folder, "bridge-commands.txt"), `${commandPlan.join("\n")}\n`, "utf8");
-  const summary = [
-    `# ${sessionId}`,
-    "",
-    `Profile: ${profile.displayName} (${profile.prefix})`,
-    `Runtime mod: ${profile.runtimeModName}`,
-    `Access mode: ${session.accessMode.mode} - ${session.accessMode.allowedSurface}`,
-    `Queued first marker: ${queued ? queued.consoleLine : "no"}`,
-    queueError ? `Queue issue: ${queueError}` : "",
-    planned.commandError ? `Command note: ${planned.commandError}` : "",
-    "",
-    profileUsesDashboardBridge(profile) ? "## Bridge Command Ladder" : "## Console Command Ladder",
-    "",
-    "```text",
-    ...commandPlan,
-    "```",
-    "",
-    "## Evidence",
-    "",
-    `Copied artifacts: ${copied.length}`,
-    `Normalized log lines: ${logSummary.totalLines}`,
-    `Errors/warnings/crashes: ${logSummary.errorsWarningsCrashes}`,
-    `Crash dump metadata records: ${crashDumps.length}`,
-    `Before-test truth gate: ${testPrep.truthGate?.label || testPrep.status}`,
-    `Test prep status: ${testPrep.status}`,
-    `Test prep errors/warnings: ${testPrep.counts.errors}/${testPrep.counts.warnings}`,
-    `Restart note: ${testPrep.restart?.action || ""}`,
-    `Runtime install stale file comparisons: ${runtimeInstallMatch.counts.stale}`,
-    `Runtime install warnings: ${runtimeInstallMatch.counts.warnings}`,
-    `Profile marker errors/warnings: ${profileMarkers.counts.errors}/${profileMarkers.counts.warnings}`,
-    "",
-    "## Next Review Prompt",
-    "",
-    `Analyze this gameplay test session. Focus on the ${profileUsesDashboardBridge(profile) ? "bridge" : "console"} command ladder, before-test truth gate, runtime install match report, normalized UE4SS log, per-mod logs, safety report, profile marker check, and crash dump metadata.`
-  ].filter((line) => line !== "").join("\n");
-  fs.writeFileSync(path.join(folder, "summary.md"), summary, "utf8");
+  const context = loadGameplaySessionContext(folder, session);
+  const written = writeGameplaySessionSummary(folder, session, context, { mirrorToModSessions: false });
+  writeJsonArtifact(folder, "session.json", session);
+  saveSettings({ ...settings, CurrentSessionPath: folder });
+  settings.CurrentSessionPath = folder;
   writeStatus(`Created gameplay test session snapshot: ${folder}`);
+  session.summaryPath = written.localPath;
   return session;
+}
+
+function finalizeGameplayTestSession(settings, body = {}) {
+  const folder = resolveSessionFolder(settings, body.path || body.sessionPath || body.folder || "");
+  const session = readJsonArtifact(folder, "session.json", null);
+  if (!session || session.action !== "gameplay-test") throw new Error(`Not a gameplay test session: ${folder}`);
+  const profile = session.profile || {};
+  const existingReview = session.review || {};
+  const profileForReview = { ...profile, confidence: profile.confidence || session.manifest?.confidence || existingReview.confidenceBefore || "" };
+  const reviewBody = { ...existingReview, ...body };
+  const mergedReview = sessionReviewInput(reviewBody, profileForReview);
+  session.review = mergedReview;
+  session.finalizedUtc = new Date().toISOString();
+  const context = loadGameplaySessionContext(folder, session);
+  const written = writeGameplaySessionSummary(folder, session, context, { mirrorToModSessions: mergedReview.mirrorToModSessions });
+  session.summaryPath = written.localPath;
+  session.mirroredSummaryPath = written.mirroredSummaryPath || session.mirroredSummaryPath || "";
+  writeJsonArtifact(folder, "session.json", session);
+  writeStatus(`Finalized gameplay test session summary: ${written.localPath}${session.mirroredSummaryPath ? `; mirrored=${session.mirroredSummaryPath}` : ""}`);
+  return {
+    ...session,
+    summaryPath: written.localPath,
+    mirroredSummaryPath: session.mirroredSummaryPath || "",
+    summaryText: fs.readFileSync(written.localPath, "utf8")
+  };
 }
 
 function bridgeSmokeTest(settings, body = {}) {
@@ -5789,6 +6176,10 @@ async function handleApi(req, res, pathname) {
     const body = await readBody(req);
     return json(res, 200, createGameplayTestSession(settings, body));
   }
+  if (req.method === "POST" && pathname === "/api/gameplay/session/finalize") {
+    const body = await readBody(req);
+    return json(res, 200, finalizeGameplayTestSession(settings, body));
+  }
   if (req.method === "GET" && pathname === "/api/console/bridge") return json(res, 200, consoleBridgeStatus(settings));
   if (req.method === "POST" && pathname === "/api/console/bridge/smoke") {
     const body = await readBody(req);
@@ -5882,19 +6273,19 @@ async function handleApi(req, res, pathname) {
     const backup = body.backup === false ? null : createBackup(preview.backups, details.name);
     if (details.manifestSource === "package") {
       const installed = installManifestPackage(details, settings);
-      const sessionPath = createInstallSession(settings, details, installed);
+      const sessionPath = createInstallSession(settings, details, installed, { backup });
       writeStatus(`Dashboard installed manifest package '${details.manifest.id || details.name}'. Copied ${installed.copied.length} file(s). Enabled ${installed.enabledRuntimeMods.length} runtime mod(s).${backup ? ` Backup=${backup.path}` : ""}`);
       return json(res, 200, { ok: true, kind: details.kind, installed, copied: installed.copied, enabledRuntimeMods: installed.enabledRuntimeMods, backup, sessionPath, mods: runtimeMods(settings.UE4SSModsPath), paks: installedPaks(settings.PaksModsPath) });
     }
     if (details.kind === "UE4SS runtime mod" || details.kind === "ue4ss-lua" || details.kind === "ue4ss-cpp") {
       const installed = installRuntimeMod(details.root, settings.UE4SSModsPath);
-      const sessionPath = createInstallSession(settings, details, { installed: [installed], copied: [{ role: "runtime-folder", to: installed.targetPath, sizeBytes: 0, sha256: "" }] });
+      const sessionPath = createInstallSession(settings, details, { installed: [installed], copied: [{ role: "runtime-folder", to: installed.targetPath, sizeBytes: 0, sha256: "" }] }, { backup });
       writeStatus(`Dashboard installed runtime mod '${installed.name}'. Source=${installed.sourceVersion}; installed=${installed.installedVersion}; path=${installed.targetPath}${backup ? `; backup=${backup.path}` : ""}`);
       return json(res, 200, { ok: true, kind: details.kind, installed, backup, sessionPath, mods: runtimeMods(settings.UE4SSModsPath) });
     }
     if (details.kind === "Pak mod package" || details.kind === "pak-override" || details.kind === "pak-iostore") {
       const copied = installPakPackage(details.root, settings.PaksModsPath);
-      const sessionPath = createInstallSession(settings, details, { copied: copied.map((item) => ({ role: "pak", to: item.path, sizeBytes: item.length, sha256: sha256File(item.path) })) });
+      const sessionPath = createInstallSession(settings, details, { copied: copied.map((item) => ({ role: "pak", to: item.path, sizeBytes: item.length, sha256: sha256File(item.path) })) }, { backup });
       writeStatus(`Dashboard installed pak package '${details.name}'. Copied ${copied.length} file(s).${backup ? ` Backup=${backup.path}` : ""}`);
       return json(res, 200, { ok: true, kind: details.kind, copied, backup, sessionPath, paks: installedPaks(settings.PaksModsPath) });
     }

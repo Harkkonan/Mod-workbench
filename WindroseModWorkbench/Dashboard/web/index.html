@@ -374,6 +374,7 @@
         </label>
         <button id="prepare-gameplay-test" class="primary">Prepare Test</button>
         <button id="start-gameplay-session" class="primary">Start Gameplay Session</button>
+        <button id="finalize-gameplay-session">Finalize Summary</button>
         <button id="queue-bridge-smoke">Queue Ping Smoke</button>
         <button id="refresh-debug-artifacts">Refresh Artifacts</button>
         <button id="check-runtime-match">Check Install Match</button>
@@ -381,6 +382,79 @@
         <button id="run-ue4ss-safety">Run Safety Check</button>
         <button id="load-log-helper">Load Lua Helper</button>
       </div>
+
+      <section class="panel">
+        <h2>Session Proof</h2>
+        <div class="settings-grid">
+          <label>
+            <span>Goal</span>
+            <input id="session-goal" type="text" spellcheck="true" placeholder="Prove the live command/load/result for this test">
+          </label>
+          <label>
+            <span>World / Location</span>
+            <input id="session-world" type="text" spellcheck="true" placeholder="single-player local world, safe test area">
+          </label>
+          <label>
+            <span>Result</span>
+            <select id="session-result">
+              <option value="pending">pending</option>
+              <option value="pass">pass</option>
+              <option value="fail">fail</option>
+              <option value="inconclusive">inconclusive</option>
+              <option value="crash-unsafe">crash/unsafe</option>
+            </select>
+          </label>
+          <label>
+            <span>Confidence After</span>
+            <select id="session-confidence-after">
+              <option value="candidate">candidate</option>
+              <option value="linked">linked</option>
+              <option value="runtime-confirmed">runtime-confirmed</option>
+              <option value="mod-proven">mod-proven</option>
+            </select>
+          </label>
+          <label>
+            <span>Decision</span>
+            <select id="session-decision">
+              <option value="continue">continue</option>
+              <option value="revise-and-retest">revise and retest</option>
+              <option value="retire">retire</option>
+              <option value="promote-to-scout">promote to scout</option>
+              <option value="promote-to-stable">promote to stable</option>
+            </select>
+          </label>
+          <label class="check-field">
+            <input id="session-mirror-summary" type="checkbox" checked>
+            Mirror summary to mod sessions
+          </label>
+        </div>
+        <div class="grid two">
+          <label>
+            <span>Expected Behavior</span>
+            <textarea id="session-expected" spellcheck="true"></textarea>
+          </label>
+          <label>
+            <span>Observed Behavior</span>
+            <textarea id="session-observed" spellcheck="true"></textarea>
+          </label>
+          <label>
+            <span>What This Proves</span>
+            <textarea id="session-proof" spellcheck="true"></textarea>
+          </label>
+          <label>
+            <span>Limits / Risks / Questions</span>
+            <textarea id="session-limits" spellcheck="true"></textarea>
+          </label>
+          <label>
+            <span>Important Markers</span>
+            <textarea id="session-markers" spellcheck="false"></textarea>
+          </label>
+          <label>
+            <span>Next Action</span>
+            <textarea id="session-next-action" spellcheck="true"></textarea>
+          </label>
+        </div>
+      </section>
 
       <section class="panel">
         <h2>Gameplay Test Prep</h2>
