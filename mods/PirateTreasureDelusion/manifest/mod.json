@@ -25,6 +25,57 @@
     "mustLoadAfter": [],
     "mustLoadBefore": []
   },
+  "entryBehavior": {
+    "kind": "not-applicable",
+    "notes": "PTD does not add, replace, expose, or move item, decor, recipe, build-menu, or user-facing UI entries. It only changes visible live tooltip text during manual display-only test windows."
+  },
+  "saveRisk": {
+    "level": "none-known",
+    "reasons": [
+      "No save, inventory, currency, ownership, transfer, stack, or progression writes are implemented.",
+      "Currency work is display-only live tooltip text paint gated by manual commands and trigger evidence."
+    ],
+    "backupRequired": false
+  },
+  "runtimeSafety": {
+    "safeModeDefault": true,
+    "startupMutation": false,
+    "startupLoops": false,
+    "manualActivationOnly": true,
+    "broadDiscoveryDefault": false,
+    "scanCaps": {
+      "objectLimit": 200,
+      "outputLimit": 80,
+      "recursionDepth": 2,
+      "cooldownMs": 1000
+    },
+    "protectedCalls": true,
+    "nilGuards": true,
+    "killSwitch": {
+      "hotkey": "F7",
+      "command": "ptd safe",
+      "marker": "disabled"
+    },
+    "stableMarkers": [
+      "loaded",
+      "console-interface registered",
+      "console-status",
+      "console-cockpit",
+      "trigger-reset",
+      "trigger-stale",
+      "display-paint",
+      "blocked-trigger-gate",
+      "disabled-after-crash"
+    ],
+    "retiredUnsafeScans": [
+      "DumpAllActors",
+      "deep status row-field scout",
+      "buff-widget struct probing",
+      "ptd helm direct equipment property walk",
+      "icon-count-paint"
+    ],
+    "mobileMutationAllowed": false
+  },
   "variants": {
     "runtimeTool": "trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
     "triggerPlan": "status-effect-ui-gate-active-with-60-second-freshness-direct-helmet-property-walk-disabled-after-crash-next-pass-trigger-lifecycle",
