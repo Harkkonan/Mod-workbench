@@ -781,7 +781,7 @@ function combineReleaseGate(categories, manifest) {
     ? `${blocked} release gate area(s) block sharing.`
     : status === "caution"
       ? `${cautions} release gate area(s) need human review before sharing.`
-      : "Release channel, documentation, evidence, runtime safety, command risk, community source, conflict, release archive, package boundary, and manifest checks are clear.";
+      : "Release channel, documentation, evidence, runtime safety, before-test runtime truth, command risk, community source, conflict, release archive, package boundary, and manifest checks are clear.";
   return { status, label, summary };
 }
 
@@ -2714,6 +2714,153 @@ function applyManifestBackfill(inputPath, settings) {
   };
 }
 
+function releaseGateSubjectProfiles(subject, details, manifest) {
+  const record = { manifest, manifestPath: details.manifestPath, modRoot: details.root };
+  const profiles = [];
+  const add = (profile) => {
+    if (!profile) return;
+    const idKey = String(profile.id || "").toLowerCase();
+    const prefixKey = String(profile.prefix || "").toLowerCase();
+    const runtimeKey = String(profile.runtimeModName || "").toLowerCase();
+    if (profiles.some((item) => {
+      const itemId = String(item.id || "").toLowerCase();
+      const itemPrefix = String(item.prefix || "").toLowerCase();
+      const itemRuntime = String(item.runtimeModName || "").toLowerCase();
+      return (idKey && itemId === idKey) || (prefixKey && runtimeKey && itemPrefix === prefixKey && itemRuntime === runtimeKey);
+    })) return;
+    profiles.push(profile);
+  };
+  for (const source of collectBridgeSourceObjects(manifest)) add(bridgeProfileFromManifestSource(record, source));
+
+  const knownProfiles = Object.values(allBridgeProfiles());
+  for (const runtimeName of manifestRuntimeFolders(record)) {
+    const runtimeKey = String(runtimeName || "").toLowerCase();
+    const known = knownProfiles.find((profile) => {
+      return profile.runtimeModName.toLowerCase() === runtimeKey
+        || profile.id.toLowerCase() === runtimeKey
+        || profile.prefix.toLowerCase() === runtimeKey;
+    });
+    if (known) add(known);
+  }
+  const selectedRuntimeName = runtimeNameFromWorkbenchPath(subject.selectedRoot || details.root);
+  if (selectedRuntimeName) {
+    const selectedKey = selectedRuntimeName.toLowerCase();
+    const known = knownProfiles.find((profile) => {
+      return profile.runtimeModName.toLowerCase() === selectedKey
+        || profile.id.toLowerCase() === selectedKey
+        || profile.prefix.toLowerCase() === selectedKey;
+    });
+    if (known) add(known);
+  }
+  return profiles;
+}
+
+function releaseGatePreTestFindingLevel(channel, category) {
+  if (category.status === "clear") return "ok";
+  if (category.id === "restart-state" || category.id === "pending-ack") return "warning";
+  if (category.id === "source-stage-installed" && /not installed/i.test(category.message || "")) return "warning";
+  const releaseShaped = channel === "stable" || channel === "scout";
+  if (releaseShaped && category.status === "blocked") return "error";
+  return "warning";
+}
+
+function slimReleaseGatePreTestReport(report) {
+  return {
+    profile: report.profile,
+    status: report.status,
+    ready: report.ready,
+    truthGate: report.truthGate,
+    restart: report.restart,
+    process: {
+      checked: report.process?.checked,
+      running: report.process?.running,
+      names: report.process?.names || []
+    },
+    bridge: {
+      dashboardBridgeEnabled: report.bridge?.dashboardBridgeEnabled,
+      scriptsPath: report.bridge?.scriptsPath || "",
+      pending: report.bridge?.pending ? {
+        path: report.bridge.pending.path || "",
+        command: report.bridge.pending.console_line || report.bridge.pending.command || report.bridge.pending.id || ""
+      } : null,
+      ack: report.bridge?.ack ? {
+        path: report.bridge.ack.path || "",
+        status: report.bridge.ack.status || "",
+        error: report.bridge.ack.error || ""
+      } : null
+    },
+    installMatchCounts: report.installMatchCounts,
+    profileMarkerCounts: report.profileMarkerCounts,
+    safetyCounts: report.safetyCounts,
+    counts: report.counts
+  };
+}
+
+function releaseGatePreTestTruthSummary(subject, details, manifest, settings) {
+  const channel = String(manifest?.releaseChannel || "").toLowerCase();
+  const findings = [];
+  const reports = [];
+  const profiles = releaseGateSubjectProfiles(subject, details, manifest);
+  const runtimeNames = manifestRuntimeFolders({ manifest, manifestPath: details.manifestPath, modRoot: details.root });
+  if (!profiles.length) {
+    findings.push({
+      level: runtimeNames.length ? "warning" : "ok",
+      category: "pre-test-truth",
+      message: runtimeNames.length
+        ? `Runtime folder(s) ${runtimeNames.join(", ")} were detected, but no console/dashboard profile could be matched for before-test truth checks.`
+        : "No UE4SS runtime profile was declared for this mod, so no before-test runtime cross-check was needed."
+    });
+  }
+
+  for (const profile of profiles) {
+    try {
+      const report = gameplayTestPrepReport(settings, {
+        profile: profile.id || profile.prefix || profile.runtimeModName,
+        modPath: subject.selectedRoot || details.root,
+        sessionLabel: `${profile.id || profile.prefix || profile.runtimeModName}_release_gate`
+      });
+      reports.push(slimReleaseGatePreTestReport(report));
+      for (const category of report.truthGate?.categories || []) {
+        if (category.status === "clear") continue;
+        const detailsText = (category.details || []).filter(Boolean).slice(0, 2).join(" | ");
+        findings.push({
+          level: releaseGatePreTestFindingLevel(channel, category),
+          category: "pre-test-truth",
+          message: `${report.profile.displayName}: ${category.label}: ${category.message}${detailsText ? ` Details: ${detailsText}` : ""}`,
+          profile: report.profile.id,
+          mod: report.profile.runtimeModName
+        });
+      }
+    } catch (err) {
+      findings.push({
+        level: "warning",
+        category: "pre-test-truth",
+        message: `Before-test truth checks could not run for ${profile.displayName || profile.runtimeModName || profile.id}: ${err.message}`,
+        profile: profile.id || "",
+        mod: profile.runtimeModName || ""
+      });
+    }
+  }
+
+  if (profiles.length && !findings.length) {
+    findings.push({
+      level: "ok",
+      category: "pre-test-truth",
+      message: "Before-test truth gate is clear for the selected runtime profile(s)."
+    });
+  }
+  const errors = findings.filter((item) => item.level === "error").length;
+  const warnings = findings.filter((item) => item.level === "warning").length;
+  return {
+    ok: true,
+    status: errors ? "blocked" : warnings ? "caution" : "clear",
+    profilesChecked: profiles.length,
+    runtimeNames,
+    findings,
+    reports
+  };
+}
+
 function releaseGateReport(inputPath, settings) {
   const subject = inspectReleaseSubject(inputPath);
   const details = subject.details;
@@ -2786,6 +2933,11 @@ function releaseGateReport(inputPath, settings) {
     ? releaseGateRuntimeSafetyFindings(details, manifest, combinedText, evidence, settings)
     : { findings: [], scriptsChecked: 0, runtimeNames: [] };
   items.push(...runtimeSafety.findings);
+
+  const preTestTruth = manifest
+    ? releaseGatePreTestTruthSummary(subject, details, manifest, settings)
+    : { ok: true, status: "blocked", profilesChecked: 0, runtimeNames: [], findings: [], reports: [] };
+  items.push(...preTestTruth.findings);
 
   const releaseArchive = releaseGateArchiveSummary(subject, details, manifest);
   items.push(...releaseArchive.findings);
@@ -2867,6 +3019,7 @@ function releaseGateReport(inputPath, settings) {
     releaseGateCategory("readme-transparency", "README commands and risks", items, "README transparency checks are clear."),
     releaseGateCategory("test-evidence", "Test evidence", items, "Test evidence is present."),
     releaseGateCategory("runtime-safety", "Runtime safety and crash guards", items, "Runtime safety checks are clear."),
+    releaseGateCategory("pre-test-truth", "Before-test truth gate", items, "Before-test runtime truth checks are clear."),
     releaseGateCategory("command-risk", "Command risk tiers", items, "Command risk surface is documented and acceptable."),
     releaseGateCategory("community-source", "Community source and entry behavior", items, "Community source trust, entry behavior, and support triage are clear."),
     releaseGateCategory("conflict-check", "Conflict check", items, "No workspace conflicts were detected for this mod."),
@@ -2902,6 +3055,7 @@ function releaseGateReport(inputPath, settings) {
     items,
     evidence,
     runtimeSafety,
+    preTestTruth,
     releaseArchive,
     releaseNotes,
     conflictReport,

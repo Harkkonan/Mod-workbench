@@ -117,6 +117,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - The loaded game log version matches the intended staged/source build, not a stale installed runtime folder.
 - Installed runtime folder match was checked after the latest source/stage edit when applicable.
 - Restart/no-restart reason is recorded.
+- Release Gate's Before-test truth category is clear or explicitly reviewed for runtime install match, profile marker drift, pending command/ack state, and restart status.
 - Dedicated per-mod log path and file-log startup marker are recorded when the mod writes its own log.
 - Character Editor Agent report folder and distilled conclusions are recorded when Agent evidence was used.
 - Dashboard bridge status was tested when applicable: watching marker, command-received marker, command-ack marker, command ID, acknowledgement status, and acknowledgement result.
