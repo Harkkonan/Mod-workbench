@@ -491,8 +491,17 @@ Workbench publishing and import rules:
 - Prefer Nexus or CurseForge project pages for public sharing.
 - Do not treat raw Discord file uploads, shortened links, masked links, or unexplained download buttons as safe sources.
 - When importing from outside Nexus or CurseForge, mark the source as untrusted or manually verified until a review proves otherwise.
+- Record imported or reviewed package trust in `mod.json` `sourceTrust.status`: `nexus`, `curseforge`, `manual-review`, `untrusted`, `unknown`, or `workbench-authored`.
+- Pair `sourceTrust` with `sourceUrl`, `checkedDate`, `evidenceLabel`, notes, and permission boundaries when available.
+- Treat `sourceTrust` as source-policy evidence only. It does not prove a mod works, loads, or is safe.
 - Public posts should include a real project link, install requirements, compatibility notes, optional requirements, and rollback notes.
 - Keep third-party mod author assets, cooked content, and file dumps out of Workbench packages unless permission and redistribution rights are clear.
+
+Entry behavior rule:
+
+- For item, decor, recipe, build-menu, or UI-entry mods, record `entryBehavior.kind` as `replacement`, `hidden-entry-reuse`, `new-user-facing-entry`, `original-new-entry`, `not-applicable`, or `unknown`.
+- Do not claim "new item", "new recipe", "new decor", or "new build entry" publicly unless the route is documented and test evidence supports it.
+- When a mod reuses hidden, unreleased, or existing game entries, say that plainly in the README so players and reviewers understand the real route.
 
 ## Testing Rules
 

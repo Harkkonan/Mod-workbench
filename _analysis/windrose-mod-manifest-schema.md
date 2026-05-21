@@ -105,6 +105,14 @@ Use `_analysis/windrose-compatibility-matrix.md` for project-wide engine, packag
     "outputSidecars": ["pak", "ucas", "utoc"],
     "notes": "Original content came from IoStore; keep generated sidecars together."
   },
+  "sourceTrust": {
+    "status": "workbench-authored",
+    "sourceUrl": "",
+    "checkedDate": "2026-05-21",
+    "evidenceLabel": "local-confirmed",
+    "notes": "Use nexus, curseforge, manual-review, untrusted, unknown, or workbench-authored.",
+    "permissions": ""
+  },
   "entryBehavior": {
     "kind": "not-applicable",
     "notes": "Use replacement, hidden-entry-reuse, new-user-facing-entry, original-new-entry, or not-applicable."
@@ -276,6 +284,16 @@ Use `_analysis/windrose-compatibility-matrix.md` for project-wide engine, packag
 - Do not assume UE 4.27 for Windrose; local evidence on 2026-05-18 showed UE 5.6.1 metadata. Treat newer UE 5.7 packaging tools as unverified for that build until package-load proof exists.
 - Cross-check `_analysis/windrose-compatibility-matrix.md` before choosing a packaging tool or writing install instructions.
 
+`sourceTrust`
+
+- Recommended for Workbench-authored mods and required for imported or reviewed third-party packages before sharing or installing through a reusable workflow.
+- Suggested `status` values: `nexus`, `curseforge`, `manual-review`, `untrusted`, `unknown`, `workbench-authored`.
+- `sourceUrl` should point to the public project page or reviewed source when one exists.
+- `checkedDate` records when the source page or package was reviewed.
+- `evidenceLabel` should use the standard labels, usually `community-claim`, `official-source`, `local-confirmed`, or `unverified`.
+- `permissions` should summarize redistribution/reuse boundaries when another author's files or assets are involved.
+- `sourceTrust` proves only source review status. It does not prove the package works, loads, or is safe.
+
 `entryBehavior`
 
 - Recommended for mods that add, replace, expose, or move item/decor/recipe/build-menu/UI entries.
@@ -373,6 +391,7 @@ A manifest is valid when:
 - IoStore-sourced packages are generated with `retoc`; plain pak-sourced packages are generated with `repak`
 - package provenance records game engine evidence and packaging tool version/path
 - item/decor/build/menu mods state their entry behavior when applicable
+- imported/reviewed packages state sourceTrust status, checked date, evidence label, and permission boundaries when applicable
 - save-risk mods include risk level, reason, and backup requirement
 - bridge-enabled mods declare command access tiers and keep Mobile/LAN free of mutating or server-risk commands
 - runtime-shaped mods declare `runtimeSafety` safe-mode, startup-mutation, cap, guard, marker, kill-switch, retired-scan, and Mobile/LAN mutation promises

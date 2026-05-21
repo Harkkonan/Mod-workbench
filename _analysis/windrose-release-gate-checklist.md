@@ -14,6 +14,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - README includes a plain-language `How It Works` or `Reviewer Notes` section for release-shaped mods, explaining the main behavior, main files to inspect, safety boundaries, and proof evidence.
 - Release channel is set: `stable`, `scout`, or `lab`.
 - Research, compatibility, and source claims use evidence labels from `_analysis/windrose-agent-research-and-standards-workflow-2026-05-19.md`.
+- Imported or reviewed packages declare `sourceTrust.status` as Nexus, CurseForge, manually reviewed, untrusted, unknown, or Workbench-authored.
 
 ## Manifest
 
@@ -23,6 +24,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Source assets or runtime targets are listed.
 - Pak source container/provenance is listed for cooked asset overrides.
 - Custom item, decor, recipe, build-menu, or UI-entry mods identify whether entries are replacements, hidden-entry reuse, new user-facing entries, or original new entries.
+- Imported/community source status records URL, checked date, evidence label, notes, and permission boundaries when applicable.
 - Known risks are written in plain language.
 - Uninstall strategy is `remove-listed-files` unless there is a specific reason otherwise.
 
@@ -126,6 +128,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Result confidence is recorded: `candidate`, `linked`, `runtime-confirmed`, or `mod-proven`.
 - Uninstall or rollback was tested when practical.
 - Crash logs and dump metadata are recorded if the result is crash/unsafe.
+- Fatal-error support notes ask about DLSS, frame generation, and upscaler state before blaming the package alone; this is triage, not proof.
 - Retired unsafe scan shapes from the test are recorded in the mod README/config/session notes before continuing.
 
 ## Conflict Check
@@ -137,6 +140,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Known popular mod conflicts documented if relevant.
 - Dependencies, optional requirements, incompatible mods, and same-target conflicts are listed or explicitly empty/unknown.
 - Community claims and volatile web counts are dated and not treated as release proof without local or official evidence.
+- Raw Discord uploads, shortened links, masked links, and unexplained download buttons are marked untrusted unless manually reviewed.
 
 ## Publish Decision
 

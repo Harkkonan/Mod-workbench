@@ -149,3 +149,4 @@ Workbench decision:
 - Update the release workflow with `repak` versus `retoc` routing.
 - Update the release gate checklist with source container, sidecar, save-risk, and multiplayer proof checks.
 - Update the implementation backlog with Workbench tasks for package provenance, entry-kind metadata, and support triage warnings.
+- 2026-05-21 Workbench update: `_analysis/windrose-community-research-index.md` and the Mods page Community Research panel now surface trusted-source status, entry behavior, Terraform candidate leads, and DLSS/upscaler fatal-error triage without treating Discord claims as local proof.

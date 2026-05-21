@@ -101,6 +101,10 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
   - Distilled Discord modding-channel research from the user's open Chrome session.
   - Use this for community guidance on trusted sources, `repak` versus `retoc`, IoStore sidecars, Windrose UE 5.6.1 packaging-tool evidence, save-risk patterns, new-item/build-menu claims, multiplayer authority, terraform target leads, and DLSS fatal-error triage.
 
+- `_analysis/windrose-community-research-index.md`
+  - Compact Workbench index for trusted source status, entry behavior vocabulary, Discord target leads, and fatal-error support triage.
+  - Use this before importing a public mod, recording Nexus/CurseForge/manual review status, or turning community claims into Workbench metadata.
+
 - `_analysis/windrose-public-modding-research-update-2026-05-20.md`
   - Public-source follow-up from WindrosePlus, retoc, repak, UE4SS, Vortex, hosting guides, CurseForge, and Steam discussion pages.
   - Use this for the public catalog cross-check lane, TradeNetwork vendor/recipe pathway, bounded runtime-scout lessons, storage/authority cautions, and packaging/toolchain follow-ups.

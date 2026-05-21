@@ -168,6 +168,8 @@ Status: second slice implemented. The durable read path now includes `_analysis/
   - `BP_TerraformTool_Increase`
 - Link `_analysis/windrose-discord-modding-research-2026-05-18.md` from relevant Workbench screens or generated prompts where community context is useful.
 
+Status: first slice implemented. The dashboard now exposes a Mods page Community Research view backed by `/api/community-research`, showing per-mod source trust, entry behavior, Discord target leads, and fatal-error support triage. Release Gate now includes a "Community source and entry behavior" category, validates `sourceTrust` and `entryBehavior`, warns on untrusted/raw Discord source routes, and adds DLSS/frame-generation/upscaler triage language to release notes drafts. `_analysis/windrose-community-research-index.md` records the source-trust vocabulary, entry-behavior vocabulary, Terraform candidate names, and support-triage boundary. Remaining work: add UI helpers to backfill manifest `sourceTrust`/`entryBehavior` fields and deeper imported-archive inspection for third-party packages.
+
 ## Priority 16: Artist-Guided UI Direction
 
 - Use `_analysis/windrose-workbench-ui-design-consultant-brief-2026-05-20.md` as the starting brief for graphite-led Workbench UI concept work.

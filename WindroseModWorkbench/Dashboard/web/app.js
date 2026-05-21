@@ -5,6 +5,7 @@ const state = {
   releaseGate: null,
   conflictReport: null,
   decisionIndex: null,
+  communityResearch: null,
   sources: [],
   projectLogText: "",
   assetResults: [],
@@ -126,6 +127,8 @@ function renderDetails(details) {
     ["Root", details.root],
     ["Manifest", details.manifestPath || "generated preview only"],
     ["Manifest source", details.manifestSource || ""],
+    ["Source trust", details.sourceTrust?.status || ""],
+    ["Entry behavior", details.entryBehavior?.kind || ""],
     ["Files", details.fileCount]
   ];
   for (const [key, value] of fields) {
@@ -383,6 +386,77 @@ function renderDecisionIndex(data) {
 async function loadDecisionIndex() {
   const data = await api("/api/mod/decision-index");
   renderDecisionIndex(data);
+  return data;
+}
+
+function renderCommunityResearch(data) {
+  state.communityResearch = data;
+  const summary = $("community-research-summary");
+  const list = $("community-research-list");
+  const output = $("community-research-output");
+  if (!summary || !list || !output) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  const fields = [
+    ["Mods", data.counts?.mods ?? 0],
+    ["Trusted/local", data.counts?.trusted ?? 0],
+    ["Untrusted", data.counts?.untrusted ?? 0],
+    ["Missing source trust", data.counts?.missingSourceTrust ?? 0],
+    ["Entry behavior needed", data.counts?.entryBehaviorNeeded ?? 0],
+    ["Missing entry behavior", data.counts?.missingEntryBehavior ?? 0],
+    ["Target leads", data.counts?.targetLeads ?? 0],
+    ["Warnings", data.counts?.warnings ?? 0]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    summary.append(dt, dd);
+  }
+  for (const mod of data.mods || []) {
+    const warningCount = (mod.warnings || []).filter((item) => item.level !== "info").length;
+    const level = mod.sourceTrust?.status === "untrusted" || mod.sourceTrust?.status === "missing" || mod.entryBehavior?.kind === "missing"
+      ? "warning"
+      : "ok";
+    const meta = [
+      `source=${mod.sourceTrust?.status || "missing"}`,
+      `entry=${mod.entryBehavior?.kind || "missing"}`,
+      warningCount ? `${warningCount} warning(s)` : ""
+    ].filter(Boolean).join(" | ");
+    list.append(row(mod.displayName || mod.id || mod.folder, meta, "", `health ${level}`));
+  }
+  const targetLines = (data.targetLeads || []).flatMap((lead) => [
+    `  ${lead.topic}: ${lead.names?.join(", ") || ""}`,
+    `    ${lead.evidenceLabel || "unverified"} ${lead.checkedDate || ""} | ${lead.nextProof || ""}`
+  ]);
+  const warningLines = (data.mods || []).flatMap((mod) => (mod.warnings || []).map((item) => `  ${mod.folder}: ${item.level.toUpperCase()} ${item.message}`));
+  output.textContent = [
+    `Community research integration: ${data.counts?.mods ?? 0} mod(s), ${data.counts?.warnings ?? 0} warning(s).`,
+    `Policy source: ${data.policySource || ""}`,
+    `Discord research: ${data.discordResearch || ""}`,
+    "",
+    "Trusted source statuses:",
+    `  ${(data.trustedSourceStatuses || []).join(", ")}`,
+    "",
+    "Entry behavior kinds:",
+    `  ${(data.entryBehaviorKinds || []).join(", ")}`,
+    "",
+    "Candidate target leads:",
+    ...targetLines,
+    "",
+    "Fatal-error support triage:",
+    `  ${data.supportTriage?.fatalErrorPrompt || ""}`,
+    `  ${data.supportTriage?.caution || ""}`,
+    "",
+    "Warnings:",
+    ...(warningLines.length ? warningLines.slice(0, 80) : ["  none"])
+  ].join("\n").trim();
+}
+
+async function loadCommunityResearch() {
+  const data = await api("/api/community-research");
+  renderCommunityResearch(data);
   return data;
 }
 
@@ -1758,7 +1832,7 @@ async function copyGitSummary() {
 }
 
 async function refreshAll() {
-  await Promise.all([refreshRuntime(), refreshPaks(), loadStatusLog(), loadSources(), loadDecisionIndex(), loadAssetStatus(), loadCharacterEditorEvidence(), loadAssetRelationships(), loadSavedSearches(), loadWorkspaceHealth(), loadConsoleBridge(), loadMobileInfo(), loadGitStatus()]);
+  await Promise.all([refreshRuntime(), refreshPaks(), loadStatusLog(), loadSources(), loadDecisionIndex(), loadCommunityResearch(), loadAssetStatus(), loadCharacterEditorEvidence(), loadAssetRelationships(), loadSavedSearches(), loadWorkspaceHealth(), loadConsoleBridge(), loadMobileInfo(), loadGitStatus()]);
 }
 
 function wireEvents() {
@@ -1797,6 +1871,7 @@ function wireEvents() {
   $("validate-release").addEventListener("click", () => validateReleaseGate().catch((e) => toast(e.message)));
   $("check-conflicts").addEventListener("click", () => checkConflicts().catch((e) => toast(e.message)));
   $("refresh-decision-index").addEventListener("click", () => loadDecisionIndex().then((data) => toast(`Decision index refreshed: ${data.counts?.mods ?? 0} mod(s).`)).catch((e) => toast(e.message)));
+  $("refresh-community-research").addEventListener("click", () => loadCommunityResearch().then((data) => toast(`Community research refreshed: ${data.counts?.warnings ?? 0} warning(s).`)).catch((e) => toast(e.message)));
   $("install-mod").addEventListener("click", () => installMod().catch((e) => toast(e.message)));
   $("refresh-runtime").addEventListener("click", () => refreshRuntime().catch((e) => toast(e.message)));
   $("refresh-paks").addEventListener("click", () => refreshPaks().catch((e) => toast(e.message)));

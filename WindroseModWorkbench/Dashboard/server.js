@@ -463,6 +463,8 @@ function inspectPackage(inputPath) {
   const readmeText = readmes.length ? readmes[0].text : "";
   const manifest = manifestInfo.manifest || buildPackageManifest({ root, name: path.basename(root), kind, files, pakFiles, readmes, hasScripts });
   const health = checkPackageHealth({ root, name: path.basename(root), kind, files, pakFiles, readmes, hasScripts, version: getRuntimeModVersion(root), manifestInfo });
+  const sourceTrust = communitySourceTrustRecord(manifestInfo.manifest || {});
+  const entryBehavior = communityEntryBehaviorRecord(manifestInfo.manifest || {});
   return {
     root,
     name: manifestInfo.manifest?.displayName || manifestInfo.manifest?.id || path.basename(root),
@@ -476,6 +478,8 @@ function inspectPackage(inputPath) {
     manifestPath: manifestInfo.path,
     manifestSource: manifestInfo.manifest ? "package" : "generated-preview",
     manifest,
+    sourceTrust,
+    entryBehavior,
     health
   };
 }
@@ -543,6 +547,7 @@ function validateManifest(manifestInfo, root) {
   if (manifest.releaseChannel === "lab") add("warning", "Release channel is lab; keep this private/local unless deliberately testing.");
   if (manifest.confidence && !["candidate", "linked", "runtime-confirmed", "mod-proven"].includes(manifest.confidence)) add("warning", `Unknown confidence value '${manifest.confidence}'.`);
   if (manifest.releaseChannel === "stable" && manifest.confidence !== "mod-proven") add("warning", "Stable releases should have confidence=mod-proven.");
+  for (const warning of communityPolicyWarnings(manifest)) add(warning.level, warning.message);
 
   const runtimeSafetyRecords = runtimeSafetyPromiseRecords(manifest);
   const manifestLooksRuntime = /ue4ss|runtime|hybrid/i.test(String(manifest.modType || manifest.summary || "")) || collectBridgeSourceObjects(manifest).length;
@@ -776,7 +781,7 @@ function combineReleaseGate(categories, manifest) {
     ? `${blocked} release gate area(s) block sharing.`
     : status === "caution"
       ? `${cautions} release gate area(s) need human review before sharing.`
-      : "Release channel, documentation, evidence, runtime safety, command risk, conflict, release archive, package boundary, and manifest checks are clear.";
+      : "Release channel, documentation, evidence, runtime safety, command risk, community source, conflict, release archive, package boundary, and manifest checks are clear.";
   return { status, label, summary };
 }
 
@@ -1081,6 +1086,8 @@ function releaseGateBuildReleaseNotes(details, manifest, verdict, evidence, arch
     lines.push("- No manifest file list was available.");
   }
   const provenance = archiveSummary?.provenance || {};
+  const sourceTrust = communitySourceTrustRecord(manifest || {});
+  const entryBehavior = communityEntryBehaviorRecord(manifest || {});
   lines.push(
     "",
     "## Provenance",
@@ -1090,6 +1097,14 @@ function releaseGateBuildReleaseNotes(details, manifest, verdict, evidence, arch
     `- Packaging tool version: ${provenance.packagingToolVersion || provenance.toolVersion || "not recorded"}`,
     `- Output sidecars: ${releaseGateSidecarList(provenance.outputSidecars || provenance.sidecars || provenance.outputSidecarExtensions).join(", ") || "not recorded"}`,
     `- Engine evidence: ${provenance.gameEngineEvidence || provenance.engineEvidence || provenance.windroseBuildEvidence || "not recorded"}`,
+    "",
+    "## Community Source And Entry Behavior",
+    `- Source trust: ${sourceTrust.status || "not declared"}${sourceTrust.checkedDate ? `, checked ${sourceTrust.checkedDate}` : ""}${sourceTrust.evidenceLabel ? `, ${sourceTrust.evidenceLabel}` : ""}`,
+    `- Source URL: ${sourceTrust.sourceUrl || "not recorded"}`,
+    `- Entry behavior: ${entryBehavior.kind || "not declared"}`,
+    "",
+    "## Support Triage",
+    "- If a player reports a fatal error after install, ask about DLSS, frame generation, and upscaler state before assuming this package is the only cause. This is a community-claim support hint, not a guaranteed fix.",
     "",
     "## Test Evidence"
   );
@@ -2052,6 +2067,217 @@ function decisionIndexReport() {
   return { ...report, markdown: decisionIndexMarkdown(report) };
 }
 
+const COMMUNITY_SOURCE_STATUSES = new Set(["nexus", "curseforge", "manual-review", "untrusted", "unknown", "workbench-authored"]);
+const ENTRY_BEHAVIOR_KINDS = new Set(["replacement", "hidden-entry-reuse", "new-user-facing-entry", "original-new-entry", "not-applicable", "unknown"]);
+const COMMUNITY_EVIDENCE_LABELS = new Set(["local-confirmed", "official-source", "community-claim", "project-contributor-input", "volatile-web-count", "unverified"]);
+
+function normalizeCommunitySourceStatus(value) {
+  const raw = String(value || "").trim().toLowerCase();
+  if (!raw) return "";
+  if (["nexusmods", "nexus-mods", "nexus mods"].includes(raw)) return "nexus";
+  if (["manual", "manual-reviewed", "manually-reviewed", "manually reviewed", "manually-reviewed-source"].includes(raw)) return "manual-review";
+  if (["raw-discord", "discord-upload", "unknown-download", "unsafe", "not-trusted"].includes(raw)) return "untrusted";
+  if (["first-party", "workbench", "local-authored", "workbench-authored"].includes(raw)) return "workbench-authored";
+  return raw;
+}
+
+function communitySourceTrustRecord(manifest) {
+  const raw = manifest?.sourceTrust || manifest?.sourcePolicy || manifest?.importSource || {};
+  const links = manifest?.links || {};
+  const record = typeof raw === "string" ? { status: raw } : (raw && typeof raw === "object" && !Array.isArray(raw) ? { ...raw } : {});
+  if (!record.status) {
+    if (links.nexus && !/reference only|no file reuse|research lead|for comparison/i.test(String(links.nexus))) record.status = "nexus";
+    else if (links.curseforge && !/reference only|no file reuse|research lead|for comparison/i.test(String(links.curseforge))) record.status = "curseforge";
+    else if (manifest?.importedFrom || manifest?.thirdPartySource) record.status = "unknown";
+  }
+  record.status = normalizeCommunitySourceStatus(record.status || record.trust || record.kind || "");
+  record.sourceUrl = record.sourceUrl || record.url || record.projectUrl || links.nexus || links.curseforge || manifest?.importedFrom || manifest?.thirdPartySource || "";
+  record.checkedDate = record.checkedDate || record.checked || record.date || "";
+  record.evidenceLabel = record.evidenceLabel || record.label || "";
+  record.notes = record.notes || "";
+  record.permissions = record.permissions || record.permission || "";
+  return record;
+}
+
+function communityExternalSourceLinks(manifest) {
+  const links = manifest?.links || {};
+  return [links.nexus, links.curseforge, manifest?.importedFrom, manifest?.thirdPartySource, manifest?.downloadUrl, manifest?.sourceUrl]
+    .map((item) => String(item || "").trim())
+    .filter(Boolean);
+}
+
+function communityManifestLooksImported(manifest, trustRecord = communitySourceTrustRecord(manifest)) {
+  if (!manifest) return false;
+  const explicit = Boolean(manifest.sourceTrust || manifest.sourcePolicy || manifest.importSource || manifest.importedFrom || manifest.thirdPartySource || manifest.downloadUrl);
+  const links = manifest.links || {};
+  const nexusImport = Boolean(links.nexus && !/reference only|no file reuse|research lead|for comparison/i.test(String(links.nexus)));
+  const curseForgeImport = Boolean(links.curseforge && !/reference only|no file reuse|research lead|for comparison/i.test(String(links.curseforge)));
+  return explicit || nexusImport || curseForgeImport || ["nexus", "curseforge", "manual-review", "untrusted", "unknown"].includes(trustRecord.status);
+}
+
+function communityEntryBehaviorRecord(manifest) {
+  const raw = manifest?.entryBehavior || manifest?.entryPolicy || {};
+  const record = typeof raw === "string" ? { kind: raw } : (raw && typeof raw === "object" && !Array.isArray(raw) ? { ...raw } : {});
+  record.kind = String(record.kind || record.type || record.mode || "").trim().toLowerCase();
+  record.notes = record.notes || "";
+  record.evidence = record.evidence || record.evidencePath || record.sessionPath || "";
+  return record;
+}
+
+function communityEntrySensitiveText(manifest) {
+  return releaseGateCompactText({
+    modType: manifest?.modType || "",
+    summary: manifest?.summary || "",
+    variants: manifest?.variants || {},
+    sourceAssets: manifest?.sourceAssets || [],
+    knownRisks: manifest?.knownRisks || [],
+    entryBehavior: manifest?.entryBehavior || {}
+  });
+}
+
+function communityNeedsEntryBehavior(manifest) {
+  return /\b(custom item|new item|item entry|inventory item|container item|storage item|decor|decoration|recipe|craft|crafting|build[- ]?menu|build entry|menu entry|ui entry)\b/i.test(communityEntrySensitiveText(manifest));
+}
+
+function communityTargetLeads() {
+  return [
+    {
+      topic: "Terraform tool / shovel range",
+      names: ["BP_TerraformTool_Flatten", "BP_TerraformTool_Decrease", "BP_TerraformTool_Increase"],
+      evidenceLabel: "community-claim",
+      checkedDate: "2026-05-18",
+      source: "_analysis/windrose-discord-modding-research-2026-05-18.md",
+      status: "candidate-only",
+      nextProof: "Confirm the Blueprint names through local FModel exports, mappings/.usmap, and a narrow pak or UE4SS scout before building."
+    }
+  ];
+}
+
+function communityPolicyWarnings(manifest, combinedText = "") {
+  const warnings = [];
+  const channel = String(manifest?.releaseChannel || "").toLowerCase();
+  const releaseShaped = channel === "stable" || channel === "scout";
+  const trust = communitySourceTrustRecord(manifest);
+  const imported = communityManifestLooksImported(manifest, trust);
+  const externalLinks = communityExternalSourceLinks(manifest);
+  const add = (level, message) => warnings.push({ level, message });
+
+  if (imported && !trust.status) {
+    add(releaseShaped ? "error" : "warning", "Imported/community-sourced mods should declare sourceTrust.status: nexus, curseforge, manual-review, or untrusted.");
+  }
+  if (trust.status && !COMMUNITY_SOURCE_STATUSES.has(trust.status)) {
+    add("warning", `sourceTrust.status '${trust.status}' is not in the current trusted-source vocabulary.`);
+  }
+  if (trust.status === "untrusted") {
+    add(releaseShaped ? "error" : "warning", "sourceTrust.status=untrusted; do not share or import this package without manual review.");
+  }
+  if (["nexus", "curseforge", "manual-review"].includes(trust.status)) {
+    if (!trust.checkedDate) add("warning", "sourceTrust should record checkedDate for dated community-source evidence.");
+    if (!trust.evidenceLabel) add("warning", "sourceTrust should record an evidenceLabel such as community-claim, official-source, or local-confirmed.");
+    if (trust.evidenceLabel && !COMMUNITY_EVIDENCE_LABELS.has(String(trust.evidenceLabel))) add("warning", `sourceTrust.evidenceLabel '${trust.evidenceLabel}' is not a standard evidence label.`);
+  }
+  if (trust.status === "manual-review" && !trust.notes && !trust.permissions) {
+    add("warning", "manual-review sourceTrust should note what was reviewed, including permissions or redistribution boundaries.");
+  }
+  const rawDiscord = externalLinks.filter((link) => /discord(?:app)?\.com|cdn\.discordapp\.com/i.test(link));
+  if (rawDiscord.length) add(releaseShaped ? "error" : "warning", "Raw Discord links are not trusted import sources; prefer Nexus/CurseForge or record manual review.");
+
+  const entry = communityEntryBehaviorRecord(manifest);
+  const needsEntry = communityNeedsEntryBehavior(manifest);
+  if (needsEntry && (!entry.kind || entry.kind === "unknown")) {
+    add(releaseShaped ? "error" : "warning", "Item/decor/recipe/build-menu/UI-entry work should declare entryBehavior.kind before sharing.");
+  }
+  if (entry.kind && !ENTRY_BEHAVIOR_KINDS.has(entry.kind)) add("warning", `entryBehavior.kind '${entry.kind}' is not in the current entry-behavior vocabulary.`);
+  if (entry.kind === "original-new-entry") {
+    const hasProof = (manifest?.testSessions || []).some((session) => !/^(pending|todo|planned|blocked)?$/i.test(String(session?.result || "").trim()))
+      || /\boriginal[- ]new[- ]entry\b|\bnew entry\b|\bbuild menu\b|\brecipe\b/i.test(combinedText);
+    if (!hasProof) add(releaseShaped ? "error" : "warning", "entryBehavior=original-new-entry needs linked proof; do not claim true new entries from source inspection alone.");
+  }
+  if (entry.kind === "hidden-entry-reuse" && combinedText && !/\bhidden\b|\breuse\b|\bunreleased\b|\breplaced?\b/i.test(combinedText)) {
+    add("warning", "README should explain hidden-entry reuse so players do not mistake it for a fully original new item.");
+  }
+
+  return warnings;
+}
+
+function releaseGateCommunityFindings(manifest, combinedText) {
+  const findings = [];
+  const add = (level, message, extra = {}) => addReleaseGateItem(findings, level, "community-source", message, extra);
+  if (!manifest) return findings;
+  const trust = communitySourceTrustRecord(manifest);
+  const entry = communityEntryBehaviorRecord(manifest);
+  const imported = communityManifestLooksImported(manifest, trust);
+  for (const warning of communityPolicyWarnings(manifest, combinedText)) add(warning.level, warning.message);
+  if (!imported) add("info", "No imported/community source trust claim is declared; treating this as local Workbench-authored unless manifest says otherwise.");
+  if (trust.status) add("info", `Source trust: ${trust.status}${trust.checkedDate ? ` checked ${trust.checkedDate}` : ""}${trust.evidenceLabel ? ` (${trust.evidenceLabel})` : ""}.`, { path: trust.sourceUrl || "" });
+  if (entry.kind) add("info", `Entry behavior: ${entry.kind}${entry.evidence ? ` (${entry.evidence})` : ""}.`);
+  add("info", "Support triage: if a player reports a fatal error after install, ask about DLSS, frame generation, and upscaler state before blaming the mod package alone.");
+  return findings;
+}
+
+function communityResearchReport() {
+  const records = workspaceManifestRecords();
+  const mods = records.map((record) => {
+    const manifest = record.manifest || {};
+    const trust = communitySourceTrustRecord(manifest);
+    const entry = communityEntryBehaviorRecord(manifest);
+    const warnings = communityPolicyWarnings(manifest);
+    const needsEntryBehavior = communityNeedsEntryBehavior(manifest);
+    return {
+      folder: path.basename(record.modRoot),
+      id: manifest.id || path.basename(record.modRoot),
+      displayName: manifest.displayName || manifest.id || path.basename(record.modRoot),
+      releaseChannel: manifest.releaseChannel || "",
+      sourceTrust: {
+        status: trust.status || (communityManifestLooksImported(manifest, trust) ? "missing" : "workbench-authored"),
+        sourceUrl: trust.sourceUrl || "",
+        checkedDate: trust.checkedDate || "",
+        evidenceLabel: trust.evidenceLabel || "",
+        notes: trust.notes || "",
+        permissions: trust.permissions || ""
+      },
+      entryBehavior: {
+        kind: entry.kind || (needsEntryBehavior ? "missing" : "not-applicable"),
+        notes: entry.notes || "",
+        evidence: entry.evidence || ""
+      },
+      needsEntryBehavior,
+      warnings
+    };
+  }).sort((a, b) => a.folder.localeCompare(b.folder));
+  const targetLeads = communityTargetLeads();
+  const supportTriage = {
+    source: "_analysis/windrose-discord-modding-research-2026-05-18.md",
+    evidenceLabel: "community-claim",
+    checkedDate: "2026-05-18",
+    fatalErrorPrompt: "Ask whether DLSS/frame generation/upscaling is enabled, whether switching to TSR or FSR changes the crash, and whether relevant DLSS DLL removal was attempted from a documented support fix before blaming the package alone.",
+    caution: "This is support triage, not a guaranteed fix and not proof that the package is safe."
+  };
+  const counts = {
+    mods: mods.length,
+    trusted: mods.filter((mod) => ["nexus", "curseforge", "manual-review", "workbench-authored"].includes(mod.sourceTrust.status)).length,
+    untrusted: mods.filter((mod) => mod.sourceTrust.status === "untrusted").length,
+    missingSourceTrust: mods.filter((mod) => mod.sourceTrust.status === "missing").length,
+    entryBehaviorNeeded: mods.filter((mod) => mod.needsEntryBehavior).length,
+    missingEntryBehavior: mods.filter((mod) => mod.needsEntryBehavior && (mod.entryBehavior.kind === "missing" || mod.entryBehavior.kind === "unknown")).length,
+    targetLeads: targetLeads.length,
+    warnings: mods.reduce((sum, mod) => sum + mod.warnings.filter((item) => item.level !== "info").length, 0)
+  };
+  return {
+    ok: true,
+    checkedUtc: new Date().toISOString(),
+    checkedDate: new Date().toISOString().slice(0, 10),
+    policySource: "_analysis/windrose-community-research-index.md",
+    discordResearch: "_analysis/windrose-discord-modding-research-2026-05-18.md",
+    counts,
+    mods,
+    targetLeads,
+    supportTriage,
+    trustedSourceStatuses: [...COMMUNITY_SOURCE_STATUSES],
+    entryBehaviorKinds: [...ENTRY_BEHAVIOR_KINDS]
+  };
+}
+
 function releaseGateReport(inputPath, settings) {
   const subject = inspectReleaseSubject(inputPath);
   const details = subject.details;
@@ -2118,6 +2344,7 @@ function releaseGateReport(inputPath, settings) {
     add("error", "test-evidence", "Stable sharing needs behavior proof, not only package presence or source inspection.");
   }
   items.push(...releaseGateSensitiveEvidenceFindings(manifest, combinedText, evidence));
+  items.push(...releaseGateCommunityFindings(manifest, combinedText));
 
   const runtimeSafety = manifest
     ? releaseGateRuntimeSafetyFindings(details, manifest, combinedText, evidence, settings)
@@ -2205,6 +2432,7 @@ function releaseGateReport(inputPath, settings) {
     releaseGateCategory("test-evidence", "Test evidence", items, "Test evidence is present."),
     releaseGateCategory("runtime-safety", "Runtime safety and crash guards", items, "Runtime safety checks are clear."),
     releaseGateCategory("command-risk", "Command risk tiers", items, "Command risk surface is documented and acceptable."),
+    releaseGateCategory("community-source", "Community source and entry behavior", items, "Community source trust, entry behavior, and support triage are clear."),
     releaseGateCategory("conflict-check", "Conflict check", items, "No workspace conflicts were detected for this mod."),
     releaseGateCategory("release-archive", "Release archive, hashes, and provenance", items, "Release archive layout, hashes, sidecars, and provenance are clear."),
     releaseGateCategory("package-boundary", "Generated/local evidence exclusion", items, "Generated packages and local evidence are excluded."),
@@ -7687,6 +7915,7 @@ async function handleApi(req, res, pathname, url = null) {
     const body = await readBody(req);
     return json(res, 200, releaseGateReport(body.path || settings.SelectedRuntimeModPath, settings));
   }
+  if (req.method === "GET" && pathname === "/api/community-research") return json(res, 200, communityResearchReport());
   if (req.method === "POST" && pathname === "/api/mod/conflicts") {
     const body = await readBody(req);
     return json(res, 200, workspaceConflictReport(body.path || settings.SelectedRuntimeModPath, settings, { selectedOnly: body.selectedOnly !== false }));
