@@ -3,6 +3,7 @@ const state = {
   inspected: null,
   preview: null,
   releaseGate: null,
+  conflictReport: null,
   sources: [],
   projectLogText: "",
   assetResults: [],
@@ -206,6 +207,7 @@ function releaseGateLine(item) {
 
 function renderReleaseGate(data) {
   state.releaseGate = data;
+  if (data.conflictReport) renderConflictReport(data.conflictReport);
   const summary = $("release-gate-summary");
   const list = $("release-gate-list");
   const output = $("release-gate-output");
@@ -253,11 +255,74 @@ function renderReleaseGate(data) {
   ].join("\n").trim();
 }
 
+function conflictLine(item) {
+  const prefix = item.level === "error" ? "BLOCKED"
+    : item.level === "warning" ? "CAUTION"
+      : item.level === "ok" ? "OK"
+        : "INFO";
+  return `${prefix} ${item.label || item.kind}: ${item.key} | ${item.message}`;
+}
+
+function renderConflictReport(data) {
+  state.conflictReport = data;
+  const summary = $("conflict-summary");
+  const list = $("conflict-list");
+  const output = $("conflict-output");
+  if (!summary || !list || !output) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  const fields = [
+    ["Verdict", data.ready ? "no active blockers or cautions" : "review before sharing"],
+    ["Selected", data.selectedMod?.displayName || data.selectedMod?.id || "workspace"],
+    ["Scope", data.selectedOnly ? "selected mod" : "workspace"],
+    ["Mods checked", data.modsChecked ?? 0],
+    ["Blockers", data.counts?.errors ?? 0],
+    ["Cautions", data.counts?.warnings ?? 0],
+    ["Info", data.counts?.info ?? 0]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    summary.append(dt, dd);
+  }
+  const conflicts = data.conflicts || [];
+  if (!conflicts.length) {
+    list.append(row("Clear", "No workspace conflicts were detected for this selection.", "", "health ok"));
+  } else {
+    for (const item of conflicts.slice(0, 80)) {
+      const mods = (item.mods || []).map((mod) => mod.displayName || mod.id).join(", ");
+      const title = item.level === "error" ? "Blocked"
+        : item.level === "warning" ? "Caution"
+          : "Info";
+      const meta = `${item.label || item.kind}: ${item.key}${mods ? ` | ${mods}` : ""}`;
+      list.append(row(title, meta, "", `health ${item.level}`));
+    }
+    if (conflicts.length > 80) list.append(row("More", `${conflicts.length - 80} more finding(s) omitted from this view.`, "", "health warning"));
+  }
+  output.textContent = [
+    `Conflict check: ${data.ready ? "clear" : "review needed"}`,
+    `Scope: ${data.selectedOnly ? "selected mod" : "workspace"} | checked ${data.modsChecked ?? 0} mod(s)`,
+    `Findings: ${data.counts?.errors ?? 0} blocker(s), ${data.counts?.warnings ?? 0} caution(s), ${data.counts?.info ?? 0} info`,
+    "",
+    ...(conflicts.slice(0, 80).map((item) => `  ${conflictLine(item)}`))
+  ].join("\n").trim();
+}
+
 async function validateReleaseGate() {
   const path = $("mod-path").value.trim();
   const data = await api("/api/mod/release-gate", { method: "POST", body: JSON.stringify({ path }) });
   renderReleaseGate(data);
   toast(data.verdict?.status === "shareable" ? "Release gate is clean." : data.verdict?.status === "caution" ? "Release gate needs review." : "Release gate blocks sharing.");
+  return data;
+}
+
+async function checkConflicts() {
+  const path = $("mod-path").value.trim();
+  const data = await api("/api/mod/conflicts", { method: "POST", body: JSON.stringify({ path }) });
+  renderConflictReport(data);
+  toast(data.ready ? "Conflict check is clear." : "Conflict check needs review.");
   return data;
 }
 
@@ -1492,6 +1557,7 @@ function wireEvents() {
   $("inspect-mod").addEventListener("click", () => inspectMod().catch((e) => toast(e.message)));
   $("preview-mod").addEventListener("click", () => previewMod().catch((e) => toast(e.message)));
   $("validate-release").addEventListener("click", () => validateReleaseGate().catch((e) => toast(e.message)));
+  $("check-conflicts").addEventListener("click", () => checkConflicts().catch((e) => toast(e.message)));
   $("install-mod").addEventListener("click", () => installMod().catch((e) => toast(e.message)));
   $("refresh-runtime").addEventListener("click", () => refreshRuntime().catch((e) => toast(e.message)));
   $("refresh-paks").addEventListener("click", () => refreshPaks().catch((e) => toast(e.message)));

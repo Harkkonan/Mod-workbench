@@ -721,7 +721,7 @@ function combineReleaseGate(categories, manifest) {
     ? `${blocked} release gate area(s) block sharing.`
     : status === "caution"
       ? `${cautions} release gate area(s) need human review before sharing.`
-      : "Release channel, documentation, evidence, command risk, package boundary, and manifest checks are clear.";
+      : "Release channel, documentation, evidence, command risk, conflict, package boundary, and manifest checks are clear.";
   return { status, label, summary };
 }
 
@@ -803,6 +803,308 @@ function releaseGateLocalOnlyReason(relativePath, manifestFileSet) {
   if ([".pak", ".ucas", ".utoc"].includes(ext) && !manifestFileSet.has(lower)) return "generated package sidecar is not listed in mod.json files";
   if ([".exe", ".dll", ".pdb"].includes(ext) && !manifestFileSet.has(lower)) return "binary file is not listed in mod.json files";
   return "";
+}
+
+function conflictRecordKey(record) {
+  return path.resolve(record.manifestPath || record.modRoot || "").toLowerCase();
+}
+
+function conflictModInfo(record) {
+  const manifest = record.manifest || {};
+  return {
+    id: String(manifest.id || path.basename(record.modRoot || "") || "unknown"),
+    displayName: manifest.displayName || manifest.id || path.basename(record.modRoot || "") || "Unknown mod",
+    folder: record.modRoot ? relFromProject(record.modRoot) : "",
+    manifestPath: record.manifestPath ? relFromProject(record.manifestPath) : "",
+    releaseChannel: manifest.releaseChannel || "",
+    confidence: manifest.confidence || "",
+    version: manifest.version || ""
+  };
+}
+
+function normalizeConflictKey(value) {
+  const text = String(value || "").replace(/\\/g, "/").replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  return text.replace(/\/+/g, "/").toLowerCase();
+}
+
+function normalizeConflictSeverity(value, fallback = "warning") {
+  const text = String(value || fallback).toLowerCase();
+  if (["blocker", "blocked", "error", "critical"].includes(text)) return "error";
+  if (["warning", "caution", "warn"].includes(text)) return "warning";
+  return "info";
+}
+
+function addConflictIndex(index, kind, key, record, source = "") {
+  const normalized = normalizeConflictKey(key);
+  if (!normalized) return;
+  if (!index.has(kind)) index.set(kind, new Map());
+  const byKey = index.get(kind);
+  if (!byKey.has(normalized)) byKey.set(normalized, { kind, key: String(key).trim(), entries: [] });
+  const group = byKey.get(normalized);
+  const duplicate = group.entries.some((entry) => conflictRecordKey(entry.record) === conflictRecordKey(record) && entry.source === source);
+  if (!duplicate) group.entries.push({ record, source });
+}
+
+function conflictUniqueMods(entries) {
+  const byKey = new Map();
+  for (const entry of entries) {
+    const key = conflictRecordKey(entry.record);
+    if (!byKey.has(key)) byKey.set(key, { ...conflictModInfo(entry.record), sources: [] });
+    if (entry.source) byKey.get(key).sources.push(entry.source);
+  }
+  return [...byKey.values()].sort((a, b) => a.displayName.localeCompare(b.displayName));
+}
+
+function conflictKindLabel(kind) {
+  return {
+    "pak-basename": "Pak/IoStore basename",
+    "cooked-asset": "Cooked asset path",
+    "ue4ss-folder": "UE4SS folder",
+    "load-order": "Load-order space",
+    "gameplay-target": "Gameplay target",
+    declared: "Declared conflict"
+  }[kind] || kind;
+}
+
+function conflictKindLevel(kind, key = "") {
+  if (kind === "pak-basename" || kind === "ue4ss-folder") return "error";
+  if (kind === "load-order" && /^load-order-band:/i.test(key)) return "info";
+  return "warning";
+}
+
+function conflictMessage(kind, key, mods) {
+  const names = mods.map((mod) => mod.displayName || mod.id).join(", ");
+  if (kind === "pak-basename") return `Multiple mods install the same pak/IoStore basename '${key}': ${names}. Only one package family may win cleanly.`;
+  if (kind === "ue4ss-folder") return `Multiple mods claim the same UE4SS mod folder '${key}': ${names}. This is an install-time overwrite risk.`;
+  if (kind === "cooked-asset") return `Multiple mods reference the same cooked asset path '${key}': ${names}. Check load order or build a compatibility patch.`;
+  if (kind === "load-order") return `Multiple mods share ${key}: ${names}. Review intended load order before release.`;
+  if (kind === "gameplay-target") return `Multiple mods target the same gameplay area '${key}': ${names}. Review behavior overlap before release.`;
+  return `Potential conflict on '${key}': ${names}.`;
+}
+
+function conflictRecordFromDetails(details) {
+  if (!details?.manifest || details.manifestSource !== "package") return null;
+  return {
+    modRoot: details.root,
+    manifestPath: details.manifestPath || path.join(details.root, "manifest", "mod.json"),
+    manifest: details.manifest
+  };
+}
+
+function addSelectedConflictRecord(records, details) {
+  const selected = conflictRecordFromDetails(details);
+  if (!selected) return null;
+  const selectedKey = conflictRecordKey(selected);
+  const exists = records.some((record) => conflictRecordKey(record) === selectedKey || path.resolve(record.modRoot || "").toLowerCase() === path.resolve(selected.modRoot || "").toLowerCase());
+  if (!exists) records.push(selected);
+  return records.find((record) => conflictRecordKey(record) === selectedKey) || selected;
+}
+
+function manifestPakBasenames(manifest) {
+  const basenames = new Set();
+  for (const entry of manifest?.files || []) {
+    const fileName = String(entry?.relativePath || entry?.fileName || entry?.name || "");
+    const ext = path.extname(fileName).toLowerCase();
+    if ([".pak", ".ucas", ".utoc"].includes(ext)) basenames.add(path.parse(path.basename(fileName)).name);
+  }
+  return [...basenames];
+}
+
+function manifestCookedAssetPaths(manifest) {
+  const assets = new Set();
+  const add = (value) => {
+    const text = String(value || "").replace(/\\/g, "/").trim();
+    if (/^\/(game|r5businessrules|r5)\//i.test(text)) assets.add(text);
+  };
+  for (const entry of manifest?.sourceAssets || []) {
+    add(entry?.assetPath);
+    add(entry?.objectPath);
+    add(entry?.packagePath);
+  }
+  for (const entry of manifest?.files || []) {
+    const relative = String(entry?.relativePath || "").replace(/\\/g, "/");
+    if (/\.(uasset|uexp|ubulk)$/i.test(relative)) add(`/${relative.replace(/^.*?Content\//i, "Game/").replace(/\.(uasset|uexp|ubulk)$/i, "")}`);
+  }
+  return [...assets];
+}
+
+function manifestRuntimeFolders(record) {
+  const names = new Set(manifestRuntimeModNames(record.manifest));
+  for (const source of collectBridgeSourceObjects(record.manifest)) {
+    const explicit = source?.runtimeModName || source?.runtimeModFolder || source?.dashboardBridge?.runtimeModName || source?.dashboardBridge?.runtimeModFolder || source?.path || source?.runtimePath;
+    if (explicit || firstBridgePrefix(record.manifest, source)) names.add(runtimeModNameFromManifest(record, source));
+  }
+  for (const lane of ["source", "stage", "files"]) {
+    const ue4ssRoot = path.join(record.modRoot || "", lane, "ue4ss");
+    if (!fs.existsSync(ue4ssRoot)) continue;
+    for (const child of fs.readdirSync(ue4ssRoot, { withFileTypes: true })) {
+      if (child.isDirectory() && fs.existsSync(path.join(ue4ssRoot, child.name, "Scripts"))) names.add(child.name);
+    }
+  }
+  return [...names].filter(Boolean);
+}
+
+function manifestLoadOrderKeys(manifest) {
+  const keys = [];
+  const prefix = String(manifest?.loadOrder?.prefix || "").trim();
+  if (prefix) {
+    keys.push(`load-order-prefix:${prefix}`);
+    const number = Number(prefix);
+    if (Number.isFinite(number)) keys.push(`load-order-band:${Math.floor(number / 100) * 100}-${Math.floor(number / 100) * 100 + 99}`);
+  }
+  const hint = String(manifest?.loadOrder?.hint || "").trim();
+  if (hint) keys.push(`load-order-hint:${hint}`);
+  return keys;
+}
+
+function gameplayTargetValuesFromString(keyPath, value) {
+  const text = String(value || "").replace(/\s+/g, " ").trim();
+  if (!text) return [];
+  if (/^\/(game|r5businessrules|r5|script)\//i.test(text)) return [text];
+  if (text.length > 180) return [];
+  if (/(currency|resource|enemy|merchant|vendor|spawner|loot|recipe|item|target|groups?)/i.test(keyPath) && /[,;\n]/.test(String(value))) {
+    return String(value).split(/[,;\n]+/).map((item) => item.trim()).filter((item) => item.length >= 3 && item.length <= 80);
+  }
+  return [text];
+}
+
+function collectGameplayTargets(value, out = [], pathParts = [], depth = 0) {
+  if (!value || depth > 7) return out;
+  if (Array.isArray(value)) {
+    for (const item of value) collectGameplayTargets(item, out, pathParts, depth + 1);
+    return out;
+  }
+  if (typeof value !== "object") {
+    const keyPath = pathParts.join(".");
+    if (/(gameplay|target|targets|scope|resource|currency|enemy|merchant|vendor|spawner|loot|recipe|buyer|booth|visual|widget|inventory|item|status|effect|asset)/i.test(keyPath)) {
+      for (const target of gameplayTargetValuesFromString(keyPath, value)) out.push(`${pathParts[pathParts.length - 1] || "target"}:${target}`);
+    }
+    return out;
+  }
+  for (const [key, child] of Object.entries(value)) collectGameplayTargets(child, out, [...pathParts, key], depth + 1);
+  return out;
+}
+
+function manifestGameplayTargets(manifest) {
+  const targets = new Set();
+  for (const entry of manifest?.sourceAssets || []) {
+    for (const value of [entry?.target, entry?.runtimeTarget, entry?.rowName]) {
+      if (value) targets.add(`target:${value}`);
+    }
+  }
+  for (const value of collectGameplayTargets({
+    variants: manifest?.variants,
+    runtimeTargets: manifest?.runtimeTargets,
+    assetTargets: manifest?.assetTargets,
+    buildGate: manifest?.buildGate
+  })) {
+    targets.add(value);
+  }
+  return [...targets];
+}
+
+function declaredConflictItems(records) {
+  const byId = new Map();
+  for (const record of records) {
+    const info = conflictModInfo(record);
+    byId.set(info.id.toLowerCase(), record);
+    byId.set(info.displayName.toLowerCase(), record);
+    byId.set(path.basename(record.modRoot || "").toLowerCase(), record);
+    for (const folder of manifestRuntimeFolders(record)) byId.set(folder.toLowerCase(), record);
+  }
+  const items = [];
+  for (const record of records) {
+    const manifest = record.manifest || {};
+    const owner = conflictModInfo(record);
+    for (const declaration of manifest.conflicts || []) {
+      const id = String(declaration?.id || declaration?.target || declaration?.modId || "").trim();
+      if (!id) continue;
+      const matched = byId.get(id.toLowerCase());
+      const matchedKey = matched ? conflictRecordKey(matched) : "";
+      if (matchedKey && matchedKey === conflictRecordKey(record)) continue;
+      const declaredSeverity = normalizeConflictSeverity(declaration.severity, "warning");
+      const mods = matched ? conflictUniqueMods([{ record }, { record: matched }]) : [owner];
+      const concrete = Boolean(matched);
+      const reason = String(declaration.reason || "review compatibility before sharing").trim().replace(/[.]+$/g, "");
+      const message = concrete
+        ? `${owner.displayName} declares a ${declaredSeverity === "error" ? "blocker" : declaredSeverity} conflict with ${conflictModInfo(matched).displayName}: ${reason || id}.`
+        : `${owner.displayName} declares a potential ${declaredSeverity === "error" ? "blocker" : declaredSeverity} conflict pattern '${id}': ${reason}.`;
+      items.push({
+        level: concrete ? declaredSeverity : "info",
+        declaredSeverity,
+        kind: "declared",
+        key: id,
+        message,
+        mods,
+        concrete
+      });
+    }
+  }
+  return items;
+}
+
+function workspaceConflictReport(inputPath, settings, options = {}) {
+  const subject = options.subject || (inputPath ? inspectReleaseSubject(inputPath) : null);
+  const records = workspaceManifestRecords();
+  const selectedRecord = subject ? addSelectedConflictRecord(records, subject.details) : null;
+  const index = new Map();
+  for (const record of records) {
+    for (const basename of manifestPakBasenames(record.manifest)) addConflictIndex(index, "pak-basename", basename, record, "manifest.files");
+    for (const assetPath of manifestCookedAssetPaths(record.manifest)) addConflictIndex(index, "cooked-asset", assetPath, record, "sourceAssets");
+    for (const folder of manifestRuntimeFolders(record)) addConflictIndex(index, "ue4ss-folder", folder, record, "ue4ss");
+    for (const key of manifestLoadOrderKeys(record.manifest)) addConflictIndex(index, "load-order", key, record, "loadOrder");
+    for (const target of manifestGameplayTargets(record.manifest)) addConflictIndex(index, "gameplay-target", target, record, "manifest targets");
+  }
+
+  const conflicts = [];
+  for (const [kind, groups] of index.entries()) {
+    for (const group of groups.values()) {
+      const mods = conflictUniqueMods(group.entries);
+      if (mods.length <= 1) continue;
+      const level = conflictKindLevel(kind, group.key);
+      conflicts.push({
+        level,
+        kind,
+        label: conflictKindLabel(kind),
+        key: group.key,
+        message: conflictMessage(kind, group.key, mods),
+        mods
+      });
+    }
+  }
+  conflicts.push(...declaredConflictItems(records));
+
+  const selectedKey = selectedRecord ? conflictRecordKey(selectedRecord) : "";
+  const selectedMod = selectedRecord ? conflictModInfo(selectedRecord) : null;
+  const filtered = selectedKey && options.selectedOnly !== false
+    ? conflicts.filter((item) => item.mods.some((mod) => {
+        const record = records.find((candidate) => conflictModInfo(candidate).id === mod.id && conflictModInfo(candidate).folder === mod.folder);
+        return record && conflictRecordKey(record) === selectedKey;
+      }))
+    : conflicts;
+  filtered.sort((a, b) => {
+    const rank = { error: 0, warning: 1, info: 2, ok: 3 };
+    return (rank[a.level] ?? 9) - (rank[b.level] ?? 9) || a.kind.localeCompare(b.kind) || a.key.localeCompare(b.key);
+  });
+  const counts = {
+    errors: filtered.filter((item) => item.level === "error").length,
+    warnings: filtered.filter((item) => item.level === "warning").length,
+    info: filtered.filter((item) => item.level === "info").length,
+    total: filtered.length
+  };
+  return {
+    ok: true,
+    ready: counts.errors === 0 && counts.warnings === 0,
+    checkedUtc: new Date().toISOString(),
+    selectedRoot: subject?.selectedRoot || "",
+    selectedMod,
+    selectedOnly: Boolean(selectedKey && options.selectedOnly !== false),
+    modsChecked: records.length,
+    workspaceConflictCount: conflicts.length,
+    counts,
+    conflicts: filtered
+  };
 }
 
 function releaseGateReport(inputPath, settings) {
@@ -916,6 +1218,20 @@ function releaseGateReport(inputPath, settings) {
   }
   if (!commandProfiles) add("info", "command-risk", "No console/dashboard command profiles declared for this mod.");
 
+  const conflictReport = workspaceConflictReport(inputPath, settings, { subject });
+  if (!conflictReport.conflicts.length) {
+    add("ok", "conflict-check", "No workspace conflicts were detected for this mod.");
+  } else {
+    for (const conflict of conflictReport.conflicts.slice(0, 40)) {
+      add(conflict.level, "conflict-check", conflict.message, {
+        kind: conflict.kind,
+        conflictKey: conflict.key,
+        mod: conflict.mods.map((mod) => mod.displayName || mod.id).join(", ")
+      });
+    }
+    if (conflictReport.conflicts.length > 40) add("warning", "conflict-check", `${conflictReport.conflicts.length - 40} more conflict finding(s) were omitted from the release view.`);
+  }
+
   const manifestFileSet = releaseGateManifestFileSet(manifest);
   const localOnly = [];
   for (const file of walkFiles(root)) {
@@ -934,6 +1250,7 @@ function releaseGateReport(inputPath, settings) {
     releaseGateCategory("readme-transparency", "README commands and risks", items, "README transparency checks are clear."),
     releaseGateCategory("test-evidence", "Test evidence", items, "Test evidence is present."),
     releaseGateCategory("command-risk", "Command risk tiers", items, "Command risk surface is documented and acceptable."),
+    releaseGateCategory("conflict-check", "Conflict check", items, "No workspace conflicts were detected for this mod."),
     releaseGateCategory("package-boundary", "Generated/local evidence exclusion", items, "Generated packages and local evidence are excluded."),
     releaseGateCategory("manifest-package", "Manifest, files, and uninstall", items, "Manifest/package checks are clear.")
   ];
@@ -963,6 +1280,7 @@ function releaseGateReport(inputPath, settings) {
     categories,
     items,
     evidence,
+    conflictReport,
     counts
   };
 }
@@ -5551,6 +5869,10 @@ async function handleApi(req, res, pathname) {
   if (req.method === "POST" && pathname === "/api/mod/release-gate") {
     const body = await readBody(req);
     return json(res, 200, releaseGateReport(body.path || settings.SelectedRuntimeModPath, settings));
+  }
+  if (req.method === "POST" && pathname === "/api/mod/conflicts") {
+    const body = await readBody(req);
+    return json(res, 200, workspaceConflictReport(body.path || settings.SelectedRuntimeModPath, settings, { selectedOnly: body.selectedOnly !== false }));
   }
   if (req.method === "POST" && pathname === "/api/mod/install") {
     const body = await readBody(req);

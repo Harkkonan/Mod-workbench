@@ -32,7 +32,10 @@ Status: first slice implemented for preview/install validation and installed-fil
 - Compare staged cooked asset paths from `sourceAssets`.
 - Compare UE4SS mod folder names.
 - Compare load-order prefixes.
+- Compare gameplay targets and manifest-declared conflict patterns.
 - Show conflict severity from manifest metadata.
+
+Status: first conflict-detection slice implemented on the Mods page and `/api/mod/conflicts`. The Workbench now compares pak/IoStore basenames, cooked asset paths from `sourceAssets`, UE4SS runtime folder claims, load-order prefixes/bands/hints, gameplay target vocabulary, and manifest-declared conflicts. Exact pak basename and UE4SS folder collisions are blockers; cooked asset, load-order, and gameplay overlaps are release cautions; unmatched declared conflict patterns stay informational unless a concrete workspace mod is matched. The Release Gate now includes the selected mod's conflict verdict. Remaining work: add richer compatibility-patch metadata, compare built archive layouts, and allow intentional compatible overlaps to be acknowledged with evidence.
 
 ## Priority 4: Session Summary Generation
 
@@ -68,7 +71,7 @@ Status: second validation slice implemented. The dashboard now exposes a Profile
 - Check test sessions.
 - Block stable release when confidence is below `mod-proven`.
 
-Status: first per-mod release gate slice implemented on the Mods page and `/api/mod/release-gate`. The gate now produces one "can this be shared?" verdict across release channel/confidence, README command and risk transparency, test evidence summaries, command access tiers, generated/local evidence exclusion, manifest-listed files, and uninstall rules. It blocks `lab`, `workbench-only`, not-package-ready, missing-test-evidence, undocumented command/risk, stable-without-`mod-proven`, server-risk, mutating-outside-lab, and local/generated artifact cases. Remaining work: add archive-shape specifics for built release zips, conflict integration, package-provenance depth, and one-click release note output.
+Status: first per-mod release gate slice implemented on the Mods page and `/api/mod/release-gate`. The gate now produces one "can this be shared?" verdict across release channel/confidence, README command and risk transparency, test evidence summaries, command access tiers, conflict detection, generated/local evidence exclusion, manifest-listed files, and uninstall rules. It blocks `lab`, `workbench-only`, not-package-ready, missing-test-evidence, undocumented command/risk, stable-without-`mod-proven`, server-risk, mutating-outside-lab, exact install conflicts, and local/generated artifact cases. Remaining work: add archive-shape specifics for built release zips, package-provenance depth, intentional-compatibility acknowledgements, and one-click release note output.
 
 ## Priority 7: Asset Confidence Tracking
 

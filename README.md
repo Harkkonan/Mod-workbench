@@ -83,6 +83,8 @@ The dashboard has a Git tab for the normal mod snapshot path. Use it to initiali
 
 The Git tab blocks local-only artifacts such as generated packages, logs, dumps, binaries, private asset-library output, Workbench backups, and machine settings before commit. It also runs the Workbench edit guard so broad-edit damage, dashboard syntax errors, F12 hotkey regressions, and stale runtime mod-list parsing stop the snapshot.
 
+The Mods page has release-safety gates for everyday testing and sharing decisions. Use Inspect, Preview Install, Check Conflicts, and Validate Release to see whether the selected mod's source/stage/install claims, README evidence, command risk tiers, conflict surface, generated/local file boundary, manifest files, and uninstall rules agree before treating a package as shareable.
+
 After a meaningful completed slice, Codex should decide whether the work is checkpoint-worthy. If the relevant reviewer hat says the slice is proper and the required checks pass, Codex may stage only the completed task files and create a local checkpoint commit with a concise message. Codex should list unrelated dirty files that were left alone.
 
 Codex should not merely ask you to paste back a commit request when the safe next step is a local checkpoint commit. Codex must never push, pull, reset, clean, rewrite history, or commit generated/local/private artifacts unless you explicitly ask for that specific action.
