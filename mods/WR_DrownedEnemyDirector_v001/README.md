@@ -20,6 +20,28 @@ The long-term goal is a character-editor-like UI that lets the author tune Drown
 
 This workspace is source-only right now. It does not install anything into the game and does not include generated paks. The proof spec under `source/cooked-data` records the first tiny target without copying extracted game asset bodies. The UE4SS scouts under `source/ue4ss` are local lab helpers only and are not public packages.
 
+## Runtime Scout Profiles
+
+The two Drowned UE4SS scouts are separate console-only profiles. They do not use the Workbench file-backed dashboard command/ack bridge, so there is no `dashboard-command.txt` or `dashboard-command-ack.txt` for them. Run these commands directly in the UE4SS console while the scout is installed locally.
+
+`WR_DrownedBusinessRulesScout` uses profile `drownedbr`, console prefix `drownedbr`, and version marker `v001-read-only-loadobject`.
+
+- `drownedbr help`: list the scout commands.
+- `drownedbr status`: print read-only status, target count, last result, and console state.
+- `drownedbr report`: run the bounded BusinessRules path load report.
+- `drownedbr disable`: disable further scans for this session.
+- `drownedbr enable`: re-enable scans for this session.
+
+`WR_DrownedRuntimeScout` uses profile `drownedrt`, console prefix `drownedrt`, and version marker `v001-narrow-read-only`.
+
+- `drownedrt help`: list the scout commands.
+- `drownedrt status`: print read-only status, configured class count, cap, direct-property state, and last result.
+- `drownedrt report`: run the capped known-class report.
+- `drownedrt disable`: disable runtime scans for this session.
+- `drownedrt enable`: re-enable runtime scans for this session.
+
+Only `status` is Mobile/LAN-safe in the manifest. `report` is a bounded scout command but should be run deliberately from the desktop/console during local lab testing because it touches runtime object discovery. Neither scout mutates AI, loot, spawners, attributes, inventory, saves, or world state.
+
 ## Scope
 
 First enemy family:

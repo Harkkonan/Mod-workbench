@@ -470,9 +470,10 @@ function renderConsoleBridge(data) {
   const pending = data.pending;
   const ack = data.ack;
   const sendButton = $("send-console-bridge");
-  if (sendButton) sendButton.disabled = Boolean(pending);
+  if (sendButton) sendButton.disabled = Boolean(pending) || data.dashboardBridgeEnabled === false;
   const fields = [
     ["Bridge", data.displayName || data.profile || ""],
+    ["Mode", data.dashboardBridgeEnabled === false ? "console-only" : "dashboard file bridge"],
     ["Profile source", data.source || ""],
     ["Manifest", data.manifestPath || ""],
     ["Runtime", data.installed ? `${data.installed.name} ${data.installed.version}` : "not installed"],
@@ -492,6 +493,11 @@ function renderConsoleBridge(data) {
     status.append(dt, dd);
   }
   const lines = [];
+  if (data.dashboardBridgeEnabled === false) {
+    lines.push("Console-only runtime profile:");
+    lines.push("  Run commands directly in the UE4SS console; this profile intentionally has no dashboard command/ack file.");
+    lines.push("");
+  }
   if (data.queued) {
     lines.push(`Queued: ${data.queued.consoleLine}`);
     lines.push(`Id: ${data.queued.id}`);
@@ -1070,9 +1076,10 @@ function renderGameplayTestPrep(data) {
   summary.innerHTML = "";
   list.innerHTML = "";
   const fields = [
-    ["Status", data.status || ""],
+    ["Before Test", data.truthGate?.label || data.status || ""],
     ["Profile", data.profile ? `${data.profile.displayName} (${data.profile.prefix})` : ""],
     ["Runtime", data.profile?.runtimeModName || ""],
+    ["Command mode", data.profile?.dashboardBridgeEnabled === false ? "console-only" : "dashboard bridge"],
     ["Installed", data.selectedRuntime?.installed?.enabled ? "enabled" : data.selectedRuntime?.installed ? "installed but disabled" : "missing"],
     ["Restart", data.restart?.required ? "needed/check" : "fresh launch"],
     ["Errors", data.counts?.errors ?? 0],
@@ -1099,12 +1106,20 @@ function renderGameplayTestPrep(data) {
     const policy = [item.accessTier, item.requiresConfirmation ? "desktop confirmation" : "", item.serverRiskBlocked ? "blocked" : ""].filter(Boolean).join(", ");
     return `  ${item.consoleLine}${policy ? ` [${policy}]` : ""}`;
   });
+  const gateLines = (data.truthGate?.categories || []).flatMap((item) => {
+    const head = `  ${item.status.toUpperCase()} ${item.label}: ${item.message}`;
+    return [head, ...((item.details || []).slice(0, 3).map((detail) => `    - ${detail}`))];
+  });
   output.textContent = [
+    `Before-test truth gate: ${data.truthGate?.label || data.status || ""}`,
+    data.truthGate?.summary || "",
+    ...gateLines,
+    "",
     `Restart note: ${data.restart?.action || ""}`,
     `Process: ${data.process?.note || "not checked"}`,
     `Log proof: ${data.logEvidence?.note || ""}`,
     "",
-    "Bridge command ladder:",
+    data.profile?.dashboardBridgeEnabled === false ? "Console command ladder:" : "Bridge command ladder:",
     ...commandLines,
     "",
     "Expected log proof:",
@@ -1137,7 +1152,9 @@ function renderGameplaySession(data) {
   const fields = [
     ["Session", data.sessionId || ""],
     ["Profile", data.profile ? `${data.profile.displayName} (${data.profile.prefix})` : ""],
-    ["Access", data.accessMode?.mode === "lan-mobile" ? "desktop dashboard plus paired mobile subset" : "desktop-only dashboard"],
+    ["Access", data.profile?.dashboardBridgeEnabled === false ? "console-only local lab"
+      : data.accessMode?.mode === "lan-mobile" ? "desktop dashboard plus paired mobile subset"
+        : "desktop-only dashboard"],
     ["Queued", data.queued?.consoleLine || (data.queueError ? "blocked" : "no")],
     ["Artifacts", data.copied?.length ?? 0],
     ["Log lines", data.logSummary?.totalLines ?? 0],
@@ -1155,7 +1172,7 @@ function renderGameplaySession(data) {
   output.textContent = [
     data.queueError ? `Queue issue: ${data.queueError}` : "",
     data.commandError ? `Command note: ${data.commandError}` : "",
-    "Bridge command ladder:",
+    data.profile?.dashboardBridgeEnabled === false ? "Console command ladder:" : "Bridge command ladder:",
     ...(data.commandPlan || []).map((command) => `  ${command}`),
     "",
     `Errors/warnings/crashes: ${data.logSummary?.errorsWarningsCrashes ?? 0}`,

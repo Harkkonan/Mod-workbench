@@ -1442,6 +1442,7 @@ function profileOwnedMarkerReport(settings, options = {}) {
     const bridgeStatus = consoleBridgeStatus(settings, profile);
     const manifestPrefixes = manifestBridgePrefixesForProfile(profile);
     const prefixKey = profile.prefix.toLowerCase();
+    const dashboardBridgeEnabled = profileUsesDashboardBridge(profile);
     if (!prefixOwners.has(prefixKey)) prefixOwners.set(prefixKey, []);
     prefixOwners.get(prefixKey).push(profile.id);
 
@@ -1454,7 +1455,7 @@ function profileOwnedMarkerReport(settings, options = {}) {
     if (groups.consoleCommand.length && groups.consoleCommand[0].toLowerCase() !== prefixKey) {
       add("error", profile, `runtimeMarkers.consoleCommand is '${groups.consoleCommand[0]}' but the dashboard profile prefix is '${profile.prefix}'.`, { path: relFromProject(profile.manifestPath || "") });
     }
-    if (manifestPrefixes.length > 1) {
+    if (manifestPrefixes.length > 1 && !groups.consoleCommand.some((command) => command.toLowerCase() === prefixKey)) {
       add("warning", profile, `Manifest declares multiple bridge prefixes (${manifestPrefixes.join(", ")}). Split them into explicit dashboard profiles or this profile only validates '${profile.prefix}'.`, { path: relFromProject(profile.manifestPath || "") });
     } else if (manifestPrefixes.length === 1 && manifestPrefixes[0] !== prefixKey) {
       add("error", profile, `Manifest bridge command prefix '${manifestPrefixes[0]}' does not match dashboard prefix '${profile.prefix}'.`, { path: relFromProject(profile.manifestPath || "") });
@@ -1462,28 +1463,31 @@ function profileOwnedMarkerReport(settings, options = {}) {
       add("warning", profile, "No manifest console prefix declaration was found. Add runtimeMarkers.consoleCommand or a profile bridge command prefix so markers have a clear owner.", { path: relFromProject(profile.manifestPath || "") });
     }
 
-    for (const command of ["ping", "cockpit", "handoff"]) {
+    const requiredCommands = dashboardBridgeEnabled ? ["ping", "cockpit", "handoff"] : ["help", "status", "report"];
+    for (const command of requiredCommands) {
       if (!profile.safeCommands.has(command)) add("error", profile, `Required bridge command '${profile.prefix} ${command}' is missing from the profile allowlist.`);
     }
-    for (const command of ["session", "mark"]) {
-      if (!profile.safeCommands.has(command)) {
-        add("warning", profile, `Test-session command '${profile.prefix} ${command}' is missing from the profile allowlist.`);
-      } else if (!profile.commandsWithArgs.has(command)) {
-        add("warning", profile, `Test-session command '${profile.prefix} ${command}' is allowlisted but does not allow arguments.`);
+    if (dashboardBridgeEnabled) {
+      for (const command of ["session", "mark"]) {
+        if (!profile.safeCommands.has(command)) {
+          add("warning", profile, `Test-session command '${profile.prefix} ${command}' is missing from the profile allowlist.`);
+        } else if (!profile.commandsWithArgs.has(command)) {
+          add("warning", profile, `Test-session command '${profile.prefix} ${command}' is allowlisted but does not allow arguments.`);
+        }
       }
     }
 
     const commandFileName = path.basename(profile.commandFile || "");
     const ackFileName = path.basename(profile.ackFile || "");
-    if (!profile.commandFile) add("error", profile, "Profile does not define a dashboard command file.");
-    if (!profile.ackFile) add("error", profile, "Profile does not define an acknowledgement file.");
+    if (dashboardBridgeEnabled && !profile.commandFile) add("error", profile, "Profile does not define a dashboard command file.");
+    if (dashboardBridgeEnabled && !profile.ackFile) add("error", profile, "Profile does not define an acknowledgement file.");
     if (!bundle.main.exists) {
       add("warning", profile, "No source/stage/installed Scripts/main.lua was found for this profile. The Workbench cannot verify script-owned bridge markers.", { path: bundle.runtimeRoot ? relFromProject(bundle.runtimeRoot) : "" });
     } else {
-      if (!textHasNeedle(bundle.mainText, profile.magic)) add("warning", profile, `Scripts/main.lua does not mention command magic '${profile.magic}'.`, { path: bundle.main.relativePath });
-      if (!textHasNeedle(bundle.mainText, profile.ackMagic)) add("warning", profile, `Scripts/main.lua does not mention ack magic '${profile.ackMagic}'.`, { path: bundle.main.relativePath });
-      if (commandFileName && !textHasNeedle(bundle.mainText, commandFileName)) add("warning", profile, `Scripts/main.lua does not mention command file '${commandFileName}'.`, { path: bundle.main.relativePath });
-      if (ackFileName && !textHasNeedle(bundle.mainText, ackFileName)) add("warning", profile, `Scripts/main.lua does not mention ack file '${ackFileName}'.`, { path: bundle.main.relativePath });
+      if (dashboardBridgeEnabled && !textHasNeedle(bundle.mainText, profile.magic)) add("warning", profile, `Scripts/main.lua does not mention command magic '${profile.magic}'.`, { path: bundle.main.relativePath });
+      if (dashboardBridgeEnabled && !textHasNeedle(bundle.mainText, profile.ackMagic)) add("warning", profile, `Scripts/main.lua does not mention ack magic '${profile.ackMagic}'.`, { path: bundle.main.relativePath });
+      if (dashboardBridgeEnabled && commandFileName && !textHasNeedle(bundle.mainText, commandFileName)) add("warning", profile, `Scripts/main.lua does not mention command file '${commandFileName}'.`, { path: bundle.main.relativePath });
+      if (dashboardBridgeEnabled && ackFileName && !textHasNeedle(bundle.mainText, ackFileName)) add("warning", profile, `Scripts/main.lua does not mention ack file '${ackFileName}'.`, { path: bundle.main.relativePath });
       for (const version of groups.version) {
         if (!textHasNeedle(bundle.mainText, version)) add("warning", profile, `Scripts/main.lua does not mention runtime marker version '${version}'.`, { path: bundle.main.relativePath });
       }
@@ -1492,25 +1496,23 @@ function profileOwnedMarkerReport(settings, options = {}) {
     if (!bundle.readmes.length) {
       add("warning", profile, "No README was found beside the runtime or mod manifest. Reviewers will not have a plain-language command/marker explanation.", { path: bundle.runtimeRoot ? relFromProject(bundle.runtimeRoot) : "" });
     } else {
-      for (const command of ["ping", "cockpit", "handoff"]) {
+      for (const command of requiredCommands) {
         const consoleLine = `${profile.prefix} ${command}`;
         if (!textHasNeedle(bundle.readmeText, consoleLine)) add("warning", profile, `README does not mention '${consoleLine}'.`, { path: bundle.readmes[0].relativePath });
       }
       for (const version of groups.version) {
         if (!textHasNeedle(bundle.readmeText, version)) add("warning", profile, `README does not mention runtime marker version '${version}'.`, { path: bundle.readmes[0].relativePath });
       }
-      if (commandFileName && !textHasNeedle(bundle.readmeText, commandFileName)) add("warning", profile, `README does not mention dashboard command file '${commandFileName}'.`, { path: bundle.readmes[0].relativePath });
-      if (ackFileName && !textHasNeedle(bundle.readmeText, ackFileName)) add("warning", profile, `README does not mention acknowledgement file '${ackFileName}'.`, { path: bundle.readmes[0].relativePath });
+      if (dashboardBridgeEnabled && commandFileName && !textHasNeedle(bundle.readmeText, commandFileName)) add("warning", profile, `README does not mention dashboard command file '${commandFileName}'.`, { path: bundle.readmes[0].relativePath });
+      if (dashboardBridgeEnabled && ackFileName && !textHasNeedle(bundle.readmeText, ackFileName)) add("warning", profile, `README does not mention acknowledgement file '${ackFileName}'.`, { path: bundle.readmes[0].relativePath });
     }
 
     const handoffNeedles = uniqueProfileTextValues([
       profile.runtimeModName,
-      profile.magic,
-      profile.ackMagic,
+      dashboardBridgeEnabled ? profile.magic : "",
+      dashboardBridgeEnabled ? profile.ackMagic : "",
       ...groups.version,
-      `${profile.prefix} ping`,
-      `${profile.prefix} cockpit`,
-      `${profile.prefix} handoff`
+      ...requiredCommands.map((command) => `${profile.prefix} ${command}`)
     ]);
     const missingHandoffCore = handoffNeedles.filter((needle) => !textHasNeedle(serverText, needle));
     if (missingHandoffCore.length) {
@@ -1550,6 +1552,7 @@ function profileOwnedMarkerReport(settings, options = {}) {
       displayName: profile.displayName,
       runtimeModName: profile.runtimeModName,
       prefix: profile.prefix,
+      dashboardBridgeEnabled,
       source: profile.source || "built-in",
       manifestPath: profile.manifestPath || "",
       releaseChannel: profile.releaseChannel || "",
@@ -1647,6 +1650,8 @@ function createLogHandoff(settings) {
     /Starting Lua mod 'WR_MagneticLootRadius'|\[WR_MagneticLootRadius\]|v003-test-cockpit|v002-cdo-hook-hardened|v001-magnet-radius-runtime|magloot ping|magloot cockpit|magloot status|magloot report|magloot scan|magloot apply|magloot disable|magloot enable|magloot next|magloot prev|magloot profile|magloot test|magloot tests|magloot session|magloot mark|magloot handoff|MAGLOOT-DASHBOARD|test-plan|test-step|test-session|test-mark|pass-summary|sample magnet|class defaults|cdo-scan|static-ability-lookup|ability-hook|MagnetRadius|GA_Loot_AutoPickup|R5Ability_Loot_AutoPickup/i,
     /Starting Lua mod 'TradeNetworkScout'|\[TradeNetworkScout\]|v002-market-contract-discovery|v001-lab-discovery-pass-1|asset-scout|trade-object-scout|authority-function-scout|target-asset|asset-summary|trade-object|authority-func|authority-hunt|class-scan|session-start|disabled scans|market|contract|permit|delivery|restock|unlock|package|container|crate|localization|R5BLLootParams|R5BaseCraftUIParams|R5RecipeListVM|R5InventoryComponent|DA_RD_CID_TradeOutpost_ClayT01_01|DA_CID_TradeOutpost_ClayT01|DA_LT_TradeOutpost_ClayT01|DA_DID_Misc_TradeContact_Resources/i,
     /Starting Lua mod 'TradeNetworkDrownedMerchantVisual'|\[TradeNetworkDrownedMerchantVisual\]|v005-apply-crash-guard|v004-mesh-direct-and-ui-scout|v003-project-rules-compliance|v002-dashboard-console-bridge|v001-drowned-booth-visual-proof|tn ping|tn cockpit|tn status|tn report|tn apply|tn rebuild|tn portrait|tn ui|tn restore|tn handoff|console-interface|console-status|console-event|console-goals|console-route|console-cockpit|console-mark|console-handoff|dashboard-bridge|dashboard-command|drowned merchant visual|buyer-scan|booth-scan|apply-scan|apply buyer|mesh-step|composite-step|rebuild-scan|rebuild buyer|refresh-method|trade ui portrait scout|ui-candidate|direct_mesh|directMesh|v004_mesh_policy|v005_crash_guard|BP_AnimatedActor_Buyer_01|BP_AnimatedActor_Buyer_02|BP_AnimatedActor_Buyer_03|SK_Drowned_Male_01|MI_Drowned_Male_Medium/i,
+    /Starting Lua mod 'WR_DrownedBusinessRulesScout'|\[WR_DrownedBusinessRulesScout\]|v001-read-only-loadobject|drownedbr help|drownedbr status|drownedbr report|drownedbr disable|drownedbr enable|console-interface registered command=drownedbr|Drowned BusinessRules runtime load scout start|Drowned BusinessRules runtime load scout end|target-begin|target-found|target-miss|target-end|static-found|static-miss|load-found|load-miss|LootTableId|LootTableType|LootData|LootModifiers/i,
+    /Starting Lua mod 'WR_DrownedRuntimeScout'|\[WR_DrownedRuntimeScout\]|v001-narrow-read-only|drownedrt help|drownedrt status|drownedrt report|drownedrt disable|drownedrt enable|console-interface registered command=drownedrt|Drowned runtime scout start|Drowned runtime scout end|class-begin|class-end|object|class-scan|FindAllOf-missing|BP_Mob_Drowned_Naked_C|BP_Mob_Drowned_Armored_C|BP_Mob_Drowned_Spitter_C|BP_Mob_Crab_Drowned_C|R5BLGameplaySpawner/i,
     /GE_Wpn_Shared_Bleed_StatusEffect|GE_Wpn_Shared_Weakness_StatusEffect|GameplayCue\.StatusEffect/i,
     /equipment-entry .*?(Head|Hat|Helmet|Mask|Slot|Item)/i,
     /HeadSlot|HeadItem|Hat|Helmet|Mask|head item/i,
@@ -1668,6 +1673,8 @@ function createLogHandoff(settings) {
     "Magnetic Loot Radius lines including v003/v002/v001 load, magloot console/dashboard bridge markers, test-plan/test-step/session/mark lines, safe-mode report/apply flow, class default object scans, MagnetRadius samples, ability-hook retries, and errors or crashes",
     "TradeNetworkScout lines including v003/v002/v001 load, F5 asset-scout, F6 trade-object-scout, F7 authority-function-scout, F8 disabled scans, target assets, trade objects, market/contract/permit/delivery/package terms, and authority function output",
     "TradeNetworkDrownedMerchantVisual lines including v005/v004/v003/v002/v001 load, tn console/dashboard bridge markers, report/apply/rebuild/portrait/restore commands, booth-scan, buyer-scan, apply-scan, mesh-step and composite-step breadcrumbs, rebuild-scan, direct mesh evidence, refresh-method lines, trade UI portrait scout output, drowned mesh/material evidence, and errors or crashes",
+    "Drowned BusinessRules Scout lines including v001-read-only-loadobject load, drownedbr console-only status/report/disable/enable commands, console-interface registered command=drownedbr, target-begin/target-found/target-miss/target-end, StaticFindObject/LoadAsset evidence, LootTableId, LootTableType, LootData, LootModifiers, and errors or crashes",
+    "Drowned Runtime Scout lines including v001-narrow-read-only load, drownedrt console-only status/report/disable/enable commands, console-interface registered command=drownedrt, class-begin/class-end/object summaries, Drowned mob classes, R5BLGameplaySpawner class-family markers, FindAllOf-missing, and errors or crashes",
     "HeadSlot / HeadItem / Hat / Helmet / Mask references",
     "tooltip paint-gate, blocked-trigger-gate, display-paint, display-repaint, currency-lore, disabled guarded icon-count-paint, icon-count-repaint, tooltip_counts, icon_paints, and ambiguous-skip lines"
   ];
@@ -2375,6 +2382,22 @@ function splitCommandishList(value) {
     .filter(Boolean);
 }
 
+function disabledSetting(value) {
+  return value === false || /^(false|0|no|off|disabled|console-only)$/i.test(String(value || "").trim());
+}
+
+function sourceDashboardBridgeEnabled(source = {}) {
+  const dashboardBridge = source?.dashboardBridge || {};
+  return !disabledSetting(source.dashboardBridgeEnabled)
+    && !disabledSetting(source.fileBridgeEnabled)
+    && !disabledSetting(dashboardBridge.enabled)
+    && !disabledSetting(dashboardBridge.fileBridgeEnabled);
+}
+
+function profileUsesDashboardBridge(profile = {}) {
+  return profile.dashboardBridgeEnabled !== false;
+}
+
 function parseManifestCommands(value, prefix) {
   const commands = [];
   for (const item of splitCommandishList(value)) {
@@ -2394,7 +2417,11 @@ function parseManifestCommands(value, prefix) {
 function runtimeModNameFromManifest(record, source) {
   const names = manifestRuntimeModNames(record.manifest);
   if (names.length) return names[0];
-  const sourcePath = String(source?.path || record.manifest?.variants?.labRuntimeArtifact || "").replace(/\\/g, "/");
+  const dashboardBridge = source?.dashboardBridge || {};
+  for (const value of [source?.runtimeModName, source?.runtimeModFolder, dashboardBridge.runtimeModName, dashboardBridge.runtimeModFolder]) {
+    if (value) return String(value);
+  }
+  const sourcePath = String(source?.path || source?.runtimePath || record.manifest?.variants?.labRuntimeArtifact || "").replace(/\\/g, "/");
   const match = sourcePath.match(/(?:^|\/)(?:source|stage|files)\/ue4ss\/([^/]+)/i);
   if (match) return match[1];
   const fileTarget = (record.manifest.files || [])
@@ -2426,10 +2453,11 @@ function bridgeProfileFromManifestSource(record, source) {
   const dashboardBridge = source?.dashboardBridge || {};
   const runtimeModName = runtimeModNameFromManifest(record, source);
   const id = bridgeProfileIdForManifest(manifest, source, prefix, runtimeModName);
+  const dashboardBridgeEnabled = sourceDashboardBridgeEnabled(source);
   const commandFile = source?.dashboardCommandFile || dashboardBridge.commandFile || manifest?.variants?.dashboardCommandFile || "Scripts/dashboard-command.txt";
   const ackFile = source?.dashboardAckFile || dashboardBridge.ackFile || manifest?.variants?.dashboardAckFile || "Scripts/dashboard-command-ack.txt";
-  const safeCommands = new Set(bridgeProfileCommandDefaults);
-  const commandsWithArgs = new Set(bridgeProfileArgDefaults);
+  const safeCommands = new Set(dashboardBridgeEnabled ? bridgeProfileCommandDefaults : ["help"]);
+  const commandsWithArgs = new Set(dashboardBridgeEnabled ? bridgeProfileArgDefaults : []);
   const mobileSafeCommands = new Set();
   const desktopOnlyCommands = new Set();
   const commandAccess = new Map();
@@ -2468,21 +2496,24 @@ function bridgeProfileFromManifestSource(record, source) {
     source?.bridgeCommandAccess,
     source?.dashboardBridge?.commandAccess,
     source?.dashboardBridge?.bridgeCommandAccess,
+    source?.dashboardBridge?.commandAccessTiers,
     manifest?.variants?.commandAccess,
     manifest?.variants?.bridgeCommandAccess
   ]) {
     mergeCommandAccess(commandAccess, commandAccessMapFromObject(accessSource, prefix));
   }
-  for (const line of manifest?.runtimeMarkers?.important || []) {
+  const runtimeMarkers = { ...(manifest.runtimeMarkers || {}), ...(dashboardBridge.runtimeMarkers || {}), ...(source.runtimeMarkers || {}) };
+  for (const line of runtimeMarkers.important || []) {
     const regex = new RegExp(`\\b${escapeRegExp(prefix)}\\s+([A-Za-z0-9_-]+)\\b`, "ig");
     let match;
     while ((match = regex.exec(String(line || ""))) !== null) safeCommands.add(match[1].toLowerCase());
   }
   return {
     id,
-    displayName: manifest.displayName || runtimeModName || id,
+    displayName: source.displayName || dashboardBridge.displayName || manifest.displayName || runtimeModName || id,
     runtimeModName,
     prefix,
+    dashboardBridgeEnabled,
     magic: dashboardBridge.commandMagic || `${prefix.toUpperCase()}-DASHBOARD-COMMAND v1`,
     ackMagic: dashboardBridge.ackMagic || `${prefix.toUpperCase()}-DASHBOARD-ACK v1`,
     commandFile,
@@ -2492,7 +2523,7 @@ function bridgeProfileFromManifestSource(record, source) {
     mobileSafeCommands,
     desktopOnlyCommands,
     commandAccess,
-    runtimeMarkers: manifest.runtimeMarkers || {},
+    runtimeMarkers,
     manifestPath: record.manifestPath,
     releaseChannel: manifest.releaseChannel || "",
     confidence: manifest.confidence || "",
@@ -2508,6 +2539,7 @@ function cloneBridgeProfile(profile) {
     mobileSafeCommands: new Set(profile.mobileSafeCommands || []),
     desktopOnlyCommands: new Set(profile.desktopOnlyCommands || []),
     commandAccess: new Map(profile.commandAccess || []),
+    dashboardBridgeEnabled: profile.dashboardBridgeEnabled !== false,
     source: profile.source || "built-in"
   };
 }
@@ -2527,6 +2559,7 @@ function mergeBridgeProfile(base, extra) {
   merged.ackFile = extra.ackFile || merged.ackFile;
   merged.magic = extra.magic || merged.magic;
   merged.ackMagic = extra.ackMagic || merged.ackMagic;
+  merged.dashboardBridgeEnabled = extra.dashboardBridgeEnabled === false ? false : merged.dashboardBridgeEnabled !== false;
   merged.source = merged.source === "built-in" ? "built-in+manifest" : merged.source;
   return merged;
 }
@@ -2560,6 +2593,8 @@ function bridgeProfileByKey(key, options = {}) {
 function preferredBridgeProfile(settings) {
   const profiles = allBridgeProfiles();
   const selected = String(settings.SelectedRuntimeModPath || "").toLowerCase();
+  if (selected.includes("wr_drownedbusinessrulesscout") || selected.includes("drownedbusinessrules") || selected.includes("drownedbr")) return profiles.drownedbr || profiles.ptd;
+  if (selected.includes("wr_drownedruntimescout") || selected.includes("drownedruntime") || selected.includes("drownedrt")) return profiles.drownedrt || profiles.ptd;
   if (selected.includes("wr_magneticlootradius") || selected.includes("magneticloot") || selected.includes("lootradius") || selected.includes("magloot")) return profiles.magneticloot;
   if (selected.includes("wr_followtheball") || selected.includes("followtheball") || selected.includes("follow_the_ball")) return profiles.followtheball;
   if (selected.includes("alphagoatproject") || selected.includes("alpha_goat") || selected.includes("goat")) return profiles.alphagoat;
@@ -2690,11 +2725,13 @@ function consoleBridgeStatus(settings, profile = preferredBridgeProfile(settings
   const paths = bridgePaths(settings, profile);
   const runtime = runtimeMods(settings.UE4SSModsPath).find((mod) => mod.name === profile.runtimeModName) || null;
   const profiles = allBridgeProfiles();
+  const dashboardBridgeEnabled = profileUsesDashboardBridge(profile);
   return {
     ok: true,
     profile: profile.id,
     prefix: profile.prefix,
     displayName: profile.displayName,
+    dashboardBridgeEnabled,
     source: profile.source || "built-in",
     manifestPath: profile.manifestPath || "",
     releaseChannel: profile.releaseChannel || "",
@@ -2705,8 +2742,8 @@ function consoleBridgeStatus(settings, profile = preferredBridgeProfile(settings
     ackPath: paths.ackPath,
     scriptsFolderExists: fs.existsSync(paths.scriptsPath),
     installed: runtime,
-    pending: readBridgeFile(paths.commandPath),
-    ack: readBridgeFile(paths.ackPath),
+    pending: dashboardBridgeEnabled ? readBridgeFile(paths.commandPath) : null,
+    ack: dashboardBridgeEnabled ? readBridgeFile(paths.ackPath) : null,
     allowedCommands: [...profile.safeCommands].sort().map((command) => `${profile.prefix} ${command}`),
     commandOptions: [...profile.safeCommands].sort().map((command) => bridgeCommandDescriptor(profile, command)),
     profiles: Object.values(profiles).map((item) => ({
@@ -2714,6 +2751,7 @@ function consoleBridgeStatus(settings, profile = preferredBridgeProfile(settings
       prefix: item.prefix,
       displayName: item.displayName,
       runtimeModName: item.runtimeModName,
+      dashboardBridgeEnabled: profileUsesDashboardBridge(item),
       source: item.source || "built-in",
       manifestPath: item.manifestPath || "",
       allowedCommands: [...item.safeCommands].sort().map((command) => `${item.prefix} ${command}`),
@@ -2725,6 +2763,9 @@ function consoleBridgeStatus(settings, profile = preferredBridgeProfile(settings
 
 function queueConsoleBridgeCommand(settings, input, options = {}) {
   const normalized = normalizeBridgeCommand(settings, input);
+  if (!profileUsesDashboardBridge(normalized.profile)) {
+    throw new Error(`${normalized.profile.displayName} is a console-only runtime profile. Run '${normalized.consoleLine}' in the UE4SS console; the file-backed dashboard bridge is intentionally disabled.`);
+  }
   assertBridgeAccessGrant(normalized, options);
   const paths = bridgePaths(settings, normalized.profile);
   if (!fs.existsSync(paths.scriptsPath)) {
@@ -2755,6 +2796,10 @@ function queueConsoleBridgeCommand(settings, input, options = {}) {
 
 function clearConsoleBridgeCommand(settings, input = "") {
   const profile = input ? bridgeProfileForCommand(settings, input) : preferredBridgeProfile(settings);
+  if (!profileUsesDashboardBridge(profile)) {
+    writeStatus(`No file-backed dashboard bridge to clear for console-only profile ${profile.displayName}.`);
+    return consoleBridgeStatus(settings, profile);
+  }
   const paths = bridgePaths(settings, profile);
   assertInside(paths.scriptsPath, paths.commandPath);
   fs.rmSync(paths.commandPath, { force: true });
@@ -2817,6 +2862,7 @@ function mobileConsoleBridgeStatus(settings, profile = preferredBridgeProfile(se
       prefix: item.prefix,
       displayName: item.displayName,
       runtimeModName: item.runtimeModName,
+      dashboardBridgeEnabled: profileUsesDashboardBridge(item),
       source: item.source || "built-in",
       allowedCommands: mobileBridgeCommandsForProfile(item).map((command) => `${item.prefix} ${command}`),
       commandOptions: mobileBridgeCommandsForProfile(item).map((command) => bridgeCommandDescriptor(item, command))
@@ -3053,11 +3099,13 @@ function runtimeSafetyReport(settings) {
     if (/\b(LoopAsync|ExecuteWithDelay)\b/.test(text) && !/(MAX_|LIMIT|CAP|STOP|DISABLE|ENABLED|INTERVAL|POLL)/i.test(text)) {
       addRuntimeSafetyItem(items, "warning", "Loop or delay work is present without obvious interval/cap/stop markers.", script.file, { mod: modName, origin: script.origin });
     }
-    if (/dashboard-command|dashboard-bridge|RegisterConsoleCommandHandler/i.test(text) && !/console-handoff|handoff/i.test(text)) {
+    const hasDashboardBridge = /dashboard-command|dashboard-bridge/i.test(text);
+    const hasConsoleHandler = /RegisterConsoleCommandHandler/i.test(text);
+    if (hasDashboardBridge && !/console-handoff|handoff/i.test(text)) {
       addRuntimeSafetyItem(items, "warning", "Bridge-enabled script does not expose an obvious handoff command or marker.", script.file, { mod: modName, origin: script.origin });
     }
-    if (/dashboard-command|dashboard-bridge|RegisterConsoleCommandHandler/i.test(text) && !/access_tier|commandAccess|bridgeCommandAccess/i.test(text)) {
-      addRuntimeSafetyItem(items, "info", "Bridge-enabled script has no in-script command access tier marker. Keep tiers declared in mod.json and mirrored in README.", script.file, { mod: modName, origin: script.origin });
+    if ((hasDashboardBridge || hasConsoleHandler) && !/access_tier|commandAccess|bridgeCommandAccess/i.test(text)) {
+      addRuntimeSafetyItem(items, "info", "Command-enabled script has no in-script command access tier marker. Keep tiers declared in mod.json and mirrored in README.", script.file, { mod: modName, origin: script.origin });
     }
     if (!/(io\.open|\.log|file-log|file_log)/i.test(text)) {
       addRuntimeSafetyItem(items, "info", "No per-mod file log marker found. Scouts should keep a small dedicated log when practical.", script.file, { mod: modName, origin: script.origin });
@@ -3405,6 +3453,25 @@ function addTestPrepItem(items, level, message, extra = {}) {
   items.push({ level, message, ...extra });
 }
 
+function testPrepTruthCategory(id, label, status, message, details = []) {
+  return { id, label, status, message, details: details.filter(Boolean) };
+}
+
+function combineTestPrepTruthGate(categories) {
+  const blocked = categories.filter((item) => item.status === "blocked");
+  const cautions = categories.filter((item) => item.status === "caution");
+  const status = blocked.length ? "blocked" : cautions.length ? "ready-with-cautions" : "ready";
+  const label = status === "blocked" ? "Blocked"
+    : status === "ready-with-cautions" ? "Ready with cautions"
+      : "Ready";
+  const summary = blocked.length
+    ? `${blocked.length} blocking truth gate item(s) need attention before this test.`
+    : cautions.length
+      ? `${cautions.length} truth gate area(s) have cautions; proceed only as a deliberate lab test.`
+      : "Source, install, profile markers, command risk, restart state, and runtime safety checks are clear.";
+  return { status, label, summary, categories };
+}
+
 function gameplayTestPrepReport(settings, body = {}) {
   const profile = body.profile ? bridgeProfileByKey(body.profile, { strict: true }) : bridgeProfileForCommand(settings, body.command || "");
   const selectedPathRuntimeName = runtimeNameFromWorkbenchPath(body.modPath || settings.SelectedRuntimeModPath);
@@ -3420,6 +3487,7 @@ function gameplayTestPrepReport(settings, body = {}) {
   const workspaceSlot = runtimeWorkspaceSlot(profile.runtimeModName);
   const intended = workspaceSlot?.roots.stage || workspaceSlot?.roots.source || workspaceSlot?.roots.files || null;
   const bridgeStatus = consoleBridgeStatus(settings, profile);
+  const dashboardBridgeEnabled = profileUsesDashboardBridge(profile);
   const processStatus = windroseProcessStatus();
   const logEvidence = latestProfileLogEvidence(settings, profile, installed?.root || "");
   const items = [];
@@ -3483,7 +3551,7 @@ function gameplayTestPrepReport(settings, body = {}) {
   }
 
   if (!bridgeStatus.scriptsFolderExists) {
-    addTestPrepItem(items, "error", "Dashboard bridge Scripts folder is missing for the selected profile.", { mod: profile.runtimeModName, path: bridgeStatus.scriptsPath });
+    addTestPrepItem(items, "error", `${dashboardBridgeEnabled ? "Dashboard bridge" : "Console-only runtime"} Scripts folder is missing for the selected profile.`, { mod: profile.runtimeModName, path: bridgeStatus.scriptsPath });
   }
   if (bridgeStatus.pending) {
     addTestPrepItem(items, "warning", "A dashboard bridge command is already pending. Clear it or wait for acknowledgement before starting a clean test.", { mod: profile.runtimeModName, path: bridgeStatus.pending.path });
@@ -3531,12 +3599,12 @@ function gameplayTestPrepReport(settings, body = {}) {
     `Starting Lua mod '${profile.runtimeModName}'`,
     `[${profile.runtimeModName}]`,
     profile.runtimeMarkers?.version,
-    "dashboard-bridge watching",
-    "command-received",
-    "command-ack",
-    `${profile.prefix} ping`,
-    `${profile.prefix} cockpit`,
-    `${profile.prefix} handoff`
+    dashboardBridgeEnabled ? "dashboard-bridge watching" : "console-interface registered",
+    dashboardBridgeEnabled ? "command-received" : `${profile.prefix} status`,
+    dashboardBridgeEnabled ? "command-ack" : `${profile.prefix} report`,
+    dashboardBridgeEnabled ? `${profile.prefix} ping` : "",
+    dashboardBridgeEnabled ? `${profile.prefix} cockpit` : "",
+    dashboardBridgeEnabled ? `${profile.prefix} handoff` : ""
   ].filter(Boolean);
 
   let restartAction = "Run the command ladder, then copy logs and review the session evidence.";
@@ -3557,18 +3625,100 @@ function gameplayTestPrepReport(settings, body = {}) {
     restartAction = "Launch Windrose fresh, run the command ladder, then copy logs for review.";
   }
 
+  const selectedMatchErrors = selectedMatchItems.filter((item) => item.level === "error");
+  const selectedMatchWarnings = selectedMatchItems.filter((item) => item.level === "warning");
+  const selectedSafetyErrors = selectedSafetyItems.filter((item) => item.level === "error");
+  const selectedSafetyWarnings = selectedSafetyItems.filter((item) => item.level === "warning");
+  const commandErrors = commandDescriptors.filter((item) => item.error || item.serverRiskBlocked);
+  const commandWarnings = commandDescriptors.filter((item) => item.requiresConfirmation && !item.serverRiskBlocked);
+  const ackLooksFailed = bridgeStatus.ack && /error|fail/i.test(`${bridgeStatus.ack.status || ""} ${bridgeStatus.ack.error || ""}`);
+  const truthCategories = [
+    testPrepTruthCategory(
+      "source-stage-installed",
+      "Source/stage/installed files",
+      (!installed?.folderExists || !installed.enabled || installedCodeMissing || selectedMatchErrors.length) ? "blocked" : (selectedCodeStale || sourceStageCodeStale || !workspaceSlot || selectedMatchWarnings.length ? "caution" : "clear"),
+      !installed?.folderExists ? "Selected runtime mod is not installed."
+        : !installed.enabled ? "Selected runtime mod is installed but disabled."
+          : installedCodeMissing ? "Installed runtime code is missing."
+            : selectedCodeStale || sourceStageCodeStale ? "Runtime files do not all match; reinstall or stage before trusting the test."
+              : !workspaceSlot ? "No workspace runtime folder was found; the test can only prove the installed copy."
+                : "Source/stage/installed runtime checks are clear.",
+      selectedMatchItems.filter((item) => item.level !== "info").slice(0, 4).map((item) => item.message)
+    ),
+    testPrepTruthCategory(
+      "profile-markers",
+      "Profile markers",
+      profileMarkers.counts.errors ? "blocked" : profileMarkers.counts.warnings ? "caution" : "clear",
+      profileMarkers.counts.errors ? "Profile marker ownership has blocking errors."
+        : profileMarkers.counts.warnings ? "Profile marker ownership has drift warnings."
+          : "Profile ID, prefix, runtime markers, README claims, and handoff coverage agree.",
+      profileMarkers.items.filter((item) => item.level !== "info").slice(0, 4).map((item) => item.message)
+    ),
+    testPrepTruthCategory(
+      "command-risk",
+      "Command risk tiers",
+      commandErrors.length ? "blocked" : (planned.commandError || commandWarnings.length ? "caution" : "clear"),
+      commandErrors.length ? "One or more planned commands is invalid or server-risk blocked."
+        : planned.commandError ? "Requested command could not be added to the ladder."
+          : commandWarnings.length ? "One or more planned commands needs deliberate desktop lab handling."
+            : "Planned command ladder is within the allowed risk surface.",
+      [...commandErrors, ...commandWarnings].slice(0, 4).map((item) => item.error ? `${item.consoleLine}: ${item.error}` : `${item.consoleLine} is ${item.accessTier}`)
+    ),
+    testPrepTruthCategory(
+      "pending-ack",
+      "Pending command and acknowledgement",
+      !bridgeStatus.scriptsFolderExists ? "blocked" : (bridgeStatus.pending || ackLooksFailed ? "caution" : "clear"),
+      !bridgeStatus.scriptsFolderExists ? "Selected runtime Scripts folder is missing."
+        : !dashboardBridgeEnabled ? "Console-only profile; no file-backed pending command or acknowledgement is expected."
+          : bridgeStatus.pending ? "A dashboard command is already pending."
+            : ackLooksFailed ? "The last acknowledgement looks failed."
+              : "No pending command or failed acknowledgement is blocking this test.",
+      [
+        bridgeStatus.pending ? `Pending: ${bridgeStatus.pending.console_line || bridgeStatus.pending.command || bridgeStatus.pending.id || "unknown"}` : "",
+        ackLooksFailed ? `Ack: ${bridgeStatus.ack.status || bridgeStatus.ack.error || "unknown"}` : ""
+      ]
+    ),
+    testPrepTruthCategory(
+      "restart-state",
+      "Windrose restart state",
+      "blocked",
+      "placeholder"
+    ),
+    testPrepTruthCategory(
+      "runtime-safety",
+      "Broad scans and crash-prone config",
+      selectedSafetyErrors.length ? "blocked" : selectedSafetyWarnings.length ? "caution" : "clear",
+      selectedSafetyErrors.length ? "Runtime safety check found blocking issues."
+        : selectedSafetyWarnings.length ? "Runtime safety check found caution items."
+          : "No selected-profile broad scan, crash-prone config, or unsafe runtime pattern warnings.",
+      selectedSafetyItems.filter((item) => item.level !== "info").slice(0, 4).map((item) => item.message)
+    )
+  ];
+  truthCategories[4] = testPrepTruthCategory(
+    "restart-state",
+    "Windrose restart state",
+    processStatus.running || restartRequired ? "caution" : "clear",
+    processStatus.running ? "Windrose appears to be running; restart if files, config, or mod lists changed after launch."
+      : restartRequired ? "A fresh launch or restart is needed before this test can prove the intended files."
+        : "Windrose process/restart state is clear for a fresh launch test.",
+    [restartAction]
+  );
+  const truthGate = combineTestPrepTruthGate(truthCategories);
+
   const errors = items.filter((item) => item.level === "error").length;
   const warnings = items.filter((item) => item.level === "warning").length;
   return {
     ok: true,
-    ready: errors === 0,
-    status: errors ? "blocked" : warnings ? "ready-with-cautions" : "ready",
+    ready: truthGate.status !== "blocked",
+    status: truthGate.status,
+    truthGate,
     checkedUtc: new Date().toISOString(),
     profile: {
       id: profile.id,
       displayName: profile.displayName,
       runtimeModName: profile.runtimeModName,
       prefix: profile.prefix,
+      dashboardBridgeEnabled,
       releaseChannel: profile.releaseChannel || "",
       confidence: profile.confidence || "",
       manifestPath: profile.manifestPath || ""
@@ -3587,6 +3737,7 @@ function gameplayTestPrepReport(settings, body = {}) {
       scriptsPath: bridgeStatus.scriptsPath,
       commandPath: bridgeStatus.commandPath,
       ackPath: bridgeStatus.ackPath,
+      dashboardBridgeEnabled,
       pending: bridgeStatus.pending,
       ack: bridgeStatus.ack
     },
@@ -3658,11 +3809,16 @@ function copyRuntimeLogArtifacts(settings, folder, profile) {
 
 function gameplayBridgeCommandPlan(settings, profile, sessionId, requestedCommand = "") {
   const sessionLabel = safeFileStem(sessionId.replace(/_gameplay$/i, ""), "gameplay_session").slice(0, 72);
-  const commands = [
-    `${profile.prefix} session ${sessionLabel}`,
-    `${profile.prefix} ping`,
-    `${profile.prefix} cockpit`
-  ];
+  const commands = profileUsesDashboardBridge(profile)
+    ? [
+      `${profile.prefix} session ${sessionLabel}`,
+      `${profile.prefix} ping`,
+      `${profile.prefix} cockpit`
+    ]
+    : [
+      `${profile.prefix} status`,
+      profile.safeCommands.has("report") ? `${profile.prefix} report` : ""
+    ].filter(Boolean);
   let commandError = "";
   if (requestedCommand) {
     try {
@@ -3671,7 +3827,7 @@ function gameplayBridgeCommandPlan(settings, profile, sessionId, requestedComman
       commandError = error.message;
     }
   }
-  commands.push(`${profile.prefix} handoff`);
+  if (profileUsesDashboardBridge(profile)) commands.push(`${profile.prefix} handoff`);
   return { commands: [...new Set(commands)], commandError };
 }
 
@@ -3690,7 +3846,9 @@ function createGameplayTestSession(settings, body = {}) {
   const commandPlan = planned.commands;
   let queued = null;
   let queueError = "";
-  if (body.queueFirst !== false) {
+  if (!profileUsesDashboardBridge(profile)) {
+    queueError = "Console-only profile; run the command ladder manually in the UE4SS console.";
+  } else if (body.queueFirst !== false) {
     try {
       queued = queueConsoleBridgeCommand(settings, commandPlan[0]).queued || null;
     } catch (error) {
@@ -3767,7 +3925,7 @@ function createGameplayTestSession(settings, body = {}) {
     queueError ? `Queue issue: ${queueError}` : "",
     planned.commandError ? `Command note: ${planned.commandError}` : "",
     "",
-    "## Bridge Command Ladder",
+    profileUsesDashboardBridge(profile) ? "## Bridge Command Ladder" : "## Console Command Ladder",
     "",
     "```text",
     ...commandPlan,
@@ -3779,6 +3937,7 @@ function createGameplayTestSession(settings, body = {}) {
     `Normalized log lines: ${logSummary.totalLines}`,
     `Errors/warnings/crashes: ${logSummary.errorsWarningsCrashes}`,
     `Crash dump metadata records: ${crashDumps.length}`,
+    `Before-test truth gate: ${testPrep.truthGate?.label || testPrep.status}`,
     `Test prep status: ${testPrep.status}`,
     `Test prep errors/warnings: ${testPrep.counts.errors}/${testPrep.counts.warnings}`,
     `Restart note: ${testPrep.restart?.action || ""}`,
@@ -3788,7 +3947,7 @@ function createGameplayTestSession(settings, body = {}) {
     "",
     "## Next Review Prompt",
     "",
-    "Analyze this gameplay test session. Focus on the bridge command ladder, runtime install match report, normalized UE4SS log, per-mod logs, safety report, and crash dump metadata."
+    `Analyze this gameplay test session. Focus on the ${profileUsesDashboardBridge(profile) ? "bridge" : "console"} command ladder, before-test truth gate, runtime install match report, normalized UE4SS log, per-mod logs, safety report, profile marker check, and crash dump metadata.`
   ].filter((line) => line !== "").join("\n");
   fs.writeFileSync(path.join(folder, "summary.md"), summary, "utf8");
   writeStatus(`Created gameplay test session snapshot: ${folder}`);

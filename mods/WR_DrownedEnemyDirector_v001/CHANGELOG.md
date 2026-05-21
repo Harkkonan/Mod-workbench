@@ -1,5 +1,11 @@
 # Drowned Enemy Director Changelog
 
+## v0.2.1 - 2026-05-21
+
+- Split the Drowned scout command ownership into two explicit console-only runtime profiles: `drownedbr` for `WR_DrownedBusinessRulesScout` and `drownedrt` for `WR_DrownedRuntimeScout`.
+- Marked both scout profiles as intentionally not using the Workbench file-backed dashboard command/ack bridge.
+- Added README command/profile notes so reviewers can see the console prefixes, version markers, Mobile/LAN-safe status command boundary, and read-only safety limits.
+
 ## v0.2.0 - 2026-05-19
 
 - Added the first cooked-data proof spec for a tiny local-only Naked Drowned health change.
