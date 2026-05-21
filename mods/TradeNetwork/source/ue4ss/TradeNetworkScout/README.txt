@@ -3,7 +3,7 @@ TradeNetworkScout
 
 Lab-only UE4SS discovery helper for TradeNetwork.
 
-Current source version: v003-currency-character-editor-targets.
+Current source version: v004-exact-field-expansion.
 
 This is not an installable TradeNetwork gameplay package. It is a read-only
 runtime scout for finding vendor/shop/recipe/price/quantity relationships and
@@ -16,8 +16,8 @@ Manual hotkeys:
   item and buy-recipe leads, and progression/unlock assets.
 - F6: trade UI/object scout for loaded buy/craft/list, market, contract,
   inventory, and vendor-like objects.
-- F7: bounded authority/function scout for buy, craft, vendor, market,
-  contract, permit, delivery, unlock, inventory, and server-like function names.
+- F7: exact-field scout for already-confirmed Clay, resource-trader,
+  Piastre/Guinea, recipe, loot, items-creator, and craft UI targets.
 - F8: disable further scans for the current run.
 
 Expected evidence:
@@ -25,8 +25,12 @@ Expected evidence:
 - Exact class and object names for the targeted assets.
 - Readable property names that look like stock, price, cost, output, quantity,
   item, recipe, loot, currency, or vendor relationships.
-- Function names that suggest whether vendor purchases are validated by server,
-  host, inventory, craft, or trade systems.
+- Exact `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`,
+  `CraftInventoriesData`, and output-inventory values where UE4SS can read
+  them safely.
+- Function names only if `AUTHORITY_SCAN_KEY` is deliberately re-enabled in
+  config. It is `none` by default because the v003 broad authority hunt could
+  not enumerate classes usefully.
 - Market, contract, permit, delivery, timer, unlock, boss flag, package, crate,
   container, localization, or building references that explain why existing
   market entries should be replaced instead of adding unproven entries.
@@ -48,9 +52,14 @@ Safety:
   scout does not call the editor API and does not read or write private saves.
 - No automatic scan runs on startup except the load marker.
 - Broad scans are capped and manual-hotkey only.
+- The broad authority/function scout is not registered by default. Re-enable it
+  only after reviewing the v004 exact-field output.
 - Safe mode is on by default and lowers the broadest scan caps.
 - Hotkey scan bodies use begin/end/warning/skip markers.
 - F8 is the kill switch if the runtime starts behaving oddly.
+- Method-style wrapper unwrapping is off by default through
+  `ENABLE_PARAM_METHOD_UNWRAP=false`; the scout first tries direct reflected
+  fields on `LocalUnrealParam`/`RemoteUnrealParam` values.
 - A dedicated `Scripts/TradeNetworkScout.log` is written when file logging is
   enabled; use `UE4SS.log` as fallback if the scout fails before opening it.
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## v013-evidence-pipeline - 2026-05-21
+
+- Reframed TradeNetwork around the `TradeOutpost Evidence Pipeline`: Clay is the vanilla comparator, not the first feature to add.
+- Added `notes/tradeoutpost-evidence-matrix.md` to track public leads, local proof, package proof, stack/save/authority risks, and the next test order per Trade Outpost target.
+- Updated `TradeNetworkScout` source to `v004-exact-field-expansion`: `F7` now runs a narrow exact-field pass for known Clay/resource/currency recipe, loot, items-creator, and craft UI targets.
+- Left the broad authority class hunt disabled by default through `AUTHORITY_SCAN_KEY=none`; it should not be re-enabled until exact-field output is reviewed.
+- Kept `packageReady=false`, `releaseChannel=lab`, and the staged Drowned merchant visual helper separate from the economy lane.
+
 ## v012-scout-runtime-asset-pass - 2026-05-20
 
 - Recorded a clean read-only `TradeNetworkScout` runtime pass after the Clay order baseline.

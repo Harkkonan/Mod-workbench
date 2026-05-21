@@ -129,6 +129,14 @@ confidence:
 nextAction:
 ```
 
+Current evidence matrix:
+
+```text
+mods/TradeNetwork/notes/tradeoutpost-evidence-matrix.md
+```
+
+Use that matrix for row-by-row Trade Outpost evidence status. Keep this file focused on relationship records and unresolved target identities.
+
 ## Discovery Pass 1 Findings - 2026-05-16
 
 ```text
@@ -161,7 +169,7 @@ containerOrPackageOutput: unresolved; if a sold item is a package/container, rec
 baselinePurchaseTarget: Clay 01 default trade-outpost purchase candidate, /R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01 with item /R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01
 firstActualBuildTarget: unresolved; choose after the Clay baseline proves cost fields, output fields, stack behavior, ship inventory behavior, and authority
 confidence: runtime-confirmed for core R5BusinessRules target classes and top-level fields after the 2026-05-20 TradeNetworkScout pass; linked for outpost UI/building/progression assets; candidate/unresolved for exact struct entry values, duplicate-stack behavior, save/reload, and authority
-nextAction: improve the read-only scout or use a one-off inspector to expand R5BLRecipeData RecipeCost/RecipeResult, R5BLLootParams LootData, R5BLItemsCreatorParams RecipesLists, and R5BaseCraftUIParams CraftInventoriesData before duplicate-stack/save-reload/authority testing or any build work
+nextAction: test TradeNetworkScout v004 exact-field expansion for R5BLRecipeData RecipeCost/RecipeResult, R5BLLootParams LootData, R5BLItemsCreatorParams RecipesLists, and R5BaseCraftUIParams CraftInventoriesData before duplicate-stack/save-reload/authority testing or any build work
 ```
 
 ## Default Clay Purchase Baseline - 2026-05-20
@@ -219,19 +227,19 @@ Runtime scout evidence target:
 
 ```text
 scoutName: TradeNetworkScout
-scoutVersion: v003-currency-character-editor-targets
+scoutVersion: v004-exact-field-expansion
 scoutPath: source/ue4ss/TradeNetworkScout
 logMarker: [TradeNetworkScout]
 assetScanKey: F5
 tradeObjectScanKey: F6
-authorityScanKey: F7
+exactFieldScanKey: F7
 disableScansKey: F8
 dedicatedLog: Scripts/TradeNetworkScout.log
-expectedEvidence: class names, readable price/cost/stock/output fields, loaded trade object names, server/authority/buy/craft function names
+expectedEvidence: class names, readable price/cost/stock/output fields, loaded trade object names, exact RecipeCost/RecipeResult/LootData/RecipesLists/CraftInventoriesData entries where UE4SS can safely expand them
 expectedEvidenceExtra: Piastre/Guinea item and recipe references, itemParams/count slot vocabulary, source/output inventory groups, market/contract/permit route, delivery timer/restock fields, unlock/boss/flag fields, package/container/opened-output links, localization/building-name references
-expectedMarkers: session-start, loaded, begin asset-scout, end asset-scout, begin trade-object-scout, end trade-object-scout, begin authority-function-scout, end authority-function-scout, CoinPiastre, CoinGuinea, itemParams, count, warning, skip, disabled scans
+expectedMarkers: session-start, loaded, begin asset-scout, end asset-scout, begin trade-object-scout, end trade-object-scout, begin exact-field-scout, end exact-field-scout, exact-target, exact-prop, exact-array, exact-array-entry, field-probe, CoinPiastre, CoinGuinea, itemParams, count, warning, skip, disabled scans
 safetyDefaults: safe mode on, scan caps reduced, no startup scan, no gameplay mutation, F8 disables further scans
-status: first runtime pass recorded 2026-05-20; target classes and top-level fields confirmed, exact struct entries and authority unresolved
+status: first runtime pass recorded 2026-05-20 with v003; target classes and top-level fields confirmed, exact struct entries and authority unresolved. v004 source is prepared for the next exact-field pass but not runtime-tested yet
 ```
 
 ## Runtime Scout Pass - 2026-05-20

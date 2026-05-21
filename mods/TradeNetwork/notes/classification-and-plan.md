@@ -2,9 +2,9 @@
 
 Date: 2026-05-16
 
-Latest strengthening pass: 2026-05-20
+Latest strengthening pass: 2026-05-21
 
-Process update: Character Editor Agent evidence and UE4SS logger/debugging lessons are now part of the TradeNetwork gate. Agent outputs may prove currency/save/fleet facts, but they remain read-only mapping evidence. UE4SS helper work should prefer direct report/apply breadcrumbs and capped known-target scans over broad object/property discovery.
+Process update: TradeNetwork is now an evidence-first TradeOutpost pipeline. Clay is a vanilla comparator for transaction proof, not the first feature to add. Public catalog facts are narrowing leads with `community-claim` status until local FModel/runtime/gameplay/package evidence confirms them. Character Editor Agent evidence and UE4SS logger/debugging lessons remain part of the gate, but Agent outputs stay read-only mapping evidence. UE4SS helper work should prefer direct breadcrumbs and capped known-target scans over broad object/property discovery.
 
 ## Mod Classification
 
@@ -14,7 +14,7 @@ Recommended implementation classification after discovery: `pak-override` for ve
 
 Current lab classification after the drowned merchant visual request: `hybrid` mod type on the `lab` release channel.
 
-Current package status: planning/discovery for the economy package; staged lab visual helper exists; not package-ready for public release.
+Current package status: TradeOutpost evidence pipeline for the economy package; staged lab visual helper exists; not package-ready for public release.
 
 Reasoning:
 
@@ -31,7 +31,7 @@ Not selected:
 
 Promotion rule:
 
-- Keep the economy package workbench-only and not package-ready until exact cooked paths and one tiny vendor test target exist.
+- Keep the economy package workbench-only and not package-ready until exact cooked paths, one tiny vendor test target, package override proof, authority, stack behavior, and save/reload behavior exist.
 - Keep `modType` as `pak-override` while only cooked-data files are shipped.
 - Change to `hybrid` only if the package includes both cooked overrides and a runtime UE4SS component.
 - Keep any risky UE4SS discovery build as `lab` and separate from the gameplay package until proven safe.
@@ -40,13 +40,13 @@ Promotion rule:
 Current lab scout:
 
 - `source/ue4ss/TradeNetworkScout`
-- Version: `v003-currency-character-editor-targets`
-- Purpose: read-only runtime discovery for the Discovery Pass 1 candidate chain, including Piastre/Guinea item paths, buy recipe leads, inventory slot/count vocabulary, and reward/loot/chest authority names from the Currency and Character Editor research.
+- Version: `v004-exact-field-expansion`
+- Purpose: read-only runtime discovery for the TradeOutpost evidence pipeline, including exact-field expansion for the runtime-confirmed Clay/resource/currency recipe, loot, items-creator, and craft UI targets.
 - Package status: source-only, not staged, not installable, not publishable.
 - Log marker: `[TradeNetworkScout]`.
 - Dedicated evidence log: `Scripts/TradeNetworkScout.log` when installed under UE4SS.
-- Safety controls: safe mode on by default, guarded hotkey scan bodies, and `F8` disables further scans for the current run.
-- Latest result: 2026-05-20 runtime pass loaded cleanly and completed `F5`, `F6`, `F7`, and `F8` markers. It runtime-confirmed the core Clay/outpost/currency target classes and readable top-level fields, found live outpost craft UI/view-model objects, and did not produce a new crash dump. Exact recipe/cost/result/loot entries and authority remain unresolved because struct/array entries did not expand and F7 class enumeration was unavailable.
+- Safety controls: safe mode on by default, guarded hotkey scan bodies, broad authority scan disabled by default through `AUTHORITY_SCAN_KEY=none`, and `F8` disables further scans for the current run.
+- Latest result: 2026-05-20 runtime pass loaded cleanly and completed v003 `F5`, `F6`, `F7`, and `F8` markers. It runtime-confirmed the core Clay/outpost/currency target classes and readable top-level fields, found live outpost craft UI/view-model objects, and did not produce a new crash dump. v004 is prepared for the next test and has not yet produced runtime evidence.
 
 Current lab visual proof:
 
@@ -279,6 +279,32 @@ Design consequence:
 - Next scout/export pass should verify the catalog's exact fields locally instead of broad-scanning for whether the relationships exist.
 - The next TradeNetwork helper can produce a candidate table by joining public catalog facts with local FModel/runtime evidence, but it must not copy public catalog JSON, icons, third-party files, or raw game assets into this repo.
 
+## TradeOutpost Evidence Pipeline - 2026-05-21
+
+Matrix note:
+
+```text
+mods/TradeNetwork/notes/tradeoutpost-evidence-matrix.md
+```
+
+Decision:
+
+- Treat Clay as the comparator for proving the Trade Outpost transaction path, package override path, stacks, delivery, and save/reload behavior.
+- Do not select a player-facing TradeNetwork gameplay change until the Clay comparator has exact local field proof plus package proof.
+- Keep the Drowned merchant visual helper separate from the economy lane; it remains lab-only visual evidence and does not move the economy package toward release.
+- Keep public catalog facts as `community-claim` rows in the matrix, never as release proof or raw copied data.
+
+Pipeline gates:
+
+- Exact cost/result/timer/output fields.
+- Local package override behavior.
+- Currency source and before/after inventory behavior.
+- Ship inventory behavior.
+- Duplicate-stack behavior.
+- Delivered cargo and opened-container behavior.
+- Save/reload behavior.
+- Host/client or authority boundary.
+
 ## TradeNetworkScout Runtime Pass - 2026-05-20
 
 Session summary:
@@ -300,6 +326,7 @@ Design consequence:
 - Build remains blocked, but the target list is no longer just cache/path evidence.
 - Next code/testing slice should be a narrow struct-entry expansion pass for the runtime-confirmed objects, not a broad scan.
 - Do not run duplicate-stack, save/reload, or authority baseline testing until the field reader can identify the exact `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, and `CraftInventoriesData` values involved.
+- TradeNetworkScout v004 implements that next source-only exact-field pass by making `F7` read the already-known objects and leaving the broad authority class hunt disabled unless a later review explicitly re-enables it.
 
 ## Clay Economy Baseline - 2026-05-20
 
@@ -361,7 +388,7 @@ Run order:
 2. Open a controlled local/private session.
 3. Press `F5` near/after opening relevant trade UI if possible; this attempts to resolve the target assets, including Piastre/Guinea items and buy recipe leads, and prints filtered properties/functions.
 4. Press `F6` with the buy/trade UI open; this scans loaded trade/list/market/contract/inventory/currency objects.
-5. Press `F7` once; this runs a capped class/function hunt for server, authority, buy, craft, vendor, market, contract, permit, delivery, unlock, inventory, reward, loot, chest, and transaction names.
+5. Press `F7` once; in v004 this runs the exact-field scout for `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, `CraftInventoriesData`, output inventory, and related known-target fields.
 6. Press `F8` if the scan becomes noisy, slow, or suspicious; this disables further scans for the current run.
 7. Copy `TradeNetworkScout.log` and `UE4SS.log`, search for `[TradeNetworkScout]`, `begin`, `end`, `warning`, `skip`, and `disabled scans`, then update the relationship notes.
 
@@ -369,6 +396,7 @@ Stop conditions:
 
 - Do not run repeated broad scans if the log becomes noisy or slow.
 - Do not change `LOAD_TARGET_ASSETS` or scan caps upward until the first run is reviewed.
+- Do not re-enable `AUTHORITY_SCAN_KEY` until the v004 exact-field output is reviewed.
 - Do not build staged files from scout output until the candidate fields and one tiny test row are reviewed.
 - If a warning, crash, or missing end marker appears, record the last marker and narrow or retire that scan before retrying.
 - If the v005 drowned visual apply path crashes or lacks an end marker, keep composite params, material override, render refresh, and rebuild disabled. Test only the mesh-first route until the session evidence says otherwise.

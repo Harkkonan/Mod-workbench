@@ -1,24 +1,45 @@
 # TradeNetwork
 
-TradeNetwork is a planned Windrose balance mod that makes natural resources, animal products, and food purchasable from vendors at congruent prices and quantities.
+TradeNetwork is currently an evidence-first Windrose economy project. Its long-term goal is still to make natural resources, animal products, and food easier to buy or rebalance, but the current milestone is the `TradeOutpost Evidence Pipeline`, not a playable economy package.
 
 ## Classification
 
-- Current workspace target: `workbench-only` economy planning plus one staged UE4SS visual lab helper
+- Current workspace target: `workbench-only` TradeOutpost evidence pipeline plus one staged UE4SS visual lab helper
 - Installable now: lab visual helper only; economy package no
 - Package-ready now: no
 - Manifest meaning: `isInstallable=true` applies only to the staged `TradeNetworkDrownedMerchantVisual` lab helper; `packageReady=false` means there is no release-ready TradeNetwork economy mod.
 - Intended implementation type: `pak-override` for vendor/economy data; UE4SS lab proof for drowned booth visuals
 - Current channel: `lab`
 - Current confidence: `candidate`
-- Optional support tooling: `source/ue4ss/TradeNetworkScout` is a separate read-only UE4SS Lua scout for proving Trade Outpost/vendor/shop targets when static asset-library searches are incomplete.
+- Optional support tooling: `source/ue4ss/TradeNetworkScout` is a separate read-only UE4SS Lua scout for proving Trade Outpost/vendor/shop targets when static asset-library searches are incomplete. Current scout source version: `v004-exact-field-expansion`.
 - Optional visual proof: `source/ue4ss/TradeNetworkDrownedMerchantVisual` is a separate manual UE4SS Lua helper for proving the drowned visual on player-built trader booth buyers. Current helper source version: `v005-apply-crash-guard`.
 
-Vendor stock, item prices, and shop quantities should still start as cooked-data overrides because they are likely data assets, tables, recipes, or shop definitions. The drowned booth merchant visual is a separate lab proof because cooked Blueprint override tooling is not yet proven safe in this workspace.
+Clay is already sold by the base game, so Clay is now the vanilla comparator for proving transaction fields, stack behavior, delivery, save/reload, and packaging behavior. Public catalog rows are useful leads only, labeled `community-claim`, until local runtime/FModel/gameplay evidence confirms them.
+
+Vendor stock, item prices, timers, crate outputs, and shop quantities should still start as cooked-data overrides because they are likely data assets, tables, recipes, or shop definitions. The drowned booth merchant visual is a separate lab proof because cooked Blueprint override tooling is not yet proven safe in this workspace.
 
 ## Package Status
 
-This workspace is planning/discovery plus staged lab tooling. It has no build-approved staged pak files and no publishable economy package. `manifest/mod.json` lists only the staged `TradeNetworkDrownedMerchantVisual` UE4SS lab helper so Workbench installs, backups, and removals can be tracked. `sourceAssets` may contain candidate paths as discovery evidence, but those economy paths are not approved for staging until their fields and relationships are proven.
+This workspace is planning/discovery plus staged lab tooling. It has no build-approved staged pak files and no publishable economy package. `manifest/mod.json` lists only the staged `TradeNetworkDrownedMerchantVisual` UE4SS lab helper so Workbench installs, backups, and removals can be tracked. `sourceAssets` may contain candidate paths as discovery evidence, but those economy paths are not approved for staging until their fields, relationships, packaging route, authority boundary, stack behavior, and save/reload behavior are proven.
+
+## Evidence Pipeline
+
+Current tracked matrix:
+
+```text
+notes/tradeoutpost-evidence-matrix.md
+```
+
+TradeNetwork stays `releaseChannel=lab` and `packageReady=false` until one target has all of these locally proven:
+
+- Exact cost/result/timer/output fields.
+- Local package override behavior.
+- Currency source and before/after inventory behavior.
+- Ship inventory behavior.
+- Duplicate-stack behavior.
+- Delivered cargo and opened-container behavior.
+- Save/reload behavior.
+- Host/client or authority boundary.
 
 ## Intended Design
 
@@ -28,7 +49,7 @@ The mod should add broadly useful purchasable goods to appropriate vendors:
 - Animal products
 - Food
 
-Prices and stack quantities should be congruent across comparable item tiers. The first implementation pass should avoid direct inventory grants, save editing, item duplication, or hidden multiplayer changes.
+Prices, delivery timers, crate outputs, and stack quantities should be congruent across comparable item tiers. The first implementation pass should avoid direct inventory grants, save editing, item duplication, or hidden multiplayer changes.
 
 ## Workspace Layout
 
@@ -43,13 +64,13 @@ Top-level `mod.json` belongs only inside built packages or generated package fol
 
 ## Lab Runtime Scout
 
-`source/ue4ss/TradeNetworkScout` is a separate lab-only UE4SS helper for Discovery Pass 1. It is read-only and manual-hotkey only. It is not a TradeNetwork gameplay package, not staged, and not publishable.
+`source/ue4ss/TradeNetworkScout` is a separate lab-only UE4SS helper for the TradeOutpost evidence pipeline. It is read-only and manual-hotkey only. It is not a TradeNetwork gameplay package, not staged, and not publishable.
 
 Scout hotkeys:
 
 - `F5`: targeted asset scout for the clay trade-outpost candidate chain, Piastre/Guinea item paths, Piastre/Guinea buy recipe leads, resource/food/animal trader assets, outpost trade UI, and progression/unlock assets.
 - `F6`: loaded trade UI/object scout for market, contract, recipe, inventory slot/count, currency, and vendor-like objects.
-- `F7`: bounded authority/function scout for buy, craft, vendor, market, contract, permit, inventory, reward, loot, chest, delivery, unlock, and server-like names.
+- `F7`: exact-field scout for already-confirmed Clay/resource trader/currency targets, especially `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, `CraftInventoriesData`, and output inventory fields.
 - `F8`: disable further scans for the current run.
 
 Use it only to collect `TradeNetworkScout.log` and `UE4SS.log` evidence, then copy the findings back into `notes/asset-name-relationship-targets.md`.
@@ -62,6 +83,7 @@ Scout crash protection:
 - Loops/timers: off; all discovery scans are manual hotkey passes.
 - Kill switch: `F8` disables further scans and writes a `[TradeNetworkScout] disabled scans` marker.
 - Protected calls: hotkey scan bodies run behind guarded calls with `begin`, `end`, `warning`, and `skip` markers.
+- Broad authority/function scan: disabled by default in v004 through `AUTHORITY_SCAN_KEY=none`; re-enable only after reviewing exact-field output.
 - Dedicated evidence log: `Scripts/TradeNetworkScout.log`, with `UE4SS.log` as fallback if file logging fails.
 
 ## Currency And Character Editor Targets
@@ -138,9 +160,10 @@ Current evidence gate:
 
 - Do not build the economy package yet.
 - v005 Resources booth visual helper test completed on 2026-05-20: `SetSkeletalMesh` reached `mesh-step-end` with `changed=0`, did not crash, left the booth visually unchanged, and booth interaction still worked.
-- Keep the economy route in FModel/Agent/UE4SS evidence mode until one exact vendor stock, price/cost, purchase authority, and currency source path is proven.
+- Keep the economy route in FModel/Agent/UE4SS evidence mode until one exact vendor stock, price/cost, timer/output, package override, purchase authority, currency source, stack, and save/reload path is proven.
 - Controlled Clay baseline on 2026-05-20 confirmed the default Natural Resources Clay order path as a vanilla purchase-mechanics comparator, not as the first thing TradeNetwork is trying to add. Project-owner observation says the order consumed Piastre from character inventory, did not consume ship inventory currency, waited on a 70-minute delivery timer/current-state panel, delivered cargo back to the trader UI, and allowed the Clay box to be opened after pickup. Exact recipe fields, duplicate stack behavior, box/output asset paths, purchase authority, and save/reload behavior remain unresolved.
 - TradeNetworkScout runtime pass on 2026-05-20 confirmed the core Clay/outpost/currency target classes and readable top-level fields: Clay recipe `R5BLRecipeData`, Clay item `R5BLInventoryItem`, Clay loot table `R5BLLootParams`, Resources trade contact `R5BLInventoryItem`, Resources items creator `R5BLItemsCreatorParams`, Resources build recipe `R5BLRecipeData`, Piastre/Guinea items `R5BLInventoryItem`, and Piastre/Guinea buy recipes `R5BLRecipeData`. The pass also found live outpost craft UI/view-model objects, but exact cost/result/loot entries stayed hidden behind `LocalUnrealParam`/`RemoteUnrealParam` handles and authority remained unresolved.
+- TradeNetworkScout v004 is prepared as the next source-only test helper. It makes `F7` a narrow exact-field expansion pass for the known objects and leaves the broad authority class hunt disabled by default.
 - Keep Agent currency evidence read-only; do not touch duplicate currency stacks, ship inventory, saves, or item counts as part of TradeNetwork.
 - Keep mobile-safe `tn` commands read-only/log-only. Apply, restore, rebuild, disable, and enable stay desktop-only lab actions.
 
@@ -164,7 +187,7 @@ Use this only as behavior and risk inspiration, not as source material. The rele
 3. Run the Workbench Asset Research Request tool for `TradeNetwork vendor markets`; current refined route dossier is `_analysis/WindroseAssetLibrary/requests/20260517-035745-TradeNetwork_outpost_trader_route.md`.
 4. Record candidate cooked paths and related internal names in `notes/asset-name-relationship-targets.md`.
 5. Link static evidence before editing: vendor definition, stock table, item data, price data, recipe row, market/contract/outpost entry, unlock flag, delivery timer, or shop UI reference.
-6. If static evidence is incomplete, use the lab-only read-only scout with bounded object/class searches and stable log markers.
+6. If static evidence is incomplete, use the lab-only read-only scout with bounded known-target searches and stable log markers.
 7. Prove whether the first purchase consumes Piastre, Guinea, another DID item, a wallet-like component, or a recipe cost field.
 8. Build only after exact Windrose cooked override paths are known and one tiny replacement target is selected.
 

@@ -1,17 +1,19 @@
 local MOD_NAME = "TradeNetworkScout"
-local MOD_VERSION = "v003-currency-character-editor-targets"
+local MOD_VERSION = "v004-exact-field-expansion"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
     LOG_LEVEL = "info",
     ASSET_SCAN_KEY = "F5",
     TRADE_OBJECT_SCAN_KEY = "F6",
-    AUTHORITY_SCAN_KEY = "F7",
+    EXACT_FIELD_SCAN_KEY = "F7",
+    AUTHORITY_SCAN_KEY = "none",
     DISABLE_SCANS_KEY = "F8",
     SAFE_MODE = "true",
     SCANS_ENABLED = "true",
     ENABLE_FILE_LOG = "true",
     LOAD_TARGET_ASSETS = "true",
+    ENABLE_PARAM_METHOD_UNWRAP = "false",
     MAX_PROPERTIES_PER_OBJECT = "80",
     MAX_FUNCTIONS_PER_OBJECT = "120",
     MAX_ARRAY_ENTRIES = "8",
@@ -19,11 +21,12 @@ local config = {
     MAX_CLASS_HUNT_CLASSES = "1200",
     MAX_CLASS_HUNT_RESULTS = "180",
     MAX_VALUE_LENGTH = "260",
-    TARGET_ASSETS = "/R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01,/R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01,/R5BusinessRules/LootTables/ConsumableContainer/TradeGoods/DA_LT_TradeOutpost_ClayT01,/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_TradeContact_Resources,/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Resources,/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Resources,/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinPiastre_T02,/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinGuinea_T03,/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Piastre_Buy,/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Guinea_Buy,/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources,/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Food,/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Animals,/Game/UI/META/Crafting/Generic/DA_CraftParams_Trade,/Game/UI/META/Crafting/Generic/DA_CraftParams_Outpost,/Game/UI/System/HFSM/OverlayUI/Meta/Craft/BP_HFSM_Trade_Buy,/Game/UI/System/HFSM/OverlayUI/Meta/Craft/BP_HFSM_Trade_Outpost,/Game/UI/META/Crafting/Trade/WBP_CraftTrade_Buy_Screen,/Game/UI/META/Crafting/Trade/WBP_CraftTrade_Outpost_Screen,/Game/UI/META/Crafting/Trade/WBP_CraftTrade_RecipeList_Buy,/Game/UI/META/Crafting/Trade/WBP_CraftTrade_RecipeList_Outpost,/Game/Gameplay/Scenario/Player/RecipeOutpostProgression/SC_RecipeOutpostProgression_Giver,/Game/Gameplay/Scenario/Player/RecipeLootUnlock/SC_RecipeLootUnlock_Researcher",
+    TARGET_ASSETS = "/R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01,/R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01,/R5BusinessRules/LootTables/ConsumableContainer/TradeGoods/DA_LT_TradeOutpost_ClayT01,/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_TradeContact_Resources,/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Resources,/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Resources,/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Food,/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Food,/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Animals,/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Animals,/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinPiastre_T02,/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinGuinea_T03,/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Piastre_Buy,/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Guinea_Buy,/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources,/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Food,/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Animals,/Game/UI/META/Crafting/Generic/DA_CraftParams_Trade,/Game/UI/META/Crafting/Generic/DA_CraftParams_Outpost,/Game/UI/System/HFSM/OverlayUI/Meta/Craft/BP_HFSM_Trade_Buy,/Game/UI/System/HFSM/OverlayUI/Meta/Craft/BP_HFSM_Trade_Outpost,/Game/UI/META/Crafting/Trade/WBP_CraftTrade_Buy_Screen,/Game/UI/META/Crafting/Trade/WBP_CraftTrade_Outpost_Screen,/Game/UI/META/Crafting/Trade/WBP_CraftTrade_RecipeList_Buy,/Game/UI/META/Crafting/Trade/WBP_CraftTrade_RecipeList_Outpost,/Game/Gameplay/Scenario/Player/RecipeOutpostProgression/SC_RecipeOutpostProgression_Giver,/Game/Gameplay/Scenario/Player/RecipeLootUnlock/SC_RecipeLootUnlock_Researcher",
     TRADE_OBJECT_CLASSES = "R5BLLootParams,R5BaseCraftUIParams,R5RecipeListVM,R5ItemGroupRecipeListVM,R5ItemGroupCraftVM,R5CraftQueueVM,R5InventoryComponent,R5CharacterInventoryComponent,R5InventoryItemVM,R5InventorySlotVM,R5InventoryViewModel,PlayerController,R5PlayerState,R5CraftingComponent,R5BusinessRulesComponent,R5RecipeComponent,R5MarketComponent,R5VendorComponent,R5BuildingItem,R5CraftHandlerComponent,R5DropItemsComponent,R5CommonInteractionTargetComponent,R5BLInventory_ApplyRewardFromLootTableRule,R5BLInventory_AddItemsRule,R5BLChest_AddPersonalRewardRule,R5BLChest_AddSharedRewardRule",
     AUTHORITY_CLASS_FILTER = "r5,trade,trader,outpost,vendor,shop,merchant,market,contract,permit,craft,recipe,inventory,item,itemparams,currency,wallet,coin,piastre,guinea,transaction,business,reward,loot,chest,rule,delivery,timer,container,crate,package,unlock,quest,scenario,event,progression,boss,flag,localization,building",
     AUTHORITY_FUNCTION_FILTER = "buy,purchase,trade,trader,outpost,vendor,shop,merchant,market,contract,permit,craft,recipe,inventory,item,itemparams,cost,price,currency,wallet,coin,piastre,guinea,transaction,server,authority,validate,can,consume,add,remove,grant,reward,loot,chest,deliver,delivery,restock,timer,open,receive,unlock,quest,scenario,event,progression,flag,list,listing",
     PROPERTY_FILTER = "buy,purchase,trade,trader,outpost,vendor,shop,merchant,market,contract,permit,craft,recipe,recipesarray,inventory,module,slot,item,itemparams,cost,price,value,currency,wallet,coin,piastre,guinea,stock,stack,quantity,amount,count,source,output,result,reward,loot,chest,rule,data,entry,resource,food,animal,clay,server,authority,validate,deliver,delivery,restock,timer,container,crate,package,open,receive,unlock,quest,scenario,event,progression,boss,flag,list,listing,localization,building,group",
+    FIELD_PROBE_NAMES = "Item,ItemData,ItemParams,itemParams,InventoryItem,InventoryItemParams,InventoryParams,TradeItem,Cost,CostItem,CostData,CostQuantity,Quantity,Amount,Count,count,Value,Price,Result,ResultItem,Recipe,RecipeData,RecipeCost,RecipeResult,ResultLootTable,LootTable,LootData,Loot,Data,DataAsset,Container,ContainerItem,Output,OutputItem,OutputInventoryParams,SourceInventoriesGroup,OutputInventoriesGroup,BaseRecipeListData,CraftInventoriesData,RecipesLists,List,Entries,Items,ItemTag,RecipeTag,CraftRequirement,Duration,DurationSeconds,Time,Timer,Delivery,DeliveryTime,UnlockedByDefault,UIData",
 }
 
 local log_handle = nil
@@ -128,6 +131,7 @@ local function load_config()
     config.SAFE_MODE = bool_config(config.SAFE_MODE)
     config.SCANS_ENABLED = bool_config(config.SCANS_ENABLED)
     config.ENABLE_FILE_LOG = bool_config(config.ENABLE_FILE_LOG)
+    config.ENABLE_PARAM_METHOD_UNWRAP = bool_config(config.ENABLE_PARAM_METHOD_UNWRAP)
     config.MAX_PROPERTIES_PER_OBJECT = tonumber(config.MAX_PROPERTIES_PER_OBJECT) or 80
     config.MAX_FUNCTIONS_PER_OBJECT = tonumber(config.MAX_FUNCTIONS_PER_OBJECT) or 120
     config.MAX_ARRAY_ENTRIES = tonumber(config.MAX_ARRAY_ENTRIES) or 8
@@ -140,6 +144,7 @@ local function load_config()
     config.AUTHORITY_CLASS_PATTERNS = split_csv(config.AUTHORITY_CLASS_FILTER, true)
     config.AUTHORITY_FUNCTION_PATTERNS = split_csv(config.AUTHORITY_FUNCTION_FILTER, true)
     config.PROPERTY_PATTERNS = split_csv(config.PROPERTY_FILTER, true)
+    config.FIELD_PROBE_NAME_LIST = split_csv(config.FIELD_PROBE_NAMES, false)
     apply_safe_mode_caps()
 end
 
@@ -220,6 +225,8 @@ local function safe_len(value)
     if ok_len then return count end
     local ok_num, num = pcall(function() return value:Num() end)
     if ok_num then return num end
+    local ok_array_num, array_num = pcall(function() return value:GetArrayNum() end)
+    if ok_array_num then return array_num end
     return nil
 end
 
@@ -250,6 +257,283 @@ local function dump_array(label, value)
             log_line(string.format("%s       array-entry %02d [%s] value=%s", LOG_PREFIX, i, label, clipped(item)))
         end
     end
+end
+
+local resolve_asset = nil
+
+local exact_field_targets = {
+    {
+        label = "clay_recipe_01",
+        path = "/R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01",
+        props = {"RecipeCost", "RecipeResult", "ResultLootTable", "CraftRequirement", "RecipeTag", "UIData", "RecipeOverrides"},
+    },
+    {
+        label = "clay_tradeoutpost_item",
+        path = "/R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01",
+        props = {"ItemData", "ItemParams", "InventoryParams", "UIData", "ItemTag", "MaxStackSize"},
+    },
+    {
+        label = "clay_loot_output_table",
+        path = "/R5BusinessRules/LootTables/ConsumableContainer/TradeGoods/DA_LT_TradeOutpost_ClayT01",
+        props = {"LootTableType", "LootData", "LootModifiers", "UIData"},
+    },
+    {
+        label = "resources_trade_contact",
+        path = "/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_TradeContact_Resources",
+        props = {"ItemData", "ItemParams", "InventoryParams", "UIData", "ItemTag", "MaxStackSize"},
+    },
+    {
+        label = "resources_build_recipe",
+        path = "/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Resources",
+        props = {"RecipeCost", "RecipeResult", "ResultLootTable", "CraftRequirement", "RecipeTag", "UIData", "RecipeOverrides"},
+    },
+    {
+        label = "resources_items_creator",
+        path = "/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Resources",
+        props = {"RecipesLists", "UnlockedByDefault", "UIData"},
+    },
+    {
+        label = "food_build_recipe",
+        path = "/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Food",
+        props = {"RecipeCost", "RecipeResult", "ResultLootTable", "CraftRequirement", "RecipeTag", "UIData", "RecipeOverrides"},
+    },
+    {
+        label = "food_items_creator",
+        path = "/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Food",
+        props = {"RecipesLists", "UnlockedByDefault", "UIData"},
+    },
+    {
+        label = "animals_build_recipe",
+        path = "/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Animals",
+        props = {"RecipeCost", "RecipeResult", "ResultLootTable", "CraftRequirement", "RecipeTag", "UIData", "RecipeOverrides"},
+    },
+    {
+        label = "animals_items_creator",
+        path = "/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Animals",
+        props = {"RecipesLists", "UnlockedByDefault", "UIData"},
+    },
+    {
+        label = "piastre_buy_recipe",
+        path = "/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Piastre_Buy",
+        props = {"RecipeCost", "RecipeResult", "ResultLootTable", "CraftRequirement", "RecipeTag", "UIData", "RecipeOverrides"},
+    },
+    {
+        label = "guinea_buy_recipe",
+        path = "/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Guinea_Buy",
+        props = {"RecipeCost", "RecipeResult", "ResultLootTable", "CraftRequirement", "RecipeTag", "UIData", "RecipeOverrides"},
+    },
+}
+
+local exact_live_targets = {
+    {
+        class_name = "R5BaseCraftUIParams",
+        label = "live_craft_ui_params",
+        props = {"BaseRecipeListData", "CraftInventoriesData", "OutputInventoryParams", "SourceInventoriesGroup", "OutputInventoriesGroup"},
+    },
+    {
+        class_name = "R5ItemGroupRecipeListVM",
+        label = "live_recipe_list_vm",
+        props = {"List", "SelectedRecipe", "SelectedRecipeData", "RecipeListData"},
+    },
+    {
+        class_name = "R5ItemGroupCraftVM",
+        label = "live_craft_vm",
+        props = {"SelectedRecipePanelVM", "ItemGroupRecipeListVM", "CraftReputationVM", "CraftQueueVM", "OutputInventoryVN", "OutputInventoryVM"},
+    },
+    {
+        class_name = "R5CraftQueueVM",
+        label = "live_craft_queue_vm",
+        props = {"List", "Queue", "Entries", "Items"},
+    },
+    {
+        class_name = "R5CraftHandlerComponent",
+        label = "live_craft_handler",
+        props = {"CraftView", "OutputInventoryView", "RecipeListData", "SelectedRecipe", "bReplicateUsingRegisteredSubObjectList"},
+    },
+}
+
+local function maybe_unwrap_param(value)
+    if value == nil then return nil, nil end
+
+    for _, name in ipairs({"Value", "value", "Object", "object", "Data", "data", "Param", "param"}) do
+        local candidate, ok = safe_property(value, name)
+        if ok and candidate ~= nil and candidate ~= value then
+            return candidate, "." .. name
+        end
+    end
+
+    if not config.ENABLE_PARAM_METHOD_UNWRAP then return nil, nil end
+
+    for _, method_name in ipairs({"Get", "get", "GetValue", "GetObject", "GetUObject", "ToUObject"}) do
+        local method = nil
+        local ok_method = pcall(function() method = value[method_name] end)
+        if ok_method and type(method) == "function" then
+            local ok_call, result = pcall(function() return method(value) end)
+            if ok_call and result ~= nil and result ~= value then
+                return result, ":" .. method_name .. "()"
+            end
+        end
+    end
+
+    return nil, nil
+end
+
+local function probe_value_fields(label, value, depth)
+    depth = depth or 0
+    log_line(string.format(
+        "%s       field-probe begin [%s] type=%s raw=%s",
+        LOG_PREFIX,
+        label,
+        type(value),
+        clipped(value)
+    ))
+
+    local unwrapped, unwrap_source = maybe_unwrap_param(value)
+    if unwrapped ~= nil then
+        log_line(string.format(
+            "%s       field-probe unwrap [%s] via=%s value=%s",
+            LOG_PREFIX,
+            label,
+            unwrap_source or "<unknown>",
+            clipped(unwrapped)
+        ))
+        if depth < 1 then
+            probe_value_fields(label .. ".unwrap", unwrapped, depth + 1)
+        end
+    end
+
+    local printed = 0
+    for _, field_name in ipairs(config.FIELD_PROBE_NAME_LIST or {}) do
+        if printed >= config.MAX_PROPERTIES_PER_OBJECT then break end
+        local field_value, ok = safe_property(value, field_name)
+        if ok and field_value ~= nil then
+            printed = printed + 1
+            log_line(string.format(
+                "%s       field-probe-prop %02d [%s] %s=%s",
+                LOG_PREFIX,
+                printed,
+                label,
+                field_name,
+                clipped(field_value)
+            ))
+            if depth < 1 and type(field_value) == "userdata" then
+                local child_count = safe_len(field_value)
+                if child_count then
+                    log_line(string.format("%s       field-probe-array [%s.%s] count=%s", LOG_PREFIX, label, field_name, tostring(child_count)))
+                end
+            end
+        end
+    end
+
+    log_line(string.format("%s       field-probe end [%s] props=%d", LOG_PREFIX, label, printed))
+end
+
+local function dump_exact_array(label, value)
+    local count = safe_len(value)
+    if not count then
+        log_line(string.format("%s       exact-array [%s] not-array raw=%s", LOG_PREFIX, label, clipped(value)))
+        return
+    end
+
+    log_line(string.format("%s       exact-array [%s] count=%s", LOG_PREFIX, label, tostring(count)))
+    local printed = 0
+    local ok_each = pcall(function()
+        value:ForEach(function(key_param, value_param)
+            if printed >= config.MAX_ARRAY_ENTRIES then return end
+            printed = printed + 1
+            log_line(string.format(
+                "%s       exact-array-entry %02d [%s] key=%s value=%s",
+                LOG_PREFIX,
+                printed,
+                label,
+                clipped(key_param),
+                clipped(value_param)
+            ))
+            probe_value_fields(label .. "[" .. tostring(printed) .. "].key", key_param, 0)
+            probe_value_fields(label .. "[" .. tostring(printed) .. "].value", value_param, 0)
+        end)
+    end)
+
+    if ok_each then return end
+
+    for i = 1, math.min(count, config.MAX_ARRAY_ENTRIES) do
+        local item = nil
+        pcall(function() item = value[i] end)
+        printed = printed + 1
+        log_line(string.format("%s       exact-array-entry %02d [%s] value=%s", LOG_PREFIX, i, label, clipped(item)))
+        probe_value_fields(label .. "[" .. tostring(i) .. "]", item, 0)
+    end
+end
+
+local function inspect_exact_property(label, obj, prop_name)
+    local value, readable = safe_property(obj, prop_name)
+    log_line(string.format(
+        "%s       exact-prop [%s] %s readable=%s value=%s",
+        LOG_PREFIX,
+        label,
+        prop_name,
+        tostring(readable),
+        clipped(value)
+    ))
+
+    if readable and value ~= nil then
+        local count = safe_len(value)
+        if count then
+            dump_exact_array(label .. "." .. prop_name, value)
+        else
+            probe_value_fields(label .. "." .. prop_name, value, 0)
+        end
+    end
+end
+
+local function inspect_exact_object(label, obj, props)
+    if not is_valid(obj) then
+        log_line(string.format("%s       exact-target [%s] invalid", LOG_PREFIX, label))
+        return
+    end
+
+    log_line(string.format(
+        "%s       exact-target [%s] class=%s name=%s",
+        LOG_PREFIX,
+        label,
+        safe_class_name(obj),
+        safe_fullname(obj) or "<unknown>"
+    ))
+    for _, prop_name in ipairs(props or {}) do
+        inspect_exact_property(label, obj, prop_name)
+    end
+end
+
+local function scan_exact_fields()
+    log_line(string.format("%s === Exact field scout start version=%s ===", LOG_PREFIX, MOD_VERSION))
+
+    for _, target in ipairs(exact_field_targets) do
+        local obj = resolve_asset(target.path)
+        if is_valid(obj) then
+            inspect_exact_object(target.label, obj, target.props)
+        end
+    end
+
+    for _, target in ipairs(exact_live_targets) do
+        local ok_find, objects = pcall(FindAllOf, target.class_name)
+        if not ok_find or not objects then
+            log_line(string.format("%s       exact-live class=%s unavailable", LOG_PREFIX, target.class_name))
+        else
+            local reported = 0
+            for _, obj in pairs(objects) do
+                if reported >= config.MAX_OBJECTS_PER_CLASS then break end
+                local fullname = safe_fullname(obj) or ""
+                local class_actual = safe_class_name(obj)
+                if matches_any(fullname, config.PROPERTY_PATTERNS) or matches_any(class_actual, config.PROPERTY_PATTERNS) then
+                    reported = reported + 1
+                    inspect_exact_object(target.label .. "#" .. tostring(reported), obj, target.props)
+                end
+            end
+            log_line(string.format("%s       exact-live class=%s reported=%d", LOG_PREFIX, target.class_name, reported))
+        end
+    end
+
+    log_line(string.format("%s === Exact field scout end ===", LOG_PREFIX))
 end
 
 local function dump_filtered_properties(label, obj)
@@ -357,7 +641,7 @@ local function find_loaded_asset(asset_path)
     return nil
 end
 
-local function resolve_asset(asset_path)
+resolve_asset = function(asset_path)
     log_line(string.format("%s       target-asset path=%s", LOG_PREFIX, asset_path))
 
     local found = find_loaded_asset(asset_path)
@@ -475,9 +759,18 @@ end
 load_config()
 open_file_log()
 
+local function configured_key(value, fallback)
+    local text = tostring(value or ""):upper()
+    if text == "" or text == "NONE" or text == "OFF" or text == "DISABLED" or text == "FALSE" then
+        return nil
+    end
+    return key_lookup[text] or fallback
+end
+
 local asset_key = key_lookup[string.upper(config.ASSET_SCAN_KEY or "F5")] or Key.F5
 local object_key = key_lookup[string.upper(config.TRADE_OBJECT_SCAN_KEY or "F6")] or Key.F6
-local authority_key = key_lookup[string.upper(config.AUTHORITY_SCAN_KEY or "F7")] or Key.F7
+local exact_key = key_lookup[string.upper(config.EXACT_FIELD_SCAN_KEY or "F7")] or Key.F7
+local authority_key = configured_key(config.AUTHORITY_SCAN_KEY, nil)
 local disable_key = key_lookup[string.upper(config.DISABLE_SCANS_KEY or "F8")] or Key.F8
 
 RegisterKeyBind(asset_key, function()
@@ -488,9 +781,15 @@ RegisterKeyBind(object_key, function()
     safe_call("trade-object-scout", scan_loaded_trade_objects)
 end)
 
-RegisterKeyBind(authority_key, function()
-    safe_call("authority-function-scout", authority_class_hunt)
+RegisterKeyBind(exact_key, function()
+    safe_call("exact-field-scout", scan_exact_fields)
 end)
+
+if authority_key then
+    RegisterKeyBind(authority_key, function()
+        safe_call("authority-function-scout", authority_class_hunt)
+    end)
+end
 
 RegisterKeyBind(disable_key, function()
     config.SCANS_ENABLED = false
@@ -498,12 +797,14 @@ RegisterKeyBind(disable_key, function()
 end)
 
 log_info(string.format(
-    "%s loaded; lab-only read-only scout. Hotkeys: %s assets, %s trade objects, %s authority/functions, %s disable scans. SafeMode=%s fileLog=%s.",
+    "%s loaded; lab-only read-only scout. Hotkeys: %s assets, %s trade objects, %s exact fields, %s authority/functions, %s disable scans. SafeMode=%s fileLog=%s paramMethodUnwrap=%s.",
     MOD_VERSION,
     config.ASSET_SCAN_KEY,
     config.TRADE_OBJECT_SCAN_KEY,
+    config.EXACT_FIELD_SCAN_KEY,
     config.AUTHORITY_SCAN_KEY,
     config.DISABLE_SCANS_KEY,
     tostring(config.SAFE_MODE),
-    tostring(config.ENABLE_FILE_LOG)
+    tostring(config.ENABLE_FILE_LOG),
+    tostring(config.ENABLE_PARAM_METHOD_UNWRAP)
 ))
