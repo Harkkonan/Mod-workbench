@@ -60,4 +60,43 @@ Stop conditions:
   or item data mutation.
 
 Result:
-Prepared for in-game test. Runtime result pending.
+Runtime tested on 2026-05-21.
+
+- The Character Info / long-effects pass loaded
+  `v0.60-drunk-status-scout` and ran session `ptd_v060_drunk_scout`.
+- `ptd drunk` found visible Rum Bottle tooltip text under
+  `WBP_LongEffectsPanel_C` / `WBP_LongEffectEntity_C` /
+  `WBP_Tooltip_Item_C`, including `txt_ItemName` = `Rum Bottle` and
+  Rum Bottle flavor text. The scout reported `drunk_reports=4 rows=1`.
+- The scout still recorded `candidate=not-found` because v0.60 only treats
+  grouped status/effect rows as a candidate. This means the test found a
+  promising visible long-effect/tooltip surface, not a final drunk status row.
+- Brian accidentally marked `drunk_candidate_seen`, then corrected the run
+  with `drunk_candidate_missing` before handoff. Treat the corrected missing
+  marker as the intended test note.
+- The combat HUD food-buff pass used session `ptd_v060_foodbuff` after Brian
+  observed the rum food item buff on the normal combat screen. `ptd drunk`
+  reported `drunk_reports=0 rows=0 candidate=not-found`.
+- No display paint, icon paint, inventory mutation, save mutation, crash, or
+  paint-gate refresh was observed. The paint gate remained blocked with
+  `reason=trigger-not-observed`.
+
+Interpretation:
+
+- Rum did not appear as a stable Character Info status/effect row in the shape
+  v0.60 expected.
+- Rum did appear as visible text in a long-effect item tooltip surface, which is
+  safer and more promising than the old broad `ptd effects` path.
+- The combat food-buff icon may not expose text to the current scout, or the
+  console/HUD state may hide the text surface while the command runs. This is
+  not proof that the internal food buff does not exist.
+
+Recommended next slice:
+
+- Build v0.61 as a scout-only refinement that promotes the observed
+  `WBP_LongEffectsPanel_C` / `WBP_LongEffectEntity_C` Rum Bottle tooltip
+  evidence into an explicit `rum_long_effect` candidate.
+- Keep the candidate `gated_for_paint=false` until a follow-up pass proves it is
+  stable and low-impact.
+- Optionally add a narrower food-buff/HUD text scout, but do not connect it to
+  paint or inventory behavior.
