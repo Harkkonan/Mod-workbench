@@ -2609,6 +2609,9 @@ function runtimeSafetyReport(settings) {
     const lower = text.toLowerCase();
     const keyLines = screenshotKeyLines(text);
     const activeLine = keyLines.find(activeScreenshotKeyLine);
+    const configPath = path.join(path.dirname(script.file), "config.txt");
+    const configText = fs.existsSync(configPath) ? fs.readFileSync(configPath, "utf8") : "";
+    const combinedText = `${text}\n${configText}`;
     if (activeLine) {
       addRuntimeSafetyItem(items, "error", "Lua script binds or controls the Steam screenshot key.", script.file, { mod: modName, origin: script.origin, line: activeLine.index + 1 });
     } else if (keyLines.some((item) => !screenshotKeyPolicyLine(item.line))) {
@@ -2619,6 +2622,18 @@ function runtimeSafetyReport(settings) {
     }
     if (/(ENABLE_DEEP_DISCOVERY|DEEP_DISCOVERY|ENABLE_STATUS_STRUCT_PROBE|USE_STATIC_FIND_OBJECT|STATIC_LOOKUP|STATIC_FIND)\s*=\s*true/i.test(text)) {
       addRuntimeSafetyItem(items, "warning", "Broad/deep discovery or static lookup appears enabled by default.", script.file, { mod: modName, origin: script.origin });
+    }
+    if (/\bDumpAllActors\b|\bdump\s+all\s+actors\b/i.test(combinedText)) {
+      addRuntimeSafetyItem(items, "warning", "Dump All Actors is referenced by this runtime mod/config; this route recently crashed Windrose and should stay lab-only or disabled.", script.file, { mod: modName, origin: script.origin });
+    }
+    if (/\bForEachUObject\b|\bFindObjects\b|\bStaticFindObject\b/i.test(text) && !/(MAX_|LIMIT|CAP|BUDGET|disabled-after|safeMode|safe_mode)/i.test(text)) {
+      addRuntimeSafetyItem(items, "warning", "Broad object/static lookup API appears without obvious caps or safe-mode markers.", script.file, { mod: modName, origin: script.origin });
+    }
+    if (/safeMode\s*=\s*false|SAFE_MODE\s*=\s*false/i.test(configText)) {
+      addRuntimeSafetyItem(items, "warning", "config.txt appears to turn safe mode off. First boot in a new environment should stay conservative.", configPath, { mod: modName, origin: script.origin });
+    }
+    if (/(ENABLE_|ALLOW_|RUN_|AUTO_).*(SCAN|DUMP|APPLY|MUTATION|DISCOVERY)\s*=\s*true/i.test(configText)) {
+      addRuntimeSafetyItem(items, "warning", "config.txt appears to enable scan/dump/apply/discovery behavior before a test.", configPath, { mod: modName, origin: script.origin });
     }
     const findAllCount = (text.match(/\bFindAllOf\b/g) || []).length;
     if (findAllCount >= 5 && !/(MAX_|LIMIT|CAP|BUDGET)/i.test(text)) {
@@ -2654,6 +2669,150 @@ function runtimeSafetyReport(settings) {
     scriptsChecked: scripts.length,
     counts: { errors, warnings, info: items.filter((item) => item.level === "info").length },
     items
+  };
+}
+
+const runtimeMatchFiles = ["Scripts/main.lua", "Scripts/config.txt", "README.txt", "README.md"];
+
+function runtimeFileFingerprint(root, relativePath) {
+  if (!root) return null;
+  const file = path.join(root, ...relativePath.split("/"));
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return null;
+  const stat = fs.statSync(file);
+  return {
+    path: file,
+    relativePath: relFromProject(file),
+    sizeBytes: stat.size,
+    updatedUtc: stat.mtime.toISOString(),
+    sha256: sha256File(file)
+  };
+}
+
+function compareRuntimeFile(leftRoot, rightRoot, leftLabel, rightLabel, relativePath) {
+  const left = runtimeFileFingerprint(leftRoot, relativePath);
+  const right = runtimeFileFingerprint(rightRoot, relativePath);
+  if (!left && !right) return null;
+  const status = !left ? `missing-${leftLabel}`
+    : !right ? `missing-${rightLabel}`
+      : left.sha256 === right.sha256 ? "match" : "different";
+  return { relativePath, leftLabel, rightLabel, status, left, right };
+}
+
+function discoverWorkspaceRuntimeRoots() {
+  const records = [];
+  const modsRoot = path.join(projectDir, "mods");
+  if (!fs.existsSync(modsRoot)) return records;
+  for (const modDir of fs.readdirSync(modsRoot, { withFileTypes: true })) {
+    if (!modDir.isDirectory() || modDir.name.startsWith("_")) continue;
+    const modRoot = path.join(modsRoot, modDir.name);
+    for (const lane of ["source", "stage", "files"]) {
+      const ue4ssRoot = path.join(modRoot, lane, "ue4ss");
+      if (!fs.existsSync(ue4ssRoot)) continue;
+      for (const child of fs.readdirSync(ue4ssRoot, { withFileTypes: true })) {
+        if (!child.isDirectory()) continue;
+        const runtimeRoot = path.join(ue4ssRoot, child.name);
+        if (!fs.existsSync(path.join(runtimeRoot, "Scripts"))) continue;
+        records.push({ modFolder: modDir.name, lane, runtimeModName: child.name, root: runtimeRoot });
+      }
+    }
+  }
+  return records;
+}
+
+function addRuntimeMatchItem(items, level, message, extra = {}) {
+  items.push({ level, message, ...extra });
+}
+
+function runtimeInstallMatchReport(settings) {
+  const items = [];
+  const comparisons = [];
+  const byName = new Map();
+  const ensure = (name) => {
+    if (!byName.has(name)) byName.set(name, { name, roots: {}, installed: null });
+    return byName.get(name);
+  };
+
+  for (const record of discoverWorkspaceRuntimeRoots()) {
+    const slot = ensure(record.runtimeModName);
+    slot.roots[record.lane] = record;
+    slot.modFolder = slot.modFolder || record.modFolder;
+  }
+
+  for (const mod of runtimeMods(settings.UE4SSModsPath)) {
+    const slot = ensure(mod.name);
+    slot.installed = {
+      ...mod,
+      root: path.join(settings.UE4SSModsPath, mod.name)
+    };
+  }
+
+  for (const slot of [...byName.values()].sort((a, b) => a.name.localeCompare(b.name))) {
+    const source = slot.roots.source;
+    const stage = slot.roots.stage;
+    const files = slot.roots.files;
+    const intended = stage || source || files || null;
+    const installed = slot.installed;
+    const enabled = installed && (installed.modsTxt === "1" || installed.enabledTxt === "1");
+
+    if (source && stage) {
+      for (const relativePath of runtimeMatchFiles) {
+        const comparison = compareRuntimeFile(source.root, stage.root, "source", "stage", relativePath);
+        if (!comparison) continue;
+        comparisons.push({ mod: slot.name, ...comparison });
+        if (comparison.status === "different") {
+          const subject = /Scripts\//i.test(relativePath) ? "runtime file" : "reviewer note";
+          addRuntimeMatchItem(items, "warning", `${slot.name} ${subject} ${relativePath} differs between source and stage. Stage may be stale before install.`, { mod: slot.name, path: comparison.right?.relativePath || comparison.left?.relativePath || "" });
+        }
+      }
+    } else if (source && !stage) {
+      addRuntimeMatchItem(items, "info", `${slot.name} has source/ue4ss but no staged runtime folder. Install checks will compare source directly to installed files.`, { mod: slot.name, path: relFromProject(source.root) });
+    }
+
+    if (intended && installed?.folderExists) {
+      for (const relativePath of runtimeMatchFiles) {
+        const comparison = compareRuntimeFile(intended.root, installed.root, intended.lane, "installed", relativePath);
+        if (!comparison) continue;
+        comparisons.push({ mod: slot.name, ...comparison });
+        if (comparison.status === "different") {
+          const consequence = /Scripts\/(main\.lua|config\.txt)$/i.test(relativePath)
+            ? "The game may load stale runtime code or config."
+            : "The code may match, but installed reviewer notes are stale.";
+          addRuntimeMatchItem(items, "warning", `${slot.name} installed ${relativePath} does not match ${intended.lane}. ${consequence}`, { mod: slot.name, path: comparison.right?.relativePath || comparison.left?.relativePath || "" });
+        } else if (comparison.status === `missing-${intended.lane}`) {
+          addRuntimeMatchItem(items, "warning", `${slot.name} installed ${relativePath} exists but the intended ${intended.lane} file is missing.`, { mod: slot.name, path: comparison.right?.relativePath || "" });
+        } else if (comparison.status === "missing-installed" && relativePath === "Scripts/main.lua") {
+          addRuntimeMatchItem(items, enabled ? "error" : "warning", `${slot.name} installed runtime folder is missing Scripts/main.lua.`, { mod: slot.name, path: relFromProject(installed.root) });
+        }
+      }
+      if (intended && installed.version && getRuntimeModVersion(intended.root) !== installed.version) {
+        addRuntimeMatchItem(items, "warning", `${slot.name} installed version '${installed.version}' differs from ${intended.lane} version '${getRuntimeModVersion(intended.root)}'.`, { mod: slot.name, path: relFromProject(installed.root) });
+      }
+    } else if (intended && !installed?.folderExists) {
+      addRuntimeMatchItem(items, "info", `${slot.name} has a workspace runtime folder but is not installed in UE4SS Mods.`, { mod: slot.name, path: relFromProject(intended.root) });
+    } else if (enabled && !intended) {
+      addRuntimeMatchItem(items, "warning", `${slot.name} is enabled in UE4SS but has no matching source/stage runtime folder in this workspace.`, { mod: slot.name, path: relFromProject(installed.root) });
+    } else if (installed?.folderExists && !intended) {
+      addRuntimeMatchItem(items, "info", `${slot.name} is installed locally but has no matching source/stage runtime folder in this workspace.`, { mod: slot.name, path: relFromProject(installed.root) });
+    }
+
+    if (enabled && !installed.folderExists) {
+      addRuntimeMatchItem(items, "error", `${slot.name} is enabled in UE4SS mod lists but its runtime folder is missing.`, { mod: slot.name, path: settings.UE4SSModsPath });
+    }
+  }
+
+  if (!byName.size) addRuntimeMatchItem(items, "info", "No workspace or installed UE4SS runtime mods were found.", {});
+  const errors = items.filter((item) => item.level === "error").length;
+  const warnings = items.filter((item) => item.level === "warning").length;
+  const stale = comparisons.filter((item) => item.status === "different").length;
+  const matched = comparisons.filter((item) => item.status === "match").length;
+  return {
+    ok: true,
+    ready: errors === 0 && warnings === 0,
+    checkedUtc: new Date().toISOString(),
+    modsChecked: byName.size,
+    counts: { errors, warnings, info: items.filter((item) => item.level === "info").length, matched, stale, compared: comparisons.length },
+    items,
+    comparisons
   };
 }
 
@@ -2763,6 +2922,7 @@ function createGameplayTestSession(settings, body = {}) {
   fs.writeFileSync(path.join(folder, "UE4SS.normalized.log"), `${logLines.join("\n")}\n`, "utf8");
   const logSummary = summarizeUe4ssLogLines(logLines, [profile]);
   const bridgeStatus = consoleBridgeStatus(settings, profile);
+  const runtimeInstallMatch = runtimeInstallMatchReport(settings);
   const safety = runtimeSafetyReport(settings);
   const crashDumps = newestCrashDumps(settings);
   const installed = runtimeMods(settings.UE4SSModsPath);
@@ -2787,11 +2947,13 @@ function createGameplayTestSession(settings, body = {}) {
     commandPlan,
     logSummary,
     crashDumps,
+    runtimeInstallMatchCounts: runtimeInstallMatch.counts,
     safetyCounts: safety.counts,
     installedMods: installed
   };
   fs.writeFileSync(path.join(folder, "session.json"), JSON.stringify(session, null, 2), "utf8");
   fs.writeFileSync(path.join(folder, "bridge-status.json"), JSON.stringify(bridgeStatus, null, 2), "utf8");
+  fs.writeFileSync(path.join(folder, "runtime-install-match.json"), JSON.stringify(runtimeInstallMatch, null, 2), "utf8");
   fs.writeFileSync(path.join(folder, "runtime-safety.json"), JSON.stringify(safety, null, 2), "utf8");
   fs.writeFileSync(path.join(folder, "crash-dumps.json"), JSON.stringify(crashDumps, null, 2), "utf8");
   fs.writeFileSync(path.join(folder, "installed-mods.json"), JSON.stringify(installed, null, 2), "utf8");
@@ -2819,10 +2981,12 @@ function createGameplayTestSession(settings, body = {}) {
     `Normalized log lines: ${logSummary.totalLines}`,
     `Errors/warnings/crashes: ${logSummary.errorsWarningsCrashes}`,
     `Crash dump metadata records: ${crashDumps.length}`,
+    `Runtime install stale file comparisons: ${runtimeInstallMatch.counts.stale}`,
+    `Runtime install warnings: ${runtimeInstallMatch.counts.warnings}`,
     "",
     "## Next Review Prompt",
     "",
-    "Analyze this gameplay test session. Focus on the bridge command ladder, normalized UE4SS log, per-mod logs, safety report, and crash dump metadata."
+    "Analyze this gameplay test session. Focus on the bridge command ladder, runtime install match report, normalized UE4SS log, per-mod logs, safety report, and crash dump metadata."
   ].filter((line) => line !== "").join("\n");
   fs.writeFileSync(path.join(folder, "summary.md"), summary, "utf8");
   writeStatus(`Created gameplay test session snapshot: ${folder}`);
@@ -4030,6 +4194,7 @@ async function handleApi(req, res, pathname) {
   if (req.method === "GET" && pathname === "/api/debug/artifacts") return json(res, 200, debugArtifacts(settings));
   if (req.method === "GET" && pathname === "/api/ue4ss/safety") return json(res, 200, runtimeSafetyReport(settings));
   if (req.method === "GET" && pathname === "/api/ue4ss/log-helper") return json(res, 200, { ok: true, text: ue4ssLogHelperSnippet() });
+  if (req.method === "GET" && pathname === "/api/runtime/install-match") return json(res, 200, runtimeInstallMatchReport(settings));
   if (req.method === "POST" && pathname === "/api/gameplay/session") {
     const body = await readBody(req);
     return json(res, 200, createGameplayTestSession(settings, body));

@@ -972,9 +972,48 @@ function renderUe4ssSafety(data) {
   }
 }
 
+function renderRuntimeInstallMatch(data) {
+  state.runtimeInstallMatch = data;
+  const summary = $("runtime-match-summary");
+  const list = $("runtime-match-list");
+  if (!summary || !list) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  const fields = [
+    ["Status", data.ready ? "ready" : "needs attention"],
+    ["Mods", data.modsChecked ?? 0],
+    ["Compared", data.counts?.compared ?? 0],
+    ["Matched", data.counts?.matched ?? 0],
+    ["Stale", data.counts?.stale ?? 0],
+    ["Warnings", data.counts?.warnings ?? 0]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    summary.append(dt, dd);
+  }
+  const items = data.items || [];
+  if (!items.length) {
+    list.innerHTML = `<div class="row health ok"><div class="row-main">Runtime source, stage, and installed files match.</div></div>`;
+    return;
+  }
+  for (const item of items) {
+    const meta = [item.mod || "", item.path || ""].filter(Boolean).join(" | ");
+    list.append(row(item.level.toUpperCase(), meta ? `${item.message} | ${meta}` : item.message, "", `health ${item.level}`));
+  }
+}
+
 async function loadUe4ssSafety() {
   const data = await api("/api/ue4ss/safety");
   renderUe4ssSafety(data);
+  return data;
+}
+
+async function loadRuntimeInstallMatch() {
+  const data = await api("/api/runtime/install-match");
+  renderRuntimeInstallMatch(data);
   return data;
 }
 
@@ -991,6 +1030,8 @@ function renderGameplaySession(data) {
     ["Queued", data.queued?.consoleLine || (data.queueError ? "blocked" : "no")],
     ["Artifacts", data.copied?.length ?? 0],
     ["Log lines", data.logSummary?.totalLines ?? 0],
+    ["Stale runtime files", data.runtimeInstallMatchCounts?.stale ?? 0],
+    ["Runtime warnings", data.runtimeInstallMatchCounts?.warnings ?? 0],
     ["Folder", data.path || ""]
   ];
   for (const [key, value] of fields) {
@@ -1009,6 +1050,8 @@ function renderGameplaySession(data) {
     `Errors/warnings/crashes: ${data.logSummary?.errorsWarningsCrashes ?? 0}`,
     `Bridge lines: ${data.logSummary?.bridgeLines ?? 0}`,
     `Crash dump metadata records: ${data.crashDumps?.length ?? 0}`,
+    `Runtime stale comparisons: ${data.runtimeInstallMatchCounts?.stale ?? 0}`,
+    `Runtime install warnings: ${data.runtimeInstallMatchCounts?.warnings ?? 0}`,
     `Access mode: ${data.accessMode?.mode || "unknown"} (${data.accessMode?.allowedSurface || ""})`,
     "",
     "Session evidence folder:",
@@ -1020,7 +1063,7 @@ async function startGameplaySession() {
   const command = $("debug-test-command")?.value.trim() || "";
   const data = await api("/api/gameplay/session", { method: "POST", body: JSON.stringify({ command }) });
   renderGameplaySession(data);
-  await Promise.allSettled([loadConsoleBridge(), loadDebugArtifacts()]);
+  await Promise.allSettled([loadConsoleBridge(), loadDebugArtifacts(), loadRuntimeInstallMatch(), loadUe4ssSafety()]);
   toast("Gameplay test session created.");
 }
 
@@ -1228,8 +1271,8 @@ function wireEvents() {
       document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
       btn.classList.add("active");
       $(btn.dataset.tab).classList.add("active");
-      if (btn.dataset.tab === "debug" && (!state.debugArtifacts || !state.ue4ssSafety)) {
-        Promise.allSettled([loadDebugArtifacts(), loadUe4ssSafety()]).catch((e) => toast(e.message));
+      if (btn.dataset.tab === "debug" && (!state.debugArtifacts || !state.ue4ssSafety || !state.runtimeInstallMatch)) {
+        Promise.allSettled([loadDebugArtifacts(), loadRuntimeInstallMatch(), loadUe4ssSafety()]).catch((e) => toast(e.message));
       }
     });
   });
@@ -1265,6 +1308,7 @@ function wireEvents() {
   $("clear-console-bridge").addEventListener("click", () => clearConsoleBridgeCommand().catch((e) => toast(e.message)));
   $("refresh-mobile-info").addEventListener("click", () => loadMobileInfo().then(() => toast("Mobile companion refreshed.")).catch((e) => toast(e.message)));
   $("refresh-debug-artifacts").addEventListener("click", () => loadDebugArtifacts().then(() => toast("Debug artifacts refreshed.")).catch((e) => toast(e.message)));
+  $("check-runtime-match").addEventListener("click", () => loadRuntimeInstallMatch().then((data) => toast(data.ready ? "Runtime install files match." : "Runtime install match needs attention.")).catch((e) => toast(e.message)));
   $("run-ue4ss-safety").addEventListener("click", () => loadUe4ssSafety().then((data) => toast(data.healthy ? "Runtime safety check passed." : "Runtime safety check needs attention.")).catch((e) => toast(e.message)));
   $("start-gameplay-session").addEventListener("click", () => startGameplaySession().catch((e) => toast(e.message)));
   $("queue-bridge-smoke").addEventListener("click", () => queueBridgeSmoke().catch((e) => toast(e.message)));

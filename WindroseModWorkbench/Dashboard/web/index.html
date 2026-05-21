@@ -347,6 +347,7 @@
         <button id="start-gameplay-session" class="primary">Start Gameplay Session</button>
         <button id="queue-bridge-smoke">Queue Ping Smoke</button>
         <button id="refresh-debug-artifacts">Refresh Artifacts</button>
+        <button id="check-runtime-match">Check Install Match</button>
         <button id="run-ue4ss-safety">Run Safety Check</button>
         <button id="load-log-helper">Load Lua Helper</button>
       </div>
@@ -367,16 +368,22 @@
 
       <div class="grid two lower">
         <section class="panel">
+          <h2>Runtime Install Match</h2>
+          <dl id="runtime-match-summary" class="details"></dl>
+          <div id="runtime-match-list" class="list"></div>
+        </section>
+
+        <section class="panel">
           <h2>Runtime Safety</h2>
           <dl id="ue4ss-safety-summary" class="details"></dl>
           <div id="ue4ss-safety-list" class="list"></div>
         </section>
-
-        <section class="panel">
-          <h2>UE4SS Log Helper</h2>
-          <pre id="ue4ss-helper" class="text-view tall">Load the standard Lua helper scaffold for per-mod logging, bridge acknowledgements, guarded handlers, and test markers.</pre>
-        </section>
       </div>
+
+      <section class="panel lower">
+        <h2>UE4SS Log Helper</h2>
+        <pre id="ue4ss-helper" class="text-view tall">Load the standard Lua helper scaffold for per-mod logging, bridge acknowledgements, guarded handlers, and test markers.</pre>
+      </section>
     </section>
 
     <section id="git" class="tab-panel">

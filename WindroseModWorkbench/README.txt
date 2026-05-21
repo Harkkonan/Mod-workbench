@@ -42,6 +42,8 @@ Active dashboard features:
 - Install Workbench utility UE4SS mods such as ConsoleEnablerMod when a test needs direct in-game console typing.
 - Label read-only/scout UE4SS Lua tools as Lua checkers and mutating Lua tools as Lua runtime mods in the source picker.
 - Show installed runtime mod versions in the installed mods list and install log.
+- Compare workspace `source/ue4ss`, `stage/ue4ss`, and installed UE4SS runtime files before gameplay tests, including `Scripts/main.lua`, `Scripts/config.txt`, and reviewer README files.
+- Show stale installed runtime warnings when the game may load code/config or reviewer notes that no longer match the selected source or stage folder.
 - Keep dated runtime backup folders and shared helper folders out of the Installed Runtime Mods list; runtime backups belong under Workbench backups, not beside active UE4SS mods.
 - Select a mod folder or `.7z`/`.zip` archive, inspect package details, and read README/install notes inside the Workbench before installing.
 - Show a package manifest, basic health check, and dry-run install plan before installing.
@@ -61,6 +63,7 @@ Active dashboard features:
 - Save Asset search result snapshots and reload them later without rescanning the full FModel export tree.
 - Create Asset research request dossiers from a mod question, gathering matching FModel paths, saved searches, local reference notes, tracked mod/research notes, recent UE4SS log evidence, and candidate relationship seeds.
 - Initialize and manage the clean workspace Git repo from the Git tab, with a safety gate that refuses generated packages, logs, dumps, binaries, backups, local asset-library output, and machine settings before commit.
+- Start a gameplay session from the Debug page that captures the runtime install match report, runtime safety report, installed mod list, bridge status, copied logs, per-mod logs, and crash dump metadata.
 
 Log-driven mod rule:
 - When a mod adds or changes UE4SS log markers, scout blocks, hotkey diagnostics, or version/load lines, update the dashboard `Copy + Prepare Analysis` handoff patterns before testing that mod.
