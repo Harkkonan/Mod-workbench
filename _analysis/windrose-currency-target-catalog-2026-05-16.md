@@ -3,6 +3,10 @@
 Date: 2026-05-16
 Research chat: `[Research] Currency And Character Editor Targets`
 
+## Current Status Banner
+
+This is a research catalog, not save-edit or package guidance. Currency stack edits, inventory mutation, and boarding-reward changes stay lab-only until a backed-up local test session proves persistence, reload behavior, and authority boundaries.
+
 This is a working catalog of currency-related targets we can safely map right now, using the Windrose Character Editor as a structured save dump and validator.
 
 Scope:
@@ -187,4 +191,3 @@ Stop conditions:
 - Inventory opens but loses unrelated bags/slots/items.
 - A crash dump is created.
 - Steam Cloud conflict appears.
-

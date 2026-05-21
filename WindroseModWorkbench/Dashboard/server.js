@@ -1806,6 +1806,252 @@ function workspaceConflictReport(inputPath, settings, options = {}) {
   };
 }
 
+function countFilesUnder(folder, maxDepth = 5) {
+  return fs.existsSync(folder) ? walkFilesLimited(folder, maxDepth).length : 0;
+}
+
+function countPackageFilesUnder(folder, maxDepth = 5) {
+  if (!fs.existsSync(folder)) return 0;
+  return walkFilesLimited(folder, maxDepth).filter((file) => [".zip", ".7z", ".pak", ".ucas", ".utoc"].includes(path.extname(file).toLowerCase())).length;
+}
+
+function firstExistingPath(paths) {
+  return paths.find((itemPath) => itemPath && fs.existsSync(itemPath)) || "";
+}
+
+function compactDecisionText(value) {
+  if (value === undefined || value === null) return "";
+  if (typeof value === "string") return value;
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return "";
+  }
+}
+
+function decisionIndexRetiredItems(manifest) {
+  const items = [];
+  const add = (source, text, pathValue = "") => {
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) return;
+    const key = `${source}:${clean}`.toLowerCase();
+    if (items.some((item) => item.key === key)) return;
+    items.push({ source, text: clean.slice(0, 260), path: pathValue, key });
+  };
+  const retiredPattern = /\b(retired|deprecated|superseded|historical|ignored local evidence|disabled-after-crash|disabled-after-repeat-crash|do not rerun|do not re-enable|crashed-retired|failed|blocked-before|not package-ready|not installable|old cooked-pak|unsafe)\b/i;
+  for (const [key, value] of Object.entries(manifest?.reviewDecisions || {})) {
+    add(`reviewDecisions.${key}`, compactDecisionText(value), value?.decisionPath || "");
+  }
+  for (const artifact of manifest?.labArtifacts || []) {
+    add("labArtifacts", `${artifact.role || "lab artifact"}: ${artifact.notes || artifact.relativePath || ""}`, artifact.relativePath || "");
+  }
+  for (const risk of manifest?.knownRisks || []) {
+    if (retiredPattern.test(String(risk))) add("knownRisks", risk);
+  }
+  for (const session of manifest?.testSessions || []) {
+    const text = `${session.sessionId || ""}: ${session.result || ""}`;
+    if (retiredPattern.test(text)) add("testSessions", text, session.summaryPath || "");
+  }
+  for (const asset of manifest?.sourceAssets || []) {
+    const text = `${asset.assetPath || ""}: ${asset.changeSummary || ""}`;
+    if (retiredPattern.test(text)) add("sourceAssets", text, asset.evidence || "");
+  }
+  const variantText = compactDecisionText(manifest?.variants || {});
+  for (const match of variantText.match(/[^.{}[\]]{0,80}(?:retired|deprecated|superseded|historical|ignored local evidence|disabled-after-crash|disabled-after-repeat-crash|old cooked-pak)[^.{}[\]]{0,120}/gi) || []) {
+    add("variants", match);
+  }
+  return items.map(({ key, ...item }) => item).slice(0, 12);
+}
+
+function decisionIndexModRoute(record) {
+  const manifest = record.manifest || {};
+  const channel = String(manifest.releaseChannel || "").toLowerCase();
+  if (manifest.packageReady === false || manifest.isInstallable === false || (manifest.installTargets || []).includes("workbench-only")) {
+    if (/pak|iostore/i.test(String(manifest.modType || manifest.summary || ""))) return "source/planning only; not package-ready";
+    return "lab/planning only; not shareable";
+  }
+  if (channel === "scout") return "active scout source; share only with evidence";
+  if (channel === "stable") return "release-shaped source; verify with Release Gate";
+  if (channel === "lab") return "active lab source; private/local only";
+  return "needs release-channel decision";
+}
+
+function decisionIndexModWarnings(record, lanes, retiredItems) {
+  const manifest = record.manifest || {};
+  const warnings = [];
+  const channel = String(manifest.releaseChannel || "").toLowerCase();
+  if (channel === "lab") warnings.push("lab channel; do not share as a public mod");
+  if (manifest.packageReady === false) warnings.push("packageReady=false");
+  if (manifest.isInstallable === false) warnings.push("isInstallable=false");
+  if ((manifest.installTargets || []).includes("workbench-only")) warnings.push("workbench-only install target");
+  if (lanes.dist.packageFiles) warnings.push(`${lanes.dist.packageFiles} generated package/output file(s) in dist stay local-only`);
+  if (lanes.stage.files && (manifest.packageReady === false || manifest.isInstallable === false)) warnings.push("stage exists but current manifest blocks package-ready/installable status");
+  if (retiredItems.length) warnings.push(`${retiredItems.length} retired/deferred lesson(s) recorded`);
+  const manifestInfo = readPackageManifest(record.modRoot);
+  if (manifestInfo.alternateManifest && JSON.stringify(manifestInfo.manifest) !== JSON.stringify(manifestInfo.alternateManifest)) warnings.push("root mod.json differs from manifest/mod.json");
+  return warnings;
+}
+
+function decisionIndexHistoricalNoteRecords() {
+  const roots = [path.join(projectDir, "_analysis"), path.join(projectDir, "mods")];
+  const ignored = /[\\/](_analysis[\\/]WindroseAssetLibrary|_analysis[\\/]WindroseModWorkbench|dist|stage|source[\\/]ue4ss|files[\\/]ue4ss|sessions)[\\/]/i;
+  const standardsDoc = /[\\/]_analysis[\\/](windrose-(agent-research-and-standards-workflow|community-mod-standard|compatibility-matrix|mod-manifest-schema|mod-release-readiness-audit|mod-release-workflow|mod-workbench-doc-index|mod-decision-index|release-gate-checklist|ethical-modding-policy|save-cloud-safety-notes|fmodel-asset-library-guide|workbench-implementation-backlog|chat-starter-guide)|.*consultant.*)\.md$/i;
+  const files = [];
+  for (const root of roots) {
+    if (!fs.existsSync(root)) continue;
+    for (const file of walkFilesLimited(root, 6)) {
+      if (!/\.(md|txt)$/i.test(file) || ignored.test(file)) continue;
+      const inModNotes = /[\\/]mods[\\/][^\\/]+[\\/]notes[\\/].+\.(md|txt)$/i.test(file);
+      const inResearchAnalysis = /[\\/]_analysis[\\/].*(research|catalog|experiment|plan|target|review|sweep|candidate|pak|iostore|ue4ss).*\.(md|txt)$/i.test(file);
+      if (standardsDoc.test(file) || (!inModNotes && !inResearchAnalysis)) continue;
+      files.push(file);
+    }
+  }
+  const historicalPattern = /\b(retired|deprecated|superseded|historical(?: negative)? evidence|ignored(?: as)? local evidence|rejected route|deferred route|negative evidence|not the active|not current(?: release)?|disabled-after-crash|disabled-after-repeat-crash|do not rerun|do not re-enable|not package-ready|not installable)\b/i;
+  const installPattern = /\b(install(?:ed|able|ation)?|package(?:d|-ready)?|pak|iostore|ue4ss|stage[\\/]|dist[\\/]|build\.ps1|Run-Install|copy .*Mods|mods\.txt|enabled\.txt|release source|current source)\b/i;
+  const bannerPattern = /\b(current status banner|current status|historical note|retired knowledge|decision|do not treat|not current|local-only evidence|not package-ready|not installable)\b/i;
+  const records = [];
+  for (const file of files) {
+    const stat = fs.statSync(file);
+    if (stat.size > 256 * 1024) continue;
+    const text = fs.readFileSync(file, "utf8");
+    const lines = text.split(/\r?\n/);
+    const evidenceLine = lines.find((line, index) => {
+      if (!historicalPattern.test(line)) return false;
+      const window = lines.slice(Math.max(0, index - 3), index + 4).join(" ");
+      return installPattern.test(window);
+    });
+    if (!evidenceLine) continue;
+    const head = text.split(/\r?\n/).slice(0, 24).join("\n");
+    const bannerPresent = bannerPattern.test(head);
+    records.push({
+      path: relFromProject(file),
+      bannerPresent,
+      recommendation: bannerPresent ? "banner present" : "add a top-of-file status banner before relying on this note",
+      sample: evidenceLine.trim().slice(0, 220)
+    });
+  }
+  return records.sort((a, b) => Number(a.bannerPresent) - Number(b.bannerPresent) || a.path.localeCompare(b.path)).slice(0, 120);
+}
+
+function decisionIndexMarkdown(report) {
+  const lines = [
+    "# Windrose Mod Decision Index",
+    "",
+    `Generated/updated: ${report.checkedDate}`,
+    "",
+    "Purpose: make the current route, retired lessons, and local-only boundaries visible before a future chat edits a mod or treats old evidence as current release guidance.",
+    "",
+    "## Rules",
+    "",
+    "- Treat `currentRoute` as the first summary, not as proof of release readiness.",
+    "- Retired or deferred routes are preserved as lessons; they are not install instructions.",
+    "- Generated packages, stage outputs, logs, dumps, raw FModel exports, save data, and local Workbench evidence stay out of Git and public archives.",
+    "- If an older note contains install/package commands, read its top status banner before using it.",
+    "",
+    "## Current Mod Routes",
+    "",
+    "| Mod | Channel | Confidence | Current route | Main warning |",
+    "| --- | --- | --- | --- | --- |"
+  ];
+  for (const mod of report.mods) {
+    lines.push(`| \`${mod.folder}\` | ${mod.releaseChannel || "missing"} | ${mod.confidence || "missing"} | ${mod.currentRoute} | ${(mod.warnings[0] || "none").replace(/\|/g, "/")} |`);
+  }
+  lines.push("", "## Retired Or Deferred Lessons", "");
+  for (const mod of report.mods.filter((item) => item.retiredItems.length)) {
+    lines.push(`### ${mod.displayName}`);
+    for (const item of mod.retiredItems.slice(0, 5)) {
+      lines.push(`- ${item.source}: ${item.text}${item.path ? ` (${item.path})` : ""}`);
+    }
+    lines.push("");
+  }
+  lines.push("## Historical Note Banner Check", "");
+  const missing = report.historicalNotes.filter((item) => !item.bannerPresent);
+  if (!missing.length) {
+    lines.push("No historical install/package notes currently need a banner.");
+  } else {
+    for (const item of missing.slice(0, 40)) {
+      lines.push(`- \`${item.path}\`: ${item.recommendation}`);
+    }
+  }
+  lines.push("");
+  return lines.join("\n");
+}
+
+function decisionIndexReport() {
+  const records = workspaceManifestRecords();
+  const mods = records.map((record) => {
+    const manifest = record.manifest || {};
+    const modRoot = record.modRoot;
+    const lanes = {
+      manifest: {
+        files: countFilesUnder(path.join(modRoot, "manifest"), 2),
+        path: relFromProject(record.manifestPath)
+      },
+      source: {
+        files: countFilesUnder(path.join(modRoot, "source"), 5),
+        packageFiles: countPackageFilesUnder(path.join(modRoot, "source"), 5)
+      },
+      stage: {
+        files: countFilesUnder(path.join(modRoot, "stage"), 6),
+        packageFiles: countPackageFilesUnder(path.join(modRoot, "stage"), 6)
+      },
+      dist: {
+        files: countFilesUnder(path.join(modRoot, "dist"), 3),
+        packageFiles: countPackageFilesUnder(path.join(modRoot, "dist"), 3)
+      },
+      sessions: {
+        files: countFilesUnder(path.join(modRoot, "sessions"), 5),
+        latestSummary: relFromProject(firstExistingPath((manifest.testSessions || []).map((item) => releaseGateResolveEvidencePath(modRoot, item.summaryPath || item.path || ""))))
+      },
+      notes: {
+        files: countFilesUnder(path.join(modRoot, "notes"), 3)
+      }
+    };
+    const retiredItems = decisionIndexRetiredItems(manifest);
+    const warnings = decisionIndexModWarnings(record, lanes, retiredItems);
+    return {
+      folder: path.basename(modRoot),
+      modRoot: relFromProject(modRoot),
+      id: manifest.id || path.basename(modRoot),
+      displayName: manifest.displayName || manifest.id || path.basename(modRoot),
+      version: manifest.version || "",
+      workbenchBuild: manifest.workbenchBuild || "",
+      modType: manifest.modType || "",
+      releaseChannel: manifest.releaseChannel || "",
+      confidence: manifest.confidence || "",
+      isInstallable: manifest.isInstallable,
+      packageReady: manifest.packageReady,
+      currentRoute: decisionIndexModRoute(record),
+      manifestPath: relFromProject(record.manifestPath),
+      readmePath: relFromProject(firstExistingPath([path.join(modRoot, "README.md"), path.join(modRoot, "README.txt")])),
+      changelogPath: relFromProject(firstExistingPath([path.join(modRoot, "CHANGELOG.md"), path.join(modRoot, "CHANGELOG.txt")])),
+      lanes,
+      retiredItems,
+      warnings
+    };
+  }).sort((a, b) => a.folder.localeCompare(b.folder));
+  const historicalNotes = decisionIndexHistoricalNoteRecords();
+  const counts = {
+    mods: mods.length,
+    labs: mods.filter((item) => item.releaseChannel === "lab").length,
+    scouts: mods.filter((item) => item.releaseChannel === "scout").length,
+    packageReady: mods.filter((item) => item.packageReady === true).length,
+    withRetiredLessons: mods.filter((item) => item.retiredItems.length).length,
+    historicalNotes: historicalNotes.length,
+    missingBanners: historicalNotes.filter((item) => !item.bannerPresent).length
+  };
+  const report = {
+    ok: true,
+    checkedUtc: new Date().toISOString(),
+    checkedDate: new Date().toISOString().slice(0, 10),
+    counts,
+    mods,
+    historicalNotes
+  };
+  return { ...report, markdown: decisionIndexMarkdown(report) };
+}
+
 function releaseGateReport(inputPath, settings) {
   const subject = inspectReleaseSubject(inputPath);
   const details = subject.details;
@@ -7323,6 +7569,7 @@ async function handleApi(req, res, pathname, url = null) {
   }
   if (req.method === "POST" && pathname === "/api/git/push") return json(res, 200, pushGitSnapshot());
   if (req.method === "GET" && pathname === "/api/mod/sources") return json(res, 200, { sources: discoverModSources() });
+  if (req.method === "GET" && pathname === "/api/mod/decision-index") return json(res, 200, decisionIndexReport());
   if (req.method === "POST" && pathname === "/api/settings") {
     const body = await readBody(req);
     saveSettings({ ...settings, ...body });

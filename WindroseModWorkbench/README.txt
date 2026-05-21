@@ -51,6 +51,7 @@ Active dashboard features:
 - Select a mod folder or `.7z`/`.zip` archive, inspect package details, and read README/install notes inside the Workbench before installing.
 - Show a package manifest, basic health check, and dry-run install plan before installing.
 - Validate whether the selected mod can be shared through a Release Gate. The gate combines release channel/confidence, README command and risk transparency, test evidence, runtime safety, command risk tiers, conflicts, release archive shape, pak/IoStore provenance, sidecars, hashes, generated/local evidence exclusion, manifest-listed files, and uninstall rules into one "can this be shared?" verdict, then drafts release notes from the checked metadata.
+- Show a Decision Index / Retired Knowledge view on the Mods page so current routes, source/stage/dist lane counts, generated output warnings, retired lessons, and historical-note banner checks are visible before reviving old evidence.
 - Back up existing runtime mod folders, UE4SS mod list files, or overwritten pak files before install when Backup is checked.
 - Install inspected UE4SS runtime mods or pak packages from the Mods page.
 - Copy the latest game output log from UE4SS into the project so it can be analyzed after in-game tool runs.

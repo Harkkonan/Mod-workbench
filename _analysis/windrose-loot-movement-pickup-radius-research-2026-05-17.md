@@ -4,6 +4,10 @@ Date: 2026-05-17
 
 Scope: research-only pass on how loot flies toward the player, what appears to define pickup distance, and why dropped or spawned loot seems to pop outward.
 
+## Current Status Banner
+
+This is research evidence, not public package guidance. The current route is the guarded `WR_MagneticLootRadius_v001` lab runtime test; broad actor scans, `StaticFindObject`, recursive dumps, and generated package claims stay retired unless a future lab plan explicitly reopens them.
+
 Addendum: a later third-party mod review found `LootPickupRange_2x_P` overriding `GA_Loot_AutoPickup` / `R5Ability_Loot_AutoPickup` and exposing a hidden native `MagnetRadius` value of `800.0` for the 2x package. See `_analysis/windrose-third-party-radius-harvest-mods-review-2026-05-17.md`.
 
 2026-05-17 Workbench process update: this research now feeds `WR_MagneticLootRadius_v001`, a UE4SS runtime validation tool. Keep the first live test narrow: report the pickup ability/class-default target, then apply one controlled radius ladder. Do not re-enable `StaticFindObject`, broad nearby actor field scans, or recursive payload dumps unless a future lab plan explicitly accepts the risk.

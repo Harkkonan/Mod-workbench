@@ -198,6 +198,18 @@ Rules:
 - Keep source links, checked dates, and evidence labels close to the claim they support.
 - If evidence changes, update the compatibility matrix before changing manifests, install instructions, or release status.
 
+## Decision Index And Retired Knowledge Rules
+
+Use `_analysis/windrose-mod-decision-index.md` before reviving an old package, runtime scout, install path, cooked-data route, or crash-recovery idea.
+
+Rules:
+
+- Keep each mod's current route visible in its manifest, README/notes, release-readiness audit, and decision index.
+- Preserve retired or deferred routes as lessons, not install instructions.
+- If an older note contains install commands, package references, pak/IoStore references, UE4SS runtime instructions, or generated-file paths that are no longer current guidance, add a top-of-file `Current Status Banner`.
+- Do not promote generated `stage/` or `dist/` files, raw FModel exports, crash logs, private saves, or local tool output because an old note mentions them.
+- If the decision index, manifest, release audit, and note disagree, stop and run a Standards Reviewer pass before editing or packaging.
+
 ## Unreal Asset Naming Compatibility
 
 Use Unreal-style asset naming when creating, cataloging, or documenting Windrose asset targets.

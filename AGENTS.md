@@ -9,14 +9,15 @@ Before editing, read these files in order:
 1. `README.md`
 2. `_analysis/windrose-mod-workbench-doc-index.md`
 3. `_analysis/windrose-mod-release-readiness-audit.md`
-4. `_analysis/windrose-community-mod-standard.md`
-5. `_analysis/windrose-agent-research-and-standards-workflow-2026-05-19.md`
-6. `_analysis/windrose-compatibility-matrix.md`
-7. `_analysis/windrose-mod-manifest-schema.md`
-8. `_analysis/windrose-release-gate-checklist.md`
-9. `_analysis/windrose-ethical-modding-policy.md`
-10. `_analysis/windrose-save-cloud-safety-notes.md`
-11. `_analysis/windrose-fmodel-asset-library-guide.md`
+4. `_analysis/windrose-mod-decision-index.md`
+5. `_analysis/windrose-community-mod-standard.md`
+6. `_analysis/windrose-agent-research-and-standards-workflow-2026-05-19.md`
+7. `_analysis/windrose-compatibility-matrix.md`
+8. `_analysis/windrose-mod-manifest-schema.md`
+9. `_analysis/windrose-release-gate-checklist.md`
+10. `_analysis/windrose-ethical-modding-policy.md`
+11. `_analysis/windrose-save-cloud-safety-notes.md`
+12. `_analysis/windrose-fmodel-asset-library-guide.md`
 
 For a specific mod, also read its `README.md`, `CHANGELOG.md`, `manifest/mod.json`, latest `notes/` entry, and latest `sessions/` summary before changing it.
 

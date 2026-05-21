@@ -2,6 +2,10 @@
 
 Date: 2026-05-17
 
+## Current Status Banner
+
+This is historical negative evidence, not current package guidance. The cooked-pak files and generated stage/dist output stay ignored and local-only; the active Whale route is the guarded UE4SS runtime/lore bridge unless a future cooked-data review creates fresh source.
+
 ## Decision
 
 Keep the current cooked-pak experiment files ignored as local evidence.

@@ -1,5 +1,9 @@
 # Every ship is a Whale! Research
 
+## Current Status Banner
+
+This is a living research history, not current package guidance. The active Whale route is the guarded UE4SS runtime/lore bridge; the cooked-pak boarding loot-table route, generated stage output, and live UI TextBlock scan are retired or disabled unless a future review creates fresh source.
+
 ## Current Direction
 
 The active mod is now a host-side UE4SS Lua runtime candidate, not a cooked pak override.

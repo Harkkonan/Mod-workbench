@@ -47,6 +47,10 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
   - Current release-state table for each migrated `mods/` folder.
   - Read this before assuming a mod is active, lab-only, scout, stable, package-ready, or publishable.
 
+- `_analysis/windrose-mod-decision-index.md`
+  - Current route and retired-knowledge map for each migrated `mods/` folder.
+  - Read this before reviving an old lab route, generated package, runtime scout, cooked-pak experiment, or historical install note.
+
 - `_analysis/windrose-workbench-ui-design-consultant-brief-2026-05-20.md`
   - Current Workbench UI design consultant status and graphite-artist brief.
   - Use this when Brian brings in private contributor feedback, sketches, or design notes; classify that input as `project-contributor-input`, not public web research.
@@ -161,8 +165,9 @@ When starting Windrose modding work:
 2. Read the root README.
 3. Read this index.
 4. Read the release-readiness audit before assuming current mod status.
-5. Read the chat starter guide when opening a new focused chat.
-6. Read the community standard, research workflow, and compatibility matrix.
-7. Read the ethical modding policy.
-8. Read the release workflow and release gate checklist.
-9. Read the relevant research note only for the specific mod idea.
+5. Read the decision index before resurrecting old package, runtime, or lab evidence.
+6. Read the chat starter guide when opening a new focused chat.
+7. Read the community standard, research workflow, and compatibility matrix.
+8. Read the ethical modding policy.
+9. Read the release workflow and release gate checklist.
+10. Read the relevant research note only for the specific mod idea.

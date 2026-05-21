@@ -1,0 +1,60 @@
+# Windrose Mod Decision Index
+
+Last updated: 2026-05-21
+
+Purpose: keep the current route for each mod separate from old lab evidence, generated output, and retired research so future Workbench chats do not accidentally revive a failed or unsafe approach.
+
+This index is a map, not release proof. Use `_analysis/windrose-mod-release-readiness-audit.md` and the Workbench Release Gate before treating a mod as installable, package-ready, stable, or shareable.
+
+## Rules
+
+- Current route means the path we should work from next.
+- Retired or deferred route means lesson only, not install guidance.
+- Generated packages, stage output, logs, dumps, raw FModel exports, save data, and private Workbench evidence stay local-only unless a later review creates clean tracked source.
+- Older notes with install commands, package references, pak/IoStore references, or UE4SS runtime instructions need a top-of-file status banner when their guidance is no longer current.
+- If this index and a manifest disagree, pause and run the Standards Reviewer before editing.
+
+## Current Mod Routes
+
+| Mod | Current route | Retired or deferred knowledge |
+| --- | --- | --- |
+| `ConsoleEnablerMod` | Workbench utility scout for visible UE4SS console access. Keep F12 free and verify restart/log proof before relying on it for tests. | No retired gameplay route. Keep it separate from dashboard bridge authority and server gameplay access. |
+| `AlphaGoatProject` | Source-only pak/IoStore planning for goat spawner, strength, aggression, and damage targets. Manifest says `isInstallable=false` and `packageReady=false`. | v003 UE4SS runtime bridge and `dist/AlphaGoatProject_v003.zip` are deprecated lab evidence. FModel JSON is private evidence, not repackable source. UE5.7/UE4.27 tooling assumptions remain unverified for Windrose UE5.6.x. |
+| `PirateTreasureDelusion` | Active display-only scout, currently v0.58 connected lore state plus Conquistador-gated tooltip paint. No inventory/save mutation. | v0.57 direct helm equipment walk crashed and is retired. v0.51 icon-count paint and deep status/buff/widget probes remain disabled or lab-only. |
+| `TradeNetwork` | Hybrid planning workspace plus lab-only Drowned merchant visual helper. Economy package is not release-ready. | Direct save mutation, broad discovery scans, and composite/material rebuild paths after crash stay retired or lab-only until fresh proof exists. |
+| `WR_DrownedEnemyDirector_v001` | Source-only Drowned first-proof planning plus narrow read-only runtime scouts. First proof should target Drowned attribute/effect data before spawn mutation. | Full actor dumping and broad actor enumeration crashed or are too risky. Use Object Dump, `.usmap`, generated Lua types, and capped known-class scouts instead. |
+| `WR_BoardingCompletionScout_v001` | Read-only boarding reward hook scout. Needs a current session before it supports release claims. | No retired package route yet; keep it scout-only until reward-completion markers are proven. |
+| `WR_EveryShipIsAWhale_v001` | Guarded UE4SS runtime/lore bridge lab for boarding Piastre testing, with unsafe UI scans disabled after repeat crash. | Cooked-pak boarding loot-table attempt stays ignored local evidence. `whale ui` live TextBlock scan, StaticFindObject, and deep discovery routes are retired or disabled by default. |
+| `WR_FullFriendlyFire_v001` | Lab runtime mutation attempt for friendly-fire damageability and PVP-style flags. Startup apply and loops should stay off. | No release route until throwaway-world proof exists and server/player authority is understood. |
+| `WR_FollowTheBall_v001` | Lab visual-target scout for pulling pickup-looking actors toward a chosen target while armed. | Actor fallbacks and broad movement/discovery paths stay off until safer target identity proof exists. |
+| `WR_MagneticLootRadius_v001` | Lab runtime pickup radius work using `MagnetRadius` on pickup ability classes, safe-mode defaults, and staged test ladder. | No public package until restart/gameplay proof confirms radius effect, rollback, and command safety. |
+
+## Historical Note Banner Standard
+
+Use this banner shape near the top of older notes when they contain install or package instructions that are no longer current:
+
+```text
+## Current Status Banner
+
+This is historical evidence, not current install guidance. The active route is ...
+Do not treat the package/build/runtime instructions in this note as release-ready unless a newer manifest, session summary, and Release Gate pass say so.
+```
+
+## Recently Bannered Notes
+
+- `mods/AlphaGoatProject/notes/research-tool-pak-targets.md`: needs to stay clear that the dedicated-server path is source-only pak/IoStore planning and that v003 UE4SS runtime evidence is deprecated.
+- `mods/AlphaGoatProject/notes/research.md`: needs to stay clear that the v001-v003 UE4SS runtime strategies are historical and the current route is source-only pak/IoStore planning.
+- `_analysis/windrose-currency-target-catalog-2026-05-16.md`: needs to stay clear that currency stack/edit notes are research, not save-edit package guidance.
+- `_analysis/windrose-loot-movement-pickup-radius-research-2026-05-17.md`: needs to stay clear that `WR_MagneticLootRadius_v001` is the guarded current route and old broad scans are retired.
+- `mods/WR_EveryShipIsAWhale_v001/notes/cooked-pak-experiment-review-2026-05-17.md`: needs to stay clear that the cooked-pak files are historical negative evidence and not current package source.
+- `mods/WR_EveryShipIsAWhale_v001/notes/research.md`: needs to stay clear that the cooked-pak route and live UI TextBlock scan are retired or disabled.
+
+## Workbench Support
+
+The Mods page Decision Index panel now exposes:
+
+- current route by manifest
+- source/stage/dist lane counts
+- generated package/output warnings
+- retired or deferred lessons from manifest decisions, risks, variants, and sessions
+- historical note banner checks for old install/package notes

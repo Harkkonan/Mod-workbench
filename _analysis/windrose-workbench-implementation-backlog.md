@@ -118,7 +118,7 @@ Status: migration safety hardening now protects local-only secrets, saves, Steam
 - Keep old generated package snapshots out of release views.
 - Keep runtime backup folders out of the live UE4SS Mods list and move dated backup folders into Workbench backups instead of leaving them beside active runtime mods.
 
-Status: AlphaGoatProject v003 runtime artifacts and Whale cooked-pak artifacts are now explicitly marked as lab/local evidence rather than current install routes. Future cleanup should add a small decision index for retired or deferred approaches so useful evidence stays findable without making generated files look releasable.
+Status: second slice implemented. AlphaGoatProject v003 runtime artifacts and Whale cooked-pak artifacts are explicitly marked as lab/local evidence rather than current install routes, and `_analysis/windrose-mod-decision-index.md` now records the active route plus retired/deferred lessons for each migrated mod. The Mods page Decision Index / Retired Knowledge panel also exposes manifest-derived retired lessons, generated output warnings, and historical-note banner checks. Remaining work: add one-click cleanup suggestions for live UE4SS backup folders and older generated snapshots after the user has reviewed them.
 
 ## Priority 11: Git Snapshot Flow
 
@@ -155,7 +155,7 @@ Status: third slice implemented. The Debug page can check source/stage/installed
 - Add historical-note banners when an older research note contains install commands or package references that are no longer current guidance.
 - Keep current status docs short enough for future Codex chats to read before touching mod folders.
 
-Status: first Stage 6 polish slice updated the current-status docs for the AlphaGoatProject v0.4.1 metadata decision and the Whale Stage 5 cooked-pak decision. Broader prose cleanup, duplicate reduction, and read-order tuning can proceed after this scoped pass.
+Status: second slice implemented. The durable read path now includes `_analysis/windrose-mod-decision-index.md`, root/project docs point future chats at it, and the Mods page exposes a Decision Index / Retired Knowledge view. The first historical-note banners were added to the AlphaGoatProject pak-target note and the Whale cooked-pak experiment review so old install/package evidence stays useful without looking current. Remaining work: continue reducing duplicate prose and add banners when future retired routes are discovered.
 
 ## Priority 15: Community Research Integration
 

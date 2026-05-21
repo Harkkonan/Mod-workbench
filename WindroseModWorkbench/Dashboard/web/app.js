@@ -4,6 +4,7 @@ const state = {
   preview: null,
   releaseGate: null,
   conflictReport: null,
+  decisionIndex: null,
   sources: [],
   projectLogText: "",
   assetResults: [],
@@ -326,6 +327,63 @@ function renderConflictReport(data) {
     "",
     ...(conflicts.slice(0, 80).map((item) => `  ${conflictLine(item)}`))
   ].join("\n").trim();
+}
+
+function renderDecisionIndex(data) {
+  state.decisionIndex = data;
+  const summary = $("decision-index-summary");
+  const list = $("decision-index-list");
+  const output = $("decision-index-output");
+  if (!summary || !list || !output) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  const fields = [
+    ["Mods", data.counts?.mods ?? 0],
+    ["Labs", data.counts?.labs ?? 0],
+    ["Scouts", data.counts?.scouts ?? 0],
+    ["Package-ready", data.counts?.packageReady ?? 0],
+    ["With retired lessons", data.counts?.withRetiredLessons ?? 0],
+    ["Historical notes", data.counts?.historicalNotes ?? 0],
+    ["Missing banners", data.counts?.missingBanners ?? 0]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    summary.append(dt, dd);
+  }
+  for (const mod of data.mods || []) {
+    const level = mod.releaseChannel === "lab" || mod.packageReady === false || mod.isInstallable === false
+      ? "warning"
+      : mod.retiredItems?.length ? "info" : "ok";
+    const meta = [
+      `${mod.releaseChannel || "missing"} / ${mod.confidence || "missing"}`,
+      mod.currentRoute,
+      (mod.warnings || []).slice(0, 2).join("; ")
+    ].filter(Boolean).join(" | ");
+    list.append(row(mod.displayName || mod.id || mod.folder, meta, "", `health ${level}`));
+  }
+  const missing = (data.historicalNotes || []).filter((item) => !item.bannerPresent);
+  output.textContent = [
+    `Decision index: ${data.counts?.mods ?? 0} mod(s), ${data.counts?.withRetiredLessons ?? 0} with retired/deferred lessons.`,
+    `Historical notes needing banners: ${missing.length}`,
+    "",
+    "Current routes:",
+    ...((data.mods || []).map((mod) => `  ${mod.folder}: ${mod.currentRoute}${mod.warnings?.length ? ` | ${mod.warnings.join("; ")}` : ""}`)),
+    "",
+    "Retired/deferred lessons:",
+    ...((data.mods || []).flatMap((mod) => (mod.retiredItems || []).slice(0, 4).map((item) => `  ${mod.folder}: ${item.source} - ${item.text}`))).slice(0, 80),
+    "",
+    "Historical notes missing status banners:",
+    ...(missing.slice(0, 50).map((item) => `  ${item.path}: ${item.sample || item.recommendation}`))
+  ].join("\n").trim();
+}
+
+async function loadDecisionIndex() {
+  const data = await api("/api/mod/decision-index");
+  renderDecisionIndex(data);
+  return data;
 }
 
 async function validateReleaseGate() {
@@ -1700,7 +1758,7 @@ async function copyGitSummary() {
 }
 
 async function refreshAll() {
-  await Promise.all([refreshRuntime(), refreshPaks(), loadStatusLog(), loadSources(), loadAssetStatus(), loadCharacterEditorEvidence(), loadAssetRelationships(), loadSavedSearches(), loadWorkspaceHealth(), loadConsoleBridge(), loadMobileInfo(), loadGitStatus()]);
+  await Promise.all([refreshRuntime(), refreshPaks(), loadStatusLog(), loadSources(), loadDecisionIndex(), loadAssetStatus(), loadCharacterEditorEvidence(), loadAssetRelationships(), loadSavedSearches(), loadWorkspaceHealth(), loadConsoleBridge(), loadMobileInfo(), loadGitStatus()]);
 }
 
 function wireEvents() {
@@ -1738,6 +1796,7 @@ function wireEvents() {
   $("preview-mod").addEventListener("click", () => previewMod().catch((e) => toast(e.message)));
   $("validate-release").addEventListener("click", () => validateReleaseGate().catch((e) => toast(e.message)));
   $("check-conflicts").addEventListener("click", () => checkConflicts().catch((e) => toast(e.message)));
+  $("refresh-decision-index").addEventListener("click", () => loadDecisionIndex().then((data) => toast(`Decision index refreshed: ${data.counts?.mods ?? 0} mod(s).`)).catch((e) => toast(e.message)));
   $("install-mod").addEventListener("click", () => installMod().catch((e) => toast(e.message)));
   $("refresh-runtime").addEventListener("click", () => refreshRuntime().catch((e) => toast(e.message)));
   $("refresh-paks").addEventListener("click", () => refreshPaks().catch((e) => toast(e.message)));

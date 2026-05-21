@@ -29,6 +29,7 @@ _analysis/*
 !_analysis/windrose-agent-research-and-standards-workflow-2026-05-19.md
 !_analysis/windrose-compatibility-matrix.md
 !_analysis/windrose-mod-manifest-schema.md
+!_analysis/windrose-mod-decision-index.md
 !_analysis/windrose-mod-release-readiness-audit.md
 !_analysis/windrose-mod-release-workflow.md
 !_analysis/windrose-mod-workbench-doc-index.md

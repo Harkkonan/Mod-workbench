@@ -37,10 +37,12 @@ Read these first when opening a new Codex chat or starting a new mod:
 - `_analysis/windrose-asset-request-tool-research-2026-05-16.md`
 - `_analysis/windrose-workbench-implementation-backlog.md`
 - `_analysis/windrose-mod-release-readiness-audit.md`
+- `_analysis/windrose-mod-decision-index.md`
 
 Before treating any mod as installable, package-ready, publishable, or current,
-check `_analysis/windrose-mod-release-readiness-audit.md` and the decision
-records linked from `_analysis/windrose-mod-workbench-doc-index.md`.
+check `_analysis/windrose-mod-release-readiness-audit.md`,
+`_analysis/windrose-mod-decision-index.md`, and the decision records linked from
+`_analysis/windrose-mod-workbench-doc-index.md`.
 
 ## Active Work Areas
 
@@ -84,6 +86,8 @@ The dashboard has a Git tab for the normal mod snapshot path. Use it to initiali
 The Git tab blocks local-only artifacts such as generated packages, logs, dumps, binaries, private asset-library output, Workbench backups, and machine settings before commit. It also runs the Workbench edit guard so broad-edit damage, dashboard syntax errors, F12 hotkey regressions, and stale runtime mod-list parsing stop the snapshot.
 
 The Mods page has release-safety gates for everyday testing and sharing decisions. Use Inspect, Preview Install, Check Conflicts, and Validate Release to see whether the selected mod's source/stage/install claims, README evidence, runtime crash guards, command risk tiers, conflict surface, release archive shape, pak/IoStore provenance, sidecars, hashes, generated/local file boundary, manifest files, and uninstall rules agree before treating a package as shareable. Validate Release also drafts plain release notes from the manifest, package files, provenance, known risks, and linked test evidence.
+
+The Mods page also has a Decision Index / Retired Knowledge view. Use it to separate current source routes from lab evidence, generated output, retired attempts, and older notes that need status banners.
 
 The Assets page can also show read-only Character Editor Agent evidence from the local `Agent edit` folder. It reports latest `report`, `health`, `fleet`, `worlds`, and `diff` export folders and only imports distilled CSV/TXT facts; raw JSON, presets, save UUIDs, account paths, copied saves, and backup inventories stay local-only.
 

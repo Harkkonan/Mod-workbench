@@ -2,6 +2,10 @@
 
 Created: 2026-05-17
 
+## Current Status Banner
+
+This is a living research history, not current install guidance. The current AlphaGoat route is source-only pak/IoStore proof planning with `isInstallable=false` and `packageReady=false`; older v001-v003 UE4SS runtime strategies are deprecated lab evidence.
+
 ## Classification
 
 - Mod idea: make goats stronger and more plentiful.

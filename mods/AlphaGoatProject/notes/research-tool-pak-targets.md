@@ -2,6 +2,10 @@
 
 Created: 2026-05-17
 
+## Current Status Banner
+
+This is a research and decision note, not an install guide. The current AlphaGoat route is source-only pak/IoStore proof planning; the v003 UE4SS runtime and any generated `dist/` package are deprecated lab evidence. Do not mark AlphaGoat installable or package-ready from this note alone.
+
 ## Summary
 
 The v003 runtime bridge is no longer the preferred discovery path for AlphaGoatProject. The Workbench Asset Research Request tool was used against the configured FModel export root:
