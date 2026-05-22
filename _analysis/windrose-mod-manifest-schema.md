@@ -256,6 +256,14 @@ Use `_analysis/windrose-compatibility-matrix.md` for project-wide engine, packag
   - `mod-proven`: a mod or package changed the expected behavior in game.
 - Do not publish a `candidate` as a working gameplay mod.
 
+`lifecycleStatus`, `supersededBy`, `retiredReason`
+
+- Optional for normal current mods.
+- Use `lifecycleStatus: "retired"` when a mod folder is preserved as historical evidence but should not appear in normal install/test source lists.
+- Use `supersededBy` to point to the current mod or route that owns the work now.
+- Use `retiredReason` to explain why the old folder remains in the repo and what future readers should do instead.
+- Retired folders can keep their old files, sessions, and notes for research value, but the Workbench should hide them from default source selection and block normal install previews.
+
 `installTargets`
 
 - Required.

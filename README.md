@@ -62,7 +62,7 @@ Current migrated active mods:
 - `mods/WR_EveryShipIsAWhale_v001/`
 - `mods/WR_FullFriendlyFire_v001/`
 - `mods/WR_FollowTheBall_v001/`
-- `mods/WR_MagneticLootRadius_v001/`
+- `mods/WR_MagneticLootRadius_v001/` (retired historical standalone route; merged into Follow the Ball)
 
 ## Local-Only Material
 
@@ -89,6 +89,8 @@ The Git tab blocks local-only artifacts such as generated packages, logs, dumps,
 The Workshop page is the artist-guided first surface for everyday mod review. It shows a curated one-book-per-mod shelf for current mod routes, keeps source/archive duplicates in the goggles dashboard, opens the selected mod into a concise bench/book summary, renders plain-language quest/status charms from existing Workbench evidence, and uses the goggles indicator to surface critical Release Gate, Before Test, conflict, install-match, local-only, runtime-safety, and profile-marker attention states. The classic tabs remain the detailed control layer for exact paths, commands, and checks.
 
 The Mods page has release-safety gates for everyday testing and sharing decisions. Use Inspect, Preview Install, Check Conflicts, and Validate Release to see whether the selected mod's source/stage/install claims, latest evidence age, before-test runtime truth, profile markers, pending command/ack state, restart status, README evidence, runtime crash guards, command risk tiers, community source trust, entry behavior, conflict surface, intentional compatibility acknowledgements, built archive layout, local-only sweep, pak/IoStore provenance, sidecars, hashes, generated/local file boundary, manifest files, and uninstall rules agree before treating a package as shareable. The Next Test view shows the selected mod's current test route from project evidence and labels stale or fallback instructions instead of trusting old local tracker pages. Validate Release also drafts plain release notes from the manifest, package files, provenance, known risks, and linked test evidence.
+
+The Known Sources chooser hides manifests marked `lifecycleStatus: retired` from the normal All/Lua/Pak filters. Use the Retired / historical filter only when you deliberately need old evidence or an old profile comparison.
 
 The Mods page also has Manifest Backfill helpers. Use them after Release Gate, Community Research, Runtime Safety, Asset Confidence, or Archive Provenance warnings identify missing manifest facts. The Workbench can safely apply locally provable fields such as current file hashes/sizes and Workbench-authored source trust; provenance, runtime safety promises, entry behavior classifications, and tracked manifest asset-confidence changes stay review-first drafts unless a person confirms the evidence.
 

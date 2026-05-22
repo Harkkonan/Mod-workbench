@@ -453,6 +453,8 @@ function renderDecisionIndex(data) {
   list.innerHTML = "";
   const fields = [
     ["Mods", data.counts?.mods ?? 0],
+    ["Active", data.counts?.active ?? 0],
+    ["Retired", data.counts?.retired ?? 0],
     ["Labs", data.counts?.labs ?? 0],
     ["Scouts", data.counts?.scouts ?? 0],
     ["Package-ready", data.counts?.packageReady ?? 0],
@@ -468,10 +470,14 @@ function renderDecisionIndex(data) {
     summary.append(dt, dd);
   }
   for (const mod of data.mods || []) {
-    const level = mod.releaseChannel === "lab" || mod.packageReady === false || mod.isInstallable === false
+    const retired = mod.lifecycleStatus === "retired";
+    const level = retired ? "info"
+      : mod.releaseChannel === "lab" || mod.packageReady === false || mod.isInstallable === false
       ? "warning"
       : mod.retiredItems?.length ? "info" : "ok";
     const meta = [
+      retired ? "retired/historical" : "",
+      mod.supersededBy ? `use ${mod.supersededBy}` : "",
       `${mod.releaseChannel || "missing"} / ${mod.confidence || "missing"}`,
       mod.currentRoute,
       (mod.warnings || []).slice(0, 2).join("; ")
@@ -480,11 +486,14 @@ function renderDecisionIndex(data) {
   }
   const missing = (data.historicalNotes || []).filter((item) => !item.bannerPresent);
   output.textContent = [
-    `Decision index: ${data.counts?.mods ?? 0} mod(s), ${data.counts?.withRetiredLessons ?? 0} with retired/deferred lessons.`,
+    `Decision index: ${data.counts?.active ?? 0} active mod(s), ${data.counts?.retired ?? 0} retired/historical route(s), ${data.counts?.withRetiredLessons ?? 0} with retired/deferred lessons.`,
     `Historical notes needing banners: ${missing.length}`,
     "",
     "Current routes:",
-    ...((data.mods || []).map((mod) => `  ${mod.folder}: ${mod.currentRoute}${mod.warnings?.length ? ` | ${mod.warnings.join("; ")}` : ""}`)),
+    ...((data.mods || []).filter((mod) => mod.lifecycleStatus !== "retired").map((mod) => `  ${mod.folder}: ${mod.currentRoute}${mod.warnings?.length ? ` | ${mod.warnings.join("; ")}` : ""}`)),
+    "",
+    "Retired/historical routes:",
+    ...((data.mods || []).filter((mod) => mod.lifecycleStatus === "retired").map((mod) => `  ${mod.folder}: ${mod.currentRoute}${mod.supersededBy ? ` | use ${mod.supersededBy}` : ""}`)),
     "",
     "Retired/deferred lessons:",
     ...((data.mods || []).flatMap((mod) => (mod.retiredItems || []).slice(0, 4).map((item) => `  ${mod.folder}: ${item.source} - ${item.text}`))).slice(0, 80),
@@ -752,7 +761,12 @@ function workshopDecisionForInfo(info) {
 
 function workshopCuratedShelf() {
   const groups = new Map();
+  let retiredCount = 0;
   for (const source of state.sources || []) {
+    if (sourceIsRetired(source)) {
+      retiredCount += 1;
+      continue;
+    }
     const info = workshopModRootInfo(source);
     const key = String(info.folder || source?.name || info.rootPath || "").toLowerCase();
     if (!key) continue;
@@ -791,7 +805,7 @@ function workshopCuratedShelf() {
     hiddenCount += Math.max(0, group.sources.length - 1);
   }
   entries.sort((a, b) => String(a.source.name || "").localeCompare(String(b.source.name || "")));
-  return { entries, hiddenCount, rawCount: (state.sources || []).length };
+  return { entries, hiddenCount, retiredCount, rawCount: (state.sources || []).length };
 }
 
 function workshopSelectedInfo() {
@@ -800,6 +814,22 @@ function workshopSelectedInfo() {
 
 function workshopSelectedDecision() {
   return workshopDecisionForInfo(workshopSelectedInfo());
+}
+
+function workshopSourceForPath(pathValue) {
+  const normalized = workshopNormalizePath(pathValue).toLowerCase();
+  return (state.sources || []).find((source) => workshopNormalizePath(source.path).toLowerCase() === normalized) || null;
+}
+
+function workshopSelectedIsRetired() {
+  const selectedPath = workshopSelectedPath();
+  if (!selectedPath) return false;
+  const selectedSource = workshopSourceForPath(selectedPath);
+  return sourceIsRetired(selectedSource) || workshopSelectedDecision()?.lifecycleStatus === "retired";
+}
+
+function workshopActiveSelectedPath() {
+  return workshopSelectedIsRetired() ? "" : workshopSelectedPath();
 }
 
 function workshopManifest() {
@@ -924,6 +954,9 @@ function workshopAttentionState() {
     notes.push({ severity: nextSeverity, text });
   };
 
+  const retiredSelected = workshopSelectedIsRetired();
+  if (retiredSelected) add("caution", "Selected source is retired/historical; choose the current merged route for testing.");
+
   const releaseErrors = state.releaseGate?.counts?.errors || 0;
   const releaseWarnings = state.releaseGate?.counts?.warnings || 0;
   if (releaseErrors) add("blocked", `Release Gate has ${releaseErrors} blocker(s).`);
@@ -959,7 +992,7 @@ function workshopAttentionState() {
   if (localErrors || state.localOnlySweep?.ok === false) add("blocked", "Local-only sweep is blocked.");
   else if (localWarnings) add("caution", `Local-only sweep has ${localWarnings} caution(s).`);
 
-  const nextWarnings = state.nextTest?.warnings?.length || 0;
+  const nextWarnings = retiredSelected ? 0 : state.nextTest?.warnings?.length || 0;
   if (nextWarnings) add("caution", `Next Test has ${nextWarnings} freshness warning(s).`);
 
   return { severity, notes };
@@ -1031,11 +1064,15 @@ function renderWorkshopBooks() {
   shelf.innerHTML = "";
   const shelfNote = $("workshop-shelf-note");
   const curated = workshopCuratedShelf();
-  const selectedInfo = workshopSelectedInfo();
+  const selectedInfo = workshopSelectedIsRetired() ? { folder: "" } : workshopSelectedInfo();
   const selectedFolder = String(selectedInfo.folder || "").toLowerCase();
   if (shelfNote) {
+    const hiddenParts = [
+      curated.hiddenCount ? `${curated.hiddenCount} source/archive duplicate(s)` : "",
+      curated.retiredCount ? `${curated.retiredCount} retired/historical source(s)` : ""
+    ].filter(Boolean).join(" and ");
     shelfNote.textContent = curated.rawCount
-      ? `${curated.entries.length} active book(s). ${curated.hiddenCount} source/archive duplicate(s) live in the goggles dashboard.`
+      ? `${curated.entries.length} active book(s). ${hiddenParts || "No hidden sources"} live in the goggles dashboard.`
       : "Scan sources from the goggles dashboard to fill the shelf.";
   }
   if (!curated.entries.length) {
@@ -1074,7 +1111,9 @@ function renderWorkshop() {
   const attentionList = $("workshop-attention-list");
   const goggles = $("workshop-goggles");
   const gogglesLabel = $("workshop-goggles-label");
-  const selectedPath = workshopSelectedPath();
+  const rawSelectedPath = workshopSelectedPath();
+  const selectedPath = workshopActiveSelectedPath();
+  const retiredSelected = Boolean(rawSelectedPath && !selectedPath);
   const selectedDecision = workshopSelectedDecision();
   const attention = workshopAttentionState();
 
@@ -1090,7 +1129,11 @@ function renderWorkshop() {
     summary.innerHTML = "";
     const routeLabel = workshopBookRouteLabel(selectedDecision);
     const version = manifest.version || state.inspected?.version || "";
-    summary.innerHTML = selectedPath ? `
+    summary.innerHTML = retiredSelected ? `
+      <h3 class="workshop-book-name">Retired Route</h3>
+      <p class="captain-note">The previously selected source is historical evidence, not a current test book. Use the active Follow the Ball route for the merged pickup-radius work.</p>
+      <div class="workshop-plain-lines"><span>retired/historical</span><span>${escapeHtml(selectedDecision?.supersededBy || "use current route")}</span></div>
+    ` : selectedPath ? `
       <h3 class="workshop-book-name">${escapeHtml(workshopDisplayName())}</h3>
       <p class="captain-note">${escapeHtml(workshopBookDescription(manifest, selectedDecision))}</p>
       <div class="workshop-plain-lines">
@@ -1106,22 +1149,31 @@ function renderWorkshop() {
 
   if (charms) {
     charms.innerHTML = "";
-    const quest = workshopQuestCharm(manifest);
-    const release = workshopReleaseLabel();
-    const conflict = workshopConflictLabel();
-    const install = workshopInstallLabel();
-    const nextWarnings = state.nextTest?.warnings?.length || 0;
-    charms.append(
-      workshopCharmToken({ title: "Quest", label: quest.label, detail: quest.detail, severity: "neutral", mark: quest.mark }),
-      workshopCharmToken({ title: "Voyage", label: workshopPlainNextGoal(), detail: state.nextTest?.title || "", severity: nextWarnings ? "caution" : state.nextTest ? "neutral" : "caution", mark: "T" }),
-      workshopCharmToken({ title: "Release", label: release.label, detail: release.detail, severity: release.severity, mark: "R" }),
-      workshopCharmToken({ title: "Conflict", label: conflict.label, detail: conflict.detail, severity: conflict.severity, mark: "C" }),
-      workshopCharmToken({ title: "Install", label: install.label, detail: install.detail, severity: install.severity, mark: "I" })
-    );
+    if (retiredSelected) {
+      charms.append(
+        workshopCharmToken({ title: "Route", label: "Retired", detail: "Historical evidence only.", severity: "caution", mark: "H" }),
+        workshopCharmToken({ title: "Use", label: selectedDecision?.supersededBy || "Current route", detail: "Open the current merged route for testing.", severity: "neutral", mark: "U" })
+      );
+    } else {
+      const quest = workshopQuestCharm(manifest);
+      const release = workshopReleaseLabel();
+      const conflict = workshopConflictLabel();
+      const install = workshopInstallLabel();
+      const nextWarnings = state.nextTest?.warnings?.length || 0;
+      charms.append(
+        workshopCharmToken({ title: "Quest", label: quest.label, detail: quest.detail, severity: "neutral", mark: quest.mark }),
+        workshopCharmToken({ title: "Voyage", label: workshopPlainNextGoal(), detail: state.nextTest?.title || "", severity: nextWarnings ? "caution" : state.nextTest ? "neutral" : "caution", mark: "T" }),
+        workshopCharmToken({ title: "Release", label: release.label, detail: release.detail, severity: release.severity, mark: "R" }),
+        workshopCharmToken({ title: "Conflict", label: conflict.label, detail: conflict.detail, severity: conflict.severity, mark: "C" }),
+        workshopCharmToken({ title: "Install", label: install.label, detail: install.detail, severity: install.severity, mark: "I" })
+      );
+    }
   }
 
   if (output) {
-    if (!selectedPath) {
+    if (retiredSelected) {
+      output.textContent = "This selected source is retired. Open Follow the Ball for the current merged magnet test route, or use the Retired / historical filter in the goggles dashboard for old evidence.";
+    } else if (!selectedPath) {
       output.textContent = "Choose a mod book to see the current next-test route.";
     } else if (!state.nextTest) {
       output.textContent = "Inspect or refresh the selected book to load next-test evidence.";
@@ -1133,7 +1185,7 @@ function renderWorkshop() {
   if (attentionList) {
     attentionList.innerHTML = "";
     if (!attention.notes.length) {
-      attentionList.append(row("Clear", selectedPath ? "No critical Workshop attention notes are active." : "Choose a mod book to start a Workshop review.", "", "health ok"));
+      attentionList.append(row("Clear", retiredSelected ? "The selected source is retired; choose a current book for a Workshop review." : selectedPath ? "No critical Workshop attention notes are active." : "Choose a mod book to start a Workshop review.", "", "health ok"));
     } else {
       for (const item of attention.notes.slice(0, 10)) {
         const level = item.severity === "blocked" || item.severity === "critical" ? "error" : "warning";
@@ -1250,11 +1302,17 @@ async function loadSources() {
   renderSourceChoices();
 }
 
+function sourceIsRetired(source) {
+  return Boolean(source?.retired) || source?.lifecycleStatus === "retired";
+}
+
 function filteredSources() {
   const filter = $("source-filter")?.value || "all";
-  if (filter === "lua") return state.sources.filter((source) => /lua|runtime/i.test(source.kind));
-  if (filter === "pak") return state.sources.filter((source) => /pak/i.test(source.kind));
-  return state.sources;
+  if (filter === "retired") return state.sources.filter(sourceIsRetired);
+  const activeSources = state.sources.filter((source) => !sourceIsRetired(source));
+  if (filter === "lua") return activeSources.filter((source) => /lua|runtime/i.test(source.kind));
+  if (filter === "pak") return activeSources.filter((source) => /pak/i.test(source.kind));
+  return activeSources;
 }
 
 function sourceLocationLabel(sourcePath) {
@@ -1269,7 +1327,10 @@ function sourceLocationLabel(sourcePath) {
 }
 
 function sourceChoiceText(source) {
-  return `${source.name} (${source.kind}) - ${sourceLocationLabel(source.path)}`;
+  const lifecycle = sourceIsRetired(source)
+    ? `, retired${source.supersededBy ? ` -> ${source.supersededBy}` : ""}`
+    : "";
+  return `${source.name} (${source.kind}${lifecycle}) - ${sourceLocationLabel(source.path)}`;
 }
 
 function renderSourceChoices() {

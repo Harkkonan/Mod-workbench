@@ -1,5 +1,7 @@
 # Follow the Ball Research Notes
 
+Current status banner: this is living research for the active `WR_FollowTheBall_v001` lab route. As of 2026-05-22, the old standalone `WR_MagneticLootRadius_v001` folder is retired/historical evidence; use the merged `ball magnet-*` lane in Follow the Ball for current pickup-radius tests.
+
 Created: 2026-05-17
 
 ## Classification

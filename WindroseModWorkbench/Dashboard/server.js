@@ -465,6 +465,7 @@ function inspectPackage(inputPath) {
   const health = checkPackageHealth({ root, name: path.basename(root), kind, files, pakFiles, readmes, hasScripts, version: getRuntimeModVersion(root), manifestInfo });
   const sourceTrust = communitySourceTrustRecord(manifestInfo.manifest || {});
   const entryBehavior = communityEntryBehaviorRecord(manifestInfo.manifest || {});
+  const lifecycle = manifestLifecycleInfo(manifestInfo.manifest || {});
   return {
     root,
     name: manifestInfo.manifest?.displayName || manifestInfo.manifest?.id || path.basename(root),
@@ -480,6 +481,7 @@ function inspectPackage(inputPath) {
     manifest,
     sourceTrust,
     entryBehavior,
+    lifecycle,
     health
   };
 }
@@ -506,6 +508,35 @@ function readPackageManifest(root) {
     }
   }
   return { path: "", manifest: null, error: "" };
+}
+
+function manifestLifecycleInfo(manifest = {}) {
+  const rawStatus = String(manifest.lifecycleStatus || manifest.workbenchStatus || manifest.lifecycle?.status || "").trim().toLowerCase();
+  const explicitRetired = ["retired", "historical", "historical-only", "superseded", "merged"].includes(rawStatus)
+    || manifest.retired === true
+    || manifest.isRetired === true
+    || Boolean(manifest.supersededBy);
+  const statusText = [
+    manifest.retiredReason,
+    manifest.summary,
+    manifest.workbenchBuild,
+    manifest.variants?.currentStatus,
+    manifest.variants?.installGuidance
+  ].filter(Boolean).join(" ");
+  const textRetired = /\b(historical evidence only|historical standalone|superseded by|merged into|not current install guidance|do not install this standalone)\b/i.test(statusText);
+  const retired = explicitRetired || textRetired;
+  const supersededBy = String(manifest.supersededBy || manifest.lifecycle?.supersededBy || "").trim();
+  const reason = String(manifest.retiredReason || manifest.lifecycle?.reason || manifest.variants?.currentStatus || "").trim();
+  return {
+    status: retired ? "retired" : rawStatus || "current",
+    retired,
+    supersededBy,
+    reason
+  };
+}
+
+function manifestIsRetiredRoute(manifest = {}) {
+  return manifestLifecycleInfo(manifest).retired;
 }
 
 function validateManifest(manifestInfo, root) {
@@ -547,6 +578,8 @@ function validateManifest(manifestInfo, root) {
   if (manifest.releaseChannel === "lab") add("warning", "Release channel is lab; keep this private/local unless deliberately testing.");
   if (manifest.confidence && !["candidate", "linked", "runtime-confirmed", "mod-proven"].includes(manifest.confidence)) add("warning", `Unknown confidence value '${manifest.confidence}'.`);
   if (manifest.releaseChannel === "stable" && manifest.confidence !== "mod-proven") add("warning", "Stable releases should have confidence=mod-proven.");
+  const lifecycle = manifestLifecycleInfo(manifest);
+  if (lifecycle.retired) add("error", `Manifest lifecycle is retired/historical${lifecycle.supersededBy ? `; use ${lifecycle.supersededBy} instead` : ""}.`);
   for (const warning of communityPolicyWarnings(manifest)) add(warning.level, warning.message);
 
   const runtimeSafetyRecords = runtimeSafetyPromiseRecords(manifest);
@@ -2707,7 +2740,7 @@ function conflictArchiveLayoutComparison(subject, selectedRecord) {
 
 function workspaceConflictReport(inputPath, settings, options = {}) {
   const subject = options.subject || (inputPath ? inspectReleaseSubject(inputPath) : null);
-  const records = workspaceManifestRecords();
+  const records = workspaceManifestRecords().filter((record) => !manifestIsRetiredRoute(record.manifest));
   const selectedRecord = subject ? addSelectedConflictRecord(records, subject.details) : null;
   const index = new Map();
   for (const record of records) {
@@ -2839,6 +2872,10 @@ function decisionIndexRetiredItems(manifest) {
 
 function decisionIndexModRoute(record) {
   const manifest = record.manifest || {};
+  const lifecycle = manifestLifecycleInfo(manifest);
+  if (lifecycle.retired) {
+    return lifecycle.supersededBy ? `retired/historical; use ${lifecycle.supersededBy}` : "retired/historical evidence only";
+  }
   const channel = String(manifest.releaseChannel || "").toLowerCase();
   if (manifest.packageReady === false || manifest.isInstallable === false || (manifest.installTargets || []).includes("workbench-only")) {
     if (/pak|iostore/i.test(String(manifest.modType || manifest.summary || ""))) return "source/planning only; not package-ready";
@@ -2853,6 +2890,8 @@ function decisionIndexModRoute(record) {
 function decisionIndexModWarnings(record, lanes, retiredItems) {
   const manifest = record.manifest || {};
   const warnings = [];
+  const lifecycle = manifestLifecycleInfo(manifest);
+  if (lifecycle.retired) warnings.push(lifecycle.supersededBy ? `retired; superseded by ${lifecycle.supersededBy}` : "retired/historical");
   const channel = String(manifest.releaseChannel || "").toLowerCase();
   if (channel === "lab") warnings.push("lab channel; do not share as a public mod");
   if (manifest.packageReady === false) warnings.push("packageReady=false");
@@ -2928,8 +2967,15 @@ function decisionIndexMarkdown(report) {
     "| Mod | Channel | Confidence | Current route | Main warning |",
     "| --- | --- | --- | --- | --- |"
   ];
-  for (const mod of report.mods) {
+  for (const mod of report.mods.filter((item) => item.lifecycleStatus !== "retired")) {
     lines.push(`| \`${mod.folder}\` | ${mod.releaseChannel || "missing"} | ${mod.confidence || "missing"} | ${mod.currentRoute} | ${(mod.warnings[0] || "none").replace(/\|/g, "/")} |`);
+  }
+  const retiredMods = report.mods.filter((item) => item.lifecycleStatus === "retired");
+  if (retiredMods.length) {
+    lines.push("", "## Retired Or Historical Mod Routes", "", "| Mod | Superseded by | Reason |", "| --- | --- | --- |");
+    for (const mod of retiredMods) {
+      lines.push(`| \`${mod.folder}\` | ${mod.supersededBy || "not recorded"} | ${(mod.lifecycleReason || mod.currentRoute || "retired/historical").replace(/\|/g, "/")} |`);
+    }
   }
   lines.push("", "## Retired Or Deferred Lessons", "");
   for (const mod of report.mods.filter((item) => item.retiredItems.length)) {
@@ -2984,6 +3030,7 @@ function decisionIndexReport() {
     };
     const retiredItems = decisionIndexRetiredItems(manifest);
     const warnings = decisionIndexModWarnings(record, lanes, retiredItems);
+    const lifecycle = manifestLifecycleInfo(manifest);
     return {
       folder: path.basename(modRoot),
       modRoot: relFromProject(modRoot),
@@ -2994,6 +3041,9 @@ function decisionIndexReport() {
       modType: manifest.modType || "",
       releaseChannel: manifest.releaseChannel || "",
       confidence: manifest.confidence || "",
+      lifecycleStatus: lifecycle.status,
+      supersededBy: lifecycle.supersededBy,
+      lifecycleReason: lifecycle.reason,
       isInstallable: manifest.isInstallable,
       packageReady: manifest.packageReady,
       currentRoute: decisionIndexModRoute(record),
@@ -3006,11 +3056,14 @@ function decisionIndexReport() {
     };
   }).sort((a, b) => a.folder.localeCompare(b.folder));
   const historicalNotes = decisionIndexHistoricalNoteRecords();
+  const activeMods = mods.filter((item) => item.lifecycleStatus !== "retired");
   const counts = {
     mods: mods.length,
-    labs: mods.filter((item) => item.releaseChannel === "lab").length,
-    scouts: mods.filter((item) => item.releaseChannel === "scout").length,
-    packageReady: mods.filter((item) => item.packageReady === true).length,
+    active: activeMods.length,
+    retired: mods.filter((item) => item.lifecycleStatus === "retired").length,
+    labs: activeMods.filter((item) => item.releaseChannel === "lab").length,
+    scouts: activeMods.filter((item) => item.releaseChannel === "scout").length,
+    packageReady: activeMods.filter((item) => item.packageReady === true).length,
     withRetiredLessons: mods.filter((item) => item.retiredItems.length).length,
     historicalNotes: historicalNotes.length,
     missingBanners: historicalNotes.filter((item) => !item.bannerPresent).length
@@ -4123,6 +4176,7 @@ function discoverModSources() {
   const ignoredPathPart = /(^_|^old$|^old[_ -]|[_ -]old$|draft|do[_ -]?not[_ -]?install|^backup$|^retired$|^node_modules$|^\.git$|^fmodel$|^_analysis$)/i;
   const internalPackageNames = new Set(["dist", "files", "manifest", "pak", "paks", "package", "source", "stage", "sessions", "ue4ss"]);
   const isIgnored = (itemPath) => itemPath.split(/[\\/]+/).some((part) => ignoredPathPart.test(part));
+  const lifecycleForPackage = (itemPath) => manifestLifecycleInfo(readPackageManifest(itemPath).manifest || {});
   const displayKindForPackage = (itemPath) => {
     const manifestInfo = readPackageManifest(itemPath);
     const manifest = manifestInfo.manifest || {};
@@ -4138,16 +4192,25 @@ function discoverModSources() {
     if (walkFiles(itemPath).some((file) => [".pak", ".ucas", ".utoc"].includes(path.extname(file).toLowerCase()))) return "Pak package";
     return "Mod package";
   };
-  const addSource = (itemPath, kind, name = path.basename(itemPath)) => {
+  const addSource = (itemPath, kind, name = path.basename(itemPath), ownerPackage = itemPath) => {
     if (!itemPath || isIgnored(itemPath)) return;
-    sources.set(itemPath, { name, path: itemPath, kind });
+    const lifecycle = lifecycleForPackage(ownerPackage);
+    sources.set(itemPath, {
+      name,
+      path: itemPath,
+      kind,
+      lifecycleStatus: lifecycle.status,
+      retired: lifecycle.retired,
+      supersededBy: lifecycle.supersededBy,
+      lifecycleReason: lifecycle.reason
+    });
   };
-  const addDirectArchives = (folder) => {
+  const addDirectArchives = (folder, ownerPackage = folder) => {
     if (!fs.existsSync(folder)) return;
     for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
       if (!entry.isFile()) continue;
       const ext = path.extname(entry.name).toLowerCase();
-      if (ext === ".zip" || ext === ".7z") addSource(path.join(folder, entry.name), "Archive", entry.name);
+      if (ext === ".zip" || ext === ".7z") addSource(path.join(folder, entry.name), "Archive", entry.name, ownerPackage);
     }
   };
 
@@ -4158,7 +4221,7 @@ function discoverModSources() {
       if (isIgnored(modFolder)) continue;
       if (looksLikePackage(modFolder)) {
         const packageKind = displayKindForPackage(modFolder);
-        addSource(modFolder, packageKind.replace(/^Lua checker$/, "Lua checker package").replace(/^Lua runtime mod$/, "Lua runtime package").replace(/^Lua utility$/, "Lua utility package"), entry.name);
+        addSource(modFolder, packageKind.replace(/^Lua checker$/, "Lua checker package").replace(/^Lua runtime mod$/, "Lua runtime package").replace(/^Lua utility$/, "Lua utility package"), entry.name, modFolder);
       }
 
       const sourceUe4ss = path.join(modFolder, "source", "ue4ss");
@@ -4172,20 +4235,20 @@ function discoverModSources() {
               : parentKind === "Lua utility"
                 ? "Lua utility source"
                 : parentKind === "Pak package" || parentKind === "Lua runtime mod"
-                  ? "Lua runtime source"
+                ? "Lua runtime source"
                   : parentKind;
-            addSource(runtimePath, childKind, child.name);
+            addSource(runtimePath, childKind, child.name, modFolder);
           }
         }
       }
 
       const distFolder = path.join(modFolder, "dist");
       if (fs.existsSync(distFolder)) {
-        addDirectArchives(distFolder);
+        addDirectArchives(distFolder, modFolder);
         for (const child of fs.readdirSync(distFolder, { withFileTypes: true })) {
           const releasePath = path.join(distFolder, child.name);
           if (child.isDirectory() && !internalPackageNames.has(child.name.toLowerCase()) && looksLikePackage(releasePath)) {
-            addSource(releasePath, displayKindForPackage(releasePath), child.name);
+            addSource(releasePath, displayKindForPackage(releasePath), child.name, releasePath);
           }
         }
       }
@@ -4239,6 +4302,10 @@ function workspaceHealth() {
         const planningOnly = manifest.isInstallable === false || manifest.packageReady === false || (Array.isArray(manifest.installTargets) && manifest.installTargets.includes("workbench-only"));
         for (const check of validateManifest(manifestInfo, modFolder)) {
           if (check.level === "ok") continue;
+          if (manifestIsRetiredRoute(manifest) && check.message.startsWith("Manifest lifecycle is retired/historical")) {
+            add("info", `${entry.name}: ${check.message}`, { mod: entry.name, path: manifestInfo.path ? rel(manifestInfo.path) : rel(modFolder) });
+            continue;
+          }
           if (planningOnly && check.message === "mod.json files must list every installed file.") {
             add("info", `${entry.name}: planning-only manifest has no installed files yet.`, { mod: entry.name, path: manifestInfo.path ? rel(manifestInfo.path) : rel(modFolder) });
             continue;

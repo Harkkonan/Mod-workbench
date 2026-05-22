@@ -11,6 +11,9 @@
   "gameVersionTested": "unknown-2026-05-17",
   "releaseChannel": "lab",
   "confidence": "candidate",
+  "lifecycleStatus": "retired",
+  "supersededBy": "WR_FollowTheBall_v001",
+  "retiredReason": "Standalone Magnetic Loot Radius was merged into Follow the Ball v002 under ball magnet-* commands; keep this folder as historical evidence only.",
   "createdUtc": "2026-05-17T00:00:00Z",
   "updatedUtc": "2026-05-22T00:00:00Z",
   "installTargets": [
