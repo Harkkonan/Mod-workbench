@@ -1,5 +1,12 @@
 # Changelog
 
+## v016-two-mode-drowned-network - 2026-05-22
+
+- Framed Drowned Trade Network as a two-mode release concept: Player Merchant Network for intentional campfire-to-campfire trade, and Immersive Salvage Network for finite timed salvage from server-confirmed sunken ships.
+- Added `notes/drowned-trade-network-two-mode-concept.md` with shared transfer queue policy, one server-authoritative transfer operation per second, the 100-entry salvage cap, 28 in-game day expiry, and sunk-ship refill rule.
+- Updated the player-merchant design note with the transfer queue and stale-listing safety rules.
+- Updated the README, manifest, and evidence matrix to keep both modes design-only until storage, ship-sink, queue, authority, save/reload, uninstall, and consent proof exist.
+
 ## v015-player-merchant-lane - 2026-05-22
 
 - Folded the requested Drowned Trade Network player-merchant idea into TradeNetwork as a design-only optional module lane.

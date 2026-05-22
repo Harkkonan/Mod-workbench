@@ -4,7 +4,7 @@ TradeNetwork is currently an evidence-first Windrose economy project. Its long-t
 
 ## Classification
 
-- Current workspace target: `workbench-only` TradeOutpost evidence pipeline plus TradeNetwork-owned optional Drowned Merchant visual and player-merchant design lanes
+- Current workspace target: `workbench-only` TradeOutpost evidence pipeline plus TradeNetwork-owned Drowned Trade Network two-mode design lanes
 - Installable now: optional visual module lab harness only; economy package no
 - Package-ready now: no
 - Manifest meaning: `isInstallable=true` applies only to the staged TradeNetwork-owned Drowned Merchant visual module lab harness; `packageReady=false` means there is no release-ready TradeNetwork economy mod.
@@ -13,7 +13,8 @@ TradeNetwork is currently an evidence-first Windrose economy project. Its long-t
 - Current confidence: `candidate`
 - Optional support tooling: `source/ue4ss/TradeNetworkScout` is a separate read-only UE4SS Lua scout for proving Trade Outpost/vendor/shop targets when static asset-library searches are incomplete. Current scout source version: `v004-exact-field-expansion`.
 - Optional visual module: `source/ue4ss/TradeNetworkDrownedMerchantVisual` is the current UE4SS lab harness for TradeNetwork's Drowned Merchant visual module. The runtime folder name remains separate so it can be tested, enabled, disabled, and removed cleanly during lab work, but the feature belongs to TradeNetwork and is not a separate public mod identity. Current helper source version: `v005-apply-crash-guard`.
-- Optional player-merchant lane: Drowned Trade Network Player Merchant is design-only. It would let a player-built drowned merchant list goods from boxes connected to the same campfire or storage cluster, with buyer warnings through Pirate Treasure Delusion coin messages when prices are suspiciously high or low. It has no runtime implementation yet.
+- Optional player-merchant lane: Drowned Trade Network Player Merchant is design-only. It would let a player-built drowned merchant list goods from boxes connected to the same campfire or storage cluster, with buyer warnings through Pirate Treasure Delusion coin messages when prices are suspiciously high or low. Transfers are intended to be rapid but server-capped at one transfer operation per second. It has no runtime implementation yet.
+- Optional immersive salvage lane: Drowned Trade Network Immersive Salvage is design-only. It would stock the network only from server-confirmed sunken NPC and eligible player ships, keep at most 100 active salvage entries, expire entries after 28 in-game days, and refill only when the sunk-ship tally updates. It has no runtime implementation yet.
 
 Clay is already sold by the base game, so Clay is now the vanilla comparator for proving transaction fields, stack behavior, delivery, save/reload, and packaging behavior. Public catalog rows are useful leads only, labeled `community-claim`, until local runtime/FModel/gameplay evidence confirms them.
 
@@ -21,7 +22,7 @@ Vendor stock, item prices, timers, crate outputs, and shop quantities should sti
 
 ## Package Status
 
-This workspace is planning/discovery plus staged lab tooling. It has no build-approved staged pak files, no publishable economy package, and no player-merchant transaction package. `manifest/mod.json` lists only the staged TradeNetwork Drowned Merchant visual module lab harness so Workbench installs, backups, and removals can be tracked. `sourceAssets` may contain candidate paths as discovery evidence, but those economy paths are not approved for staging until their fields, relationships, packaging route, authority boundary, stack behavior, and save/reload behavior are proven.
+This workspace is planning/discovery plus staged lab tooling. It has no build-approved staged pak files, no publishable economy package, no player-merchant transaction package, and no immersive salvage package. `manifest/mod.json` lists only the staged TradeNetwork Drowned Merchant visual module lab harness so Workbench installs, backups, and removals can be tracked. `sourceAssets` may contain candidate paths as discovery evidence, but those economy paths are not approved for staging until their fields, relationships, packaging route, authority boundary, stack behavior, and save/reload behavior are proven.
 
 ## Evidence Pipeline
 
@@ -55,11 +56,27 @@ Current lab controls:
 
 Release rule: keep the module default-off or clearly optional until Resources, Food, Animals, trade interaction, save/reload, and removal tests prove that the visual module is safe enough to ship.
 
-## Drowned Trade Network Player Merchant Lane
+## Drowned Trade Network Modes
+
+Drowned Trade Network is the release concept for the Drowned Merchant side of TradeNetwork. It has two planned economy modes plus the existing visual presentation module:
+
+- Drowned Merchant Visual: optional presentation layer for trader booths.
+- Player Merchant Network: intentional campfire-to-campfire trade from player-owned boxes.
+- Immersive Salvage Network: finite timed listings created only from server-confirmed sunk ships.
+
+The two-mode concept note is tracked here:
+
+```text
+notes/drowned-trade-network-two-mode-concept.md
+```
+
+### Player Merchant Network
 
 Brian's player-merchant idea is now folded into TradeNetwork as an optional future module, not a separate mod. The target experience is a Drowned Merchant connected to a campfire or base storage cluster that can list selected goods from nearby boxes for trusted private/co-op players to buy.
 
 This lane is blocked before implementation. It touches player storage, cross-player trade, currency flow, pricing, save state, and authority. The first proof must be read-only: identify the campfire, box/storage, ownership, and trader UI relationship without moving items or writing saves.
+
+Transfers should be fast but not bursty: the design cap is one server-authoritative Drowned Trade Network transfer operation per second, regardless of queue length. Failed or changed listings should stop safely and require buyer reconfirmation.
 
 Pirate Treasure Delusion is the preferred warning surface because its connected-mod direct-message route can show display-only coin messages. TradeNetwork can later use that route to warn when a listing is wildly overpriced, suspiciously underpriced, stale, or owner-unknown. PTD remains optional and display-only; TradeNetwork must fail closed if a warning or authority check is missing.
 
@@ -68,6 +85,14 @@ Design note:
 ```text
 notes/drowned-trade-network-player-merchant-design.md
 ```
+
+### Immersive Salvage Network
+
+The immersive module is a separate optional mode for release planning. It should sell only salvage from server-confirmed sunken NPC ships and eligible player ships. The network list is finite: maximum 100 active salvage entries, oldest entry removed when a new one arrives over the cap, and each entry expires after 28 in-game days.
+
+If the list is depleted by purchases, it should remain depleted until more ships sink and the server-side sunk-ship tally updates. This keeps the network from becoming an infinite convenience store and preserves the value of sailing cargo directly to another player for bulk or guaranteed trade.
+
+This lane is blocked until a read-only scout identifies the server-side ship-sink event or state, cargo/loot/part source, world-time or day counter, and safe persistence route for active listings and expiry.
 
 ## Intended Design
 

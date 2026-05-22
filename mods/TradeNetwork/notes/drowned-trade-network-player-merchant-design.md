@@ -27,9 +27,24 @@ The fantasy is a private/co-op trade network where each player can stock a local
 3. Player marks individual item stacks as listed, chooses quantity, and chooses price.
 4. Other trusted players can view those listings through the drowned merchant/trade network UI.
 5. If a price is far above or below a baseline, the buyer sees a PTD coin-message warning before purchase.
-6. A completed sale removes the listed item exactly once, charges the buyer exactly once, and records or pays out the seller exactly once.
+6. A completed sale enters the Drowned Trade Network transfer queue.
+7. The authoritative server processes no more than one Drowned Trade Network transfer operation per second, regardless of queue length.
+8. A completed transfer removes the listed item exactly once, charges the buyer exactly once, and records or pays out the seller exactly once.
 
 This is the desired design, not a proven implementation route.
+
+## Transfer Queue Policy
+
+Player Merchant Network transfers should be relatively rapid without being instant-burst. The design limit is one server-authoritative transfer operation per second, no matter how long the queue is.
+
+A transfer operation can be one listed stack, one cargo crate or box, one equipment item, one delivered salvage entry, or one seller payout record. Failed operations should mark the listing stale and stop safely instead of retrying forever.
+
+The queue needs fairness rules before implementation:
+
+- Round-robin between campfires or market sources so one seller cannot clog the network.
+- Require buyer reconfirmation if price, quantity, source box, ownership, or listing state changes while queued.
+- Fail closed on missing source item, missing box, full destination inventory, disconnected player, or unclear authority.
+- Keep direct sailing valuable for bulk, urgent, negotiated, or guaranteed cargo transfers.
 
 ## Evidence Gates
 
@@ -42,6 +57,7 @@ The feature remains blocked until each gate has local proof:
 - Price source: define owner-set price fields, baseline comparator price, high/low warning thresholds, and currency type.
 - Buyer warning: prove a TradeNetwork-supplied `CurrencyLoreMarketState.txt` direct message can trigger PTD display-only warning text without inventory writes.
 - Transaction authority: prove buyer currency removal, seller payout, item removal, and delivered result are host/server authoritative or otherwise safe in private co-op.
+- Transfer queue: prove the one-operation-per-second server cap, queue fairness, stale-entry handling, and safe failure behavior.
 - Anti-dupe and loss: prove disconnect, cancel, insufficient funds, full inventory, box moved/destroyed, and duplicate-stack cases cannot duplicate or eat items.
 - Save/reload: prove in-progress listings, sold listings, reserved items, payouts, and removed storage boxes survive save/reload or fail closed.
 - Uninstall: prove disabling TradeNetwork leaves boxes, items, currency, and save state understandable and recoverable.
