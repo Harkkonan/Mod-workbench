@@ -2,6 +2,8 @@
 
 Created: 2026-05-21
 
+Updated: 2026-05-22
+
 Evidence label: `project-contributor-input`
 
 Purpose: translate Brian's first private artist-guided Workbench GUI concept into durable UI direction without committing raw private artwork.
@@ -30,11 +32,25 @@ The sketch proposes a charming, workshop-like Workbench interface that can sit o
 - Treat the themed interface as a friendly shell, not a replacement for evidence and safety controls.
 - Make the Mod Shelf metaphor concrete: books represent mods, and opening a book selects a mod.
 - Make the Next Test feature concrete: charms represent current test status, next route, risk, and proof state for the selected mod.
+- Let each mod choose a quest charm once the Workbench has a charm catalog. The selected charm should express the mod's quest, theme, or current proof route while the text label still explains the status.
 - Make Release Readiness visible as a truth/proof layer, such as tags, seals, notes, or margin marks attached to the open book.
 - Use animation as orientation only. The book-opening motion should be short, optional, and disabled by reduced-motion settings.
 - Preserve all information in text. No charm, book mark, icon, or sketch detail should be the only place a user can learn a status or action.
 - Keep dangerous or crash-prone actions visually distinct from ordinary testing, and make safe defaults easier to see than risky commands.
 - Use private contributor art as direction, not source artwork, until Brian explicitly chooses what can be tracked or published.
+
+## Charm Catalog And Per-Mod Choice
+
+The Workshop View should support a charm catalog and a per-mod quest charm assignment.
+
+- Charm entries should have stable IDs, display names, plain-language meanings, visual notes, source type, permission notes, and accessibility labels.
+- Suggested source types: `workbench-original`, `artist-variant`, `game-inspired-reference`, `placeholder`, and `unverified`.
+- Do not copy protected in-game charm art into Git or release assets unless Brian explicitly records permission and scope. Until then, game charms can inspire categories, names, or rough shapes, but tracked Workbench art should be original or clearly placeholder.
+- Per-mod selection can start as `workbenchUi.questCharmId` in `manifest/mod.json` when the choice is part of the durable mod identity.
+- Private or experimental choices can live in local Workbench settings first, especially while Brian and the design consultant are trying variants.
+- The selected charm should be visible near the opened book, Next Test route, and Release Gate summary.
+- Every charm must have a text label and tooltip so the UI remains understandable without knowing the icon.
+- If a selected charm is missing, untrusted, or private-only, fall back to a neutral placeholder charm and show the mod's text status.
 
 ## Workbench Category Mapping
 
@@ -53,13 +69,16 @@ The sketch proposes a charming, workshop-like Workbench interface that can sit o
 2. Add a low-risk design prototype that groups the existing tabs into the workshop categories without changing backend behavior.
 3. Prototype a selected-mod book/card that opens into the current Mods page information, including Next Test, Release Gate, conflicts, and install match.
 4. Prototype charm-like status tokens for Next Test and Release Gate states with plain text labels and tooltips.
-5. Add a hide/show or "goggles" affordance for switching between themed navigation and direct tab navigation.
-6. Review the prototype with Brian and the design consultant before committing to a larger visual rewrite.
+5. Add a small charm catalog prototype with placeholder/original charms and let each selected mod choose one quest charm.
+6. Add a hide/show or "goggles" affordance for switching between themed navigation and direct tab navigation.
+7. Review the prototype with Brian and the design consultant before committing to a larger visual rewrite.
 
 ## Open Questions For The Artist
 
 - Should the books look more like a library shelf, a shipboard ledger, or a maker's bench notebook pile?
 - Which charm shapes feel right for next-test state, release proof, risk, and conflict without copying protected game art directly?
+- Which charms should be per-mod quest identity charms, and which should remain status charms controlled by Workbench evidence?
+- Which in-game charm ideas should become original Workbench variants rather than direct visual copies?
 - Should the goggles feel like a top toolbar handle, a mode switch, or a persistent inspection lens?
 - How much motion feels charming without slowing down repeated testing work?
 - Which parts of the current dashboard should stay plain and utilitarian even inside the themed shell?

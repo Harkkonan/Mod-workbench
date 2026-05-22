@@ -1,6 +1,6 @@
 # Windrose Mod Manifest Schema
 
-Last updated: 2026-05-21
+Last updated: 2026-05-22
 
 Purpose: define the proposed `mod.json` metadata file for every Windrose Mod Workbench generated or imported mod.
 
@@ -116,6 +116,12 @@ Use `_analysis/windrose-compatibility-matrix.md` for project-wide engine, packag
   "entryBehavior": {
     "kind": "not-applicable",
     "notes": "Use replacement, hidden-entry-reuse, new-user-facing-entry, original-new-entry, or not-applicable."
+  },
+  "workbenchUi": {
+    "questCharmId": "placeholder-compass",
+    "questCharmLabel": "Clay route scout",
+    "questCharmSource": "workbench-original",
+    "notes": "Optional Workshop View display metadata. Do not require this for installs."
   },
   "saveRisk": {
     "level": "unknown",
@@ -310,6 +316,15 @@ Use `_analysis/windrose-compatibility-matrix.md` for project-wide engine, packag
 - Recommended for mods that add, replace, expose, or move item/decor/recipe/build-menu/UI entries.
 - Suggested `kind` values: `replacement`, `hidden-entry-reuse`, `new-user-facing-entry`, `original-new-entry`, `not-applicable`, `unknown`.
 - Do not claim `original-new-entry` without linked proof.
+
+`workbenchUi`
+
+- Optional display metadata for the Workbench UI. It must not be required for install, runtime behavior, release safety, or compatibility.
+- `questCharmId` may point to a charm in the Workbench charm catalog for the mod's quest/theme/current proof route.
+- `questCharmLabel` is the required readable fallback whenever a charm is shown.
+- `questCharmSource` should summarize the visual source boundary: `workbench-original`, `artist-variant`, `game-inspired-reference`, `placeholder`, or `unverified`.
+- Do not commit copied in-game charm artwork or private contributor art through this field. Use catalog source/permission notes and text labels until an asset is explicitly cleared.
+- If a charm is missing, private-only, or untrusted, the Workbench should fall back to a neutral placeholder and show the label.
 
 `bridgeCommands`, `mobileSafeCommands`, `desktopOnlyCommands`, `bridgeCommandAccess`
 
