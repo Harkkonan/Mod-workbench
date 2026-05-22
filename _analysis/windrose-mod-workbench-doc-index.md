@@ -1,6 +1,6 @@
 # Windrose Mod Workbench Document Index
 
-Last updated: 2026-05-21
+Last updated: 2026-05-22
 
 Purpose: make the durable Windrose modding rules easy for future chats, tools, or collaborators to find without needing chat history.
 
@@ -58,6 +58,10 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
 - `_analysis/windrose-workbench-ui-artist-input-2026-05-21.md`
   - First private artist-guided GUI concept record for the Workbench.
   - Translates the books, charms, goggles, and bench sketch into implementation requirements without tracking the raw private image.
+
+- `_analysis/windrose-workbench-information-architecture-review-2026-05-22.md`
+  - Current Workbench tab and feature inventory for keeping non-programmer daily decisions near the top while preserving expert evidence, release safety, research, and maintenance tools below.
+  - Records the first per-mod Workbench-function audit so future UI cleanup can decide which panels matter for each mod without deleting safety machinery by accident.
 
 - `mods/AlphaGoatProject/notes/research-tool-pak-targets.md`
   - Current AlphaGoatProject direction record.

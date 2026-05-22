@@ -197,6 +197,65 @@ main {
   border-radius: 8px;
 }
 
+.mod-daily-card {
+  border-color: #a47b2f;
+  background:
+    linear-gradient(90deg, rgba(111, 180, 111, 0.11), transparent 48%),
+    linear-gradient(180deg, #1e1d16, #12120f);
+}
+
+.mod-action-toolbar {
+  margin-bottom: 8px;
+}
+
+.section-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 9px;
+  border: 1px solid #7c6433;
+  border-radius: 999px;
+  color: #ffedb5;
+  background: rgba(0,0,0,0.2);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mods-advanced {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 10px;
+}
+
+.mods-advanced > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: linear-gradient(180deg, #201d16, #12110d);
+  color: #fff1c7;
+  cursor: pointer;
+  font-weight: 750;
+  list-style: none;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+}
+
+.mods-advanced > summary::-webkit-details-marker { display: none; }
+
+.mods-advanced > summary::after {
+  content: "Show";
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.mods-advanced[open] > summary::after {
+  content: "Hide";
+}
+
 .work-status {
   display: flex;
   align-items: center;
@@ -365,6 +424,11 @@ input[type="checkbox"] {
   color: var(--muted);
   font-size: 12px;
   line-height: 1.45;
+}
+
+#mods #runtime-list,
+#mods #pak-list {
+  max-height: 180px;
 }
 
 .runtime-title-line {

@@ -13,6 +13,8 @@
 - Added a non-destructive Archive Helper for release packaging: it drafts the dist archive name, one-folder zip shape, `files/pak` or `files/ue4ss` layout, release-manifest preview, manual packaging outline, and pak/IoStore provenance checklist.
 - Polished Asset Confidence records with search, topic/confidence/evidence filters, record editing, and a clearer selected/editing state for Drowned-style asset proof work.
 - Made Installed Runtime Mods show explicit enabled/disabled/unlisted badges, exact `mods.txt`/`enabled.txt` values, restart guidance, and an Enable action for disabled scouts.
+- Reorganized the Mods tab so daily decisions now appear first: selected source actions, selected-mod status, next-test route, live runtime enablement, installed pak files, and safe runtime actions are above collapsed release/evidence/research/maintenance drawers; advanced action buttons open their matching drawer when they produce results.
+- Added a tracked information-architecture review note with a tab inventory and first per-mod Workbench-function audit for future UI cleanup.
 
 ## 2026-05-21 - selected next-test guidance
 

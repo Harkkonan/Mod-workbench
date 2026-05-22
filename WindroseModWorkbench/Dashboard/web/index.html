@@ -79,210 +79,34 @@
     </section>
 
     <section id="mods" class="tab-panel">
-      <div class="toolbar">
-        <label class="path-field">
-          <span>Mod folder or .7z/.zip archive</span>
-          <input id="mod-path" type="text" spellcheck="false" autocomplete="off" list="known-sources">
-        </label>
-        <datalist id="known-sources"></datalist>
-        <label class="filter-field">
-          <span>Show</span>
-          <select id="source-filter" aria-label="Source filter">
-            <option value="all">All</option>
-            <option value="lua">Lua checkers</option>
-            <option value="pak">Pak packages</option>
-            <option value="retired">Retired / historical</option>
-          </select>
-        </label>
-        <button id="refresh-sources">Scan Sources</button>
-        <button id="inspect-mod">Inspect</button>
-        <button id="preview-mod">Preview Install</button>
-        <button id="validate-release">Validate Release</button>
-        <button id="plan-release-archive">Plan Archive</button>
-        <button id="suggest-manifest-backfill">Suggest Backfills</button>
-        <button id="apply-manifest-backfill">Apply Safe Backfills</button>
-        <button id="check-conflicts">Check Conflicts</button>
-        <button id="install-mod" class="primary">Install Selected</button>
-        <label class="check-field"><input id="backup-before-install" type="checkbox" checked> Backup</label>
-      </div>
-
-      <div class="grid two">
-        <section class="panel">
-          <div class="panel-head">
-            <h2>Known Sources</h2>
-            <select id="source-select" aria-label="Known mod source"></select>
-          </div>
-          <div class="row-actions">
-            <button id="use-source">Use Selected Source</button>
-            <button id="use-first-lua">Use First Lua Checker</button>
-          </div>
-        </section>
-
-        <section class="panel">
-          <h2>Health Check</h2>
-          <div id="health-list" class="list compact"></div>
-        </section>
-      </div>
-
-      <div class="grid two lower">
-        <section class="panel">
-          <div class="panel-head">
-            <h2>Next Test</h2>
-            <div class="row-actions">
-              <button id="refresh-next-test">Refresh</button>
-              <button id="use-next-test-debug" class="primary">Use In Debug</button>
-            </div>
-          </div>
-          <dl id="next-test-summary" class="details"></dl>
-          <div id="next-test-list" class="list compact"></div>
-        </section>
-
-        <section class="panel">
-          <h2>Test Route</h2>
-          <pre id="next-test-output" class="text-view short">Inspect a mod, then refresh next-test instructions.</pre>
-        </section>
-      </div>
-
-      <div class="grid two lower">
-        <section class="panel">
-          <h2>Package Details</h2>
-          <dl id="package-details" class="details"></dl>
-          <h3>Files</h3>
-          <div id="package-files" class="list compact"></div>
-        </section>
-
-        <section class="panel">
-          <h2>README / Install Notes</h2>
-          <select id="readme-select" aria-label="Readme file"></select>
-          <pre id="readme-text" class="text-view">Inspect a package to read its notes here.</pre>
-        </section>
-      </div>
-
-      <div class="grid two lower">
-        <section class="panel">
-          <h2>Install Preview</h2>
-          <div id="install-plan" class="list"></div>
-        </section>
-
-        <section class="panel">
-          <h2>Manifest</h2>
-          <pre id="package-manifest" class="text-view short">Inspect or preview a package to see its manifest.</pre>
-        </section>
-      </div>
-
-      <div class="grid two lower">
-        <section class="panel">
-          <h2>Manifest Backfill</h2>
-          <dl id="manifest-backfill-summary" class="details"></dl>
-          <div id="manifest-backfill-list" class="list"></div>
-        </section>
-
-        <section class="panel">
-          <h2>Backfill Draft</h2>
-          <pre id="manifest-backfill-output" class="text-view short">Suggest backfills to see manifest fields the Workbench can safely fill or draft for review.</pre>
-        </section>
-      </div>
-
-      <div class="grid two lower">
-        <section class="panel">
-          <h2>Release Gate</h2>
-          <dl id="release-gate-summary" class="details"></dl>
-          <div id="release-gate-list" class="list"></div>
-        </section>
-
-        <section class="panel">
-          <h2>Can This Be Shared?</h2>
-          <pre id="release-gate-output" class="text-view short">Validate Release checks channel, README transparency, test evidence, runtime safety, before-test runtime truth, command risk, community source trust, entry behavior, conflicts, release archive shape, local-only sweep, package boundary, manifest files, provenance, hashes, and uninstall rules.</pre>
-        </section>
-      </div>
-
-      <section class="panel lower">
-        <h2>Release Notes Draft</h2>
-        <pre id="release-notes-output" class="text-view short">Validate Release to generate a release notes draft from manifest, package files, provenance, risks, and linked test evidence.</pre>
+      <section class="panel mod-daily-card">
+        <div class="panel-head">
+          <h2>Selected Mod Actions</h2>
+          <span class="section-pill">Daily controls</span>
+        </div>
+        <div class="toolbar mod-action-toolbar">
+          <label class="path-field">
+            <span>Mod folder or .7z/.zip archive</span>
+            <input id="mod-path" type="text" spellcheck="false" autocomplete="off" list="known-sources">
+          </label>
+          <datalist id="known-sources"></datalist>
+          <label class="filter-field">
+            <span>Show</span>
+            <select id="source-filter" aria-label="Source filter">
+              <option value="all">All</option>
+              <option value="lua">Lua checkers</option>
+              <option value="pak">Pak packages</option>
+              <option value="retired">Retired / historical</option>
+            </select>
+          </label>
+          <button id="refresh-sources">Scan Sources</button>
+          <button id="inspect-mod">Inspect</button>
+          <button id="preview-mod">Preview Install</button>
+          <button id="install-mod" class="primary">Install Selected</button>
+          <label class="check-field"><input id="backup-before-install" type="checkbox" checked> Backup</label>
+        </div>
+        <p class="note">Use this row for the normal loop: choose a mod, inspect it, preview the install, then install with backup. Enable, disable, and uninstall live runtime mods below.</p>
       </section>
-
-      <div class="grid two lower">
-        <section class="panel">
-          <div class="panel-head">
-            <h2>Archive Helper</h2>
-            <div class="row-actions">
-              <button id="refresh-release-archive-helper">Shape Archive</button>
-              <button id="copy-release-archive-plan">Copy Plan</button>
-            </div>
-          </div>
-          <dl id="release-archive-helper-summary" class="details"></dl>
-          <div id="release-archive-helper-list" class="list"></div>
-        </section>
-
-        <section class="panel">
-          <h2>Archive Plan</h2>
-          <pre id="release-archive-helper-output" class="text-view short">Shape Archive drafts the shareable zip layout, release-manifest preview, and pak/IoStore provenance checklist. It does not create, delete, or move files.</pre>
-        </section>
-      </div>
-
-      <div class="grid two lower">
-        <section class="panel">
-          <h2>Conflict Check</h2>
-          <dl id="conflict-summary" class="details"></dl>
-          <div id="conflict-list" class="list"></div>
-        </section>
-
-        <section class="panel">
-          <h2>Conflict Details</h2>
-          <pre id="conflict-output" class="text-view short">Check Conflicts compares pak basenames, cooked asset paths, UE4SS folders, load-order spaces, gameplay targets, declared manifest conflicts, intentional compatibility acknowledgements, evidence-backed overlap notes, and built archive layout drift.</pre>
-        </section>
-      </div>
-
-      <div class="grid two lower">
-        <section class="panel">
-          <div class="panel-head">
-            <h2>Decision Index</h2>
-            <button id="refresh-decision-index">Refresh</button>
-          </div>
-          <dl id="decision-index-summary" class="details"></dl>
-          <div id="decision-index-list" class="list"></div>
-        </section>
-
-        <section class="panel">
-          <h2>Retired Knowledge</h2>
-          <pre id="decision-index-output" class="text-view short">The decision index separates active source, lab evidence, generated output, retired routes, and historical notes that need status banners.</pre>
-        </section>
-      </div>
-
-      <div class="grid two lower">
-        <section class="panel">
-          <div class="panel-head">
-            <h2>Cleanup Suggestions</h2>
-            <div class="row-actions">
-              <button id="refresh-retired-cleanup">Review Cleanup</button>
-              <button id="copy-retired-cleanup">Copy Notes</button>
-            </div>
-          </div>
-          <dl id="retired-cleanup-summary" class="details"></dl>
-          <div id="retired-cleanup-list" class="list"></div>
-        </section>
-
-        <section class="panel">
-          <h2>Cleanup Review Notes</h2>
-          <pre id="retired-cleanup-output" class="text-view short">Review Cleanup suggests old UE4SS backup folders, generated snapshots, package caches, and retired routes. It never deletes or moves files.</pre>
-        </section>
-      </div>
-
-      <div class="grid two lower">
-        <section class="panel">
-          <div class="panel-head">
-            <h2>Community Research</h2>
-            <button id="refresh-community-research">Refresh</button>
-          </div>
-          <dl id="community-research-summary" class="details"></dl>
-          <div id="community-research-list" class="list"></div>
-        </section>
-
-        <section class="panel">
-          <h2>Public Claims And Leads</h2>
-          <pre id="community-research-output" class="text-view short">Community research keeps Nexus/CurseForge trust, manual review status, entry behavior, target leads, and fatal-error support triage separate from local proof.</pre>
-        </section>
-      </div>
 
       <div class="grid two lower">
         <section class="panel">
@@ -302,6 +126,207 @@
           <div id="pak-list" class="list"></div>
         </section>
       </div>
+
+      <div class="grid two lower">
+        <section class="panel">
+          <h2>Selected Mod Status</h2>
+          <dl id="package-details" class="details"></dl>
+          <h3>Health Check</h3>
+          <div id="health-list" class="list compact"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Next Test</h2>
+            <div class="row-actions">
+              <button id="refresh-next-test">Refresh</button>
+              <button id="use-next-test-debug" class="primary">Use In Debug</button>
+            </div>
+          </div>
+          <dl id="next-test-summary" class="details"></dl>
+          <div id="next-test-list" class="list compact"></div>
+        </section>
+      </div>
+
+      <div class="grid two lower">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Known Sources</h2>
+            <select id="source-select" aria-label="Known mod source"></select>
+          </div>
+          <div class="row-actions">
+            <button id="use-source">Use Selected Source</button>
+            <button id="use-first-lua">Use First Lua Checker</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Test Route</h2>
+          <pre id="next-test-output" class="text-view short">Inspect a mod, then refresh next-test instructions.</pre>
+        </section>
+      </div>
+
+      <details id="mods-safety-release" class="mods-advanced lower">
+        <summary>Safety & Release</summary>
+        <div class="toolbar secondary-toolbar">
+          <button id="validate-release">Validate Release</button>
+          <button id="check-conflicts">Check Conflicts</button>
+          <button id="plan-release-archive">Plan Archive</button>
+        </div>
+        <div class="grid two lower">
+          <section class="panel">
+            <h2>Release Gate</h2>
+            <dl id="release-gate-summary" class="details"></dl>
+            <div id="release-gate-list" class="list"></div>
+          </section>
+
+          <section class="panel">
+            <h2>Can This Be Shared?</h2>
+            <pre id="release-gate-output" class="text-view short">Validate Release checks channel, README transparency, test evidence, runtime safety, before-test runtime truth, command risk, community source trust, entry behavior, conflicts, release archive shape, local-only sweep, package boundary, manifest files, provenance, hashes, and uninstall rules.</pre>
+          </section>
+        </div>
+
+        <section class="panel lower">
+          <h2>Release Notes Draft</h2>
+          <pre id="release-notes-output" class="text-view short">Validate Release to generate a release notes draft from manifest, package files, provenance, risks, and linked test evidence.</pre>
+        </section>
+
+        <div class="grid two lower">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Archive Helper</h2>
+              <div class="row-actions">
+                <button id="refresh-release-archive-helper">Shape Archive</button>
+                <button id="copy-release-archive-plan">Copy Plan</button>
+              </div>
+            </div>
+            <dl id="release-archive-helper-summary" class="details"></dl>
+            <div id="release-archive-helper-list" class="list"></div>
+          </section>
+
+          <section class="panel">
+            <h2>Archive Plan</h2>
+            <pre id="release-archive-helper-output" class="text-view short">Shape Archive drafts the shareable zip layout, release-manifest preview, and pak/IoStore provenance checklist. It does not create, delete, or move files.</pre>
+          </section>
+        </div>
+
+        <div class="grid two lower">
+          <section class="panel">
+            <h2>Conflict Check</h2>
+            <dl id="conflict-summary" class="details"></dl>
+            <div id="conflict-list" class="list"></div>
+          </section>
+
+          <section class="panel">
+            <h2>Conflict Details</h2>
+            <pre id="conflict-output" class="text-view short">Check Conflicts compares pak basenames, cooked asset paths, UE4SS folders, load-order spaces, gameplay targets, declared manifest conflicts, intentional compatibility acknowledgements, evidence-backed overlap notes, and built archive layout drift.</pre>
+          </section>
+        </div>
+      </details>
+
+      <details id="mods-evidence-manifest" class="mods-advanced lower">
+        <summary>Evidence & Manifest</summary>
+        <div class="toolbar secondary-toolbar">
+          <button id="suggest-manifest-backfill">Suggest Backfills</button>
+          <button id="apply-manifest-backfill">Apply Safe Backfills</button>
+        </div>
+        <div class="grid two lower">
+          <section class="panel">
+            <h2>Install Preview</h2>
+            <div id="install-plan" class="list"></div>
+          </section>
+
+          <section class="panel">
+            <h2>Manifest</h2>
+            <pre id="package-manifest" class="text-view short">Inspect or preview a package to see its manifest.</pre>
+          </section>
+        </div>
+
+        <div class="grid two lower">
+          <section class="panel">
+            <h2>Files</h2>
+            <div id="package-files" class="list compact"></div>
+          </section>
+
+          <section class="panel">
+            <h2>README / Install Notes</h2>
+            <select id="readme-select" aria-label="Readme file"></select>
+            <pre id="readme-text" class="text-view">Inspect a package to read its notes here.</pre>
+          </section>
+        </div>
+
+        <div class="grid two lower">
+          <section class="panel">
+            <h2>Package Backfill Inputs</h2>
+            <p class="note">Use the visible status and install preview above to decide which manifest fields are safe to backfill.</p>
+          </section>
+
+          <section class="panel">
+            <h2>Manifest Backfill</h2>
+            <dl id="manifest-backfill-summary" class="details"></dl>
+            <div id="manifest-backfill-list" class="list"></div>
+          </section>
+        </div>
+
+        <section class="panel lower">
+          <h2>Backfill Draft</h2>
+          <pre id="manifest-backfill-output" class="text-view short">Suggest backfills to see manifest fields the Workbench can safely fill or draft for review.</pre>
+        </section>
+      </details>
+
+      <details id="mods-research-maintenance" class="mods-advanced lower">
+        <summary>Research & Maintenance</summary>
+        <div class="grid two lower">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Decision Index</h2>
+              <button id="refresh-decision-index">Refresh</button>
+            </div>
+            <dl id="decision-index-summary" class="details"></dl>
+            <div id="decision-index-list" class="list"></div>
+          </section>
+
+          <section class="panel">
+            <h2>Retired Knowledge</h2>
+            <pre id="decision-index-output" class="text-view short">The decision index separates active source, lab evidence, generated output, retired routes, and historical notes that need status banners.</pre>
+          </section>
+        </div>
+
+        <div class="grid two lower">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Cleanup Suggestions</h2>
+              <div class="row-actions">
+                <button id="refresh-retired-cleanup">Review Cleanup</button>
+                <button id="copy-retired-cleanup">Copy Notes</button>
+              </div>
+            </div>
+            <dl id="retired-cleanup-summary" class="details"></dl>
+            <div id="retired-cleanup-list" class="list"></div>
+          </section>
+
+          <section class="panel">
+            <h2>Cleanup Review Notes</h2>
+            <pre id="retired-cleanup-output" class="text-view short">Review Cleanup suggests old UE4SS backup folders, generated snapshots, package caches, and retired routes. It never deletes or moves files.</pre>
+          </section>
+        </div>
+
+        <div class="grid two lower">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Community Research</h2>
+              <button id="refresh-community-research">Refresh</button>
+            </div>
+            <dl id="community-research-summary" class="details"></dl>
+            <div id="community-research-list" class="list"></div>
+          </section>
+
+          <section class="panel">
+            <h2>Public Claims And Leads</h2>
+            <pre id="community-research-output" class="text-view short">Community research keeps Nexus/CurseForge trust, manual review status, entry behavior, target leads, and fatal-error support triage separate from local proof.</pre>
+          </section>
+        </div>
+      </details>
     </section>
 
     <section id="assets" class="tab-panel">

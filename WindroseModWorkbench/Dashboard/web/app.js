@@ -72,6 +72,11 @@ function showProblem(message) {
   alert(message);
 }
 
+function openModsDrawer(id) {
+  const drawer = $(id);
+  if (drawer) drawer.open = true;
+}
+
 function setAssetBusy(isBusy, title = "Working", detail = "Please wait...") {
   state.assetBusy = isBusy;
   const el = $("asset-work-status");
@@ -389,6 +394,7 @@ function renderReleaseArchiveHelper(data) {
 }
 
 async function planReleaseArchive() {
+  openModsDrawer("mods-safety-release");
   const path = $("mod-path").value.trim();
   const data = await api("/api/mod/release-archive-helper", { method: "POST", body: JSON.stringify({ path }) });
   renderReleaseArchiveHelper(data);
@@ -756,6 +762,7 @@ async function loadCommunityResearch() {
 }
 
 async function validateReleaseGate() {
+  openModsDrawer("mods-safety-release");
   const path = $("mod-path").value.trim();
   const data = await api("/api/mod/release-gate", { method: "POST", body: JSON.stringify({ path }) });
   renderReleaseGate(data);
@@ -764,6 +771,7 @@ async function validateReleaseGate() {
 }
 
 async function suggestManifestBackfill() {
+  openModsDrawer("mods-evidence-manifest");
   const path = $("mod-path").value.trim();
   const data = await api("/api/mod/manifest-backfill", { method: "POST", body: JSON.stringify({ path }) });
   renderManifestBackfill(data);
@@ -772,6 +780,7 @@ async function suggestManifestBackfill() {
 }
 
 async function applyManifestBackfill() {
+  openModsDrawer("mods-evidence-manifest");
   const path = $("mod-path").value.trim();
   const current = state.manifestBackfill || await suggestManifestBackfill();
   if (!current.canApply) {
@@ -787,6 +796,7 @@ async function applyManifestBackfill() {
 }
 
 async function checkConflicts() {
+  openModsDrawer("mods-safety-release");
   const path = $("mod-path").value.trim();
   const data = await api("/api/mod/conflicts", { method: "POST", body: JSON.stringify({ path }) });
   renderConflictReport(data);
@@ -1595,6 +1605,7 @@ async function inspectMod() {
 }
 
 async function previewMod() {
+  openModsDrawer("mods-evidence-manifest");
   const path = $("mod-path").value.trim();
   const preview = await api("/api/mod/preview", { method: "POST", body: JSON.stringify({ path }) });
   renderPreview(preview);
