@@ -47,6 +47,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - UE4SS Lua mods use `Mods/<ModName>/Scripts/main.lua`.
 - Generated archives live in `dist/`; hand-edited work stays in `source/`.
 - Release notes draft names the mod ID, version, release channel, confidence, files, provenance, evidence, known risks, and uninstall strategy.
+- Workbench Archive Helper plan was reviewed for the recommended top-level folder, `files/pak` or `files/ue4ss` layout, release-manifest preview, and provenance checklist before building the archive.
 - Local-Only Sweep was run against the release boundary and found no dumps, logs, raw cooked assets, raw FModel exports, private evidence, nested generated archives, or unlisted pak/IoStore sidecars.
 
 ## Safety

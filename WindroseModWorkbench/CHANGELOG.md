@@ -10,6 +10,7 @@
 - Kept classic tabs available as the detailed control layer for review, testing, install, release, debug, and Git workflows.
 - Added Debug-page Session History so older Workbench and mirrored mod summaries can be previewed, filtered, and reopened when the local gameplay `session.json` still exists.
 - Added suggestion-only Retired Knowledge cleanup helpers for live UE4SS backup folders, stale runtime list entries, retired installed routes, old generated dist snapshots, package caches, and Workbench backup pileups.
+- Added a non-destructive Archive Helper for release packaging: it drafts the dist archive name, one-folder zip shape, `files/pak` or `files/ue4ss` layout, release-manifest preview, manual packaging outline, and pak/IoStore provenance checklist.
 
 ## 2026-05-21 - selected next-test guidance
 

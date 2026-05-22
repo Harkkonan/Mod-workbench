@@ -98,6 +98,7 @@
         <button id="inspect-mod">Inspect</button>
         <button id="preview-mod">Preview Install</button>
         <button id="validate-release">Validate Release</button>
+        <button id="plan-release-archive">Plan Archive</button>
         <button id="suggest-manifest-backfill">Suggest Backfills</button>
         <button id="apply-manifest-backfill">Apply Safe Backfills</button>
         <button id="check-conflicts">Check Conflicts</button>
@@ -199,6 +200,25 @@
         <h2>Release Notes Draft</h2>
         <pre id="release-notes-output" class="text-view short">Validate Release to generate a release notes draft from manifest, package files, provenance, risks, and linked test evidence.</pre>
       </section>
+
+      <div class="grid two lower">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Archive Helper</h2>
+            <div class="row-actions">
+              <button id="refresh-release-archive-helper">Shape Archive</button>
+              <button id="copy-release-archive-plan">Copy Plan</button>
+            </div>
+          </div>
+          <dl id="release-archive-helper-summary" class="details"></dl>
+          <div id="release-archive-helper-list" class="list"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Archive Plan</h2>
+          <pre id="release-archive-helper-output" class="text-view short">Shape Archive drafts the shareable zip layout, release-manifest preview, and pak/IoStore provenance checklist. It does not create, delete, or move files.</pre>
+        </section>
+      </div>
 
       <div class="grid two lower">
         <section class="panel">

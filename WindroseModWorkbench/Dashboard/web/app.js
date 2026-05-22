@@ -3,6 +3,7 @@ const state = {
   inspected: null,
   preview: null,
   releaseGate: null,
+  releaseArchiveHelper: null,
   conflictReport: null,
   nextTest: null,
   decisionIndex: null,
@@ -315,6 +316,87 @@ function renderReleaseGate(data) {
   ].join("\n").trim();
   if (notes) notes.textContent = data.releaseNotes || "Validate Release to generate a release notes draft.";
   renderWorkshop();
+}
+
+function archiveHelperLevelClass(level) {
+  return level === "error" ? "error" : level === "warning" ? "warning" : level === "ok" ? "ok" : "info";
+}
+
+function renderReleaseArchiveHelper(data) {
+  state.releaseArchiveHelper = data;
+  const summary = $("release-archive-helper-summary");
+  const list = $("release-archive-helper-list");
+  const output = $("release-archive-helper-output");
+  if (!summary || !list || !output) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  if (!data) {
+    output.textContent = "Shape Archive drafts the shareable zip layout, release-manifest preview, and pak/IoStore provenance checklist. It does not create, delete, or move files.";
+    return;
+  }
+  const fields = [
+    ["Readiness", data.ready ? "ready after review" : "review needed"],
+    ["Archive", data.recommendedArchiveName || ""],
+    ["Destination", data.recommendedArchiveDisplayPath || ""],
+    ["Top folder", data.topLevelFolder || ""],
+    ["Files", data.counts?.files ?? 0],
+    ["Pak families", data.counts?.pakFamilies ?? 0],
+    ["Blockers", data.counts?.errors ?? 0],
+    ["Cautions", data.counts?.warnings ?? 0]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    summary.append(dt, dd);
+  }
+  const findings = data.findings || [];
+  if (findings.length) {
+    for (const item of findings.slice(0, 60)) {
+      list.append(row(item.level.toUpperCase(), `${item.category || "archive"} | ${item.message}`, "", `health ${archiveHelperLevelClass(item.level)}`));
+    }
+  } else {
+    list.append(row("Clear", "No archive-shape blockers or cautions were found in this helper pass.", "", "health ok"));
+  }
+  for (const item of (data.fileRecords || []).slice(0, 25)) {
+    const meta = [
+      `${item.sourceDisplayPath} -> ${item.archivePath}`,
+      item.installRole || "",
+      item.confidence || "",
+      item.exists ? "" : "missing"
+    ].filter(Boolean).join(" | ");
+    list.append(row("File", meta, "", `health ${item.exists ? "info" : "error"}`));
+  }
+  const manifestPreview = data.releaseManifestPreview
+    ? JSON.stringify(data.releaseManifestPreview, null, 2)
+    : "No release-manifest preview is available.";
+  output.textContent = [
+    data.planText || "No archive plan text was generated.",
+    "",
+    "Release manifest preview:",
+    manifestPreview
+  ].join("\n").trim();
+}
+
+async function planReleaseArchive() {
+  const path = $("mod-path").value.trim();
+  const data = await api("/api/mod/release-archive-helper", { method: "POST", body: JSON.stringify({ path }) });
+  renderReleaseArchiveHelper(data);
+  toast(data.ready ? "Archive helper is clear." : "Archive helper has review notes.");
+  return data;
+}
+
+async function copyReleaseArchivePlan() {
+  const data = state.releaseArchiveHelper || await planReleaseArchive();
+  const text = [
+    data.planText || "",
+    "",
+    "Release manifest preview:",
+    data.releaseManifestPreview ? JSON.stringify(data.releaseManifestPreview, null, 2) : "none"
+  ].join("\n").trim();
+  await navigator.clipboard.writeText(text);
+  toast("Archive plan copied.");
 }
 
 function renderManifestBackfill(data) {
@@ -1461,6 +1543,7 @@ async function inspectMod() {
   const details = await api("/api/mod/inspect", { method: "POST", body: JSON.stringify({ path }) });
   renderDetails(details);
   renderManifestBackfill(null);
+  renderReleaseArchiveHelper(null);
   await loadNextTest().catch((error) => toast(error.message));
   toast(`Inspected ${details.name}.`);
 }
@@ -3047,6 +3130,9 @@ function wireEvents() {
   $("refresh-retired-cleanup").addEventListener("click", () => loadRetiredCleanup().then((data) => toast(`Cleanup suggestions refreshed: ${data.counts?.total ?? 0}.`)).catch((e) => toast(e.message)));
   $("copy-retired-cleanup").addEventListener("click", () => copyRetiredCleanupNotes().catch((e) => toast(e.message)));
   $("refresh-community-research").addEventListener("click", () => loadCommunityResearch().then((data) => toast(`Community research refreshed: ${data.counts?.warnings ?? 0} warning(s).`)).catch((e) => toast(e.message)));
+  $("plan-release-archive").addEventListener("click", () => planReleaseArchive().catch((e) => toast(e.message)));
+  $("refresh-release-archive-helper").addEventListener("click", () => planReleaseArchive().catch((e) => toast(e.message)));
+  $("copy-release-archive-plan").addEventListener("click", () => copyReleaseArchivePlan().catch((e) => toast(e.message)));
   $("install-mod").addEventListener("click", () => installMod().catch((e) => toast(e.message)));
   $("refresh-runtime").addEventListener("click", () => refreshRuntime().catch((e) => toast(e.message)));
   $("refresh-paks").addEventListener("click", () => refreshPaks().catch((e) => toast(e.message)));

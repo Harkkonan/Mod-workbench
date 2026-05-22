@@ -1855,6 +1855,362 @@ function releaseGateBuildReleaseNotes(details, manifest, verdict, evidence, arch
   return lines.join("\n");
 }
 
+function releaseArchiveSafeToken(value, fallback = "release") {
+  return safeFileStem(String(value || "").trim() || fallback, fallback).replace(/^_+|_+$/g, "") || fallback;
+}
+
+function releaseArchiveVersionToken(value) {
+  const raw = String(value || "0.0.0").trim().replace(/^v/i, "");
+  return releaseArchiveSafeToken(raw || "0.0.0", "0.0.0");
+}
+
+function releaseArchiveNormalizeRelative(value) {
+  return String(value || "").replace(/\\/g, "/").replace(/^\/+/, "");
+}
+
+function releaseArchiveJoin(...parts) {
+  return parts
+    .map((part) => releaseArchiveNormalizeRelative(part).replace(/^\/+|\/+$/g, ""))
+    .filter(Boolean)
+    .join("/");
+}
+
+function releaseArchivePlanRelative(entry, manifest) {
+  const relativePath = releaseArchiveNormalizeRelative(entry?.relativePath || "");
+  const basename = path.basename(relativePath);
+  const ext = path.extname(relativePath).toLowerCase();
+  const role = String(entry?.installRole || entry?.role || "").toLowerCase();
+  const target = releaseArchiveNormalizeRelative(entry?.targetFolder || "");
+  if (/^files\/(pak|ue4ss)\//i.test(relativePath)) return { relativePath, confidence: "already-release-shaped", notes: "Manifest path already uses release archive layout." };
+  if ([".pak", ".ucas", ".utoc"].includes(ext) || role.includes("pak") || /^R5\/Content\/Paks\/~mods$/i.test(target)) {
+    return { relativePath: releaseArchiveJoin("files/pak", basename), confidence: "strong", notes: "Pak/IoStore file belongs in files/pak for release archives." };
+  }
+  const runtimeTarget = target.match(/^ue4ss\/Mods\/([^/]+)(?:\/(.+))?$/i) || target.match(/^R5\/Binaries\/Win64\/ue4ss\/Mods\/([^/]+)(?:\/(.+))?$/i);
+  if (runtimeTarget) {
+    return {
+      relativePath: releaseArchiveJoin("files/ue4ss", runtimeTarget[1], runtimeTarget[2] || "", basename),
+      confidence: "strong",
+      notes: "UE4SS targetFolder maps cleanly into files/ue4ss for release archives."
+    };
+  }
+  const stagedRuntime = relativePath.match(/^(?:stage|source)\/ue4ss\/([^/]+)\/(.+)$/i);
+  if (stagedRuntime) {
+    return {
+      relativePath: releaseArchiveJoin("files/ue4ss", stagedRuntime[1], stagedRuntime[2]),
+      confidence: "inferred",
+      notes: "UE4SS path inferred from source/stage layout; confirm the manifest targetFolder before packaging."
+    };
+  }
+  const plannedType = String(manifest?.plannedGeneratedModType || manifest?.modType || "").toLowerCase();
+  if (/pak|iostore/.test(plannedType) && basename) {
+    return { relativePath: releaseArchiveJoin("files/pak", basename), confidence: "inferred", notes: "Pak/IoStore-like mod type inferred this file should ship under files/pak; review before packaging." };
+  }
+  return { relativePath: releaseArchiveJoin("files/misc", basename || "unknown-file"), confidence: "needs-review", notes: "Workbench could not infer a clean public archive lane for this manifest file." };
+}
+
+function releaseArchivePlanRecords(root, manifest) {
+  const records = [];
+  for (const entry of manifest?.files || []) {
+    const sourceRelativePath = releaseArchiveNormalizeRelative(entry?.relativePath || "");
+    if (!sourceRelativePath) continue;
+    const sourcePath = path.resolve(root, sourceRelativePath);
+    const planned = releaseArchivePlanRelative(entry, manifest);
+    const record = {
+      kind: "manifest-file",
+      sourceRelativePath,
+      sourceDisplayPath: releaseArchiveJoin(relFromProject(root), sourceRelativePath),
+      sourcePath,
+      archiveRelativePath: planned.relativePath,
+      archivePath: planned.relativePath,
+      installRole: entry.installRole || entry.role || "",
+      targetFolder: entry.targetFolder || "",
+      confidence: planned.confidence,
+      notes: planned.notes,
+      exists: false,
+      sizeBytes: null,
+      sha256: "",
+      ext: path.extname(sourceRelativePath).toLowerCase(),
+      entry
+    };
+    try {
+      assertInside(root, sourcePath);
+      if (fs.existsSync(sourcePath) && fs.statSync(sourcePath).isFile()) {
+        const stat = fs.statSync(sourcePath);
+        record.exists = true;
+        record.sizeBytes = stat.size;
+        record.sha256 = sha256File(sourcePath);
+      }
+    } catch (error) {
+      record.error = error.message;
+    }
+    records.push(record);
+  }
+  return records;
+}
+
+function releaseArchiveDocRecords(root, details, topFolder) {
+  const docs = [];
+  const manifestSource = details.manifestPath || path.join(root, "manifest", "mod.json");
+  docs.push({
+    kind: "generated-manifest",
+    title: "Generated release mod.json",
+    sourceRelativePath: details.manifestPath ? relFromProject(details.manifestPath) : "manifest/mod.json",
+    archivePath: releaseArchiveJoin(topFolder, "mod.json"),
+    exists: Boolean(details.manifestPath && fs.existsSync(details.manifestPath)),
+    required: true,
+    notes: "Use the release-manifest preview because it rewrites manifest file paths to files/pak or files/ue4ss.",
+    sourcePath: manifestSource
+  });
+  for (const fileName of ["README.md", "CHANGELOG.md"]) {
+    const filePath = path.join(root, fileName);
+    docs.push({
+      kind: "release-doc",
+      title: fileName,
+      sourceRelativePath: relFromProject(filePath),
+      archivePath: releaseArchiveJoin(topFolder, fileName),
+      exists: fs.existsSync(filePath),
+      required: true,
+      notes: fs.existsSync(filePath) ? "Copy this top-level release document into the archive." : "Create this top-level release document before sharing.",
+      sourcePath: filePath
+    });
+  }
+  return docs;
+}
+
+function releaseArchiveManifestPreview(manifest, fileRecords) {
+  if (!manifest) return null;
+  const preview = JSON.parse(JSON.stringify(manifest));
+  preview.files = fileRecords.map((record) => {
+    const next = { ...(record.entry || {}) };
+    next.relativePath = record.archiveRelativePath;
+    if (record.exists) {
+      next.sizeBytes = record.sizeBytes;
+      next.sha256 = record.sha256;
+    }
+    return next;
+  });
+  return preview;
+}
+
+function releaseArchiveObservedFamilies(fileRecords) {
+  const manifestRecords = fileRecords.map((record) => ({
+    ...record,
+    relativePath: record.archiveRelativePath,
+    basename: path.parse(path.basename(record.archiveRelativePath)).name
+  }));
+  return releaseGatePackageFamilies(manifestRecords);
+}
+
+function releaseArchiveProvenanceChecklist(manifest, families, settings) {
+  const provenance = releaseGateProvenance(manifest);
+  const observedSidecars = [...new Set((families || []).flatMap((family) => family.extensions || []))].sort();
+  const hasIoStore = observedSidecars.includes("ucas") || observedSidecars.includes("utoc");
+  const pakLike = observedSidecars.length > 0 || /pak|iostore/i.test(String(manifest?.modType || manifest?.plannedGeneratedModType || ""));
+  const expectedSourceType = hasIoStore || /iostore/i.test(String(manifest?.modType || manifest?.plannedGeneratedModType || "")) ? "iostore" : (pakLike ? "pak" : "");
+  const expectedTool = expectedSourceType === "iostore" ? "retoc" : expectedSourceType === "pak" ? "repak" : "";
+  const field = (key, label, value, expected, notes, level = "warning") => ({
+    key,
+    label,
+    value: value || "",
+    expected: expected || "",
+    status: value ? "present" : pakLike ? "missing" : "not-needed",
+    level: value || !pakLike ? "info" : level,
+    notes
+  });
+  const sourceType = String(provenance.sourceContainerType || provenance.sourceType || "").trim();
+  const sourceBasename = String(provenance.sourceContainerBasename || provenance.originalBasename || provenance.sourceContainer || "").trim();
+  const tool = String(provenance.packagingTool || provenance.tool || "").trim();
+  const toolVersion = String(provenance.packagingToolVersion || provenance.toolVersion || "").trim();
+  const toolPath = String(provenance.packagingToolPath || provenance.toolPath || "").trim();
+  const engineEvidence = String(provenance.gameEngineEvidence || provenance.engineEvidence || provenance.windroseBuildEvidence || "").trim();
+  const declaredSidecars = releaseGateSidecarList(provenance.outputSidecars || provenance.sidecars || provenance.outputSidecarExtensions);
+  const checklist = [
+    field("sourceContainerType", "Source container type", sourceType, expectedSourceType, "Record whether the original cooked source came from a plain pak or IoStore sidecar set."),
+    field("sourceContainerBasename", "Original basename", sourceBasename, families?.[0]?.basename || "", "Record the original source container basename before repacking."),
+    field("packagingTool", "Packaging tool", tool, expectedTool, "Plain pak routes should use repak; IoStore routes should use retoc unless a package-load test proves otherwise."),
+    field("packagingToolVersion", "Tool version", toolVersion, "", "Record the exact repak/retoc version or build used."),
+    field("packagingToolPath", "Tool path", toolPath, settings.UnrealPakPath || settings.IoStoreUtilitiesModulePath || "", "Record the exact executable path used for the generated package."),
+    field("gameEngineEvidence", "Windrose engine/build evidence", engineEvidence || manifest?.gameVersionTested || "", "Windrose has local UE5.6.1 evidence; do not assume UE4.27 without a newer proof."),
+    field("outputSidecars", "Output sidecars", declaredSidecars.join(", "), observedSidecars.join(", "), "List the sidecars that the archive ships, such as pak or pak, ucas, utoc.")
+  ];
+  for (const item of checklist) {
+    if (item.key === "sourceContainerType" && sourceType && expectedSourceType && sourceType.toLowerCase() !== expectedSourceType) {
+      item.status = "review";
+      item.level = "warning";
+      item.notes = `Observed archive shape suggests ${expectedSourceType}, but manifest says ${sourceType}.`;
+    }
+    if (item.key === "packagingTool" && tool && expectedTool && tool.toLowerCase() !== expectedTool) {
+      item.status = "review";
+      item.level = "warning";
+      item.notes = `Expected ${expectedTool} for this source shape unless package-load evidence proves ${tool}.`;
+    }
+    if (item.key === "outputSidecars" && observedSidecars.length && declaredSidecars.length) {
+      const missing = observedSidecars.filter((sidecar) => !declaredSidecars.includes(sidecar));
+      if (missing.length) {
+        item.status = "review";
+        item.level = "warning";
+        item.notes = `Manifest omits observed sidecar(s): ${missing.join(", ")}.`;
+      }
+    }
+  }
+  return checklist;
+}
+
+function releaseArchiveHelperText(report) {
+  const lines = [
+    `Release Archive Helper: ${report.name} ${report.version}`,
+    `Recommended archive: ${report.recommendedArchiveDisplayPath}`,
+    `Top-level folder: ${report.topLevelFolder}`,
+    `Readiness: ${report.ready ? "ready to build after human review" : "review needed"} (${report.counts.errors} blocker(s), ${report.counts.warnings} caution(s))`,
+    "",
+    "Archive shape:",
+    ...report.docRecords.map((item) => `  - ${item.archivePath} <= ${item.sourceRelativePath}${item.exists ? "" : " [missing]"}`),
+    ...report.fileRecords.slice(0, 80).map((item) => `  - ${releaseArchiveJoin(report.topLevelFolder, item.archiveRelativePath)} <= ${item.sourceDisplayPath}${item.exists ? "" : " [missing]"}${item.confidence === "needs-review" ? " [review path]" : ""}`),
+    report.fileRecords.length > 80 ? `  - ${report.fileRecords.length - 80} more file(s) omitted` : "",
+    "",
+    "Provenance:",
+    ...report.provenanceChecklist.map((item) => `  - ${item.label}: ${item.value || "missing"}${item.expected ? ` | expected ${item.expected}` : ""} | ${item.notes}`),
+    "",
+    "Manual packaging outline:",
+    ...report.manualSteps
+  ];
+  return lines.filter((line) => line !== "").join("\n");
+}
+
+function releaseArchiveHelperReport(inputPath, settings) {
+  const subject = inspectReleaseSubject(inputPath);
+  const details = subject.details;
+  const root = details.root;
+  const manifest = details.manifestSource === "package" ? details.manifest : null;
+  const modId = releaseArchiveSafeToken(manifest?.id || details.name || path.basename(root), "WindroseMod");
+  const versionToken = releaseArchiveVersionToken(manifest?.version || details.version || "0.0.0");
+  const archiveName = subject.archivePath ? path.basename(subject.archivePath) : `${modId}_v${versionToken}.zip`;
+  const topLevelFolder = modId;
+  const workspaceRoot = workspaceModRootForPath(root);
+  const distPath = subject.archivePath || (workspaceRoot ? path.join(workspaceRoot, "dist", archiveName) : path.join(root, "dist", archiveName));
+  const workFolder = subject.archivePath
+    ? path.join(path.dirname(subject.archivePath), "_releasework", topLevelFolder)
+    : workspaceRoot ? path.join(workspaceRoot, "dist", "_releasework", topLevelFolder) : path.join(root, "dist", "_releasework", topLevelFolder);
+  const docRecords = releaseArchiveDocRecords(root, details, topLevelFolder);
+  const fileRecords = releaseArchivePlanRecords(root, manifest || {});
+  const releaseManifestPreview = releaseArchiveManifestPreview(manifest, fileRecords);
+  const families = releaseArchiveObservedFamilies(fileRecords);
+  const provenanceChecklist = releaseArchiveProvenanceChecklist(manifest || {}, families, settings);
+  const archiveSummary = manifest ? releaseGateArchiveSummary(subject, details, manifest) : { findings: [] };
+  const localOnlySweep = subject.archivePath && manifest
+    ? localOnlySweepReport({ mode: "release", path: root, maxDepth: 8 })
+    : { ok: true, counts: { errors: 0, warnings: 0, info: 0 }, items: [] };
+  const findings = [];
+  const add = (level, category, message, extra = {}) => findings.push({ level, category, message, ...extra });
+  if (!manifest) add("error", "manifest", "No canonical mod.json was found. Create or inspect a manifest-backed mod before shaping a release archive.");
+  if (manifest?.releaseChannel === "lab" || manifest?.packageReady === false || manifest?.isInstallable === false) {
+    add("warning", "release-state", "Manifest is lab, not package-ready, or not installable. Use this as a planning outline, not a public archive build.");
+  }
+  for (const doc of docRecords) {
+    if (!doc.exists) add(doc.required ? "error" : "warning", "docs", `${path.basename(doc.archivePath)} is missing for the recommended archive shape.`, { path: doc.sourceRelativePath });
+  }
+  const missingFiles = fileRecords.filter((item) => !item.exists);
+  for (const item of missingFiles.slice(0, 20)) add("error", "files", `Manifest file is missing: ${item.sourceRelativePath}`, { path: item.sourceRelativePath });
+  if (missingFiles.length > 20) add("error", "files", `${missingFiles.length - 20} more manifest file(s) are missing.`);
+  const reviewMappings = fileRecords.filter((item) => item.confidence === "needs-review" || item.confidence === "inferred");
+  for (const item of reviewMappings.slice(0, 20)) add(item.confidence === "needs-review" ? "warning" : "info", "layout", `${item.sourceRelativePath} maps to ${item.archiveRelativePath}: ${item.notes}`, { path: item.sourceRelativePath });
+  const archivePaths = new Map();
+  for (const item of fileRecords) {
+    const key = item.archiveRelativePath.toLowerCase();
+    if (!archivePaths.has(key)) archivePaths.set(key, []);
+    archivePaths.get(key).push(item.sourceRelativePath);
+  }
+  for (const [archivePath, sources] of archivePaths.entries()) {
+    if (sources.length > 1) add("error", "layout", `Multiple manifest files map to ${archivePath}: ${sources.join(", ")}`);
+  }
+  const plannedManifestFileSet = new Set(fileRecords.map((item) => item.archiveRelativePath.toLowerCase()));
+  for (const item of fileRecords) {
+    const reason = releaseGateLocalOnlyReason(item.archiveRelativePath, plannedManifestFileSet);
+    if (reason) add("error", "package-boundary", `${item.archiveRelativePath} should not be in the planned archive: ${reason}.`, { path: item.archiveRelativePath });
+  }
+  for (const family of families) {
+    const exts = new Set(family.extensions || []);
+    const hasIoStore = exts.has("ucas") || exts.has("utoc");
+    if (hasIoStore && !(exts.has("pak") && exts.has("ucas") && exts.has("utoc"))) {
+      add("error", "sidecars", `IoStore family ${family.basename} is incomplete; archive needs .pak, .ucas, and .utoc together.`);
+    }
+  }
+  for (const item of provenanceChecklist) {
+    if (item.level === "warning") add("warning", "provenance", `${item.label}: ${item.status}. ${item.notes}`);
+  }
+  if (subject.archivePath) {
+    for (const item of (localOnlySweep.items || []).filter((entry) => entry.level !== "info").slice(0, 20)) {
+      add(item.level, "local-only", `${item.path}: ${item.reason}`, { path: item.path });
+    }
+  }
+  const manualSteps = [
+    "Review this plan before running any command; it does not build the archive automatically.",
+    `Create staging folder: ${relFromProject(workFolder)}`,
+    `Write the release-manifest preview to: ${releaseArchiveJoin(relFromProject(workFolder), "mod.json")}`,
+    `Copy README.md and CHANGELOG.md into: ${relFromProject(workFolder)}`,
+    "Copy manifest files into the files/pak or files/ue4ss paths shown above.",
+    `Create archive after review: ${relFromProject(distPath)}`,
+    "Then select that .zip in the Workbench and run Validate Release against the built archive."
+  ];
+  const counts = {
+    errors: findings.filter((item) => item.level === "error").length,
+    warnings: findings.filter((item) => item.level === "warning").length,
+    info: findings.filter((item) => item.level === "info").length,
+    files: fileRecords.length,
+    docs: docRecords.length,
+    pakFamilies: families.length
+  };
+  const report = {
+    ok: true,
+    ready: counts.errors === 0 && counts.warnings === 0,
+    checkedUtc: new Date().toISOString(),
+    name: manifest?.displayName || details.name,
+    id: manifest?.id || "",
+    version: manifest?.version || details.version || "",
+    root,
+    relativeRoot: relFromProject(root),
+    selectedArchivePath: subject.archivePath || "",
+    recommendedArchiveName: archiveName,
+    recommendedArchivePath: distPath,
+    recommendedArchiveDisplayPath: relFromProject(distPath),
+    workFolder,
+    workFolderDisplayPath: relFromProject(workFolder),
+    topLevelFolder,
+    docRecords,
+    fileRecords: fileRecords.map((item) => ({
+      kind: item.kind,
+      sourceRelativePath: item.sourceRelativePath,
+      sourceDisplayPath: item.sourceDisplayPath,
+      archiveRelativePath: item.archiveRelativePath,
+      archivePath: releaseArchiveJoin(topLevelFolder, item.archiveRelativePath),
+      installRole: item.installRole,
+      targetFolder: item.targetFolder,
+      confidence: item.confidence,
+      notes: item.notes,
+      exists: item.exists,
+      sizeBytes: item.sizeBytes,
+      sha256: item.sha256,
+      ext: item.ext,
+      error: item.error || ""
+    })),
+    pakFamilies: families.map((family) => ({ basename: family.basename, extensions: family.extensions })),
+    provenance: releaseGateProvenance(manifest || {}),
+    provenanceChecklist,
+    releaseManifestPreview,
+    releaseArchiveFindings: archiveSummary.findings || [],
+    localOnlySweep: {
+      ok: localOnlySweep.ok,
+      counts: localOnlySweep.counts,
+      blockingItems: (localOnlySweep.items || []).filter((item) => item.level !== "info").slice(0, 40)
+    },
+    findings,
+    manualSteps,
+    counts
+  };
+  report.planText = releaseArchiveHelperText(report);
+  return report;
+}
+
 function releaseGateLocalOnlyReason(relativePath, manifestFileSet) {
   const relative = String(relativePath || "").replace(/\\/g, "/");
   const lower = relative.toLowerCase();
@@ -10714,6 +11070,10 @@ async function handleApi(req, res, pathname, url = null) {
   if (req.method === "POST" && pathname === "/api/mod/release-gate") {
     const body = await readBody(req);
     return json(res, 200, releaseGateReport(body.path || settings.SelectedRuntimeModPath, settings));
+  }
+  if (req.method === "POST" && pathname === "/api/mod/release-archive-helper") {
+    const body = await readBody(req);
+    return json(res, 200, releaseArchiveHelperReport(body.path || settings.SelectedRuntimeModPath, settings));
   }
   if (req.method === "POST" && pathname === "/api/mod/next-test") {
     const body = await readBody(req);
