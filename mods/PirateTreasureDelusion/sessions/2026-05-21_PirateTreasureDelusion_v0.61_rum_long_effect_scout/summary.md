@@ -56,10 +56,40 @@ Stop conditions:
   or item data mutation.
 
 Result:
-Prepared for runtime testing.
+Runtime-confirmed on 2026-05-22.
+
+The early `ptd ping` / `ptd cockpit` markers happened before the player switched
+characters to get Rum Bottle. That did not invalidate the pass: the named test
+started afterward with `ptd session ptd_v061_rum_long reset`, which cleared
+volatile trigger evidence before the meaningful scout commands.
+
+Observed evidence:
+- PTD loaded `v0.61-rum-long-effect-scout`.
+- `ptd drunk` completed without crash and scanned `1149` TextBlocks over about
+  `4.8` seconds.
+- The long-effect tooltip path exposed Rum Bottle text under
+  `WBP_LongEffectsPanel_C`, `WBP_LongEffectEntity_C`, and
+  `WBP_Tooltip_Item_C`.
+- The scout recorded `drunk_reports=2`, `rows=5`, `candidate=observed`,
+  `rum_long_effect=observed`, and `last_seen=13:21:46`.
+- The visible evidence included `Rum Bottle|Rum Bottle|Rum Bottle` and the
+  Rum Bottle flavor line `Such a Day, rum all out... - Edward Teach`.
+- The Character Info status-row candidate stayed missing:
+  `drunk-status-candidate source=status-effect-ui observed=false rows=5`.
+- The player marked `rum_long_effect_seen`.
+
+Gate and safety evidence:
+- The Conquistador trigger stayed reset/missing.
+- `paint_gate required=true state=blocked allowed=false
+  reason=trigger-not-observed` stayed true for the pass.
+- `display_paints=0`, `icon_paints=0`, `tooltip_matches=0`, and
+  `treasure_hunt=idle`.
+- No PTD Lua error, crash marker, inventory write, save write, item movement, or
+  count change was found in the focused log review.
 
 Interpretation:
-This is still not the final drinking trigger. It separates one more visible
-fiber of evidence: Rum Bottle appears in a long-effect tooltip surface. A later
-slice can decide whether that signal is stable enough to become a real
-trigger, and only then whether it should allow money to talk after drinking.
+This is a pass for v0.61 as a scout. Rum Bottle long-effect tooltip evidence is
+locally confirmed, but it is not the final drinking trigger. The broad
+`ptd drunk` scan is still manual/lab-only because it walked `1149` TextBlocks
+and took about `4.8` seconds. The next slice should narrow the long-effect
+surface before connecting Rum Bottle evidence to any paint gate.

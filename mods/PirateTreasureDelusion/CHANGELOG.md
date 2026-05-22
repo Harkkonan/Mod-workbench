@@ -14,6 +14,16 @@
   stop-after-first-paint behavior, v0.58 connected lore state support, disabled
   direct helmet scout, disabled icon-count badge painter, and no-inventory-write
   posture.
+- Runtime-confirmed the scout on 2026-05-22: after a post-character-switch
+  `ptd session ptd_v061_rum_long reset`, `ptd drunk` found Rum Bottle
+  long-effect tooltip evidence and ended with `drunk_reports=2`, `rows=5`,
+  `rum_long_effect=observed`, and `last_seen=13:21:46`.
+- Confirmed the scout did not refresh the Conquistador gate or allow paint:
+  `paint_gate` stayed blocked with `reason=trigger-not-observed`,
+  `display_paints=0`, `icon_paints=0`, and no inventory/save mutation evidence.
+- Recorded the performance caveat: this is still a manual lab scout because the
+  pass scanned `1149` TextBlocks over about `4.8` seconds; narrow the
+  long-effect path before using Rum Bottle evidence as a gameplay trigger.
 
 ## v0.60-drunk-status-scout - 2026-05-21
 
