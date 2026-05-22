@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- No changes yet.
+
+## v002-merged-magnet-cockpit-lab - 2026-05-22
+
+- Merged the Magnetic Loot Radius runtime cockpit into Follow the Ball under `ball magnet-*` commands.
+- Added explicit Workbench-friendly magnet commands for status/report/test ladder/apply/mark flows while keeping magnet writes and reports off at startup.
+- Kept Follow the Ball hotkeys focused on visual-target pulling; the merged magnet lane has no hotkeys so desktop confirmation and session labels stay clear.
+- Updated source and staged UE4SS files so `WR_FollowTheBall` now carries the `MagnetRadius` report/apply ladder, class-default scan, guarded ability hook retries, and handoff markers.
 - Recorded Brian's 2026-05-22 autotarget idea as a proposed future investigation lane: help choose fun safe visual targets after the manual explicit-target proof, without arming movement automatically or touching inventory/save state.
 
 ## v001-goathorn-visual-target-lab - 2026-05-17

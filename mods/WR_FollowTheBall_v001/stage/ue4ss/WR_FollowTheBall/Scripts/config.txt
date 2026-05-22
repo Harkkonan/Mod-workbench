@@ -67,12 +67,50 @@ INCLUDE_PATTERNS=goathorn,goat_horn,goat horn,sm_loot_t02_goathorn_01,da_did_res
 EXCLUDE_PATTERNS=widget,ui,text,tooltip,inventory,slot,player,character,pawn,ship,boat,npc,ai,mob,animal,camera,controller,state,component,spawner,quest,scenario,manager,audio,sound,water,wind
 CLASS_HUNT_PATTERNS=goathorn,goat_horn,goat horn,lootpickup,pickupresource,drop,dropped,pickup,pickupable,loot,item,bag,crate,resource,material,coin,piastre,guinea,collect,collectible
 
+# Merged pickup-radius cockpit from WR_MagneticLootRadius.
+# These settings test the native auto-pickup MagnetRadius path from the same
+# Follow the Ball runtime folder. Workbench commands are preferred over hotkeys:
+#   ball magnet-report
+#   ball magnet-tests
+#   ball magnet-apply
+#   ball magnet-next
+#   ball magnet-mark label
+MAGNET_ENABLED=true
+MAGNET_APPLY_ON_STARTUP=false
+MAGNET_STARTUP_REPORT_IN_SAFE_MODE=false
+MAGNET_REAPPLY_AFTER_EXPLICIT_APPLY=true
+MAGNET_APPLY_DELAY_MS=2500,8000,16000,30000
+MAGNET_TEST_RADII=400,600,800,1200,1600,2000
+MAGNET_TEST_APPLY_ON_STEP=true
+MAGNET_TEST_REPORT_AFTER_STEP=false
+MAGNET_PATCH_RADIUS=true
+MAGNET_RADIUS=800
+MAGNET_PATCH_INTERACTION_DISTANCE=false
+MAGNET_INTERACTION_DISTANCE=800
+MAGNET_ABILITY_CLASSES=GA_Loot_AutoPickup_C,R5Ability_Loot_AutoPickup
+MAGNET_ABILITY_OBJECT_NAME_FILTER=GA_Loot_AutoPickup,AutoPickup,R5Ability_Loot_AutoPickup
+MAGNET_INCLUDE_CLASS_DEFAULT_OBJECTS=true
+MAGNET_MAX_CLASS_SCAN_OBJECTS=6000
+MAGNET_ENABLE_STATIC_ABILITY_LOOKUP=false
+MAGNET_ABILITY_STATIC_OBJECT_PATHS=/Game/Gameplay/Character/Player/GameplayAbilities/Loot/GA_Loot_AutoPickup.Default__GA_Loot_AutoPickup_C,/Game/Gameplay/Character/Player/GameplayAbilities/Loot/GA_Loot_AutoPickup.GA_Loot_AutoPickup_C
+MAGNET_INTERACTION_CLASSES=R5InteractionTargetParams,R5InteractionTargetDataAsset,DataAsset
+MAGNET_INTERACTION_OBJECT_NAME_FILTER=DA_InteractionTarget_PickupResource,DA_InteractionTarget_WaterPickupResource
+MAGNET_REGISTER_ABILITY_HOOKS=true
+MAGNET_REPORT_ON_ABILITY_HOOK=false
+MAGNET_ABILITY_HOOKS=/Script/R5.R5Ability_Loot_AutoPickup:ActivateWhenInitialized,/Script/R5.R5Ability_Loot_AutoPickup:ActivateAbility
+MAGNET_ABILITY_HOOK_RETRY_DELAY_MS=10000,30000,60000
+MAGNET_SAMPLE_LIMIT=16
+
 # Console and Workbench dashboard bridge.
 # Commands:
 #   ball cockpit
 #   ball target
 #   ball targets
 #   ball report
+#   ball magnet-report
+#   ball magnet-tests
+#   ball magnet-apply
+#   ball magnet-next
 #   ball arm
 #   ball disarm
 #   ball hunt

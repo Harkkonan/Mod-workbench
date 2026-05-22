@@ -1,5 +1,11 @@
 # WR_MagneticLootRadius Research Notes
 
+## Current Status Banner
+
+This is historical evidence, not current install guidance. As of 2026-05-22, the active pickup-radius route is the merged `WR_FollowTheBall_v001` v002 cockpit under `ball magnet-*` commands.
+
+Do not treat the standalone `magloot` install/runtime instructions below as the current Workbench route unless a newer manifest, session summary, and Release Gate pass reopen this old folder.
+
 Relevant workbench notes:
 
 - `_analysis/windrose-loot-movement-pickup-radius-research-2026-05-17.md`

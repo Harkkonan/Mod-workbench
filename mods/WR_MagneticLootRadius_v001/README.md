@@ -1,5 +1,11 @@
 # WR_MagneticLootRadius_v001
 
+## Current Status Banner
+
+This is historical evidence, not current install guidance. As of 2026-05-22, the active pickup-radius route is merged into `WR_FollowTheBall_v001` as the `ball magnet-*` cockpit.
+
+Do not install this standalone UE4SS folder alongside the merged Follow the Ball build unless a later lab plan explicitly asks for an old-profile comparison.
+
 First-party UE4SS runtime mod for Windrose pickup-radius testing.
 
 The mod writes `MagnetRadius` on `GA_Loot_AutoPickup` / `R5Ability_Loot_AutoPickup`, using the

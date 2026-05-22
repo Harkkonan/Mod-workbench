@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3 - 2026-05-22
+
+- Marked the standalone Magnetic Loot Radius folder as historical evidence after merging its cockpit into `WR_FollowTheBall_v001` under `ball magnet-*` commands.
+- Kept the old staged source intact for comparison, but the active Workbench test route is now the merged Follow the Ball v002 build.
+
 ## 0.1.2 - 2026-05-17
 
 - Added the `v003-test-cockpit` in-session radius ladder.

@@ -3,16 +3,16 @@
   "id": "WR_MagneticLootRadius_v001",
   "displayName": "Magnetic Loot Radius",
   "author": "Brian",
-  "version": "0.1.2",
-  "workbenchBuild": "v003-test-cockpit",
+  "version": "0.1.3",
+  "workbenchBuild": "v003-test-cockpit-historical-merged-into-follow-the-ball",
   "modType": "ue4ss-lua",
-  "summary": "Runtime pickup-radius mod that writes MagnetRadius on GA_Loot_AutoPickup / R5Ability_Loot_AutoPickup, with class default object checks, safe first-boot controls, delayed hook retries, and an in-session test ladder for repeated radius trials.",
+  "summary": "Historical standalone UE4SS pickup-radius validation tool. Its active MagnetRadius test cockpit has been merged into WR_FollowTheBall_v001 v002 under ball magnet-* commands.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-17",
   "releaseChannel": "lab",
   "confidence": "candidate",
   "createdUtc": "2026-05-17T00:00:00Z",
-  "updatedUtc": "2026-05-17T00:00:00Z",
+  "updatedUtc": "2026-05-22T00:00:00Z",
   "installTargets": [
     "listen-host",
     "ue4ss-runtime"
@@ -37,7 +37,9 @@
     "classDefaultObjectScan": "enabled for Default__GA_Loot_AutoPickup_C",
     "testRadii": "400,600,800,1200,1600,2000",
     "testCommands": "magloot tests, next, prev, profile, test, session, mark",
-    "hookRetries": "10000,30000,60000 ms"
+    "hookRetries": "10000,30000,60000 ms",
+    "currentStatus": "historical evidence only within the lab channel; current pickup-radius route is WR_FollowTheBall_v001 v002 ball magnet-*",
+    "installGuidance": "do not install standalone alongside merged Follow the Ball unless a later lab plan explicitly reopens old-profile comparison"
   },
   "runtimeMarkers": {
     "version": "v003-test-cockpit",
@@ -134,6 +136,11 @@
       "id": "other-runtime-mods-changing-R5Ability_Loot_AutoPickup",
       "severity": "warning",
       "reason": "Multiple runtime mods writing MagnetRadius or pickup ability defaults may fight each other."
+    },
+    {
+      "id": "WR_FollowTheBall_v001-v002-merged-magnet-cockpit",
+      "severity": "blocker",
+      "reason": "The current Follow the Ball route now owns the MagnetRadius cockpit; running both folders would make pickup-radius evidence ambiguous."
     }
   ],
   "testSessions": [
@@ -151,11 +158,13 @@
     "StaticFindObject ability lookup is available in config but disabled by default because another runtime experiment crashed after static lookup.",
     "CustomInteractDistance is not the same system as auto-pickup magnet radius and remains disabled by default.",
     "Dedicated-server and client-only multiplayer behavior has not been validated.",
-    "Windrose is Early Access; class names and reflected property names may change after updates."
+    "Windrose is Early Access; class names and reflected property names may change after updates.",
+    "This standalone route is superseded by WR_FollowTheBall_v001 v002 and should not be treated as current install guidance.",
+    "Running standalone magloot and merged ball magnet-* in the same test would make MagnetRadius evidence ambiguous."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",
-    "notes": "Remove WR_MagneticLootRadius from the UE4SS Mods folder and disable WR_MagneticLootRadius : 1 in mods.txt."
+    "notes": "Prefer the merged WR_FollowTheBall v002 route. If this historical folder was installed, remove WR_MagneticLootRadius from the UE4SS Mods folder and disable WR_MagneticLootRadius : 1 in mods.txt."
   },
   "links": {
     "source": "",

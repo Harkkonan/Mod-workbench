@@ -26,6 +26,12 @@ ball cockpit
 ball target
 ball targets  (preview only; it does not choose the target)
 ball report
+ball magnet-status
+ball magnet-report
+ball magnet-tests
+ball magnet-apply
+ball magnet-next
+ball magnet-mark label
 ball arm
 ball disarm
 ball hunt
@@ -36,11 +42,18 @@ Dashboard bridge:
 Command file: Scripts/dashboard-command.txt
 Ack file: Scripts/dashboard-command-ack.txt
 Mobile-safe commands: ball help, ping, cockpit, goals, route, status, config,
-safe, target, targets, report, handoff, session, mark.
-Desktop-only mutating/risky commands: ball arm, disarm, pull, hunt, mode.
+safe, target, targets, report, magnet-status, magnet-report, magnet-tests,
+magnet-mark, handoff, session, mark.
+Desktop-only mutating/risky commands: ball arm, disarm, pull, hunt, mode,
+magnet-apply, magnet-next, magnet-prev, magnet-test, magnet-profile,
+magnet-set, magnet-radius, magnet-disable, magnet-enable, magnet-interaction.
 
 This is a lab candidate aimed at player-dropped goat horn loot. It only moves
 candidate runtime actors after a target has been chosen and the mod is armed.
+The merged magnet cockpit tests GA_Loot_AutoPickup / R5Ability_Loot_AutoPickup
+MagnetRadius from the same runtime folder, but it writes only after explicit
+desktop-confirmed ball magnet commands. The old standalone Magnetic Loot Radius
+folder is historical evidence after this merge.
 SAFE_MODE=true enforces the conservative project-rule defaults: explicit target
 required, broad actor fallbacks off, and capped scans. All evidence is logged
 under [WR_FollowTheBall].

@@ -304,22 +304,22 @@ Every Ship Is A Whale
 
 ### Magnetic Loot Radius
 
-Current state: `lab`, `candidate`, v003 installed locally pending restart/test.
+Current state: `historical`, `superseded`; merged into Follow the Ball v002 on 2026-05-22.
 
-Remaining branches: 5.
+Remaining branches: 3.
 
 ```text
 Magnetic Loot Radius
-|-- [NEXT] Restart Windrose and prove v003 loaded
-|-- [NEXT] Run magloot report after world load
-|   `-- prove MagnetRadius is readable
-|-- [GATE] In-session radius ladder
-|   |-- magloot tests
-|   |-- magloot session <label>
-|   |-- magloot next for 400, 800, and larger values
-|   `-- magloot mark <radius-result> after visible attempts
-|-- [GATE] Pass criteria
-|   |-- pass-summary has magnet_readable > 0
+|-- [DONE] Runtime cockpit moved into WR_FollowTheBall_v001
+|-- [RETIRED] Standalone magloot install route
+|   `-- do not run alongside merged Follow the Ball tests
+|-- [CARRIED] MagnetRadius proof now uses ball magnet-* commands
+|   |-- ball magnet-report after world load
+|   |-- ball magnet-tests
+|   |-- desktop-confirm one apply/next/test step
+|   `-- ball magnet-mark <radius-result> after visible attempts
+|-- [GATE] Pass criteria in Follow the Ball v002
+|   |-- magnet-pass-summary has magnet_readable > 0
 |   |-- magnet_changed > 0 or magnet_already > 0
 |   |-- visible pickup distance observation recorded
 |   `-- CustomInteractDistance remains separate
@@ -329,12 +329,20 @@ Magnetic Loot Radius
 
 ### Follow The Ball
 
-Current state: `lab`, `candidate`, dropped item actor class unresolved.
+Current state: `lab`, `candidate`, v002 merged magnet cockpit prepared; dropped item actor class and MagnetRadius runtime effect unresolved.
 
-Remaining branches: 6.
+Remaining branches: 9.
 
 ```text
 Follow The Ball
+|-- [NEXT] Restart Windrose and prove v002 loaded
+|-- [NEXT] Run ball magnet-report after world load
+|   `-- prove MagnetRadius is readable without startup writes
+|-- [GATE] In-session radius ladder
+|   |-- ball magnet-tests
+|   |-- ball magnet-session <label>
+|   |-- ball magnet-apply or ball magnet-next for one controlled step
+|   `-- ball magnet-mark <radius-result> after visible attempts
 |-- [NEXT] Pick one visual target test scene
 |   `-- Galen or boar is safer than unresolved JohnDoe
 |-- [NEXT] Run ball targets and choose target with F8 or ball target

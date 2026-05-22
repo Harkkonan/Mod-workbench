@@ -6,11 +6,11 @@ Scope: research-only pass on how loot flies toward the player, what appears to d
 
 ## Current Status Banner
 
-This is research evidence, not public package guidance. The current route is the guarded `WR_MagneticLootRadius_v001` lab runtime test; broad actor scans, `StaticFindObject`, recursive dumps, and generated package claims stay retired unless a future lab plan explicitly reopens them.
+This is research evidence, not public package guidance. As of 2026-05-22, the current route is the guarded `WR_FollowTheBall_v001` v002 merged lab runtime test under `ball magnet-*`; the old standalone `WR_MagneticLootRadius_v001` route is historical evidence. Broad actor scans, `StaticFindObject`, recursive dumps, and generated package claims stay retired unless a future lab plan explicitly reopens them.
 
 Addendum: a later third-party mod review found `LootPickupRange_2x_P` overriding `GA_Loot_AutoPickup` / `R5Ability_Loot_AutoPickup` and exposing a hidden native `MagnetRadius` value of `800.0` for the 2x package. See `_analysis/windrose-third-party-radius-harvest-mods-review-2026-05-17.md`.
 
-2026-05-17 Workbench process update: this research now feeds `WR_MagneticLootRadius_v001`, a UE4SS runtime validation tool. Keep the first live test narrow: report the pickup ability/class-default target, then apply one controlled radius ladder. Do not re-enable `StaticFindObject`, broad nearby actor field scans, or recursive payload dumps unless a future lab plan explicitly accepts the risk.
+2026-05-22 Workbench process update: this research now feeds the merged Follow the Ball v002 cockpit. Keep the first live test narrow: run `ball magnet-report` after world load, prove the pickup ability/class-default target, then apply one controlled radius ladder step with a visible pickup-distance marker. Do not re-enable `StaticFindObject`, broad nearby actor field scans, or recursive payload dumps unless a future lab plan explicitly accepts the risk.
 
 ## Rules Applied
 
@@ -143,7 +143,7 @@ Addendum: a later third-party mod review found `LootPickupRange_2x_P` overriding
 - Direct hook and report markers are the safest runtime evidence path for this target.
 - `R5PickupVisualComponent:MulticastSpawnVisualItems` is useful as pickup visual timing evidence, but it does not prove inventory yield or pickup radius by itself.
 - The auto-pickup target is `MagnetRadius` on `GA_Loot_AutoPickup` / `R5Ability_Loot_AutoPickup`; `CustomInteractDistance=400` remains prompt/manual interaction reach unless a separate test proves otherwise.
-- Runtime validation should record `pass-summary`, readable/changed/already counts, class-default matches, and visible distance observations separated with `magloot mark`.
+- Runtime validation should record `magnet-pass-summary`, readable/changed/already counts, class-default matches, and visible distance observations separated with `ball magnet-mark`.
 - Keep raw UE4SS logs and crash dumps local-only; promote only distilled markers, counts, target paths, and conclusions.
 
 ## Modding Implications
@@ -152,4 +152,4 @@ Addendum: a later third-party mod review found `LootPickupRange_2x_P` overriding
 - A fly-to-player visual mod should start with `R5PickupVisualComponent` and `GameplayCue.Ability.PickupLoot`, then confirm with runtime evidence.
 - A dropped-item movement mod should start with `BP_R5Character_C:DropItemsComponent` and `ItemSpawnPoint`, then identify the spawned actor class from runtime.
 - A harvested-resource pop-out mod has the clearest data target: `R5SpawnLootSetup_Circle` and `R5SpawnLootSetup_Volume` instances referenced from pickup/resource params.
-- Existing `WR_FollowTheBall_v001` is useful as a lab scaffold, but its target-class list is still candidate-only and is not proof of the real dropped inventory actor class.
+- Existing `WR_FollowTheBall_v001` is now the merged lab scaffold for both visual-target pulls and `MagnetRadius` tests, but its target-class list is still candidate-only and is not proof of the real dropped inventory actor class.

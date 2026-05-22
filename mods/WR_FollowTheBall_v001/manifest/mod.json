@@ -3,16 +3,16 @@
   "id": "WR_FollowTheBall_v001",
   "displayName": "Follow the Ball",
   "author": "Brian",
-  "version": "0.1.0",
-  "workbenchBuild": "v001-goathorn-visual-target-lab",
+  "version": "0.2.0",
+  "workbenchBuild": "v002-merged-magnet-cockpit-lab",
   "modType": "ue4ss-lua",
-  "summary": "Lab UE4SS runtime mod that pulls dropped-item or pickup-looking actors, tuned for player-dropped goat horn loot, toward an explicitly chosen visual actor target while armed.",
+  "summary": "Lab UE4SS runtime loot-attraction mod that merges the former Magnetic Loot Radius MagnetRadius cockpit into Follow the Ball, pairing explicit Workbench pickup-radius tests with playful visual-target dropped-item pulls.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-17",
   "releaseChannel": "lab",
   "confidence": "candidate",
   "createdUtc": "2026-05-17T00:00:00Z",
-  "updatedUtc": "2026-05-17T00:00:00Z",
+  "updatedUtc": "2026-05-22T00:00:00Z",
   "installTargets": [
     "listen-host",
     "ue4ss-runtime"
@@ -26,24 +26,92 @@
     "mustLoadBefore": []
   },
   "variants": {
-    "scope": "player-dropped goat horn loot first, with dropped-item or pickup-looking runtime actor discovery",
-    "targetMode": "visual actor target by default; ball targets previews matches, then F8 or ball target must choose Galen/GalenSkelton, JohnDoe guesses, or boar actor classes before arming; marker and player modes remain available",
-    "hotkeys": "F8 target/refresh, F9 arm/disarm, F10 report, F11 class hunt, F7 kill switch",
+    "scope": "one fun loot-attraction lab: player-dropped goat horn visual-target pulls plus merged MagnetRadius pickup-radius report/apply ladder",
+    "targetMode": "visual actor target by default; ball targets previews matches, then F8 or ball target must choose Galen/GalenSkelton, JohnDoe guesses, or boar actor classes before arming; merged magnet tests use ball magnet-* commands and do not choose movement targets",
+    "hotkeys": "F8 target/refresh, F9 arm/disarm, F10 report, F11 class hunt, F7 kill switch; no magnet hotkeys in merged build",
     "consoleCommand": "ball",
-    "bridgeCommands": "ball cockpit, ball target, ball targets, ball report, ball arm, ball disarm, ball hunt, ball handoff",
+    "bridgeCommands": "ball cockpit, ball target, ball targets, ball report, ball arm, ball disarm, ball hunt, ball magnet-status, ball magnet-report, ball magnet-tests, ball magnet-apply, ball magnet-next, ball magnet-mark, ball handoff",
     "dashboardProfile": "followtheball",
     "dashboardCommandFile": "Scripts/dashboard-command.txt",
     "dashboardAckFile": "Scripts/dashboard-command-ack.txt",
-    "mobileSafeCommands": "help,ping,cockpit,goals,route,status,config,safe,target,targets,report,handoff,session,mark",
-    "desktopOnlyCommands": "arm,disarm,pull,hunt,mode",
-    "f12Policy": "F12 intentionally unused; reserved for Steam screenshots."
+    "mobileSafeCommands": "help,ping,cockpit,goals,route,status,config,safe,target,targets,report,magnet-status,magnet-cockpit,magnet-config,magnet-safe,magnet-report,magnet-tests,magnet-session,magnet-mark,magnet-handoff,handoff,session,mark",
+    "desktopOnlyCommands": "arm,disarm,pull,hunt,mode,magnet-apply,magnet-next,magnet-prev,magnet-previous,magnet-profile,magnet-test,magnet-step,magnet-control,magnet-disable,magnet-enable,magnet-set,magnet-radius,magnet-interaction",
+    "f12Policy": "F12 intentionally unused; reserved for Steam screenshots.",
+    "bridgeCommandAccess": {
+      "ball help": "read-only",
+      "ball ping": "read-only",
+      "ball cockpit": "read-only",
+      "ball goals": "read-only",
+      "ball route": "read-only",
+      "ball status": "read-only",
+      "ball config": "read-only",
+      "ball safe": "read-only",
+      "ball handoff": "read-only",
+      "ball session": "read-only",
+      "ball mark": "read-only",
+      "ball magnet-status": "read-only",
+      "ball magnet-cockpit": "read-only",
+      "ball magnet-config": "read-only",
+      "ball magnet-safe": "read-only",
+      "ball magnet-handoff": "read-only",
+      "ball magnet-session": "read-only",
+      "ball magnet-mark": "read-only",
+      "ball magnet-note": "read-only",
+      "ball target": "scout",
+      "ball targets": "scout",
+      "ball target-report": "scout",
+      "ball visual-targets": "scout",
+      "ball report": "scout",
+      "ball scan": "scout",
+      "ball f10": "scout",
+      "ball classes": "scout",
+      "ball f11": "scout",
+      "ball magnet-report": "scout",
+      "ball magnet-scan": "scout",
+      "ball magnet-tests": "scout",
+      "ball magnet-testplan": "scout",
+      "ball magnet-plan": "scout",
+      "ball set-target": "mutating-lab",
+      "ball arm": "mutating-lab",
+      "ball f9": "mutating-lab",
+      "ball disarm": "mutating-lab",
+      "ball stop": "mutating-lab",
+      "ball kill": "mutating-lab",
+      "ball f7": "mutating-lab",
+      "ball pull": "mutating-lab",
+      "ball tick": "mutating-lab",
+      "ball hunt": "mutating-lab",
+      "ball mode": "mutating-lab",
+      "ball f8": "mutating-lab",
+      "ball magnet-apply": "mutating-lab",
+      "ball magnet-next": "mutating-lab",
+      "ball magnet-prev": "mutating-lab",
+      "ball magnet-previous": "mutating-lab",
+      "ball magnet-profile": "mutating-lab",
+      "ball magnet-test": "mutating-lab",
+      "ball magnet-step": "mutating-lab",
+      "ball magnet-control": "mutating-lab",
+      "ball magnet-disable": "mutating-lab",
+      "ball magnet-enable": "mutating-lab",
+      "ball magnet-set": "mutating-lab",
+      "ball magnet-radius": "mutating-lab",
+      "ball magnet-interaction": "mutating-lab"
+    }
   },
   "runtimeMarkers": {
-    "version": "v001-goathorn-visual-target-lab",
+    "version": "v002-merged-magnet-cockpit-lab",
     "important": [
       "console-interface registered command=ball",
       "dashboard-bridge watching",
       "safe-mode applied",
+      "v002-merged-magnet-cockpit-lab loaded",
+      "magnet-cockpit ready",
+      "magnet-pass-summary",
+      "magnet-cdo-scan",
+      "magnet-cdo-target",
+      "magnet-ability-hook",
+      "magnet-test-step",
+      "magnet-test-mark",
       "visual-target-report begin",
       "visual-target-selected",
       "target-set",
@@ -62,22 +130,22 @@
       "relativePath": "stage/ue4ss/WR_FollowTheBall/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/WR_FollowTheBall",
-      "sha256": "03B502A58767F49487C7DDB4CFE388EBC6D66A3A1179C2B711EF92F624EA9FB2",
-      "sizeBytes": 1459
+      "sha256": "68585616135FD9E59698F31F300DE8DC7D49A6E08728D37C16F274A446AF1F30",
+      "sizeBytes": 2061
     },
     {
       "relativePath": "stage/ue4ss/WR_FollowTheBall/Scripts/main.lua",
       "installRole": "ue4ss-lua-main",
       "targetFolder": "ue4ss/Mods/WR_FollowTheBall/Scripts",
-      "sha256": "C6315AAC3A92577C37B34748DF254853AFD660A85074FECBA3AC18A7DF0D0155",
-      "sizeBytes": 60050
+      "sha256": "444828BAAB2AC469FE7060E812399330DC4EC22C6A6CA58E6A9B92EA5AAC08D6",
+      "sizeBytes": 99591
     },
     {
       "relativePath": "stage/ue4ss/WR_FollowTheBall/Scripts/config.txt",
       "installRole": "ue4ss-config",
       "targetFolder": "ue4ss/Mods/WR_FollowTheBall/Scripts",
-      "sha256": "0F93C67E2635057D4452C137D988419D767F3B6436AEC71BBD4067362A4CE5E2",
-      "sizeBytes": 3763
+      "sha256": "2E2F9259DD34298AC04EA1C4919D00ADA82FC3AE6B028A9A9055F0BE2A6D4F35",
+      "sizeBytes": 5589
     }
   ],
   "sourceAssets": [
@@ -115,6 +183,21 @@
       "assetPath": "/Script/Engine.Actor",
       "class": "Actor",
       "changeSummary": "Optional fallback scan only; disabled by default until the real Windrose dropped-item and visual-target classes are proven."
+    },
+    {
+      "assetPath": "/Game/Gameplay/Character/Player/GameplayAbilities/Loot/GA_Loot_AutoPickup",
+      "class": "GA_Loot_AutoPickup_C / R5Ability_Loot_AutoPickup",
+      "changeSummary": "Merged pickup-radius runtime target; Follow the Ball v002 reports and optionally writes MagnetRadius through ball magnet-* commands."
+    },
+    {
+      "assetPath": "Default__GA_Loot_AutoPickup_C",
+      "class": "Class default object",
+      "changeSummary": "Class-default object candidate for MagnetRadius validation through guarded UE4SS class enumeration."
+    },
+    {
+      "assetPath": "runtime/R5InteractionTargetParams-or-data-assets",
+      "class": "R5InteractionTargetParams / R5InteractionTargetDataAsset",
+      "changeSummary": "Optional CustomInteractDistance route kept disabled by default because prompt reach is separate from auto-pickup magnet proof."
     }
   ],
   "dependencies": [
@@ -134,6 +217,21 @@
       "id": "other-runtime-mods-moving-dropped-items-or-pickups",
       "severity": "warning",
       "reason": "Multiple mods moving the same runtime item actors may fight each other or snap positions."
+    },
+    {
+      "id": "standalone-WR_MagneticLootRadius-enabled",
+      "severity": "blocker",
+      "reason": "The standalone old Magnetic Loot Radius UE4SS folder targets the same MagnetRadius lane and should not run alongside the merged Follow the Ball v002 cockpit."
+    },
+    {
+      "id": "other-runtime-mods-writing-GA_Loot_AutoPickup-MagnetRadius",
+      "severity": "warning",
+      "reason": "Multiple runtime mods changing the same MagnetRadius value can overwrite each other and make distance evidence ambiguous."
+    },
+    {
+      "id": "pak-or-iostore-override-of-GA_Loot_AutoPickup",
+      "severity": "warning",
+      "reason": "A cooked package that overrides the same pickup ability can mask or replace the runtime MagnetRadius value being tested."
     }
   ],
   "testSessions": [
@@ -141,6 +239,11 @@
       "sessionId": "2026-05-17_WR_FollowTheBall_v001",
       "summaryPath": "mods/WR_FollowTheBall_v001/sessions/2026-05-17_WR_FollowTheBall_v001/summary.md",
       "result": "prepared-pending-in-game-test"
+    },
+    {
+      "sessionId": "2026-05-22_WR_FollowTheBall_v002_merged_magnet_cockpit",
+      "summaryPath": "mods/WR_FollowTheBall_v001/sessions/2026-05-22_WR_FollowTheBall_v002_merged_magnet_cockpit/summary.md",
+      "result": "prepared-pending-restart-and-in-game-test"
     }
   ],
   "knownRisks": [
@@ -151,11 +254,18 @@
     "Server authority or physics may snap moved items back or ignore runtime movement.",
     "Actor fallbacks are intentionally disabled by default because broad actor scans can touch the wrong object.",
     "Dedicated-server and client-only multiplayer behavior has not been validated.",
-    "Windrose is Early Access; class names and movement behavior may change after updates."
+    "Windrose is Early Access; class names and movement behavior may change after updates.",
+    "The merged MagnetRadius path is prepared but not yet proven in game after the v002 merge.",
+    "A hidden native MagnetRadius value may not be reflected on reachable UE4SS objects in the current Windrose build.",
+    "The class default object may not be reachable or writable through this UE4SS runtime path.",
+    "Startup magnet writes and startup magnet reports are intentionally off, so Workbench-driven report/apply commands must be tested after world load.",
+    "StaticFindObject remains disabled by default because earlier runtime lookup experiments were crash-prone.",
+    "CustomInteractDistance is separate from auto-pickup MagnetRadius and remains disabled unless a controlled test explicitly enables it.",
+    "Running the standalone WR_MagneticLootRadius folder at the same time would make pickup-radius evidence ambiguous."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",
-    "notes": "Remove the UE4SS WR_FollowTheBall mod folder and remove or disable WR_FollowTheBall : 1 in mods.txt."
+    "notes": "Remove the UE4SS WR_FollowTheBall mod folder and remove or disable WR_FollowTheBall : 1 in mods.txt. Do not also enable the old standalone WR_MagneticLootRadius folder during merged tests."
   },
   "links": {
     "source": "",

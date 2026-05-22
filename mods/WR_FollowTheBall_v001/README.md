@@ -2,15 +2,15 @@
 
 Windrose UE4SS Lua lab mod.
 
-Current workbench build: `v001-goathorn-visual-target-lab`
+Current workbench build: `v002-merged-magnet-cockpit-lab`
 
 ## Purpose
 
-Pulls dropped-item or pickup-looking runtime actors toward a target point. The current research pass is aimed at a player-dropped goat horn, using the in-game loot mesh and item data hints found in the exported assets.
+Pulls dropped-item or pickup-looking runtime actors toward a target point and now also carries the former Magnetic Loot Radius test cockpit. The current research pass is aimed at a player-dropped goat horn, while the merged magnet lane tests the native `GA_Loot_AutoPickup` / `R5Ability_Loot_AutoPickup` `MagnetRadius` route from the same runtime folder.
 
 The default target mode is now a visual actor target: nearby Doctor Galen/GalenSkelton, JohnDoe if that actor is loaded, or boar actors. The mod scans likely dropped item and pickup actor classes, filters by goat-horn/drop/loot names, and nudges matching actors toward the selected visual target while armed. It will not pull anything until a target is explicitly chosen with `F8` or `ball target`.
 
-This is a runtime candidate because the exact Windrose dropped-item actor class still needs in-game proof.
+This is a runtime candidate because the exact Windrose dropped-item actor class and the merged magnet-radius write path both still need in-game proof after the merge.
 
 ## Install Target
 
@@ -28,6 +28,7 @@ This is a runtime candidate because the exact Windrose dropped-item actor class 
 - `F11`: search loaded classes/functions for drop, pickup, item, loot, collect, resource, and currency leads. Marker: `class-hunt`.
 - `F7`: kill switch. Disarms the pull loop immediately. Marker: `DISARMED reason=kill-switch`.
 - `F12`: intentionally unused and reserved for Steam screenshots by the Workbench project rules.
+- Magnet-radius tests have no hotkeys in the merged build. Use explicit `ball magnet-*` console or dashboard commands so the Workbench can confirm and label each test step.
 
 Console/dashboard bridge commands:
 
@@ -37,9 +38,9 @@ Console/dashboard bridge commands:
 - Ack file: `Scripts/dashboard-command-ack.txt`
 - Ack marker: `BALL-DASHBOARD-ACK v1`
 - Command IDs: dashboard-generated IDs are written to the ack file and `console-event` log lines.
-- Mobile-safe subset: `ball help`, `ball ping`, `ball cockpit`, `ball goals`, `ball route`, `ball status`, `ball config`, `ball safe`, `ball target`, `ball targets`, `ball report`, `ball handoff`, `ball session`, `ball mark`.
-- Desktop-only commands: `ball arm`, `ball disarm`, `ball pull`, `ball hunt`, `ball mode`.
-- Full allowlist: `help`, `ping`, `cockpit`, `now`, `next`, `goals`, `goal`, `todo`, `route`, `plan`, `session`, `mark`, `handoff`, `status`, `config`, `safe`, `safety`, `target`, `set-target`, `targets`, `target-report`, `visual-targets`, `f8`, `arm`, `f9`, `disarm`, `stop`, `kill`, `f7`, `report`, `scan`, `f10`, `pull`, `tick`, `hunt`, `classes`, `f11`, `mode`.
+- Mobile-safe subset: `ball help`, `ball ping`, `ball cockpit`, `ball goals`, `ball route`, `ball status`, `ball config`, `ball safe`, `ball target`, `ball targets`, `ball report`, `ball magnet-status`, `ball magnet-cockpit`, `ball magnet-config`, `ball magnet-safe`, `ball magnet-report`, `ball magnet-tests`, `ball magnet-session`, `ball magnet-mark`, `ball magnet-handoff`, `ball handoff`, `ball session`, `ball mark`.
+- Desktop-only commands: `ball arm`, `ball disarm`, `ball pull`, `ball hunt`, `ball mode`, `ball magnet-apply`, `ball magnet-next`, `ball magnet-prev`, `ball magnet-previous`, `ball magnet-profile`, `ball magnet-test`, `ball magnet-step`, `ball magnet-control`, `ball magnet-set`, `ball magnet-radius`, `ball magnet-disable`, `ball magnet-enable`, `ball magnet-interaction`.
+- Full allowlist: `help`, `ping`, `cockpit`, `now`, `next`, `goals`, `goal`, `todo`, `route`, `plan`, `session`, `mark`, `handoff`, `status`, `config`, `safe`, `safety`, `target`, `set-target`, `targets`, `target-report`, `visual-targets`, `f8`, `arm`, `f9`, `disarm`, `stop`, `kill`, `f7`, `report`, `scan`, `f10`, `pull`, `tick`, `hunt`, `classes`, `f11`, `mode`, `magnet-help`, `magnet-status`, `magnet-cockpit`, `magnet-config`, `magnet-safe`, `magnet-handoff`, `magnet-report`, `magnet-scan`, `magnet-tests`, `magnet-testplan`, `magnet-plan`, `magnet-session`, `magnet-mark`, `magnet-note`, `magnet-apply`, `magnet-next`, `magnet-prev`, `magnet-previous`, `magnet-profile`, `magnet-test`, `magnet-step`, `magnet-control`, `magnet-disable`, `magnet-enable`, `magnet-set`, `magnet-radius`, `magnet-interaction`.
 
 Command risk:
 
@@ -47,10 +48,12 @@ Command risk:
 - `ball targets`: read-only visual target preview.
 - `ball target`: chooses the target in mod state but does not move items.
 - `ball report`: read-only candidate report.
+- `ball magnet-status`, `ball magnet-report`, `ball magnet-tests`, `ball magnet-session`, `ball magnet-mark`, `ball magnet-handoff`: merged magnet-radius status, report, ladder, and evidence-marker commands. They do not move loot or write game values.
 - `ball arm` and `ball pull`: gameplay-changing movement commands; desktop-only.
 - `ball disarm`: stops movement; desktop-only because it controls a mutating runtime feature.
 - `ball hunt`: broad class/function discovery; desktop-only lab diagnostic.
 - `ball mode`: changes targeting mode in runtime config; desktop-only.
+- `ball magnet-apply`, `ball magnet-next`, `ball magnet-prev`, `ball magnet-profile`, `ball magnet-test`, `ball magnet-set`, `ball magnet-radius`, `ball magnet-disable`, `ball magnet-enable`, `ball magnet-interaction`: runtime magnet controls. These can write in-memory pickup-radius or interaction-distance values and must stay desktop-confirmed lab commands.
 
 ## Settings
 
@@ -66,23 +69,30 @@ Edit `stage/ue4ss/WR_FollowTheBall/Scripts/config.txt` before install if needed.
 - `PULL_INTERVAL_MS=250`: pull cadence while armed.
 - `MAX_ACTORS_PER_TICK=180`: cap for repeated scan work.
 - `SCAN_CLASSES=...`: add the real Windrose dropped-item class after `F10` or `F11` proves it.
+- `MAGNET_RADIUS=800`: merged pickup-radius test value from the old Magnetic Loot Radius route.
+- `MAGNET_TEST_RADII=400,600,800,1200,1600,2000`: Workbench-friendly test ladder.
+- `MAGNET_APPLY_ON_STARTUP=false` and `MAGNET_STARTUP_REPORT_IN_SAFE_MODE=false`: no automatic magnet write or startup scan in the merged build; use explicit Workbench commands after world load.
+- `MAGNET_ENABLE_STATIC_ABILITY_LOOKUP=false`: keeps the retired static lookup route disabled by default.
 
 ## Test Flow
 
 1. Install through the Workbench or copy `stage/ue4ss/WR_FollowTheBall` into the UE4SS `Mods` folder.
-2. Start Windrose fresh and confirm the log contains `[WR_FollowTheBall] v001-goathorn-visual-target-lab loaded`.
-3. Stand near Doctor Galen or a boar and run `ball targets`. Look for `visual-target` lines. This is only a preview.
-4. Press `F8` or queue `ball target`. Look for `target-set`; this is the required choice step.
-5. Drop one goat horn near the player.
-6. Press `F10` or queue `ball report`. Look for `candidate` lines and distances.
-7. Press `F9` or queue `ball arm`. Watch whether the goat horn moves toward the chosen visual target.
-8. Press `F7` or queue `ball disarm`.
-9. Queue `ball handoff`, then use Workbench `Copy + Prepare Analysis`.
+2. Start Windrose fresh and confirm the log contains `[WR_FollowTheBall] v002-merged-magnet-cockpit-lab loaded`.
+3. Run `ball cockpit`, `ball magnet-status`, and `ball magnet-report` after world load. Look for `magnet-pass-summary` and `magnet_readable`.
+4. Run `ball magnet-tests`, then desktop-confirm `ball magnet-apply`, `ball magnet-next`, or `ball magnet-test 1200`. After each visible pickup attempt, use `ball magnet-mark <label>`.
+5. Stand near Doctor Galen or a boar and run `ball targets`. Look for `visual-target` lines. This is only a preview.
+6. Press `F8` or queue `ball target`. Look for `target-set`; this is the required choice step.
+7. Drop one goat horn near the player.
+8. Press `F10` or queue `ball report`. Look for `candidate` lines and distances.
+9. Press `F9` or queue `ball arm`. Watch whether the goat horn moves toward the chosen visual target.
+10. Press `F7` or queue `ball disarm`; if a magnet write was applied, queue `ball magnet-disable`.
+11. Queue `ball handoff`, then use Workbench `Copy + Prepare Analysis`.
 
 Current evidence gate:
 
-- Do not change code before the first explicit-target gameplay test.
-- Pass the first gate by proving `ball targets`, `ball target`, `target-set`, `ball report`, and `target-not-chosen` or `ARMED` markers behave as expected.
+- Pass the first merged gate by proving the v002 load marker, dashboard ack, `ball magnet-report`, `magnet-pass-summary`, and `ball magnet-tests` without startup writes.
+- Then test one explicit magnet write with `ball magnet-apply` or `ball magnet-next` and record visible pickup behavior with `ball magnet-mark`.
+- After the magnet report/apply lane is labeled, prove `ball targets`, `ball target`, `target-set`, `ball report`, and `target-not-chosen` or `ARMED` markers behave as expected.
 - Keep movement blocked until an explicit target is chosen.
 - Keep actor fallback disabled by default. Do not broaden candidate scans until the real dropped-item actor class is proven.
 
@@ -103,11 +113,15 @@ Safe first shape:
 ## Safety
 
 - Startup movement is off.
+- Startup magnet writes are off.
+- Startup magnet reports are off by default in the merged build; the Workbench should trigger reports after world load.
 - The pull loop only runs after `F8`/`ball target` chooses a target and `F9`/`ball arm` arms the mod.
 - `F7` and `ball disarm` stop the loop.
+- `ball magnet-disable` stops further magnet writes for the loaded run.
 - `F12` is not bound by this mod.
 - Actor fallback is off by default because broad actor movement can touch the wrong object.
 - The mod does not edit saves, inventory contents, currency amounts, quests, or loot tables.
+- The magnet lane writes only in-memory runtime pickup ability values after explicit desktop-confirmed commands; it is not a permanent cooked asset or save edit.
 - This should stay lab-only until a gameplay test proves the real dropped-item class, movement method, and uninstall path.
 
 Crash protection:
@@ -119,8 +133,8 @@ Crash protection:
 - Kill switch: `F7` or `ball disarm`.
 - Scan caps: `MAX_OBJECTS_PER_CLASS`, `MAX_ACTORS_PER_TICK`, `MAX_REPORT_LINES`, `MAX_CLASSES_PER_HUNT`, `MAX_HUNT_RESULTS`.
 - Protected calls: object reads and movement calls use guarded Lua calls.
-- Expected markers: `visual-target-report begin`, `target-set`, `ARMED`, `target-not-chosen`, `pull-tick`, `DISARMED`, `class-hunt`.
+- Expected markers: `visual-target-report begin`, `target-set`, `ARMED`, `target-not-chosen`, `pull-tick`, `DISARMED`, `class-hunt`, `magnet-cockpit ready`, `magnet-pass-summary`, `magnet-test-step`, `magnet-test-mark`.
 
 ## Uninstall
 
-Remove `WR_FollowTheBall` from the UE4SS `Mods` folder and remove or disable `WR_FollowTheBall : 1` from `mods.txt`.
+Remove `WR_FollowTheBall` from the UE4SS `Mods` folder and remove or disable `WR_FollowTheBall : 1` from `mods.txt`. Do not also enable the old standalone `WR_MagneticLootRadius` folder during merged tests.

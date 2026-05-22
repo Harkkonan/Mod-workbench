@@ -14,6 +14,8 @@ Created: 2026-05-17
 - Windrose represents dropped items, pickups, or loot drops as runtime actors that expose location and movement functions to UE4SS.
 - The exact class names are not confirmed yet.
 - The first safe default is an explicit visual actor target choice. `ball targets` previews Galen/JohnDoe/boar matches, then `F8` or `ball target` must choose one before pulling can be armed.
+- As of 2026-05-22, the former `WR_MagneticLootRadius_v001` runtime cockpit is merged into Follow the Ball as the `ball magnet-*` command lane. The standalone Magnetic folder is historical evidence unless a later route explicitly reopens it.
+- The merged magnet lane should be tested through Workbench commands after world load. Startup writes and startup reports stay off by default.
 
 ## Runtime Targets
 
@@ -30,6 +32,17 @@ Created: 2026-05-17
   - `R5PickupActor`
   - `R5LootActor`
 - Actor fallback remains disabled by default. Enable it only in a quiet test scene if no candidate class appears.
+- Merged magnet radius targets:
+  - `GA_Loot_AutoPickup_C`
+  - `R5Ability_Loot_AutoPickup`
+  - class default object for `Default__GA_Loot_AutoPickup_C` if reachable through UE4SS class enumeration
+- Merged magnet marker set:
+  - `magnet-cockpit ready`
+  - `magnet-pass-summary`
+  - `magnet-cdo-scan`
+  - `magnet-ability-hook`
+  - `magnet-test-step`
+  - `magnet-test-mark`
 
 ## Asset Research - 2026-05-17
 
@@ -62,7 +75,9 @@ Pickup and dropped-item leads:
 
 ## First Test Goal
 
-Stand near Galen or a boar, run `ball targets` to preview matches, press `F8` or run `ball target` to choose the visual target, drop one goat horn near the player, run `ball report`, and identify whether any candidate line points at the dropped goat horn. If a candidate appears, arm the mod briefly and check whether `pull-tick moved=` rises and the item visibly moves toward the chosen target.
+First prove the merged v002 startup and Workbench route: load a world, confirm `[WR_FollowTheBall] v002-merged-magnet-cockpit-lab loaded`, run `ball magnet-status`, `ball magnet-report`, and `ball magnet-tests`, and verify there was no startup magnet write. Then run one desktop-confirmed write such as `ball magnet-apply` or `ball magnet-next`, record visible pickup behavior, and mark the attempt with `ball magnet-mark <label>`.
+
+After that magnet lane is labeled, stand near Galen or a boar, run `ball targets` to preview matches, press `F8` or run `ball target` to choose the visual target, drop one goat horn near the player, run `ball report`, and identify whether any candidate line points at the dropped goat horn. If a candidate appears, arm the mod briefly and check whether `pull-tick moved=` rises and the item visibly moves toward the chosen target.
 
 ## Autotarget Investigation Addendum - 2026-05-22
 
@@ -86,3 +101,5 @@ Proposed investigation shape:
 - Whether item actors accept `K2_SetActorLocation`, `SetActorLocation`, or `K2_AddActorWorldOffset`.
 - Whether physics or server authority snaps item positions back.
 - Whether this needs listen-host authority to work in multiplayer.
+- Whether the native `MagnetRadius` write path is reflected on the live class default object or only on ability instances.
+- Whether a changed `MagnetRadius` visibly affects pickup distance in the current Windrose build.
