@@ -60,7 +60,7 @@ Current migrated active mods:
 - `mods/WR_DrownedEnemyDirector_v001/`
 - `mods/WR_BoardingCompletionScout_v001/`
 - `mods/WR_EveryShipIsAWhale_v001/`
-- `mods/WR_FullFriendlyFire_v001/`
+- `mods/WR_FullFriendlyFire_v001/` (retired historical runtime attempt; not an active test route)
 - `mods/WR_FollowTheBall_v001/`
 - `mods/WR_MagneticLootRadius_v001/` (retired historical standalone route; merged into Follow the Ball)
 

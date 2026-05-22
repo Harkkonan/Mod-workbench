@@ -1,5 +1,8 @@
 Full Friendly Fire
 
+Retired historical Workbench route as of 2026-05-22.
+Do not install or test this folder unless Brian explicitly reopens the old friendly-fire experiment.
+
 UE4SS Lua mod folder.
 
 Install this folder as:

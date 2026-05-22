@@ -3,16 +3,18 @@
   "id": "WR_FullFriendlyFire_v001",
   "displayName": "Full Friendly Fire",
   "author": "Brian",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "workbenchBuild": "v001-runtime-damageability-pass",
   "modType": "ue4ss-lua",
-  "summary": "Attempts to enable friendly-fire damage against friendly characters, ships, and buildings by applying runtime damageability and PVP-style flags.",
+  "summary": "Historical UE4SS lab attempt for friendly-fire damageability. Retired before in-game proof; preserved as evidence only.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-16",
   "releaseChannel": "lab",
   "confidence": "candidate",
+  "lifecycleStatus": "retired",
+  "retiredReason": "Brian retired this Workbench route on 2026-05-22 because it is no longer worth active project time, similar friendly-fire routes exist outside this project, and the feature is expected to be handled by the base game. Treat the base-game expectation as project-owner context, not local gameplay proof.",
   "createdUtc": "2026-05-16T00:00:00Z",
-  "updatedUtc": "2026-05-16T00:00:00Z",
+  "updatedUtc": "2026-05-22T00:00:00Z",
   "installTargets": [
     "listen-host",
     "ue4ss-runtime"
@@ -28,7 +30,9 @@
   "variants": {
     "scope": "characters ships buildings",
     "mode": "full friendly fire",
-    "implementation": "runtime damageability pass"
+    "implementation": "runtime damageability pass",
+    "currentStatus": "retired historical evidence only",
+    "installGuidance": "do not install or run the old F7 test unless Brian explicitly reopens this route"
   },
   "runtimeMarkers": {
     "version": "v001-runtime-damageability-pass",
@@ -48,8 +52,8 @@
       "relativePath": "stage/ue4ss/WR_FullFriendlyFire/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/WR_FullFriendlyFire",
-      "sha256": "DB25A0964AD2D15803A7A520883F125D390637C63E8657C4C6DE8ABD152E6677",
-      "sizeBytes": 228
+      "sha256": "269AEC5014411928F3DF81697B6B22453E4C1B1113E823B1DFEC5D0CBFF1344E",
+      "sizeBytes": 383
     },
     {
       "relativePath": "stage/ue4ss/WR_FullFriendlyFire/Scripts/main.lua",
@@ -101,14 +105,15 @@
     {
       "sessionId": "2026-05-16_WR_FullFriendlyFire_v001",
       "summaryPath": "mods/WR_FullFriendlyFire_v001/sessions/2026-05-16_WR_FullFriendlyFire_v001/summary.md",
-      "result": "pending"
+      "result": "retired-before-throwaway-world-test"
     }
   ],
   "knownRisks": [
     "This is a runtime candidate. It may not bypass deeper native team/faction checks if Windrose rejects friendly damage before normal damage handling.",
     "Friendly damage may affect player bases, ships, crew, or quest-friendly actors in unexpected ways. Test on a backup world first.",
     "Dedicated-server behavior has not been validated.",
-    "Windrose is Early Access; class names and reflected property names may change after updates."
+    "Windrose is Early Access; class names and reflected property names may change after updates.",
+    "This route is retired and should not be treated as current install or test guidance."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",

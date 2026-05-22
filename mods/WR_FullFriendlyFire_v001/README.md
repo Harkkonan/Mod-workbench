@@ -1,12 +1,18 @@
 # Full Friendly Fire
 
+## Current Status Banner
+
+This is historical evidence, not current install or test guidance. Brian retired this Workbench route on 2026-05-22 because it is no longer worth active project time, similar friendly-fire routes exist outside this project, and the feature is expected to be handled by the base game.
+
+Do not run the old `F7` throwaway-world test or spend time advancing this route unless Brian explicitly reopens it. If an old copy is installed, disable or remove it before normal Windrose mod tests.
+
 UE4SS Lua lab mod for Windrose.
 
 Current workbench build: `v001-runtime-damageability-pass`
 
-## Purpose
+## Historical Purpose
 
-Attempts to turn on full friendly fire by making friendly characters, ships, and buildings damageable at runtime.
+Attempted to turn on full friendly fire by making friendly characters, ships, and buildings damageable at runtime.
 
 The mod applies safe, narrow flags to live actors and selected components:
 
@@ -30,7 +36,9 @@ The mod applies safe, narrow flags to live actors and selected components:
 - Loop: disabled by default for the first test so logs stay readable. Press `F7` after spawning or moving to a new target.
 - Damage event hooks: disabled by default until the manual pass proves useful and reversible.
 
-## Test Flow
+## Historical Test Flow
+
+This is kept for evidence review only. It is not a current next test.
 
 1. Install and restart Windrose.
 2. Load a throwaway or backed-up hosted/listen-host world.
@@ -41,13 +49,13 @@ The mod applies safe, narrow flags to live actors and selected components:
 
 ## Safety
 
-This is a lab candidate, not a proven public release. If Windrose filters friendly fire before normal damage is applied, this mod may only enable damage flags and log proof without forcing damage through. The first test should confirm which targets actually lose health.
+This is a retired lab candidate, not a proven public release. If Windrose filters friendly fire before normal damage is applied, this mod may only enable damage flags and log proof without forcing damage through. The first test was never completed before retirement.
 
 Current evidence gate:
 
-- No code change before the first throwaway-world F7 validation.
-- Keep startup, hook, and loop behavior conservative until the manual F7 pass proves useful and reversible.
-- Do not expose this through the dashboard/mobile bridge until the target classes, safety posture, and rollback story are proven.
+- No active Workbench test route.
+- No code change unless Brian explicitly reopens this retired route.
+- Do not expose this through the dashboard/mobile bridge.
 
 ## Uninstall
 

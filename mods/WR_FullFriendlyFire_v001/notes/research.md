@@ -1,5 +1,11 @@
 # Full Friendly Fire Research
 
+## Current Status Banner
+
+This note is historical evidence, not current install or test guidance. Brian retired the Full Friendly Fire route on 2026-05-22 before the throwaway-world test was run.
+
+Use this note only to understand what was considered. Do not revive the runtime mutation path unless Brian explicitly asks for a new Friendly Fire review.
+
 ## Goal
 
 Turn on full friendly fire so friendly ships, characters, and buildings can take damage.

@@ -1,5 +1,9 @@
 # Full Friendly Fire v001 Test Session
 
+## Current Status Banner
+
+This session plan is historical evidence, not a current test request. The Full Friendly Fire route was retired on 2026-05-22 before this pending throwaway-world test was run.
+
 ## Mod
 
 - ID: `WR_FullFriendlyFire_v001`
@@ -10,13 +14,15 @@
 
 ## Status
 
-Pending in-game test.
+Retired before in-game test.
 
 ## Expected Behavior
 
 Friendly characters, ships, and buildings should be able to receive damage after the runtime pass applies exposed damageability and PVP-style flags.
 
 ## Test Plan
+
+Historical plan only. Do not run this as a current Workbench test unless Brian explicitly reopens the retired route.
 
 1. Install `WR_FullFriendlyFire` into the UE4SS Mods folder.
 2. Enable `WR_FullFriendlyFire : 1`.
@@ -27,7 +33,7 @@ Friendly characters, ships, and buildings should be able to receive damage after
 
 ## Result
 
-Pending.
+Retired before run; no gameplay proof was collected.
 
 ## Known Risks
 

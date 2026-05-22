@@ -1,5 +1,11 @@
 # Full Friendly Fire Changelog
 
+## 0.1.2 - retired historical route - 2026-05-22
+
+- Retired the Workbench route as historical evidence only.
+- Preserved the old source, staged files, notes, and pending session summary for reference.
+- Removed Full Friendly Fire from the active planning path because Brian is not pursuing it and similar/base-game routes make it a poor use of current project time.
+
 ## 0.1.1 - safety-default-polish - 2026-05-17
 
 - Changed startup apply and damage-event hooks to manual-first defaults so the next test cannot mutate a real world by accident.

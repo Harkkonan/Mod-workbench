@@ -28,6 +28,7 @@ flowchart TD
   A --> C["Shared utility"]
   A --> D["Active scout/lab mods"]
   A --> E["Future idea branches"]
+  A --> F["Retired / historical routes"]
 
   B --> B1["Release gate and manifest validation"]
   B --> B2["Gameplay test-session flow"]
@@ -43,12 +44,13 @@ flowchart TD
   D --> D4["Every Ship Is A Whale"]
   D --> D5["Magnetic Loot Radius"]
   D --> D6["Follow The Ball"]
-  D --> D7["Full Friendly Fire"]
   D --> D8["Boarding Completion Scout"]
 
   E --> E1["PTD lore/audio/theme expansion"]
   E --> E2["TradeNetwork full economy expansion"]
   E --> E3["Whale timed/corruption modes"]
+
+  F --> F1["Full Friendly Fire"]
 ```
 
 ## Best Focus Order
@@ -60,7 +62,7 @@ flowchart TD
 3. `[NEXT]` Update the release-readiness audit after the PTD smoke test, because
    it still names v0.51 as the latest PTD result.
 4. `[NEXT]` Pick one lab mod to advance at a time: TradeNetwork, AlphaGoat,
-   Whale, Magnetic Loot, Follow The Ball, or Full Friendly Fire.
+   Whale, Magnetic Loot, Follow The Ball, or Boarding Completion Scout.
 5. `[NEXT]` Add Workbench validation that saves future time: runtime install
    match verification and bridge-marker validation.
 
@@ -362,26 +364,16 @@ Follow The Ball
 
 ### Full Friendly Fire
 
-Current state: `lab`, `candidate`, runtime mutation candidate.
+Current state: `historical`, `retired`, preserved evidence only.
 
-Remaining branches: 5.
+Remaining active branches: 0.
 
 ```text
 Full Friendly Fire
-|-- [NEXT] Throwaway-world F7 test
-|-- [GATE] Test target families separately
-|   |-- friendly/player crew character
-|   |-- player-owned ship hull/component
-|   |-- player-built wall/floor/station/dockyard
-|   `-- optional friendly cannon/ship weapon case
-|-- [GATE] Damage-layer proof
-|   |-- bCanBeDamaged or PVP-style flags applied
-|   |-- damage event reaches Windrose layer
-|   `-- friendly target actually takes damage
-|-- [BLOCKED] If no damage happens
-|   `-- find team/faction/damage validation gate before adding mutation
-`-- [GATE] Rollback and safety proof
-    `-- no testing outside backup/throwaway world
+|-- [DEFER] Preserve v001 notes/source as historical evidence
+|-- [DEFER] Do not run the old throwaway-world F7 test
+|-- [DEFER] Do not expose through dashboard/mobile bridge
+`-- [OPTION] Reopen only if Brian explicitly asks for a fresh review
 ```
 
 ### Boarding Completion Scout
@@ -435,4 +427,4 @@ If choosing what to do next, use this queue:
    - Whale for boarding reward money route.
    - Magnetic Loot Radius for pickup convenience.
    - Follow The Ball for item movement.
-   - Full Friendly Fire for risky combat mutation.
+   - Boarding Completion Scout for reward timing evidence.
