@@ -19,6 +19,8 @@ TradeNetwork stays `releaseChannel=lab` and `packageReady=false` until one targe
 - Save/reload behavior.
 - Host/client or authority boundary.
 
+The Drowned Trade Network Player Merchant lane is tracked here as a separate design-only lane because it depends on player storage and cross-player transaction evidence, not only vanilla TradeOutpost rows.
+
 ## Matrix
 
 | Candidate | Station | Recipe or owner path | Sold crate/item | Opened output | Order sizes | Currency and price | Delivery time | Stack behavior | Public lead | Local proof | Package proof | Remaining risk |
@@ -28,6 +30,12 @@ TradeNetwork stays `releaseChannel=lab` and `packageReady=false` until one targe
 | Food trade contact and builder | Food | `/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Food` plus `/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Food` | Food trade contact item path still needs local exact proof | Not an opened cargo target | Not applicable | Public lead says parallel contact route; local exact field unresolved | Not applicable | Not applicable | `community-claim`: public catalog station split and parallel construction route | `linked/runtime-confirmed`: Food trader building item; source assets targeted for v004 exact-field pass | none | Exact Food R5BusinessRules paths/fields and whether station list mirrors public catalog |
 | Animals trade contact and builder | Animals | `/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Animals` plus `/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Animals` | Animals trade contact item path still needs local exact proof | Not an opened cargo target | Not applicable | Public lead says parallel contact route; local exact field unresolved | Not applicable | Not applicable | `community-claim`: public catalog station split and parallel construction route | `linked/runtime-confirmed`: Animals trader building item; source assets targeted for v004 exact-field pass | none | Exact Animals R5BusinessRules paths/fields and whether station list mirrors public catalog |
 | Piastre/Guinea exchange comparator | Trade goods/economy | `/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Piastre_Buy` and `/R5BusinessRules/Recipes/Economy/TradeGoodsNew/DA_RD_Guinea_Buy` | Piastre and Guinea inventory items | Not an opened cargo target | Not applicable | Public lead says Guinea buy and Piastre buy exchange ratios; local exact cost/result unresolved | Not applicable | Currency stack items observed through Character Editor mapping; runtime purchase behavior unresolved | `community-claim`: public catalog exchange rows | `local-confirmed`: Piastre/Guinea item and buy-recipe classes/top-level fields; save-facing stack mapping from local research | none | Exact exchange recipe entries, duplicate-stack behavior, ship inventory behavior |
+
+## Player Merchant Lane Matrix
+
+| Candidate | Connected source | Listed item source | Price and warning source | Buyer/seller flow | Public lead | Local proof | Package proof | Remaining risk |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Drowned Trade Network Player Merchant | Campfire-connected boxes or storage cluster near a player-built drowned merchant/trader booth | Selected item stacks from connected boxes; exact storage component/object path unknown | Owner-set price plus baseline comparator; Pirate Treasure Delusion direct coin messages are the warning candidate for high, low, stale, or changed listings | Buyer pays once, item is removed once, seller payout is recorded or delivered once; exact authority route unknown | none | `project-contributor-input`: gameplay goal recorded 2026-05-22; `local-confirmed`: PTD direct-message route exists from Whale/PTD proof, but not yet from TradeNetwork | none | Campfire/box relationship, read-only listing, item reservation, seller ownership, host/client authority, duplicate-stack handling, save/reload, disconnect/cancel/full-inventory behavior, uninstall behavior |
 
 ## Next Test Order
 
@@ -39,3 +47,5 @@ TradeNetwork stays `releaseChannel=lab` and `packageReady=false` until one targe
 6. After exact fields are readable, run duplicate Piastre stack, ship inventory, and save/reload baselines with no economy package installed.
 7. Keep console-trigger or quest/boss event firing as a deferred lab-only progression-authority test. It becomes logical only if normal Dandin baselines and exact-field evidence show that unlock authority, not recipe data, is the blocker; begin with read-only scenario/event logging before any command that mutates quest or boss state.
 8. Only after those pass, create one throwaway Clay override proof to verify package/IoStore behavior. Do not treat that proof as a player-facing TradeNetwork feature.
+9. For the player-merchant lane, start with static and read-only runtime discovery of campfire, box, storage, ownership, and trader-booth relationships. Do not create listings, move items, write currency, or touch saves until the read-only relationship is proven.
+10. After storage relationship proof, run a fake PTD warning proof where TradeNetwork writes a display-only direct-message state file and PTD paints a coin warning. This proves only the warning bridge, not the sale.

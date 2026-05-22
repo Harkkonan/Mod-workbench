@@ -1,5 +1,12 @@
 # Changelog
 
+## v015-player-merchant-lane - 2026-05-22
+
+- Folded the requested Drowned Trade Network player-merchant idea into TradeNetwork as a design-only optional module lane.
+- Added `notes/drowned-trade-network-player-merchant-design.md` with the campfire-connected box listing concept, PTD coin-message warning candidate, non-goals, evidence gates, and test ladder.
+- Updated the TradeOutpost evidence matrix, README, and manifest to block any player-storage listing or transaction work until read-only storage, ownership, reservation, currency, authority, save/reload, and uninstall proof exists.
+- Kept PTD as a soft display-only warning integration candidate rather than a hard dependency or live runtime change.
+
 ## v014-fold-drowned-visual-module - 2026-05-21
 
 - Folded the Drowned Merchant visual work into TradeNetwork as an optional module, not a separate public mod identity.
