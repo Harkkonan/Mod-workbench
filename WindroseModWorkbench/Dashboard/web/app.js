@@ -28,6 +28,8 @@ const state = {
   profileMarkers: null,
   gameplayTestPrep: null,
   gameplaySession: null,
+  sessionHistory: null,
+  openedSessionHistory: null,
   gitStatus: null,
   localOnlySweep: null,
   projectDir: ""
@@ -2500,8 +2502,155 @@ async function finalizeGameplaySession() {
   const path = state.gameplaySession?.path || "";
   const data = await api("/api/gameplay/session/finalize", { method: "POST", body: JSON.stringify({ path, ...sessionReviewBody({ finalize: true }) }) });
   renderGameplaySession(data);
-  await Promise.allSettled([loadDebugArtifacts(), data.assetConfidencePromotions ? loadAssetRelationships() : Promise.resolve()]);
+  await Promise.allSettled([loadDebugArtifacts(), loadSessionHistory(), data.assetConfidencePromotions ? loadAssetRelationships() : Promise.resolve()]);
   toast(data.mirroredSummaryPath ? "Session summary finalized and mirrored." : "Session summary finalized.");
+  return data;
+}
+
+function sessionHistoryQuery() {
+  const params = new URLSearchParams();
+  params.set("modPath", $("mod-path")?.value.trim() || state.settings?.SelectedRuntimeModPath || "");
+  params.set("scope", $("session-history-scope")?.value || "selected");
+  params.set("kind", $("session-history-kind")?.value || "all");
+  params.set("query", $("session-history-query")?.value.trim() || "");
+  params.set("limit", "80");
+  return params.toString();
+}
+
+function sessionHistoryLevel(record) {
+  const result = String(record?.result || "").toLowerCase();
+  if (/crash|unsafe|fail/.test(result)) return "error";
+  if (/pending|inconclusive/.test(result)) return "warning";
+  if (/pass/.test(result)) return "ok";
+  return "info";
+}
+
+function sessionHistoryTitle(record) {
+  const mod = record.modDisplayName || record.modId || "Unknown mod";
+  const result = record.result || record.action || "summary";
+  return `${mod} - ${result}`;
+}
+
+function sessionHistoryMeta(record) {
+  return [
+    record.sessionId,
+    record.version ? `v${record.version}` : "",
+    record.modifiedUtc ? `updated ${record.modifiedUtc.slice(0, 10)}` : "",
+    record.canReopen ? "reopenable" : "summary only",
+    (record.sources || []).join("+")
+  ].filter(Boolean).join(" | ");
+}
+
+function renderSessionHistory(data) {
+  state.sessionHistory = data;
+  const summary = $("session-history-summary");
+  const list = $("session-history-list");
+  const output = $("session-history-output");
+  if (!summary || !list || !output) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  const fields = [
+    ["Scope", data.scope === "all" ? "all sessions" : data.selectedMod?.displayName || data.selectedMod?.id || "selected mod"],
+    ["Matching", data.counts?.matching ?? 0],
+    ["Shown", data.counts?.shown ?? 0],
+    ["Reopenable", data.counts?.reopenable ?? 0],
+    ["Local", data.counts?.local ?? 0],
+    ["Mod summaries", data.counts?.modSummaries ?? 0]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    summary.append(dt, dd);
+  }
+  if (!data.records?.length) {
+    list.append(row("No session summaries", "Try All sessions or clear the search field.", "", "health info"));
+    output.textContent = "No matching session summaries were found.";
+    return;
+  }
+  for (const record of data.records) {
+    const actions = [
+      `<button data-session-preview="${escapeHtml(record.summaryPath)}">Preview</button>`,
+      `<button data-session-open="${escapeHtml(record.summaryPath)}"${record.canReopen ? "" : " disabled"}>Reopen</button>`
+    ].join("");
+    const item = row(sessionHistoryTitle(record), sessionHistoryMeta(record), actions, `health ${sessionHistoryLevel(record)}`);
+    if (state.openedSessionHistory?.record?.sessionId === record.sessionId) item.classList.add("selected");
+    list.append(item);
+  }
+  output.textContent = [
+    `Session History: ${data.counts?.shown ?? 0} shown of ${data.counts?.matching ?? 0} matching.`,
+    "Preview reads the summary only. Reopen loads a local gameplay session back into the Debug proof form when session.json is still available.",
+    "",
+    ...(data.records || []).slice(0, 8).map((record) => `${record.result || record.action}: ${record.modDisplayName || record.modId || "unknown"} - ${record.proofClaim || record.goal || record.sessionId}`)
+  ].join("\n");
+}
+
+async function loadSessionHistory() {
+  const data = await api(`/api/gameplay/session-history?${sessionHistoryQuery()}`);
+  renderSessionHistory(data);
+  return data;
+}
+
+function fillSessionProofForm(review = {}) {
+  if ($("session-goal")) $("session-goal").value = review.goal || "";
+  if ($("session-world")) $("session-world").value = review.world || "";
+  if ($("session-result")) $("session-result").value = review.result || "pending";
+  if ($("session-confidence-after")) $("session-confidence-after").value = review.confidenceAfter || "candidate";
+  if ($("session-decision")) $("session-decision").value = review.decision || "continue";
+  if ($("session-expected")) $("session-expected").value = review.expectedBehavior || "";
+  if ($("session-observed")) $("session-observed").value = review.observedBehavior || "";
+  if ($("session-proof")) $("session-proof").value = review.proofClaim || "";
+  if ($("session-limits")) $("session-limits").value = (review.proofLimitations || []).join ? review.proofLimitations.join("\n") : (review.proofLimitations || "");
+  if ($("session-markers")) $("session-markers").value = (review.importantMarkers || review.expectedEvidence || []).join ? (review.importantMarkers || review.expectedEvidence || []).join("\n") : (review.importantMarkers || review.expectedEvidence || "");
+  if ($("session-asset-targets")) $("session-asset-targets").value = (review.assetTargets || []).join ? review.assetTargets.join("\n") : (review.assetTargets || "");
+  if ($("session-next-action")) $("session-next-action").value = review.nextAction || "";
+}
+
+function renderOpenedSessionHistory(data) {
+  state.openedSessionHistory = data;
+  if (state.sessionHistory) renderSessionHistory(state.sessionHistory);
+  const output = $("session-history-output");
+  if (!output) return;
+  const record = data.record || {};
+  output.textContent = [
+    data.opened ? "Reopened local gameplay session." : "Previewing session summary.",
+    `Session: ${record.sessionId || ""}`,
+    `Mod: ${record.modDisplayName || record.modId || ""}`,
+    `Result: ${record.result || ""}`,
+    `Confidence: ${record.confidenceAfter || ""}`,
+    `Decision: ${record.decision || ""}`,
+    "",
+    "What this proves:",
+    record.proofClaim || "not recorded",
+    "",
+    record.observedBehavior ? `Observed:\n${record.observedBehavior}\n` : "",
+    record.nextAction ? `Next action:\n${record.nextAction}\n` : "",
+    `Summary: ${data.summaryPath || record.summaryPath || ""}`,
+    data.canReopen ? "Local session.json is available for finalizing or revising this session." : "Summary-only evidence; raw/local session state was not reopened.",
+    "",
+    "Summary text:",
+    data.summaryText || ""
+  ].filter((line) => line !== "").join("\n");
+}
+
+async function previewSessionHistory(path) {
+  const data = await api("/api/gameplay/session-history/open", { method: "POST", body: JSON.stringify({ path, reopen: false }) });
+  renderOpenedSessionHistory(data);
+  toast(data.canReopen ? "Session preview loaded; Reopen can restore the proof form." : "Summary preview loaded.");
+  return data;
+}
+
+async function reopenSessionHistory(path) {
+  const data = await api("/api/gameplay/session-history/open", { method: "POST", body: JSON.stringify({ path, reopen: true }) });
+  renderOpenedSessionHistory(data);
+  if (data.session?.review) fillSessionProofForm(data.session.review);
+  if (data.session?.action === "gameplay-test") {
+    state.gameplaySession = data.session;
+    renderGameplaySession(data.session);
+  }
+  if (data.session?.commandPlan?.length && $("debug-test-command")) $("debug-test-command").value = data.session.commandPlan[data.session.commandPlan.length - 1] || "";
+  toast(data.opened ? "Session reopened into Debug proof form." : "This evidence is summary-only; preview loaded.");
   return data;
 }
 
@@ -2758,8 +2907,8 @@ function wireEvents() {
   document.querySelectorAll(".tab").forEach((btn) => {
     btn.addEventListener("click", () => {
       activateTab(btn.dataset.tab);
-      if (btn.dataset.tab === "debug" && (!state.debugArtifacts || !state.ue4ssSafety || !state.runtimeInstallMatch || !state.profileMarkers)) {
-        Promise.allSettled([loadDebugArtifacts(), loadRuntimeInstallMatch(), loadUe4ssSafety(), loadProfileMarkerCheck(), loadNextTest()]).catch((e) => toast(e.message));
+      if (btn.dataset.tab === "debug" && (!state.debugArtifacts || !state.ue4ssSafety || !state.runtimeInstallMatch || !state.profileMarkers || !state.sessionHistory)) {
+        Promise.allSettled([loadDebugArtifacts(), loadRuntimeInstallMatch(), loadUe4ssSafety(), loadProfileMarkerCheck(), loadNextTest(), loadSessionHistory()]).catch((e) => toast(e.message));
       }
     });
   });
@@ -2824,6 +2973,7 @@ function wireEvents() {
   $("refresh-debug-artifacts").addEventListener("click", () => loadDebugArtifacts().then(() => toast("Debug artifacts refreshed.")).catch((e) => toast(e.message)));
   $("refresh-debug-next-test").addEventListener("click", () => loadNextTest().then((data) => toast(data.freshness?.status === "current" ? "Next test is current." : "Next test needs review.")).catch((e) => toast(e.message)));
   $("use-debug-next-test").addEventListener("click", () => useNextTestInDebug().catch((e) => toast(e.message)));
+  $("refresh-session-history").addEventListener("click", () => loadSessionHistory().then((data) => toast(`Session history refreshed: ${data.counts?.shown ?? 0} shown.`)).catch((e) => toast(e.message)));
   $("prepare-gameplay-test").addEventListener("click", () => prepareGameplayTest().catch((e) => toast(e.message)));
   $("check-runtime-match").addEventListener("click", () => loadRuntimeInstallMatch().then((data) => toast(data.ready ? "Runtime install files match." : "Runtime install match needs attention.")).catch((e) => toast(e.message)));
   $("check-profile-markers").addEventListener("click", () => loadProfileMarkerCheck().then((data) => toast(data.ready ? "Profile marker check is clean." : "Profile marker check needs attention.")).catch((e) => toast(e.message)));
@@ -2837,6 +2987,15 @@ function wireEvents() {
   });
   $("debug-test-command").addEventListener("keydown", (event) => {
     if (event.key === "Enter") startGameplaySession().catch((e) => toast(e.message));
+  });
+  $("session-history-query").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") loadSessionHistory().catch((e) => toast(e.message));
+  });
+  $("session-history-list").addEventListener("click", (event) => {
+    const preview = event.target.closest("button")?.getAttribute("data-session-preview");
+    const open = event.target.closest("button")?.getAttribute("data-session-open");
+    if (preview) previewSessionHistory(preview).catch((e) => toast(e.message));
+    if (open) reopenSessionHistory(open).catch((e) => toast(e.message));
   });
   $("refresh-assets").addEventListener("click", () => {
     withAssetBusy("Refreshing asset status", "Checking the local asset library folders.", async () => {

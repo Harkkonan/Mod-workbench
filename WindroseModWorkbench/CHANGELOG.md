@@ -8,6 +8,7 @@
 - Simplified the open-book view into a concise mod description, navigator-flavored next-test summary, and plain-language charms; exact command lists remain in the detailed dashboard.
 - Hid retired/historical mod manifests from normal source filters and the immersive shelf; the standalone Magnetic Loot Radius route is now explicitly superseded by Follow the Ball.
 - Kept classic tabs available as the detailed control layer for review, testing, install, release, debug, and Git workflows.
+- Added Debug-page Session History so older Workbench and mirrored mod summaries can be previewed, filtered, and reopened when the local gameplay `session.json` still exists.
 
 ## 2026-05-21 - selected next-test guidance
 

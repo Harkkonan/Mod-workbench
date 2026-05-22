@@ -7955,6 +7955,278 @@ function finalizeGameplayTestSession(settings, body = {}) {
   };
 }
 
+function markdownScalarField(text, label) {
+  const pattern = new RegExp(`^\\s*(?:[-*]\\s*)?${escapeRegExp(label)}:\\s*(.*)$`, "im");
+  const match = String(text || "").match(pattern);
+  return match ? match[1].trim() : "";
+}
+
+function markdownSectionText(text, heading, fallback = "") {
+  const pattern = new RegExp(`^##\\s+${escapeRegExp(heading)}\\s*\\r?\\n([\\s\\S]*?)(?=\\r?\\n##\\s+|$)`, "im");
+  const match = String(text || "").match(pattern);
+  if (!match) return fallback;
+  return match[1]
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^[-*]\s+/, "").trim())
+    .filter((line) => line && line !== "```text" && line !== "```")
+    .join("\n")
+    .trim() || fallback;
+}
+
+function sessionSummaryParsedFields(text) {
+  const result = markdownScalarField(text, "Result") || markdownScalarField(text, "Status") || "summary";
+  const proofClaim = markdownSectionText(text, "What This Test Proves", "");
+  return {
+    result,
+    action: /install-session/i.test(result) ? "install" : (/pass|fail|inconclusive|crash|pending/i.test(result) ? "gameplay-test" : "summary"),
+    modId: markdownScalarField(text, "Mod ID"),
+    modDisplayName: markdownScalarField(text, "Mod or tool under test") || markdownScalarField(text, "Mod"),
+    version: markdownScalarField(text, "Version"),
+    releaseChannel: markdownScalarField(text, "Release channel"),
+    confidenceBefore: markdownScalarField(text, "Confidence before test"),
+    confidenceAfter: markdownScalarField(text, "Confidence after test"),
+    decision: markdownScalarField(text, "Decision"),
+    createdUtc: markdownScalarField(text, "Date") || markdownScalarField(text, "Created UTC"),
+    goal: markdownScalarField(text, "Goal"),
+    proofClaim,
+    proofLimitations: markdownSectionText(text, "What This Test Does Not Prove", ""),
+    expectedBehavior: markdownSectionText(text, "Expected Result", ""),
+    observedBehavior: markdownSectionText(text, "Observed Result", ""),
+    nextAction: markdownScalarField(text, "Next action")
+  };
+}
+
+function sessionHistoryModIdentity(inputPath = "") {
+  const raw = String(inputPath || "").trim();
+  if (!raw) return null;
+  const candidate = path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(projectDir, raw);
+  if (!isInsideOrSame(projectDir, candidate)) return null;
+  const manifestPath = nearestManifestPathFrom(candidate);
+  if (!manifestPath) return null;
+  const manifest = readJsonIfExists(manifestPath) || {};
+  const modRoot = path.basename(path.dirname(manifestPath)).toLowerCase() === "manifest" ? path.dirname(path.dirname(manifestPath)) : path.dirname(manifestPath);
+  return {
+    id: manifest.id || "",
+    displayName: manifest.displayName || "",
+    version: manifest.version || "",
+    modRoot,
+    modRootRel: relFromProject(modRoot),
+    folder: path.basename(modRoot),
+    manifestPath
+  };
+}
+
+function sessionHistoryRecordFromSummary(settings, summaryPath, options = {}) {
+  if (!summaryPath || !fs.existsSync(summaryPath)) return null;
+  const folder = path.dirname(summaryPath);
+  const stat = fs.statSync(summaryPath);
+  const session = readJsonArtifact(folder, "session.json", null);
+  const text = readTextIfExists(summaryPath, 512 * 1024);
+  const parsed = sessionSummaryParsedFields(text);
+  const optionManifest = options.modRoot ? (readPackageManifest(options.modRoot).manifest || {}) : {};
+  const profile = session?.profile || {};
+  const manifest = session?.manifest || session?.mod || optionManifest || {};
+  const review = session?.review || {};
+  const modRoot = options.modRoot || manifestRootForProfile(profile) || "";
+  const action = session?.action || parsed.action || "summary";
+  const result = review.result || parsed.result || (action === "install" ? "install-session" : "pending");
+  const sessionId = session?.sessionId || path.basename(folder);
+  const localSession = Boolean(session && isInsideOrSame(sessionRoot(settings), folder));
+  const canReopen = Boolean(localSession && action === "gameplay-test");
+  const proofClaim = (review.proofClaim || session) ? sessionProofClaim(review) : (parsed.proofClaim || sessionProofClaim(review));
+  return {
+    sessionId,
+    source: options.source || (localSession ? "workbench-local" : "mod-summary"),
+    sources: [options.source || (localSession ? "workbench-local" : "mod-summary")],
+    action,
+    result,
+    createdUtc: session?.createdUtc || parsed.createdUtc || stat.birthtime.toISOString(),
+    finalizedUtc: session?.finalizedUtc || "",
+    modifiedUtc: stat.mtime.toISOString(),
+    modId: manifest.id || parsed.modId || "",
+    modDisplayName: manifest.displayName || parsed.modDisplayName || profile.displayName || "",
+    version: manifest.version || parsed.version || "",
+    releaseChannel: manifest.releaseChannel || parsed.releaseChannel || profile.releaseChannel || "",
+    confidenceBefore: review.confidenceBefore || parsed.confidenceBefore || "",
+    confidenceAfter: review.confidenceAfter || parsed.confidenceAfter || "",
+    decision: review.decision || parsed.decision || "",
+    goal: review.goal || parsed.goal || "",
+    proofClaim,
+    proofLimitations: splitSessionLines(review.proofLimitations).join("\n") || parsed.proofLimitations || "",
+    observedBehavior: review.observedBehavior || parsed.observedBehavior || "",
+    expectedBehavior: review.expectedBehavior || parsed.expectedBehavior || "",
+    nextAction: review.nextAction || parsed.nextAction || "",
+    profileId: profile.id || "",
+    profilePrefix: profile.prefix || "",
+    modRoot: modRoot ? relFromProject(modRoot) : (options.modRoot ? relFromProject(options.modRoot) : ""),
+    path: folder,
+    relativePath: relFromProject(folder),
+    summaryPath,
+    relativeSummaryPath: relFromProject(summaryPath),
+    sessionJsonPath: session ? path.join(folder, "session.json") : "",
+    mirroredSummaryPath: session?.mirroredSummaryPath || (options.source === "mod-summary" ? summaryPath : ""),
+    copiedCount: (session?.copied || []).length,
+    canReopen,
+    localSession,
+    summarySizeBytes: stat.size
+  };
+}
+
+function mergeSessionHistoryRecord(records, incoming) {
+  if (!incoming) return;
+  const key = incoming.sessionId.toLowerCase();
+  const existing = records.get(key);
+  if (!existing) {
+    records.set(key, incoming);
+    return;
+  }
+  existing.sources = [...new Set([...(existing.sources || [existing.source]), ...(incoming.sources || [incoming.source])])];
+  if (incoming.source === "mod-summary") existing.mirroredSummaryPath = incoming.summaryPath;
+  if (!existing.modId && incoming.modId) existing.modId = incoming.modId;
+  if (!existing.modDisplayName && incoming.modDisplayName) existing.modDisplayName = incoming.modDisplayName;
+  if (!existing.modRoot && incoming.modRoot) existing.modRoot = incoming.modRoot;
+  if (!existing.canReopen && incoming.canReopen) {
+    for (const [keyName, value] of Object.entries(incoming)) existing[keyName] = value;
+  }
+}
+
+function sessionHistoryRecords(settings, options = {}) {
+  const records = new Map();
+  const localRoot = sessionRoot(settings);
+  if (fs.existsSync(localRoot)) {
+    for (const entry of fs.readdirSync(localRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const summaryPath = path.join(localRoot, entry.name, "summary.md");
+      if (fs.existsSync(summaryPath)) mergeSessionHistoryRecord(records, sessionHistoryRecordFromSummary(settings, summaryPath, { source: "workbench-local" }));
+    }
+  }
+
+  const modsRoot = path.join(projectDir, "mods");
+  if (fs.existsSync(modsRoot)) {
+    for (const modEntry of fs.readdirSync(modsRoot, { withFileTypes: true })) {
+      if (!modEntry.isDirectory() || modEntry.name.startsWith("_")) continue;
+      const modRoot = path.join(modsRoot, modEntry.name);
+      const sessionsFolder = path.join(modRoot, "sessions");
+      if (!fs.existsSync(sessionsFolder)) continue;
+      for (const sessionEntry of fs.readdirSync(sessionsFolder, { withFileTypes: true })) {
+        if (!sessionEntry.isDirectory()) continue;
+        const summaryPath = path.join(sessionsFolder, sessionEntry.name, "summary.md");
+        if (fs.existsSync(summaryPath)) mergeSessionHistoryRecord(records, sessionHistoryRecordFromSummary(settings, summaryPath, { source: "mod-summary", modRoot }));
+      }
+    }
+  }
+
+  const selected = sessionHistoryModIdentity(options.modPath || "");
+  const scope = String(options.scope || "selected").toLowerCase();
+  const kind = String(options.kind || "all").toLowerCase();
+  const query = String(options.query || "").trim().toLowerCase();
+  const selectedKeys = selected ? [selected.id, selected.displayName, selected.folder, selected.modRootRel].filter(Boolean).map((item) => item.toLowerCase()) : [];
+  const matchesSelected = (record) => {
+    if (!selected) return true;
+    const haystack = [record.modId, record.modDisplayName, record.modRoot, record.relativeSummaryPath, record.summaryPath].filter(Boolean).join("\n").toLowerCase();
+    return selectedKeys.some((key) => haystack.includes(key));
+  };
+  const matchesQuery = (record) => {
+    if (!query) return true;
+    const haystack = [
+      record.sessionId,
+      record.modId,
+      record.modDisplayName,
+      record.version,
+      record.result,
+      record.decision,
+      record.goal,
+      record.proofClaim,
+      record.observedBehavior,
+      record.nextAction,
+      record.relativeSummaryPath
+    ].filter(Boolean).join("\n").toLowerCase();
+    return haystack.includes(query);
+  };
+  const matchesKind = (record) => {
+    if (kind === "gameplay") return record.action === "gameplay-test";
+    if (kind === "install") return record.action === "install";
+    if (kind === "reopenable") return record.canReopen;
+    return true;
+  };
+  const filtered = [...records.values()]
+    .filter((record) => (scope === "all" || matchesSelected(record)) && matchesKind(record) && matchesQuery(record))
+    .sort((a, b) => String(b.modifiedUtc || b.createdUtc).localeCompare(String(a.modifiedUtc || a.createdUtc)));
+  const limit = Math.min(Math.max(Number(options.limit || 80) || 80, 1), 250);
+  return {
+    ok: true,
+    selectedMod: selected,
+    scope,
+    kind,
+    query,
+    counts: {
+      total: records.size,
+      shown: Math.min(filtered.length, limit),
+      matching: filtered.length,
+      reopenable: filtered.filter((record) => record.canReopen).length,
+      local: filtered.filter((record) => record.localSession).length,
+      modSummaries: filtered.filter((record) => (record.sources || []).includes("mod-summary")).length
+    },
+    records: filtered.slice(0, limit)
+  };
+}
+
+function resolveSessionHistorySummaryPath(settings, inputPath = "") {
+  const raw = String(inputPath || "").trim();
+  if (!raw) throw new Error("No session summary path was selected.");
+  const candidate = path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(projectDir, raw);
+  const allowedRoots = [sessionRoot(settings), path.join(projectDir, "mods")];
+  if (!allowedRoots.some((root) => isInsideOrSame(root, candidate))) {
+    throw new Error(`Refusing session history path outside Workbench session/mod evidence roots: ${candidate}`);
+  }
+  let summaryPath = candidate;
+  if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) summaryPath = path.join(candidate, "summary.md");
+  if (path.basename(summaryPath).toLowerCase() === "session.json") summaryPath = path.join(path.dirname(summaryPath), "summary.md");
+  if (path.basename(summaryPath).toLowerCase() !== "summary.md") throw new Error("Session history can only open summary.md or its containing session folder.");
+  if (!fs.existsSync(summaryPath)) throw new Error(`Session summary not found: ${summaryPath}`);
+  return summaryPath;
+}
+
+function openSessionHistoryRecord(settings, body = {}) {
+  const requestedSummaryPath = resolveSessionHistorySummaryPath(settings, body.path || body.summaryPath || body.folder || "");
+  let summaryPath = requestedSummaryPath;
+  let folder = path.dirname(summaryPath);
+  let session = readJsonArtifact(folder, "session.json", null);
+  if (!session) {
+    const mirroredId = path.basename(folder);
+    const localFolder = path.join(sessionRoot(settings), mirroredId);
+    if (fs.existsSync(path.join(localFolder, "session.json")) && fs.existsSync(path.join(localFolder, "summary.md"))) {
+      folder = localFolder;
+      summaryPath = path.join(localFolder, "summary.md");
+      session = readJsonArtifact(folder, "session.json", null);
+    }
+  }
+  const record = sessionHistoryRecordFromSummary(settings, summaryPath, { source: isInsideOrSame(sessionRoot(settings), summaryPath) ? "workbench-local" : "mod-summary" });
+  const summaryText = readTextIfExists(summaryPath, 1024 * 1024);
+  const canReopen = Boolean(session && session.action === "gameplay-test" && isInsideOrSame(sessionRoot(settings), folder));
+  const shouldReopen = body.reopen !== false && canReopen;
+  if (shouldReopen) {
+    saveSettings({ ...settings, CurrentSessionPath: folder });
+    settings.CurrentSessionPath = folder;
+  }
+  if (session) {
+    session.path = folder;
+    session.summaryPath = summaryPath;
+    session.summaryText = summaryText;
+  }
+  return {
+    ok: true,
+    opened: shouldReopen,
+    canReopen,
+    readOnly: !canReopen,
+    record,
+    session,
+    summaryPath,
+    requestedSummaryPath,
+    summaryText
+  };
+}
+
 function bridgeSmokeTest(settings, body = {}) {
   const profile = body.profile ? bridgeProfileByKey(body.profile, { strict: true }) : bridgeProfileForCommand(settings, body.command || "");
   const checks = [];
@@ -10045,6 +10317,19 @@ async function handleApi(req, res, pathname, url = null) {
   if (req.method === "POST" && pathname === "/api/gameplay/session/finalize") {
     const body = await readBody(req);
     return json(res, 200, finalizeGameplayTestSession(settings, body));
+  }
+  if (req.method === "GET" && pathname === "/api/gameplay/session-history") {
+    return json(res, 200, sessionHistoryRecords(settings, {
+      modPath: url?.searchParams?.get("modPath") || settings.SelectedRuntimeModPath,
+      scope: url?.searchParams?.get("scope") || "selected",
+      kind: url?.searchParams?.get("kind") || "all",
+      query: url?.searchParams?.get("query") || "",
+      limit: url?.searchParams?.get("limit") || "80"
+    }));
+  }
+  if (req.method === "POST" && pathname === "/api/gameplay/session-history/open") {
+    const body = await readBody(req);
+    return json(res, 200, openSessionHistoryRecord(settings, body));
   }
   if (req.method === "GET" && pathname === "/api/console/bridge") return json(res, 200, consoleBridgeStatus(settings));
   if (req.method === "POST" && pathname === "/api/console/bridge/smoke") {

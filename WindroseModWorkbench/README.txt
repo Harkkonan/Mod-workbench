@@ -77,6 +77,7 @@ Active dashboard features:
 - Initialize and manage the clean workspace Git repo from the Git tab, with a safety gate that refuses generated packages, logs, dumps, binaries, backups, local asset-library output, and machine settings before commit.
 - Start a gameplay session from the Debug page that captures the gameplay test prep report, runtime install match report, runtime safety report, installed mod list, bridge status, copied logs, per-mod logs, and crash dump metadata.
 - Finalize a gameplay session into a proof summary, optionally mirror the sanitized summary into the owning mod, and optionally apply local asset-confidence promotions from the named asset targets in that session.
+- Reopen older proof from the Debug page Session History. It can preview local Workbench and mirrored mod `summary.md` files, filter by selected mod or evidence kind, and restore a local gameplay session into the proof form when its ignored `session.json` is still available.
 
 Log-driven mod rule:
 - When a mod adds or changes UE4SS log markers, scout blocks, hotkey diagnostics, or version/load lines, update the dashboard `Copy + Prepare Analysis` handoff patterns before testing that mod.

@@ -669,6 +669,40 @@
       </section>
 
       <section class="panel">
+        <div class="panel-head">
+          <h2>Session History</h2>
+          <div class="row-actions">
+            <button id="refresh-session-history">Refresh</button>
+          </div>
+        </div>
+        <div class="settings-grid">
+          <label>
+            <span>Scope</span>
+            <select id="session-history-scope">
+              <option value="selected">Selected mod</option>
+              <option value="all">All sessions</option>
+            </select>
+          </label>
+          <label>
+            <span>Kind</span>
+            <select id="session-history-kind">
+              <option value="all">All evidence</option>
+              <option value="gameplay">Gameplay proof</option>
+              <option value="install">Install snapshots</option>
+              <option value="reopenable">Reopenable gameplay</option>
+            </select>
+          </label>
+          <label>
+            <span>Search</span>
+            <input id="session-history-query" type="text" spellcheck="false" placeholder="ptd, drowned, pass, crash, session id">
+          </label>
+        </div>
+        <dl id="session-history-summary" class="details"></dl>
+        <div id="session-history-list" class="list compact"></div>
+        <pre id="session-history-output" class="text-view short">Refresh Session History to reopen older Workbench summaries without browsing folders.</pre>
+      </section>
+
+      <section class="panel">
         <h2>Gameplay Test Prep</h2>
         <dl id="test-prep-summary" class="details"></dl>
         <div id="test-prep-list" class="list"></div>
