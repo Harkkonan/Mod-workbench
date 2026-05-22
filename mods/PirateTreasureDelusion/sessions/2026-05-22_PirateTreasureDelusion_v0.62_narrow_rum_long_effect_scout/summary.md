@@ -26,7 +26,7 @@ ptd ping
 ptd cockpit
 ptd session ptd_v062_rum_narrow reset
 drink/use Rum Bottle in-game
-open the long-effect tooltip/effects surface
+open Inventory status buffs or Character Status effects, hover the Rum Bottle tooltip
 ptd drunk
 ptd triggers
 ptd mark rum_long_effect_seen
@@ -45,6 +45,9 @@ Pass criteria:
 - If the Rum Bottle long-effect tooltip is visible, the log records
   `rum-long-effect-candidate observed=true` and
   `rum_long_effect observed=true`.
+- The test notes identify whether the visible tooltip surface was Inventory
+  status buffs or the Character Status / effects page. The combat HUD icon alone
+  is context only, not the target surface for this text-read scout.
 - `ptd triggers` still reports paint blocked unless the proven Conquistador
   route was deliberately refreshed separately.
 - No `display-paint`, `icon-count-paint`, inventory writes, save writes, item

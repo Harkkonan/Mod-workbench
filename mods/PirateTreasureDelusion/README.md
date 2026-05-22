@@ -152,6 +152,12 @@ automatic gameplay behavior. Use `ptd effects` only in a separate deliberate
 Conquistador comparison route, because it can visibly stall the UI. End with
 `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
 
+Status surface note: the combat HUD can show a Rum Bottle icon, but that icon
+does not expose enough tooltip text for this scout. For `ptd drunk`, open a
+surface where you can mouse over the Rum Bottle effect and see its tooltip:
+Inventory status buffs or the Character Status / effects page. Record which
+surface you used.
+
 ## Test Flow
 
 1. Confirm the current staged build is installed and restart Windrose.
@@ -160,7 +166,8 @@ Conquistador comparison route, because it can visibly stall the UI. End with
 3. Run `ptd ping`, then `ptd cockpit`.
 4. Run `ptd session ptd_v062_rum_narrow reset`.
 5. Use Rum Bottle in-game.
-6. Open the long-effect tooltip/effects surface and run `ptd drunk`.
+6. Open Inventory status buffs or the Character Status / effects page, hover
+   the Rum Bottle effect so its mouse tooltip is visible, and run `ptd drunk`.
 7. Run `ptd triggers` and confirm the paint gate stayed blocked unless the
    Conquistador route was deliberately refreshed separately.
 8. Confirm `ptd drunk` reports `mode=long-effect-focused`; `text_reads` should

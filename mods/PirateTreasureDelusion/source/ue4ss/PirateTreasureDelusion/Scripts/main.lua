@@ -4747,7 +4747,7 @@ local function console_goal_lines()
         "2. Label the run with ptd session <short-test-name>; use ptd session <short-test-name> reset when a clean gate matters.",
         "3. Use ptd triggers to review the current Conquistador trigger registry and 60-second freshness before testing.",
         "4. Do not run the old direct helmet property scout; ptd helm now records disabled-after-crash only.",
-        "5. For v0.62, drink/use Rum Bottle, open the long-effect tooltip/effects surface, run ptd drunk, and compare path_candidates/text_reads against the v0.61 broad scan.",
+        "5. For v0.62, drink/use Rum Bottle, open Inventory buffs or Character Status effects, hover the Rum Bottle tooltip, run ptd drunk, and compare path_candidates/text_reads against the v0.61 broad scan.",
         "6. Open Character Info and use ptd effects only for the already-proven Conquistador status/effect route; this can visibly stall the UI, and its observation expires after 60 seconds.",
         "7. Hover Piastre and use ptd piastre only when confirming the already-proven low-impact tooltip watch; it stops after the first successful paint by default.",
         "8. Use ptd guinea only as the matching currency control, and ptd hunt only for a deliberate broad Piastre/Guinea lab pass.",
@@ -4792,7 +4792,7 @@ local function research_lines()
         "Status targets remain WBP_CharacterStats_ScreenBig_C, WBP_CharacterBuff_C, WBP_CharacterBuffDescription_C, and ST_CharacterBuff",
         "Trigger target: Conquistador's Helmet itemParams /R5BusinessRules/InventoryItems/Equipments/Armor/DA_EID_Armor_Conquistador_Base_Head.DA_EID_Armor_Conquistador_Base_Head",
         "Trigger status evidence: v0.27/v0.29 Character Info rows showed Conquistador, Bulwark, and 15% damage resistance text.",
-        "Drunk/consumable status evidence: v0.62 ptd drunk is scout-only and path-filters to Rum Bottle long-effect tooltip evidence before reading text; it does not refresh the paint gate.",
+        "Drunk/consumable status evidence: v0.62 ptd drunk is scout-only and path-filters to Rum Bottle long-effect tooltip evidence before reading text; use Inventory buff or Character Status effect tooltips, not the combat HUD icon alone.",
         "Safe next proof: do not use direct equipment property walks; use the status/effect route for paint and investigate helmet-only detection from static/UI evidence first.",
     }
 end
@@ -4979,7 +4979,7 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd mark panel_ok")
     end
     if runtime_state.drunk_status_last_result == "not-run" then
-        append_cockpit_step(lines, step, "for v0.62 rum route: drink/use Rum Bottle, open the long-effect tooltip/effects surface, then ptd drunk")
+        append_cockpit_step(lines, step, "for v0.62 rum route: drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then ptd drunk")
     elseif runtime_state.drunk_status_observed then
         append_cockpit_step(lines, step, "ptd mark rum_long_effect_seen")
     else
@@ -5123,7 +5123,7 @@ local function console_route(output_device)
         "1. ptd ping",
         "2. ptd cockpit",
         "3. ptd session ptd_v062_rum_narrow reset",
-        "4. Drink/use Rum Bottle, open the long-effect tooltip/effects surface, then run ptd drunk.",
+        "4. Drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then run ptd drunk. The combat HUD icon alone is context only.",
         "5. Do not run ptd effects for this scout unless you deliberately switch to the older Conquistador comparison route.",
         "6. Use ptd triggers to confirm the paint gate stayed blocked unless you separately refreshed the proven trigger.",
         "7. If ptd drunk finds rum_long_effect observed=true, mark rum_long_effect_seen; otherwise mark rum_long_effect_missing.",

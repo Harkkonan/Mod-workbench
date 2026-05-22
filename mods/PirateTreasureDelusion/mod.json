@@ -151,7 +151,7 @@
       "ptd alcohol": "scout",
       "ptd drink": "scout"
     },
-    "nextTest": "ptd_v062_rum_narrow: drink/use Rum Bottle, open the long-effect tooltip/effects surface, run ptd drunk, confirm mode=long-effect-focused with low text_reads, confirm rum_long_effect candidate evidence, and verify paint remains blocked unless the Conquistador route is deliberately refreshed separately."
+    "nextTest": "ptd_v062_rum_narrow: drink/use Rum Bottle, hover its tooltip in Inventory status buffs or the Character Status/effects page, run ptd drunk, confirm mode=long-effect-focused with low text_reads, confirm rum_long_effect candidate evidence, record which tooltip surface was used, and verify paint remains blocked unless the Conquistador route is deliberately refreshed separately."
   },
   "runtimeMarkers": {
     "version": "v0.62-narrow-rum-long-effect-scout",
@@ -690,7 +690,8 @@
     "The 2026-05-20 lore_retry pass revalidated Whale-to-PTD direct lore with Whale v013 loaded, but it did not run whale ui or whale ui 10; keep Whale v013 UI-count parser proof separate.",
     "The v0.60 drunk/alcohol scout found Rum Bottle text in a long-effect tooltip surface, but did not prove a stable Character Info drunk status row.",
     "The v0.61 Rum Bottle long-effect scout runtime-confirmed Rum Bottle long-effect tooltip evidence and kept paint blocked, but ptd drunk scanned 1149 TextBlocks over about 4.8 seconds; keep it manual/scout-only and narrow the long-effect path before using it as a gameplay trigger gate.",
-    "The v0.62 narrow Rum Bottle long-effect scout is prepared but runtime proof is pending; it should reduce live text reads compared with the v0.61 1149-TextBlock pass, but it must remain manual/scout-only until local testing confirms lower gameplay impact and blocked paint."
+    "The v0.62 narrow Rum Bottle long-effect scout is prepared but runtime proof is pending; it should reduce live text reads compared with the v0.61 1149-TextBlock pass, but it must remain manual/scout-only until local testing confirms lower gameplay impact and blocked paint.",
+    "For v0.62 Rum Bottle testing, the combat HUD Rum Bottle icon is context only; ptd drunk needs a visible mouse tooltip from Inventory status buffs or the Character Status/effects page."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",

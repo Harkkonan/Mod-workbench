@@ -82,7 +82,10 @@ Next prepared pass:
 - Run `ptd ping`, `ptd cockpit`, and
   `ptd session ptd_v062_rum_narrow reset`.
 - Drink/use Rum Bottle in-game.
-- Open the long-effect tooltip/effects surface.
+- Open Inventory status buffs or the Character Status / effects page, then
+  hover the Rum Bottle effect so its mouse tooltip is visible. The combat HUD
+  icon alone is useful context, but it is not enough for this tooltip-text
+  scout.
 - Run `ptd drunk`, then `ptd triggers`.
 - If the scout finds Rum Bottle, run `ptd mark rum_long_effect_seen`; otherwise
   run `ptd mark rum_long_effect_missing`.

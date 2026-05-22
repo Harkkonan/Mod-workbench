@@ -43,12 +43,14 @@ expires after 60 seconds unless it is deliberately refreshed.
 
 Drunk/consumable route:
 v0.62 keeps `ptd drunk` / `ptd alcohol` / `ptd drink` as manual scouts only.
-After using Rum Bottle, open the long-effect tooltip/effects surface and run the
-command to label visible Rum Bottle long-effect tooltip evidence as
-`rum_long_effect`. This build path-filters to the long-effect tooltip surface
-before reading text, logs `mode`, `path_candidates`, `text_reads`, and
-`stopped_early`, and does not refresh trigger evidence, allow paint, or run
-automatically during normal play.
+After using Rum Bottle, open Inventory status buffs or the Character Status /
+effects page, hover the Rum Bottle effect so its mouse tooltip is visible, and
+run the command to label visible Rum Bottle long-effect tooltip evidence as
+`rum_long_effect`. The combat HUD icon is useful context but does not expose
+enough tooltip text for this scout. This build path-filters to the long-effect
+tooltip surface before reading text, logs `mode`, `path_candidates`,
+`text_reads`, and `stopped_early`, and does not refresh trigger evidence, allow
+paint, or run automatically during normal play.
 
 Current hotkeys:
 F4 - After `ptd effects` observes the Conquistador trigger, hover Piastre or
@@ -123,7 +125,7 @@ ptd ping
 ptd cockpit
 ptd session ptd_v062_rum_narrow reset
 drink/use Rum Bottle in-game
-open the long-effect tooltip/effects surface
+open Inventory status buffs or Character Status effects, hover the Rum Bottle tooltip
 ptd drunk
 ptd triggers
 ptd mark rum_long_effect_seen
@@ -136,6 +138,8 @@ Expected result: `ptd drunk` reports `mode=long-effect-focused`,
 `path_candidates`, `text_reads`, `rum-long-effect-candidate observed=true`, and
 `rum_long_effect observed=true` if the Rum Bottle long-effect tooltip is
 visible. `text_reads` should be far below the v0.61 broad `1149` TextBlock pass.
+The combat HUD Rum Bottle icon alone does not count as the tooltip-text surface;
+record Inventory-buff tooltip or Character-Status tooltip as the tested surface.
 Paint remains blocked unless the proven Conquistador trigger route is
 deliberately refreshed separately. `ptd helm` stays disabled-after-crash if run
 separately; it is not part of the trigger gate.
