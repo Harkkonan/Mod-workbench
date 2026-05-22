@@ -33,6 +33,24 @@ const state = {
   projectDir: ""
 };
 
+const workshopCharmCatalog = {
+  "placeholder-compass": {
+    mark: "Q",
+    label: "Quest Charm",
+    source: "placeholder"
+  },
+  "workbench-proof": {
+    mark: "P",
+    label: "Proof Charm",
+    source: "workbench-original"
+  },
+  "workbench-risk": {
+    mark: "R",
+    label: "Risk Charm",
+    source: "workbench-original"
+  }
+};
+
 const $ = (id) => document.getElementById(id);
 
 function toast(message) {
@@ -172,6 +190,7 @@ function renderDetails(details) {
   } else {
     $("readme-text").textContent = "No README or install instruction file found in this package.";
   }
+  renderWorkshop();
 }
 
 function isLuaChecker(details) {
@@ -292,6 +311,7 @@ function renderReleaseGate(data) {
     ...((data.evidence || []).slice(0, 20).map((item) => `  ${item.exists ? "found" : "missing"} ${item.sessionId || ""} ${item.result || ""} ${item.summaryPath || ""}`))
   ].join("\n").trim();
   if (notes) notes.textContent = data.releaseNotes || "Validate Release to generate a release notes draft.";
+  renderWorkshop();
 }
 
 function renderManifestBackfill(data) {
@@ -420,6 +440,7 @@ function renderConflictReport(data) {
     "",
     ...(conflicts.slice(0, 80).map((item) => `  ${conflictLine(item)}`))
   ].join("\n").trim();
+  renderWorkshop();
 }
 
 function renderDecisionIndex(data) {
@@ -652,6 +673,7 @@ function renderNextTest(data) {
   state.nextTest = data;
   renderNextTestTarget(data, "next-test");
   renderNextTestTarget(data, "debug-next-test");
+  renderWorkshop();
 }
 
 async function loadNextTest() {
@@ -664,6 +686,295 @@ async function loadNextTest() {
 function activateTab(tabId) {
   document.querySelectorAll(".tab").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabId));
   document.querySelectorAll(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.id === tabId));
+  if (tabId === "workshop") renderWorkshop();
+}
+
+function workshopSelectedPath() {
+  return $("mod-path")?.value.trim() || "";
+}
+
+function workshopRelativePath(value) {
+  return sourceLocationLabel(value || "");
+}
+
+function workshopManifest() {
+  return state.inspected?.manifest || state.nextTest?.manifest || {};
+}
+
+function workshopDisplayName() {
+  const manifest = workshopManifest();
+  return manifest.displayName || state.inspected?.name || state.nextTest?.name || "No mod selected";
+}
+
+function workshopStatusSeverity(errorCount, warningCount, cautionWhenMissing = false) {
+  if ((errorCount || 0) > 0) return "blocked";
+  if ((warningCount || 0) > 0) return "caution";
+  return cautionWhenMissing ? "caution" : "neutral";
+}
+
+function workshopHigherSeverity(current, next) {
+  const order = { neutral: 0, caution: 1, critical: 2, blocked: 3 };
+  return (order[next] || 0) > (order[current] || 0) ? next : current;
+}
+
+function workshopAttentionState() {
+  const notes = [];
+  let severity = "neutral";
+  const add = (nextSeverity, text) => {
+    if (!text) return;
+    severity = workshopHigherSeverity(severity, nextSeverity);
+    notes.push({ severity: nextSeverity, text });
+  };
+
+  const releaseErrors = state.releaseGate?.counts?.errors || 0;
+  const releaseWarnings = state.releaseGate?.counts?.warnings || 0;
+  if (releaseErrors) add("blocked", `Release Gate has ${releaseErrors} blocker(s).`);
+  else if (releaseWarnings) add("caution", `Release Gate has ${releaseWarnings} caution(s).`);
+
+  const conflictErrors = state.conflictReport?.counts?.errors || 0;
+  const conflictWarnings = state.conflictReport?.counts?.warnings || 0;
+  if (conflictErrors) add("blocked", `Conflict Detection has ${conflictErrors} blocker(s).`);
+  else if (conflictWarnings) add("caution", `Conflict Detection has ${conflictWarnings} caution(s).`);
+
+  const runtimeStale = state.runtimeInstallMatch?.counts?.stale || 0;
+  const runtimeWarnings = state.runtimeInstallMatch?.counts?.warnings || 0;
+  if (runtimeStale) add("critical", `${runtimeStale} installed runtime file comparison(s) are stale.`);
+  else if (runtimeWarnings || state.runtimeInstallMatch?.ready === false) add("caution", "Runtime install match needs review.");
+
+  const profileErrors = state.profileMarkers?.counts?.errors || 0;
+  const profileWarnings = state.profileMarkers?.counts?.warnings || 0;
+  if (profileErrors) add("blocked", `Profile marker check has ${profileErrors} blocker(s).`);
+  else if (profileWarnings || state.profileMarkers?.ready === false) add("caution", "Profile markers need review.");
+
+  const safetyErrors = state.ue4ssSafety?.counts?.errors || 0;
+  const safetyWarnings = state.ue4ssSafety?.counts?.warnings || 0;
+  if (safetyErrors) add("blocked", `Runtime safety check has ${safetyErrors} blocker(s).`);
+  else if (safetyWarnings || state.ue4ssSafety?.healthy === false) add("critical", "Runtime safety check needs attention.");
+
+  const prepErrors = state.gameplayTestPrep?.counts?.errors || 0;
+  const prepWarnings = state.gameplayTestPrep?.counts?.warnings || 0;
+  if (prepErrors) add("blocked", `Before Test has ${prepErrors} blocker(s).`);
+  else if (prepWarnings) add("critical", `Before Test has ${prepWarnings} warning(s).`);
+
+  const localErrors = state.localOnlySweep?.counts?.errors || 0;
+  const localWarnings = state.localOnlySweep?.counts?.warnings || 0;
+  if (localErrors || state.localOnlySweep?.ok === false) add("blocked", "Local-only sweep is blocked.");
+  else if (localWarnings) add("caution", `Local-only sweep has ${localWarnings} caution(s).`);
+
+  const nextWarnings = state.nextTest?.warnings?.length || 0;
+  if (nextWarnings) add("caution", `Next Test has ${nextWarnings} freshness warning(s).`);
+
+  return { severity, notes };
+}
+
+function workshopQuestCharm(manifest) {
+  const ui = manifest?.workbenchUi || {};
+  const id = ui.questCharmId || "placeholder-compass";
+  const catalog = workshopCharmCatalog[id] || workshopCharmCatalog["placeholder-compass"];
+  return {
+    id,
+    mark: catalog.mark,
+    label: ui.questCharmLabel || catalog.label,
+    source: ui.questCharmSource || catalog.source,
+    detail: ui.notes || manifest?.summary || "No custom quest charm selected yet."
+  };
+}
+
+function workshopCharmToken({ title, label, detail, severity = "neutral", mark = "C" }) {
+  const el = document.createElement("div");
+  el.className = `workshop-charm ${severity}`.trim();
+  el.title = [label, detail].filter(Boolean).join(" - ");
+  el.innerHTML = `
+    <span class="charm-mark">${escapeHtml(mark)}</span>
+    <span class="charm-text">
+      <span>${escapeHtml(title)}</span>
+      <small>${escapeHtml(label || detail || "not checked")}</small>
+    </span>
+  `;
+  return el;
+}
+
+function workshopReleaseLabel() {
+  if (!state.releaseGate) return { severity: "neutral", label: "not checked", detail: "Validate Release to check shareability." };
+  const errors = state.releaseGate.counts?.errors || 0;
+  const warnings = state.releaseGate.counts?.warnings || 0;
+  return {
+    severity: workshopStatusSeverity(errors, warnings),
+    label: state.releaseGate.verdict?.label || (errors ? "blocked" : warnings ? "caution" : "ready"),
+    detail: `${errors} blocker(s), ${warnings} caution(s)`
+  };
+}
+
+function workshopConflictLabel() {
+  if (!state.conflictReport) return { severity: "neutral", label: "not checked", detail: "Check Conflicts to compare overlap." };
+  const errors = state.conflictReport.counts?.errors || 0;
+  const warnings = state.conflictReport.counts?.warnings || 0;
+  return {
+    severity: workshopStatusSeverity(errors, warnings),
+    label: errors ? "blocked" : warnings ? "review" : "clear",
+    detail: `${errors} blocker(s), ${warnings} caution(s)`
+  };
+}
+
+function workshopInstallLabel() {
+  if (!state.runtimeInstallMatch) return { severity: "neutral", label: "not checked", detail: "Refresh Proof checks runtime install match." };
+  const stale = state.runtimeInstallMatch.counts?.stale || 0;
+  const warnings = state.runtimeInstallMatch.counts?.warnings || 0;
+  return {
+    severity: stale ? "critical" : warnings || state.runtimeInstallMatch.ready === false ? "caution" : "neutral",
+    label: stale ? "stale" : warnings || state.runtimeInstallMatch.ready === false ? "review" : "matched",
+    detail: `${stale} stale, ${warnings} warning(s)`
+  };
+}
+
+function renderWorkshopBooks() {
+  const shelf = $("workshop-book-shelf");
+  if (!shelf) return;
+  shelf.innerHTML = "";
+  const sources = filteredSources();
+  const selected = workshopSelectedPath().toLowerCase();
+  if (!sources.length) {
+    shelf.innerHTML = `<div class="row health info"><div class="row-main">No mod sources found yet. Scan Sources from the Mods tab.</div></div>`;
+    return;
+  }
+  for (const source of sources) {
+    const sourcePath = String(source.path || "");
+    const active = selected && sourcePath.toLowerCase() === selected;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `mod-book${active ? " active" : ""}`;
+    button.dataset.workshopSource = sourcePath;
+    button.title = sourcePath;
+    button.innerHTML = `
+      <span class="book-spine" aria-hidden="true">${escapeHtml((source.name || "?").slice(0, 1).toUpperCase())}</span>
+      <span class="book-title">${escapeHtml(source.name || "Unnamed mod")}</span>
+      <span class="book-meta">${escapeHtml(source.kind || "mod")} | ${escapeHtml(workshopRelativePath(sourcePath))}</span>
+    `;
+    shelf.append(button);
+  }
+}
+
+function renderWorkshop() {
+  const panel = $("workshop");
+  if (!panel) return;
+  renderWorkshopBooks();
+
+  const manifest = workshopManifest();
+  const summary = $("workshop-selected-summary");
+  const charms = $("workshop-charm-strip");
+  const output = $("workshop-next-test");
+  const attentionList = $("workshop-attention-list");
+  const goggles = $("workshop-goggles");
+  const gogglesLabel = $("workshop-goggles-label");
+  const selectedPath = workshopSelectedPath();
+  const attention = workshopAttentionState();
+
+  if (goggles) {
+    goggles.className = `workshop-goggles ${attention.severity}`;
+    goggles.setAttribute("aria-label", `Safety goggles ${attention.severity}. ${attention.notes.length} attention note(s).`);
+  }
+  if (gogglesLabel) {
+    gogglesLabel.textContent = attention.severity === "neutral" ? "Goggles: clear" : `Goggles: ${attention.severity} (${attention.notes.length})`;
+  }
+
+  if (summary) {
+    summary.innerHTML = "";
+    const fields = [
+      ["Selected", workshopDisplayName()],
+      ["Version", [manifest.version, manifest.workbenchBuild].filter(Boolean).join(" | ") || state.inspected?.version || ""],
+      ["Channel", manifest.releaseChannel || ""],
+      ["Confidence", manifest.confidence || ""],
+      ["Source", selectedPath ? workshopRelativePath(selectedPath) : "choose a book"],
+      ["Quest charm", workshopQuestCharm(manifest).label]
+    ];
+    for (const [key, value] of fields) {
+      const dt = document.createElement("dt");
+      dt.textContent = key;
+      const dd = document.createElement("dd");
+      dd.textContent = value || "";
+      summary.append(dt, dd);
+    }
+  }
+
+  if (charms) {
+    charms.innerHTML = "";
+    const quest = workshopQuestCharm(manifest);
+    const release = workshopReleaseLabel();
+    const conflict = workshopConflictLabel();
+    const install = workshopInstallLabel();
+    const nextWarnings = state.nextTest?.warnings?.length || 0;
+    charms.append(
+      workshopCharmToken({ title: "Quest", label: quest.label, detail: quest.detail, severity: "neutral", mark: quest.mark }),
+      workshopCharmToken({ title: "Next Test", label: state.nextTest?.suggestedCommand || "not checked", detail: state.nextTest?.title || "", severity: nextWarnings ? "caution" : state.nextTest ? "neutral" : "caution", mark: "T" }),
+      workshopCharmToken({ title: "Release", label: release.label, detail: release.detail, severity: release.severity, mark: "R" }),
+      workshopCharmToken({ title: "Conflict", label: conflict.label, detail: conflict.detail, severity: conflict.severity, mark: "C" }),
+      workshopCharmToken({ title: "Install", label: install.label, detail: install.detail, severity: install.severity, mark: "I" })
+    );
+  }
+
+  if (output) {
+    if (!selectedPath) {
+      output.textContent = "Choose a mod book to see the current next-test route.";
+    } else if (!state.nextTest) {
+      output.textContent = "Inspect or refresh the selected book to load next-test evidence.";
+    } else {
+      output.textContent = [
+        state.nextTest.title || "Next Test",
+        state.nextTest.summary || "",
+        "",
+        state.nextTest.suggestedCommand ? `Suggested command: ${state.nextTest.suggestedCommand}` : "Suggested command: manual review",
+        "",
+        "Commands:",
+        ...((state.nextTest.commands || []).length ? state.nextTest.commands.map((item) => `  ${item}`) : ["  none"]),
+        "",
+        "Source:",
+        `  ${state.nextTest.source?.path || state.nextTest.source?.label || "not recorded"}`
+      ].join("\n");
+    }
+  }
+
+  if (attentionList) {
+    attentionList.innerHTML = "";
+    if (!attention.notes.length) {
+      attentionList.append(row("Clear", selectedPath ? "No critical Workshop attention notes are active." : "Choose a mod book to start a Workshop review.", "", "health ok"));
+    } else {
+      for (const item of attention.notes.slice(0, 10)) {
+        const level = item.severity === "blocked" || item.severity === "critical" ? "error" : "warning";
+        attentionList.append(row(item.severity.toUpperCase(), item.text, "", `health ${level}`));
+      }
+    }
+  }
+}
+
+async function workshopSelectSource(path) {
+  if (!path) return;
+  $("mod-path").value = path;
+  if ($("source-select")) $("source-select").value = path;
+  state.inspected = null;
+  state.releaseGate = null;
+  state.conflictReport = null;
+  state.nextTest = null;
+  renderWorkshop();
+  await inspectMod();
+}
+
+async function workshopRefreshProof() {
+  if (!workshopSelectedPath()) {
+    toast("Choose a mod book first.");
+    return;
+  }
+  await inspectMod();
+  const results = await Promise.allSettled([
+    validateReleaseGate(),
+    checkConflicts(),
+    loadRuntimeInstallMatch(),
+    loadUe4ssSafety(),
+    loadProfileMarkerCheck(),
+    loadLocalOnlySweep()
+  ]);
+  const rejected = results.filter((item) => item.status === "rejected");
+  renderWorkshop();
+  toast(rejected.length ? `Workshop proof refreshed with ${rejected.length} issue(s).` : "Workshop proof refreshed.");
 }
 
 async function useNextTestInDebug() {
@@ -789,6 +1100,7 @@ function renderSourceChoices() {
     option.textContent = "No matching sources";
     select.append(option);
   }
+  renderWorkshop();
 }
 
 async function saveSettings() {
@@ -1636,7 +1948,10 @@ function renderUe4ssSafety(data) {
   state.ue4ssSafety = data;
   const summary = $("ue4ss-safety-summary");
   const list = $("ue4ss-safety-list");
-  if (!summary || !list) return;
+  if (!summary || !list) {
+    renderWorkshop();
+    return;
+  }
   summary.innerHTML = "";
   list.innerHTML = "";
   const fields = [
@@ -1656,19 +1971,24 @@ function renderUe4ssSafety(data) {
   const items = data.items || [];
   if (!items.length) {
     list.innerHTML = `<div class="row health ok"><div class="row-main">Runtime safety check passed.</div></div>`;
+    renderWorkshop();
     return;
   }
   for (const item of items) {
     const meta = [item.mod || "", item.origin || "", item.path || ""].filter(Boolean).join(" | ");
     list.append(row(item.level.toUpperCase(), meta ? `${item.message} | ${meta}` : item.message, "", `health ${item.level}`));
   }
+  renderWorkshop();
 }
 
 function renderRuntimeInstallMatch(data) {
   state.runtimeInstallMatch = data;
   const summary = $("runtime-match-summary");
   const list = $("runtime-match-list");
-  if (!summary || !list) return;
+  if (!summary || !list) {
+    renderWorkshop();
+    return;
+  }
   summary.innerHTML = "";
   list.innerHTML = "";
   const fields = [
@@ -1689,12 +2009,14 @@ function renderRuntimeInstallMatch(data) {
   const items = data.items || [];
   if (!items.length) {
     list.innerHTML = `<div class="row health ok"><div class="row-main">Runtime source, stage, and installed files match.</div></div>`;
+    renderWorkshop();
     return;
   }
   for (const item of items) {
     const meta = [item.mod || "", item.path || ""].filter(Boolean).join(" | ");
     list.append(row(item.level.toUpperCase(), meta ? `${item.message} | ${meta}` : item.message, "", `health ${item.level}`));
   }
+  renderWorkshop();
 }
 
 async function loadUe4ssSafety() {
@@ -1713,7 +2035,10 @@ function renderProfileMarkerCheck(data) {
   state.profileMarkers = data;
   const summary = $("profile-marker-summary");
   const list = $("profile-marker-list");
-  if (!summary || !list) return;
+  if (!summary || !list) {
+    renderWorkshop();
+    return;
+  }
   summary.innerHTML = "";
   list.innerHTML = "";
   const fields = [
@@ -1733,12 +2058,14 @@ function renderProfileMarkerCheck(data) {
   const items = data.items || [];
   if (!items.length) {
     list.innerHTML = `<div class="row health ok"><div class="row-main">Profile IDs, command files, README markers, handoff patterns, and mobile-safe command sets agree.</div></div>`;
+    renderWorkshop();
     return;
   }
   for (const item of items.slice(0, 120)) {
     const meta = [item.mod || item.profile || "", item.path || ""].filter(Boolean).join(" | ");
     list.append(row(item.level.toUpperCase(), meta ? `${item.message} | ${meta}` : item.message, "", `health ${item.level}`));
   }
+  renderWorkshop();
 }
 
 async function loadProfileMarkerCheck() {
@@ -1752,7 +2079,10 @@ function renderGameplayTestPrep(data) {
   const summary = $("test-prep-summary");
   const list = $("test-prep-list");
   const output = $("test-prep-output");
-  if (!summary || !list || !output) return;
+  if (!summary || !list || !output) {
+    renderWorkshop();
+    return;
+  }
   summary.innerHTML = "";
   list.innerHTML = "";
   const fields = [
@@ -1811,6 +2141,7 @@ function renderGameplayTestPrep(data) {
     "Current log matches:",
     ...((data.logEvidence?.recentMatches || []).slice(-10).map((line) => `  ${line}`))
   ].filter((line) => line !== "").join("\n");
+  renderWorkshop();
 }
 
 async function prepareGameplayTest() {
@@ -1944,7 +2275,10 @@ function renderLocalOnlySweep(data) {
   state.localOnlySweep = data;
   const summary = $("local-only-sweep-summary");
   const list = $("local-only-sweep-list");
-  if (!summary || !list || !data) return;
+  if (!summary || !list || !data) {
+    renderWorkshop();
+    return;
+  }
   summary.innerHTML = "";
   list.innerHTML = "";
   const fields = [
@@ -1966,6 +2300,7 @@ function renderLocalOnlySweep(data) {
   const items = data.items || [];
   if (!items.length) {
     list.append(row("Clear", "No local-only files or private evidence were found in this sweep.", "", "health ok"));
+    renderWorkshop();
     return;
   }
   for (const item of items.slice(0, 80)) {
@@ -1974,6 +2309,7 @@ function renderLocalOnlySweep(data) {
     list.append(row(item.level.toUpperCase(), meta, "", `health ${item.level}`));
   }
   if (items.length > 80) list.append(row("More", `${items.length - 80} more local-only finding(s) omitted.`, "", "health warning"));
+  renderWorkshop();
 }
 
 function renderGitStatus(data) {
@@ -2163,15 +2499,31 @@ async function refreshAll() {
 function wireEvents() {
   document.querySelectorAll(".tab").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-      btn.classList.add("active");
-      $(btn.dataset.tab).classList.add("active");
+      activateTab(btn.dataset.tab);
       if (btn.dataset.tab === "debug" && (!state.debugArtifacts || !state.ue4ssSafety || !state.runtimeInstallMatch || !state.profileMarkers)) {
         Promise.allSettled([loadDebugArtifacts(), loadRuntimeInstallMatch(), loadUe4ssSafety(), loadProfileMarkerCheck(), loadNextTest()]).catch((e) => toast(e.message));
       }
     });
   });
+
+  $("workshop-book-shelf").addEventListener("click", (event) => {
+    const book = event.target.closest("[data-workshop-source]");
+    if (!book) return;
+    workshopSelectSource(book.dataset.workshopSource).catch((e) => toast(e.message));
+  });
+  $("workshop-refresh").addEventListener("click", () => loadSources().then(() => toast("Workshop shelf refreshed.")).catch((e) => toast(e.message)));
+  $("workshop-open-mods").addEventListener("click", () => activateTab("mods"));
+  $("workshop-goggles").addEventListener("click", () => {
+    const attention = workshopAttentionState();
+    if (attention.severity === "neutral") activateTab("mods");
+    else if (state.releaseGate?.counts?.errors || state.releaseGate?.counts?.warnings) activateTab("mods");
+    else if (state.gameplayTestPrep || state.runtimeInstallMatch || state.profileMarkers || state.ue4ssSafety) activateTab("debug");
+    else activateTab("git");
+  });
+  $("workshop-refresh-proof").addEventListener("click", () => workshopRefreshProof().catch((e) => toast(e.message)));
+  $("workshop-use-debug").addEventListener("click", () => useNextTestInDebug().catch((e) => toast(e.message)));
+  $("workshop-validate-release").addEventListener("click", () => validateReleaseGate().catch((e) => toast(e.message)));
+  $("workshop-check-conflicts").addEventListener("click", () => checkConflicts().catch((e) => toast(e.message)));
 
   $("refresh-sources").addEventListener("click", () => loadSources().then(() => toast("Source list refreshed.")).catch((e) => toast(e.message)));
   $("source-filter").addEventListener("change", renderSourceChoices);

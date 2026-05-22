@@ -1,5 +1,11 @@
 # Windrose Mod Workbench Changelog
 
+## 2026-05-22 - Workshop View prototype
+
+- Added the Workshop page as the first dashboard surface with mod books, an open-book selected-mod view, status charms, and safety-attention goggles.
+- Wired the Workshop View to existing Next Test, Release Gate, Conflict Detection, runtime install match, profile marker, runtime safety, and local-only sweep evidence without changing backend behavior.
+- Kept classic tabs available as the detailed control layer for review, testing, install, release, debug, and Git workflows.
+
 ## 2026-05-21 - selected next-test guidance
 
 - Added a selected-mod Next Test view to the Mods and Debug pages so the Workbench can show the current test route from project evidence.

@@ -13,7 +13,8 @@
       <p id="project-path">Loading project...</p>
     </div>
     <nav class="tabs" aria-label="Workbench sections">
-      <button class="tab active" data-tab="mods">Mods</button>
+      <button class="tab active" data-tab="workshop">Workshop</button>
+      <button class="tab" data-tab="mods">Mods</button>
       <button class="tab" data-tab="assets">Assets</button>
       <button class="tab" data-tab="logs">Logs</button>
       <button class="tab" data-tab="debug">Debug</button>
@@ -25,7 +26,58 @@
   <main>
     <div id="permission-warning" class="banner" hidden></div>
 
-    <section id="mods" class="tab-panel active">
+    <section id="workshop" class="tab-panel active">
+      <div class="workshop-stage">
+        <div class="workshop-rail">
+          <div>
+            <p class="workshop-kicker">Maker's Bench</p>
+            <h2>Mod Workbench</h2>
+          </div>
+          <button id="workshop-goggles" class="workshop-goggles" type="button" aria-live="polite">
+            <span class="goggle-lenses" aria-hidden="true"><span></span><span></span></span>
+            <span id="workshop-goggles-label">Goggles: neutral</span>
+          </button>
+        </div>
+
+        <div class="workshop-layout">
+          <section class="workshop-shelf" aria-labelledby="workshop-shelf-title">
+            <div class="panel-head">
+              <h2 id="workshop-shelf-title">Mod Shelf</h2>
+              <div class="row-actions">
+                <button id="workshop-refresh">Refresh</button>
+                <button id="workshop-open-mods">Classic Mods</button>
+              </div>
+            </div>
+            <div id="workshop-book-shelf" class="book-shelf" aria-live="polite"></div>
+          </section>
+
+          <section class="open-book" aria-labelledby="workshop-open-title">
+            <div class="book-page book-page-left">
+              <div class="panel-head">
+                <h2 id="workshop-open-title">Open Book</h2>
+                <button id="workshop-refresh-proof" class="primary">Refresh Proof</button>
+              </div>
+              <dl id="workshop-selected-summary" class="details"></dl>
+              <div id="workshop-charm-strip" class="charm-strip" aria-live="polite"></div>
+              <div class="row-actions spaced">
+                <button id="workshop-use-debug">Use In Debug</button>
+                <button id="workshop-validate-release">Validate Release</button>
+                <button id="workshop-check-conflicts">Check Conflicts</button>
+              </div>
+            </div>
+
+            <div class="book-page book-page-right">
+              <h2>Next Test</h2>
+              <pre id="workshop-next-test" class="text-view short">Choose a mod book to see the current next-test route.</pre>
+              <h3>Attention Notes</h3>
+              <div id="workshop-attention-list" class="list compact"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section id="mods" class="tab-panel">
       <div class="toolbar">
         <label class="path-field">
           <span>Mod folder or .7z/.zip archive</span>
