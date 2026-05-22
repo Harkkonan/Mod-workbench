@@ -1,5 +1,10 @@
 # Changelog
 
+## v016-next-test-surface - 2026-05-22
+
+- Added a Workbench-facing `nextTest` route to the manifest so the Mods/Workshop Next Test panel can show the Clay exact-field scout steps directly.
+- Added a README `Workbench Next Test` section with the `TradeNetworkScout` v004 setup, `F5`/`F6`/`F7`/`F8` route, evidence terms, and stop conditions.
+
 ## v016-two-mode-drowned-network - 2026-05-22
 
 - Framed Drowned Trade Network as a two-mode release concept: Player Merchant Network for intentional campfire-to-campfire trade, and Immersive Salvage Network for finite timed salvage from server-confirmed sunken ships.

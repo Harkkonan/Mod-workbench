@@ -43,6 +43,44 @@ TradeNetwork stays `releaseChannel=lab` and `packageReady=false` until one targe
 - Save/reload behavior.
 - Host/client or authority boundary.
 
+## Workbench Next Test
+
+The current Workbench-facing next test is the Clay exact-field scout. This is a read-only TradeNetworkScout pass, not an economy package test and not a Drowned visual test.
+
+Setup:
+
+- Install or enable `TradeNetworkScout` v004 only.
+- Use a controlled local/private session.
+- Open the Natural Resources trader UI with Clay visible if possible.
+- Do not use `tn apply`, `tn apply-*`, `tn restore`, `tn rebuild-*`, or any visual mutation command for this pass.
+
+Route:
+
+1. Press `F5` and wait for the asset-scout end marker.
+2. Press `F6` and wait for the trade-object-scout end marker.
+3. Press `F7` and wait for the exact-field-scout end marker.
+4. Press `F8` to disable further scans for the current run.
+5. Copy `TradeNetworkScout.log` and the fresh `UE4SS.log`.
+6. Use Workbench Logs > Copy + Prepare Analysis.
+
+Useful evidence terms:
+
+- `exact-target`
+- `exact-prop`
+- `exact-array`
+- `exact-array-entry`
+- `field-probe`
+- `RecipeCost`
+- `RecipeResult`
+- `LootData`
+- `RecipesLists`
+- `CraftInventoriesData`
+- `OutputInventoryParams`
+- `CoinPiastre`
+- `CoinGuinea`
+
+Stop if the scan becomes noisy or slow, a warning or crash appears, or a `begin` marker has no matching `end` marker. Do not build, change prices, create listings, move storage items, or touch saves from this scout.
+
 ## Optional Module Policy
 
 Drowned Merchant belongs inside TradeNetwork. The current `TradeNetworkDrownedMerchantVisual` UE4SS folder is a test harness/load unit, not the final public mod identity. Release packaging should present one `TradeNetwork` mod with a Drowned Merchant optional module that can be enabled or disabled through an obvious module option, config toggle, or optional file group.
