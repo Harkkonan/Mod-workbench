@@ -96,6 +96,8 @@ The Mods page also has Manifest Backfill helpers. Use them after Release Gate, C
 
 The Mods page also has a Decision Index / Retired Knowledge view. Use it to separate current source routes from lab evidence, generated output, retired attempts, and older notes that need status banners.
 
+The Retired Knowledge cleanup helper is suggestion-only. It can point out live UE4SS backup folders, stale runtime mod-list entries, retired installed routes, old generated dist snapshots, package caches, and backup pileups, but it does not delete, move, disable, or edit anything automatically.
+
 The Mods page Community Research view keeps public claims and imported-mod questions separate from local proof. Use it for Nexus/CurseForge/manual-review source trust, entry behavior, Discord candidate target leads, and fatal-error support triage.
 
 The Assets page can also show read-only Character Editor Agent evidence from the local `Agent edit` folder. It reports latest `report`, `health`, `fleet`, `worlds`, and `diff` export folders and only imports distilled CSV/TXT facts; raw JSON, presets, save UUIDs, account paths, copied saves, and backup inventories stay local-only.

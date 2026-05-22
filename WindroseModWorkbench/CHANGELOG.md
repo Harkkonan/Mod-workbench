@@ -9,6 +9,7 @@
 - Hid retired/historical mod manifests from normal source filters and the immersive shelf; the standalone Magnetic Loot Radius route is now explicitly superseded by Follow the Ball.
 - Kept classic tabs available as the detailed control layer for review, testing, install, release, debug, and Git workflows.
 - Added Debug-page Session History so older Workbench and mirrored mod summaries can be previewed, filtered, and reopened when the local gameplay `session.json` still exists.
+- Added suggestion-only Retired Knowledge cleanup helpers for live UE4SS backup folders, stale runtime list entries, retired installed routes, old generated dist snapshots, package caches, and Workbench backup pileups.
 
 ## 2026-05-21 - selected next-test guidance
 

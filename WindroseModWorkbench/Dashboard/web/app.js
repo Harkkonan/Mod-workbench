@@ -6,6 +6,7 @@ const state = {
   conflictReport: null,
   nextTest: null,
   decisionIndex: null,
+  retiredCleanup: null,
   communityResearch: null,
   manifestBackfill: null,
   sources: [],
@@ -509,6 +510,87 @@ async function loadDecisionIndex() {
   const data = await api("/api/mod/decision-index");
   renderDecisionIndex(data);
   return data;
+}
+
+function cleanupLevelClass(level) {
+  return level === "warning" ? "warning" : level === "error" ? "error" : "info";
+}
+
+function renderRetiredCleanup(data) {
+  state.retiredCleanup = data;
+  const summary = $("retired-cleanup-summary");
+  const list = $("retired-cleanup-list");
+  const output = $("retired-cleanup-output");
+  if (!summary || !list || !output) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  const fields = [
+    ["Status", data.ready ? "review-light" : "review suggested"],
+    ["Suggestions", data.counts?.total ?? 0],
+    ["Warnings", data.counts?.warnings ?? 0],
+    ["Live backups", data.counts?.liveRuntimeBackups ?? 0],
+    ["Retired routes", data.counts?.retiredRoutes ?? 0],
+    ["Generated/cache", data.counts?.generatedSnapshots ?? 0]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    summary.append(dt, dd);
+  }
+  if (!data.suggestions?.length) {
+    list.append(row("No cleanup suggestions", "No retired routes, live backups, or generated snapshots need attention right now.", "", "health ok"));
+  } else {
+    for (const item of data.suggestions.slice(0, 100)) {
+      const meta = [
+        item.category,
+        item.displayPath || item.path,
+        item.reason
+      ].filter(Boolean).join(" | ");
+      list.append(row(item.title, meta, "", `health ${cleanupLevelClass(item.level)}`));
+    }
+    if (data.suggestions.length > 100) list.append(row("More", `${data.suggestions.length - 100} more cleanup suggestion(s) omitted from this view.`, "", "health warning"));
+  }
+  output.textContent = [
+    `Cleanup suggestions: ${data.counts?.total ?? 0}`,
+    `Warnings: ${data.counts?.warnings ?? 0}`,
+    "",
+    "Rules:",
+    ...(data.reviewNotes || []).map((note) => `  ${note}`),
+    "",
+    "Suggested review steps:",
+    ...((data.suggestions || []).slice(0, 120).map((item) => [
+      `${item.level.toUpperCase()}: ${item.title}`,
+      `  Path: ${item.displayPath || item.path || "not recorded"}`,
+      `  Why: ${item.reason || "not recorded"}`,
+      `  Safe next step: ${item.suggestedAction || "review manually"}`
+    ].join("\n")))
+  ].join("\n").trim();
+}
+
+async function loadRetiredCleanup() {
+  const data = await api("/api/mod/retired-cleanup");
+  renderRetiredCleanup(data);
+  return data;
+}
+
+async function copyRetiredCleanupNotes() {
+  const data = state.retiredCleanup || await loadRetiredCleanup();
+  const lines = [
+    "Windrose Workbench cleanup suggestions",
+    `Checked: ${data.checkedUtc || ""}`,
+    `Warnings: ${data.counts?.warnings ?? 0}`,
+    "",
+    ...(data.suggestions || []).map((item) => [
+      `- ${item.level.toUpperCase()} ${item.title}`,
+      `  Path: ${item.displayPath || item.path || "not recorded"}`,
+      `  Why: ${item.reason || "not recorded"}`,
+      `  Safe next step: ${item.suggestedAction || "review manually"}`
+    ].join("\n"))
+  ];
+  await navigator.clipboard.writeText(lines.join("\n"));
+  toast("Cleanup notes copied.");
 }
 
 function renderCommunityResearch(data) {
@@ -2910,6 +2992,9 @@ function wireEvents() {
       if (btn.dataset.tab === "debug" && (!state.debugArtifacts || !state.ue4ssSafety || !state.runtimeInstallMatch || !state.profileMarkers || !state.sessionHistory)) {
         Promise.allSettled([loadDebugArtifacts(), loadRuntimeInstallMatch(), loadUe4ssSafety(), loadProfileMarkerCheck(), loadNextTest(), loadSessionHistory()]).catch((e) => toast(e.message));
       }
+      if (btn.dataset.tab === "mods" && !state.retiredCleanup) {
+        loadRetiredCleanup().catch((e) => toast(e.message));
+      }
     });
   });
 
@@ -2959,6 +3044,8 @@ function wireEvents() {
   $("refresh-next-test").addEventListener("click", () => loadNextTest().then((data) => toast(data.freshness?.status === "current" ? "Next test is current." : "Next test needs review.")).catch((e) => toast(e.message)));
   $("use-next-test-debug").addEventListener("click", () => useNextTestInDebug().catch((e) => toast(e.message)));
   $("refresh-decision-index").addEventListener("click", () => loadDecisionIndex().then((data) => toast(`Decision index refreshed: ${data.counts?.mods ?? 0} mod(s).`)).catch((e) => toast(e.message)));
+  $("refresh-retired-cleanup").addEventListener("click", () => loadRetiredCleanup().then((data) => toast(`Cleanup suggestions refreshed: ${data.counts?.total ?? 0}.`)).catch((e) => toast(e.message)));
+  $("copy-retired-cleanup").addEventListener("click", () => copyRetiredCleanupNotes().catch((e) => toast(e.message)));
   $("refresh-community-research").addEventListener("click", () => loadCommunityResearch().then((data) => toast(`Community research refreshed: ${data.counts?.warnings ?? 0} warning(s).`)).catch((e) => toast(e.message)));
   $("install-mod").addEventListener("click", () => installMod().catch((e) => toast(e.message)));
   $("refresh-runtime").addEventListener("click", () => refreshRuntime().catch((e) => toast(e.message)));

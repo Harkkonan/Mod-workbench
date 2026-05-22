@@ -232,6 +232,25 @@
       <div class="grid two lower">
         <section class="panel">
           <div class="panel-head">
+            <h2>Cleanup Suggestions</h2>
+            <div class="row-actions">
+              <button id="refresh-retired-cleanup">Review Cleanup</button>
+              <button id="copy-retired-cleanup">Copy Notes</button>
+            </div>
+          </div>
+          <dl id="retired-cleanup-summary" class="details"></dl>
+          <div id="retired-cleanup-list" class="list"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Cleanup Review Notes</h2>
+          <pre id="retired-cleanup-output" class="text-view short">Review Cleanup suggests old UE4SS backup folders, generated snapshots, package caches, and retired routes. It never deletes or moves files.</pre>
+        </section>
+      </div>
+
+      <div class="grid two lower">
+        <section class="panel">
+          <div class="panel-head">
             <h2>Community Research</h2>
             <button id="refresh-community-research">Refresh</button>
           </div>

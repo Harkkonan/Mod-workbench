@@ -3079,6 +3079,292 @@ function decisionIndexReport() {
   return { ...report, markdown: decisionIndexMarkdown(report) };
 }
 
+function cleanupDisplayPath(itemPath) {
+  if (!itemPath) return "";
+  return isInsideOrSame(projectDir, itemPath) ? relFromProject(itemPath) : itemPath;
+}
+
+function cleanupFileRecord(filePath) {
+  const stat = fs.statSync(filePath);
+  return {
+    path: filePath,
+    displayPath: cleanupDisplayPath(filePath),
+    name: path.basename(filePath),
+    sizeBytes: stat.size,
+    modifiedUtc: stat.mtime.toISOString(),
+    extension: path.extname(filePath).toLowerCase()
+  };
+}
+
+function cleanupFolderStats(folderPath, maxDepth = 3) {
+  if (!folderPath || !fs.existsSync(folderPath)) return { exists: false, files: 0, packageFiles: 0, sizeBytes: 0 };
+  const files = walkFilesLimited(folderPath, maxDepth);
+  let sizeBytes = 0;
+  let packageFiles = 0;
+  for (const file of files) {
+    try {
+      const stat = fs.statSync(file);
+      sizeBytes += stat.size;
+      if ([".zip", ".7z", ".pak", ".ucas", ".utoc"].includes(path.extname(file).toLowerCase())) packageFiles += 1;
+    } catch {}
+  }
+  const stat = fs.statSync(folderPath);
+  return {
+    exists: true,
+    files: files.length,
+    packageFiles,
+    sizeBytes,
+    modifiedUtc: stat.mtime.toISOString()
+  };
+}
+
+function cleanupSizeLabel(bytes) {
+  const value = Number(bytes || 0);
+  if (value >= 1024 * 1024 * 1024) return `${(value / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  if (value >= 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+  if (value >= 1024) return `${(value / 1024).toFixed(1)} KB`;
+  return `${value} B`;
+}
+
+function addCleanupSuggestion(items, level, category, title, targetPath, reason, suggestedAction, extra = {}) {
+  const id = safeFileStem(`${category}-${targetPath || title}`, "cleanup").slice(0, 96);
+  items.push({
+    id,
+    level,
+    category,
+    title,
+    path: targetPath || "",
+    displayPath: cleanupDisplayPath(targetPath || ""),
+    reason,
+    suggestedAction,
+    destructive: false,
+    ...extra
+  });
+}
+
+function runtimeBackupFolderName(name) {
+  return /(^|[._ -])backup($|[._ -])/i.test(name)
+    || /\.backup-/i.test(name)
+    || /^backup/i.test(name)
+    || /(?:^|[._ -])old(?:$|[._ -])/i.test(name)
+    || /(?:^|[._ -])retired(?:$|[._ -])/i.test(name);
+}
+
+function runtimeModListState(settings) {
+  const byName = new Map();
+  for (const item of runtimeMods(settings.UE4SSModsPath)) byName.set(item.name.toLowerCase(), item);
+  return byName;
+}
+
+function retiredRouteCleanupSuggestions(settings, suggestions) {
+  const runtimeState = runtimeModListState(settings);
+  for (const record of workspaceManifestRecords()) {
+    const manifest = record.manifest || {};
+    const lifecycle = manifestLifecycleInfo(manifest);
+    if (!lifecycle.retired) continue;
+    const runtimeNames = manifestRuntimeModNames(manifest);
+    const displayName = manifest.displayName || manifest.id || path.basename(record.modRoot);
+    addCleanupSuggestion(
+      suggestions,
+      "info",
+      "retired-route",
+      `${displayName} is retired/historical`,
+      record.modRoot,
+      lifecycle.supersededBy ? `Current route is ${lifecycle.supersededBy}.` : (lifecycle.reason || "This route is preserved as historical evidence."),
+      "Keep the folder for lessons, but do not use it as a normal install/test source unless a later lab plan explicitly reopens it.",
+      { modId: manifest.id || "", supersededBy: lifecycle.supersededBy, manifestPath: relFromProject(record.manifestPath) }
+    );
+    for (const runtimeName of runtimeNames) {
+      const installedPath = path.join(settings.UE4SSModsPath, runtimeName);
+      const runtime = runtimeState.get(runtimeName.toLowerCase());
+      const folderExists = fs.existsSync(installedPath);
+      const enabled = runtime?.modsTxt === "1" || runtime?.enabledTxt === "1";
+      if (!folderExists && !runtime) continue;
+      addCleanupSuggestion(
+        suggestions,
+        enabled ? "warning" : "info",
+        "retired-runtime-installed",
+        `${runtimeName} belongs to retired route ${displayName}`,
+        installedPath,
+        enabled ? "The retired runtime route appears enabled or listed in UE4SS mod lists." : "The retired runtime folder or mod-list entry is still present.",
+        "Review the old-profile comparison need. If none is active, use the Runtime Mods controls to disable/uninstall it after backing up evidence.",
+        { modId: manifest.id || "", supersededBy: lifecycle.supersededBy, runtimeName, enabled, folderExists }
+      );
+    }
+  }
+}
+
+function liveRuntimeCleanupSuggestions(settings, suggestions) {
+  const modsPath = settings.UE4SSModsPath;
+  if (!fs.existsSync(modsPath)) return;
+  const runtimeState = runtimeModListState(settings);
+  for (const entry of fs.readdirSync(modsPath, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const folderPath = path.join(modsPath, entry.name);
+    if (runtimeBackupFolderName(entry.name)) {
+      const stats = cleanupFolderStats(folderPath, 4);
+      addCleanupSuggestion(
+        suggestions,
+        "warning",
+        "live-ue4ss-backup",
+        `Live UE4SS backup folder: ${entry.name}`,
+        folderPath,
+        `Backup-like folder is sitting beside active UE4SS mods (${stats.files} file(s), ${cleanupSizeLabel(stats.sizeBytes)}).`,
+        "After review, move this backup under WindroseModWorkbench/Backups/RuntimeModFolderBackups or an external archive. Do not leave dated backups in the live UE4SS Mods folder.",
+        { fileCount: stats.files, sizeBytes: stats.sizeBytes, recommendedArchiveRoot: path.join(backupRoot, "RuntimeModFolderBackups") }
+      );
+    } else if (/^shared$/i.test(entry.name)) {
+      addCleanupSuggestion(
+        suggestions,
+        "info",
+        "live-ue4ss-helper",
+        "Shared UE4SS helper folder is live",
+        folderPath,
+        "Shared folders are hidden from the installed runtime-mod list because they are not standalone mod routes.",
+        "Leave this only if active UE4SS mods require it. If it is stale helper evidence, move it after review rather than deleting automatically."
+      );
+    }
+  }
+
+  for (const runtime of runtimeState.values()) {
+    if (runtime.folderExists) continue;
+    const enabled = runtime.modsTxt === "1" || runtime.enabledTxt === "1";
+    addCleanupSuggestion(
+      suggestions,
+      enabled ? "warning" : "info",
+      "stale-runtime-list-entry",
+      `Runtime mod-list entry has no folder: ${runtime.name}`,
+      path.join(modsPath, runtime.name),
+      enabled ? "UE4SS may try to load a runtime mod that no longer has a folder." : "A disabled/listed runtime entry no longer has a matching folder.",
+      "Review mods.txt/enabled.txt and remove stale entries only after confirming no rollback or comparison test needs them.",
+      { runtimeName: runtime.name, enabled }
+    );
+  }
+}
+
+function generatedSnapshotCleanupSuggestions(suggestions) {
+  const packageExts = new Set([".zip", ".7z", ".pak", ".ucas", ".utoc"]);
+  const modsRoot = path.join(projectDir, "mods");
+  if (fs.existsSync(modsRoot)) {
+    for (const entry of fs.readdirSync(modsRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name.startsWith("_")) continue;
+      const modRoot = path.join(modsRoot, entry.name);
+      const distRoot = path.join(modRoot, "dist");
+      if (!fs.existsSync(distRoot)) continue;
+      const packageFiles = walkFilesLimited(distRoot, 3)
+        .filter((file) => packageExts.has(path.extname(file).toLowerCase()))
+        .map(cleanupFileRecord)
+        .sort((a, b) => String(b.modifiedUtc).localeCompare(String(a.modifiedUtc)));
+      if (packageFiles.length <= 1) continue;
+      for (const item of packageFiles.slice(1, 10)) {
+        addCleanupSuggestion(
+          suggestions,
+          "info",
+          "old-dist-snapshot",
+          `Older generated package snapshot: ${item.name}`,
+          item.path,
+          `${entry.name} has ${packageFiles.length} generated package/output file(s) in dist; this is not the newest by modified time.`,
+          "Keep if it is linked to release evidence. Otherwise, after review, move it to external archive or delete manually; never commit generated packages.",
+          { modFolder: entry.name, sizeBytes: item.sizeBytes, modifiedUtc: item.modifiedUtc, newestSnapshot: packageFiles[0]?.displayPath || "" }
+        );
+      }
+      if (packageFiles.length > 10) {
+        addCleanupSuggestion(
+          suggestions,
+          "info",
+          "old-dist-snapshot",
+          `${entry.name} has many generated dist snapshots`,
+          distRoot,
+          `${packageFiles.length} generated package/output file(s) were found in dist.`,
+          "Review this dist folder as a batch. Keep evidence-linked packages only; generated packages stay ignored/local-only.",
+          { modFolder: entry.name, packageFileCount: packageFiles.length }
+        );
+      }
+    }
+  }
+
+  if (fs.existsSync(packageCacheRoot)) {
+    const entries = fs.readdirSync(packageCacheRoot, { withFileTypes: true }).filter((entry) => entry.isDirectory() || entry.isFile());
+    for (const entry of entries.slice(0, 30)) {
+      const cachePath = path.join(packageCacheRoot, entry.name);
+      const stats = entry.isDirectory() ? cleanupFolderStats(cachePath, 4) : { files: 1, packageFiles: packageExts.has(path.extname(entry.name).toLowerCase()) ? 1 : 0, sizeBytes: fs.statSync(cachePath).size, modifiedUtc: fs.statSync(cachePath).mtime.toISOString() };
+      addCleanupSuggestion(
+        suggestions,
+        "info",
+        "package-cache-snapshot",
+        `Package cache snapshot: ${entry.name}`,
+        cachePath,
+        `Package cache material is generated/local-only (${stats.files} file(s), ${cleanupSizeLabel(stats.sizeBytes)}).`,
+        "Keep only while actively comparing an archive. After review, clear it manually or regenerate it from the original archive when needed.",
+        { fileCount: stats.files, packageFiles: stats.packageFiles, sizeBytes: stats.sizeBytes, modifiedUtc: stats.modifiedUtc || "" }
+      );
+    }
+  }
+}
+
+function backupPileupCleanupSuggestions(suggestions) {
+  if (!fs.existsSync(backupRoot)) return;
+  const entries = fs.readdirSync(backupRoot, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+  if (entries.length < 12) return;
+  const newest = entries
+    .map((entry) => {
+      const folderPath = path.join(backupRoot, entry.name);
+      return { name: entry.name, path: folderPath, modifiedUtc: fs.statSync(folderPath).mtime.toISOString() };
+    })
+    .sort((a, b) => String(b.modifiedUtc).localeCompare(String(a.modifiedUtc)))
+    .slice(0, 5)
+    .map((entry) => entry.name)
+    .join(", ");
+  addCleanupSuggestion(
+    suggestions,
+    "info",
+    "workbench-backup-review",
+    "Workbench backup folder has many rollback snapshots",
+    backupRoot,
+    `${entries.length} backup folder(s) exist. Newest examples: ${newest}.`,
+    "Review before removing anything. Keep known rollback points and move older low-value backups to external storage if you want a leaner local workspace.",
+    { backupFolderCount: entries.length }
+  );
+}
+
+function retiredCleanupReport(settings) {
+  const suggestions = [];
+  retiredRouteCleanupSuggestions(settings, suggestions);
+  liveRuntimeCleanupSuggestions(settings, suggestions);
+  generatedSnapshotCleanupSuggestions(suggestions);
+  backupPileupCleanupSuggestions(suggestions);
+  const order = { warning: 0, info: 1, ok: 2 };
+  suggestions.sort((a, b) => (order[a.level] ?? 9) - (order[b.level] ?? 9) || a.category.localeCompare(b.category) || a.title.localeCompare(b.title));
+  const counts = {
+    total: suggestions.length,
+    warnings: suggestions.filter((item) => item.level === "warning").length,
+    info: suggestions.filter((item) => item.level === "info").length,
+    liveRuntimeBackups: suggestions.filter((item) => item.category === "live-ue4ss-backup").length,
+    retiredRoutes: suggestions.filter((item) => item.category === "retired-route").length,
+    retiredRuntimeInstalled: suggestions.filter((item) => item.category === "retired-runtime-installed").length,
+    generatedSnapshots: suggestions.filter((item) => item.category === "old-dist-snapshot" || item.category === "package-cache-snapshot").length
+  };
+  const reviewNotes = [
+    "Retired Knowledge Cleanup is suggestion-only. It does not delete, move, disable, or edit mod-list files.",
+    "Review live UE4SS backup folders first because they sit beside loadable mods and can confuse test prep.",
+    "Review retired runtime folders next; use the current superseding route unless an explicit old-profile comparison is planned.",
+    "Generated dist/package-cache snapshots stay local-only. Keep only evidence-linked packages or active comparison caches."
+  ];
+  return {
+    ok: true,
+    ready: counts.warnings === 0,
+    checkedUtc: new Date().toISOString(),
+    counts,
+    suggestions,
+    reviewNotes,
+    roots: {
+      ue4ssMods: settings.UE4SSModsPath,
+      workbenchBackups: backupRoot,
+      packageCache: packageCacheRoot
+    }
+  };
+}
+
 const COMMUNITY_SOURCE_STATUSES = new Set(["nexus", "curseforge", "manual-review", "untrusted", "unknown", "workbench-authored"]);
 const ENTRY_BEHAVIOR_KINDS = new Set(["replacement", "hidden-entry-reuse", "new-user-facing-entry", "original-new-entry", "not-applicable", "unknown"]);
 const COMMUNITY_EVIDENCE_LABELS = new Set(["local-confirmed", "official-source", "community-claim", "project-contributor-input", "volatile-web-count", "unverified"]);
@@ -10290,6 +10576,7 @@ async function handleApi(req, res, pathname, url = null) {
   if (req.method === "POST" && pathname === "/api/git/push") return json(res, 200, pushGitSnapshot());
   if (req.method === "GET" && pathname === "/api/mod/sources") return json(res, 200, { sources: discoverModSources() });
   if (req.method === "GET" && pathname === "/api/mod/decision-index") return json(res, 200, decisionIndexReport());
+  if (req.method === "GET" && pathname === "/api/mod/retired-cleanup") return json(res, 200, retiredCleanupReport(settings));
   if (req.method === "POST" && pathname === "/api/settings") {
     const body = await readBody(req);
     saveSettings({ ...settings, ...body });
