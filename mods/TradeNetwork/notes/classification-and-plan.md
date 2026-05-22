@@ -14,7 +14,7 @@ Recommended implementation classification after discovery: `pak-override` for ve
 
 Current lab classification after the drowned merchant visual request: `hybrid` mod type on the `lab` release channel.
 
-Current package status: TradeOutpost evidence pipeline for the economy package; staged lab visual helper exists; not package-ready for public release.
+Current package status: TradeOutpost evidence pipeline for the economy package; staged TradeNetwork Drowned Merchant visual module lab harness exists; not package-ready for public release.
 
 Reasoning:
 
@@ -35,7 +35,7 @@ Promotion rule:
 - Keep `modType` as `pak-override` while only cooked-data files are shipped.
 - Change to `hybrid` only if the package includes both cooked overrides and a runtime UE4SS component.
 - Keep any risky UE4SS discovery build as `lab` and separate from the gameplay package until proven safe.
-- The drowned merchant booth visual may remain a separate UE4SS lab proof while cooked Blueprint override tooling is unproven. Do not treat that as approval to move vendor/economy data to runtime mutation.
+- The drowned merchant booth visual belongs to TradeNetwork as an optional module. Its current `TradeNetworkDrownedMerchantVisual` UE4SS folder is only a lab test harness/load unit so it can be tested and toggled separately while cooked Blueprint override tooling is unproven. Do not publish it as a standalone mod identity, and do not treat it as approval to move vendor/economy data to runtime mutation.
 
 Current lab scout:
 
@@ -48,16 +48,19 @@ Current lab scout:
 - Safety controls: safe mode on by default, guarded hotkey scan bodies, broad authority scan disabled by default through `AUTHORITY_SCAN_KEY=none`, and `F8` disables further scans for the current run.
 - Latest result: 2026-05-20 runtime pass loaded cleanly and completed v003 `F5`, `F6`, `F7`, and `F8` markers. It runtime-confirmed the core Clay/outpost/currency target classes and readable top-level fields, found live outpost craft UI/view-model objects, and did not produce a new crash dump. v004 is prepared for the next test and has not yet produced runtime evidence.
 
-Current lab visual proof:
+Current optional visual module lab harness:
 
 - `source/ue4ss/TradeNetworkDrownedMerchantVisual`
 - Version: `v005-apply-crash-guard`
+- Module owner: `TradeNetwork`
+- Public standalone mod: no
+- Release toggle goal: expose as a TradeNetwork optional module, config toggle, or optional file group; keep default-off or clearly optional until full visual, interaction, save/reload, and removal proof exists.
 - Purpose: manual visual-only runtime proof plus `tn` console/dashboard bridge for making the three player-built trader booth buyers look like regular unarmored drowned enemies. v005 keeps the native `Mesh` component detection from v004 and crash-guards the apply path after the 08:32 `tn apply-animals` dump.
 - Scope: Resources booth `BP_AnimatedActor_Buyer_03`, Food booth `BP_AnimatedActor_Buyer_02`, Animals booth `BP_AnimatedActor_Buyer_01`.
 - Package status: staged lab UE4SS helper, not a cooked pak override and not publishable.
 - Log marker: `[TradeNetworkDrownedMerchantVisual]`.
 - Dedicated evidence log: `Scripts/TradeNetworkDrownedMerchantVisual.log` when installed under UE4SS.
-- Safety controls: startup apply off by default, mesh-only first apply, composite params off by default, material override off by default, render refresh/rebuild methods off by default, `F8` log status, `F9` manual apply, `F10` report, `F11` restore current-run visual fields, `F7` disable further apply passes, `F12` reserved for Steam screenshots, read-only trade UI portrait scout, and allowlisted `tn` dashboard commands.
+- Safety controls: `ENABLE_DROWNED_VISUAL_MODULE` module gate, startup apply off by default, mesh-only first apply, composite params off by default, material override off by default, render refresh/rebuild methods off by default, `F8` log status, `F9` manual apply, `F10` report, `F11` restore current-run visual fields, `F7` disable further apply passes, `F12` reserved for Steam screenshots, read-only trade UI portrait scout, and allowlisted `tn` dashboard commands.
 - Bridge policy: Mobile/LAN is limited to read-only or log-label commands such as cockpit, status, assets, report, and portrait/UI scout. Visual mutation commands such as apply, rebuild, restore, disable, and enable are desktop-only lab actions.
 - Default animation choice: preserve passive buyer standing idle. `ABP_Drowned` is configured but disabled until a controlled test proves it does not require AI-side state.
 - Latest result: 2026-05-20 Resources booth v005 test completed `SetSkeletalMesh` with `changed=0`, no crash, no visible body change, and booth interaction still worked. Treat this as a safe mesh-step/no-visual-change proof, not a visual success.
@@ -67,7 +70,7 @@ Current lab visual proof:
 
 Decision:
 
-- Implement the requested plan as a staged lab UE4SS runtime proof first because this workspace does not yet contain a safe cooked Blueprint override build path.
+- Implement the requested plan as a TradeNetwork-owned optional module with a staged lab UE4SS runtime proof first because this workspace does not yet contain a safe cooked Blueprint override build path.
 - Keep booth Blueprints, `ChildActor_GEN_VARIABLE`, craft handlers, interaction targets, inventory data, stock, prices, trade UI, and saves unchanged.
 - Mutate only live buyer visual components during the current run. v005 default apply is mesh-first plus weapon visibility only; direct property writes, drowned material slot, composite params, render refresh, and rebuild/refresh candidates are disabled until the mesh-only crash guard passes.
 
@@ -83,7 +86,7 @@ FModel evidence:
 
 Test order:
 
-1. Install only `TradeNetworkDrownedMerchantVisual` as a lab UE4SS helper.
+1. Install only the `TradeNetworkDrownedMerchantVisual` lab harness when testing the TradeNetwork Drowned Merchant visual module.
 2. Load or place one trader booth.
 3. Queue `tn cockpit`, then the matching `tn report-resources`, `tn report-food`, or `tn report-animals`; confirm the live buyer is `BP_AnimatedActor_Buyer_03`, `BP_AnimatedActor_Buyer_02`, or `BP_AnimatedActor_Buyer_01` and that the `Mesh` component is reported.
 4. Queue the matching `tn apply-*` command and confirm the `mesh-step-begin/end` lines finish without a crash; if the booth shows a drowned visual, also confirm no aggro, target lock, health bar, combat audio, loot, blocking collision, or pathing behavior.
@@ -220,7 +223,7 @@ Do not build installable economy files until these are known:
 - Which popular/current mods touch the same vendor, shop, item, recipe, or economy targets.
 - One tiny vendor test target suitable for a first build.
 
-Current manifest `files` entries are only for the staged `TradeNetworkDrownedMerchantVisual` lab helper. `sourceAssets` may list candidate discovery paths, but those entries are not build-approved economy files until their fields, relationships, and one tiny target are proven.
+Current manifest `files` entries are only for the staged TradeNetwork Drowned Merchant visual module lab harness. `sourceAssets` may list candidate discovery paths, but those entries are not build-approved economy files until their fields, relationships, and one tiny target are proven.
 
 ## Discovery Pass 1
 
@@ -291,7 +294,7 @@ Decision:
 
 - Treat Clay as the comparator for proving the Trade Outpost transaction path, package override path, stacks, delivery, and save/reload behavior.
 - Do not select a player-facing TradeNetwork gameplay change until the Clay comparator has exact local field proof plus package proof.
-- Keep the Drowned merchant visual helper separate from the economy lane; it remains lab-only visual evidence and does not move the economy package toward release.
+- Keep the Drowned Merchant visual module separate from the economy evidence lane; it remains TradeNetwork-owned lab-only visual evidence and does not move the economy package toward release.
 - Keep public catalog facts as `community-claim` rows in the matrix, never as release proof or raw copied data.
 
 Pipeline gates:

@@ -4,23 +4,23 @@ TradeNetwork is currently an evidence-first Windrose economy project. Its long-t
 
 ## Classification
 
-- Current workspace target: `workbench-only` TradeOutpost evidence pipeline plus one staged UE4SS visual lab helper
-- Installable now: lab visual helper only; economy package no
+- Current workspace target: `workbench-only` TradeOutpost evidence pipeline plus one TradeNetwork-owned optional Drowned Merchant visual module lab harness
+- Installable now: optional visual module lab harness only; economy package no
 - Package-ready now: no
-- Manifest meaning: `isInstallable=true` applies only to the staged `TradeNetworkDrownedMerchantVisual` lab helper; `packageReady=false` means there is no release-ready TradeNetwork economy mod.
-- Intended implementation type: `pak-override` for vendor/economy data; UE4SS lab proof for drowned booth visuals
+- Manifest meaning: `isInstallable=true` applies only to the staged TradeNetwork-owned Drowned Merchant visual module lab harness; `packageReady=false` means there is no release-ready TradeNetwork economy mod.
+- Intended implementation type: `pak-override` for vendor/economy data; optional TradeNetwork visual module for drowned booth visuals once proven
 - Current channel: `lab`
 - Current confidence: `candidate`
 - Optional support tooling: `source/ue4ss/TradeNetworkScout` is a separate read-only UE4SS Lua scout for proving Trade Outpost/vendor/shop targets when static asset-library searches are incomplete. Current scout source version: `v004-exact-field-expansion`.
-- Optional visual proof: `source/ue4ss/TradeNetworkDrownedMerchantVisual` is a separate manual UE4SS Lua helper for proving the drowned visual on player-built trader booth buyers. Current helper source version: `v005-apply-crash-guard`.
+- Optional visual module: `source/ue4ss/TradeNetworkDrownedMerchantVisual` is the current UE4SS lab harness for TradeNetwork's Drowned Merchant visual module. The runtime folder name remains separate so it can be tested, enabled, disabled, and removed cleanly during lab work, but the feature belongs to TradeNetwork and is not a separate public mod identity. Current helper source version: `v005-apply-crash-guard`.
 
 Clay is already sold by the base game, so Clay is now the vanilla comparator for proving transaction fields, stack behavior, delivery, save/reload, and packaging behavior. Public catalog rows are useful leads only, labeled `community-claim`, until local runtime/FModel/gameplay evidence confirms them.
 
-Vendor stock, item prices, timers, crate outputs, and shop quantities should still start as cooked-data overrides because they are likely data assets, tables, recipes, or shop definitions. The drowned booth merchant visual is a separate lab proof because cooked Blueprint override tooling is not yet proven safe in this workspace.
+Vendor stock, item prices, timers, crate outputs, and shop quantities should still start as cooked-data overrides because they are likely data assets, tables, recipes, or shop definitions. The drowned booth merchant visual stays a TradeNetwork optional module with a separate lab harness because cooked Blueprint override tooling is not yet proven safe in this workspace.
 
 ## Package Status
 
-This workspace is planning/discovery plus staged lab tooling. It has no build-approved staged pak files and no publishable economy package. `manifest/mod.json` lists only the staged `TradeNetworkDrownedMerchantVisual` UE4SS lab helper so Workbench installs, backups, and removals can be tracked. `sourceAssets` may contain candidate paths as discovery evidence, but those economy paths are not approved for staging until their fields, relationships, packaging route, authority boundary, stack behavior, and save/reload behavior are proven.
+This workspace is planning/discovery plus staged lab tooling. It has no build-approved staged pak files and no publishable economy package. `manifest/mod.json` lists only the staged TradeNetwork Drowned Merchant visual module lab harness so Workbench installs, backups, and removals can be tracked. `sourceAssets` may contain candidate paths as discovery evidence, but those economy paths are not approved for staging until their fields, relationships, packaging route, authority boundary, stack behavior, and save/reload behavior are proven.
 
 ## Evidence Pipeline
 
@@ -40,6 +40,19 @@ TradeNetwork stays `releaseChannel=lab` and `packageReady=false` until one targe
 - Delivered cargo and opened-container behavior.
 - Save/reload behavior.
 - Host/client or authority boundary.
+
+## Optional Module Policy
+
+Drowned Merchant belongs inside TradeNetwork. The current `TradeNetworkDrownedMerchantVisual` UE4SS folder is a test harness/load unit, not the final public mod identity. Release packaging should present one `TradeNetwork` mod with a Drowned Merchant optional module that can be enabled or disabled through an obvious module option, config toggle, or optional file group.
+
+Current lab controls:
+
+- UE4SS can enable or disable the harness folder independently for clean tests.
+- `ENABLE_DROWNED_VISUAL_MODULE=false` blocks visual apply passes and `tn enable` until the next restart while leaving report/status/handoff/restore available.
+- `tn disable` and `F7` disable further apply passes for the current run.
+- Visual mutation commands remain desktop-only lab actions; Mobile/LAN stays read-only or log-label only.
+
+Release rule: keep the module default-off or clearly optional until Resources, Food, Animals, trade interaction, save/reload, and removal tests prove that the visual module is safe enough to ship.
 
 ## Intended Design
 
@@ -101,9 +114,9 @@ Character Editor output shows Piastre and Guinea as normal inventory stack items
 
 Use `notes/currency-and-character-editor-targets.md` as the safety map for this pass. Raw save dumps, private save paths, character IDs, and screenshots stay out of tracked TradeNetwork docs.
 
-## Drowned Merchant Booth Visual Lab
+## Drowned Merchant Visual Module Lab
 
-`source/ue4ss/TradeNetworkDrownedMerchantVisual` implements the drowned merchant booth visual proof. Its install-ready lab copy is staged at `stage/ue4ss/TradeNetworkDrownedMerchantVisual`. It targets only the player-built trader booth buyer actors:
+`source/ue4ss/TradeNetworkDrownedMerchantVisual` implements the TradeNetwork Drowned Merchant visual module proof. Its install-ready lab harness is staged at `stage/ue4ss/TradeNetworkDrownedMerchantVisual`. It targets only the player-built trader booth buyer actors:
 
 - Resources booth: `BP_AnimatedActor_Buyer_03`
 - Food booth: `BP_AnimatedActor_Buyer_02`
@@ -149,6 +162,7 @@ Desktop-only bridge commands can mutate live visual state or apply-state and sho
 
 Safety defaults:
 
+- Module gate: `ENABLE_DROWNED_VISUAL_MODULE` can disable visual apply passes at startup while keeping report/status/handoff/restore available.
 - Startup mutation: off.
 - Animation class: passive buyer idle retained; `ABP_Drowned` is disabled by default.
 - Crash guard: composite params, material override, render refresh, and rebuild methods are disabled by default after the 08:32 v004 apply crash.
@@ -241,4 +255,4 @@ Targeted export or runtime struct inspection is still needed for these exact ass
 
 ## Uninstall
 
-For the current lab visual helper, remove the `TradeNetworkDrownedMerchantVisual` folder from the UE4SS Mods folder and remove or disable its entry from `mods.txt`/`enabled.txt`. Future economy builds must uninstall by removing only files listed in `manifest/mod.json`.
+For the current lab visual module harness, remove the `TradeNetworkDrownedMerchantVisual` folder from the UE4SS Mods folder and remove or disable its entry from `mods.txt`/`enabled.txt`. Future TradeNetwork releases should expose the Drowned Merchant visual as an optional module/config/file group, and uninstall must remove only files listed in `manifest/mod.json`.

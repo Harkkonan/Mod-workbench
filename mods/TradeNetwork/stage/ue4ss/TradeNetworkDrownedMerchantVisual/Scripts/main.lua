@@ -10,6 +10,7 @@ end
 
 local config = {
     LOG_LEVEL = "info",
+    ENABLE_DROWNED_VISUAL_MODULE = "true",
     APPLY_KEY = "F9",
     REPORT_KEY = "F10",
     RESTORE_KEY = "F11",
@@ -74,6 +75,7 @@ local key_lookup = {
 }
 
 local state = {
+    module_enabled = true,
     apply_enabled = true,
     assets = nil,
     originals = {},
@@ -437,6 +439,7 @@ local function load_config()
         f:close()
     end
 
+    config.ENABLE_DROWNED_VISUAL_MODULE = bool_config(config.ENABLE_DROWNED_VISUAL_MODULE)
     config.ENABLE_FILE_LOG = bool_config(config.ENABLE_FILE_LOG)
     config.APPLY_ON_STARTUP = bool_config(config.APPLY_ON_STARTUP)
     config.STARTUP_DELAY_MS = tonumber(config.STARTUP_DELAY_MS) or 10000
@@ -459,6 +462,8 @@ local function load_config()
     config.DASHBOARD_COMMAND_POLL_MS = tonumber(config.DASHBOARD_COMMAND_POLL_MS) or 1000
     config.DASHBOARD_COMMAND_MAX_BYTES = tonumber(config.DASHBOARD_COMMAND_MAX_BYTES) or 4096
     state.session_label = tostring(config.CONSOLE_DEFAULT_SESSION or "default")
+    state.module_enabled = config.ENABLE_DROWNED_VISUAL_MODULE
+    state.apply_enabled = config.ENABLE_DROWNED_VISUAL_MODULE
 end
 
 local function static_find_asset(asset_path)
@@ -951,6 +956,11 @@ local function apply_to_buyer(actor, label)
 end
 
 local function apply_pass(reason, target_filter)
+    if not state.module_enabled then
+        log_line(string.format("%s skip apply reason=%s visual-module-disabled", LOG_PREFIX, tostring(reason or "manual")))
+        state.last_result = "module-disabled"
+        return
+    end
     if not state.apply_enabled then
         log_line(string.format("%s skip apply reason=%s visual-passes-disabled", LOG_PREFIX, tostring(reason or "manual")))
         state.last_result = "disabled"
@@ -1278,7 +1288,8 @@ local function status_lines()
     return {
         "TradeNetwork visual status:",
         "Build: " .. MOD_VERSION .. " session=" .. tostring(state.session_label),
-        "State: apply_enabled=" .. tostring(state.apply_enabled)
+        "State: module_enabled=" .. tostring(state.module_enabled)
+            .. " apply_enabled=" .. tostring(state.apply_enabled)
             .. " touched_buyers=" .. tostring(table_count(state.touched_buyers))
             .. " last_target=" .. tostring(state.last_target_filter),
         "Last report: booths=" .. tostring(state.last_report_booths)
@@ -1308,6 +1319,7 @@ local function print_status_to_log()
         log_info("console-status " .. line)
     end
     console_event("status", {
+        module_enabled = state.module_enabled,
         apply_enabled = state.apply_enabled,
         touched = table_count(state.touched_buyers),
         last_target = state.last_target_filter,
@@ -1320,6 +1332,7 @@ local function console_status(output_device)
         log_info("console-status " .. line)
     end
     console_event("status", {
+        module_enabled = state.module_enabled,
         apply_enabled = state.apply_enabled,
         touched = table_count(state.touched_buyers),
         last_target = state.last_target_filter,
@@ -1378,7 +1391,8 @@ local function cockpit_lines()
         "Build: " .. MOD_VERSION .. " session=" .. tostring(state.session_label),
         "Scope: player-built Resources/Food/Animals trader booth buyers only.",
         "Safety: visual components only; no booth class, trade UI, inventory, stock, price, save, AI, faction, combat, movement, or loot edits.",
-        "State: apply_enabled=" .. tostring(state.apply_enabled)
+        "State: module_enabled=" .. tostring(state.module_enabled)
+            .. " apply_enabled=" .. tostring(state.apply_enabled)
             .. " touched_buyers=" .. tostring(table_count(state.touched_buyers))
             .. " last_target=" .. tostring(state.last_target_filter),
         "Last report/apply/restore: report_buyers=" .. tostring(state.last_report_buyers)
@@ -1464,7 +1478,8 @@ end
 
 local function console_config(output_device)
     local lines = {
-        "apply_key=" .. tostring(config.APPLY_KEY)
+        "module_enabled=" .. tostring(config.ENABLE_DROWNED_VISUAL_MODULE)
+            .. " apply_key=" .. tostring(config.APPLY_KEY)
             .. " report_key=" .. tostring(config.REPORT_KEY)
             .. " restore_key=" .. tostring(config.RESTORE_KEY)
             .. " disable_key=" .. tostring(config.DISABLE_KEY),
@@ -1496,6 +1511,7 @@ end
 
 local function console_safe(output_device)
     local lines = {
+        "module_gate=ENABLE_DROWNED_VISUAL_MODULE; false blocks visual apply passes and tn enable until restart.",
         "startup_apply=false by default; dashboard and console actions are manual.",
         "visual_mutation=buyer mesh/composite/material/weapon visibility only; save_mutation=false inventory_mutation=false trade_ui_mutation=false",
         "v005_crash_guard=apply runs mesh first and leaves composite params, render refresh, material, and rebuild methods disabled by default after the 08:32 apply crash.",
@@ -1669,10 +1685,16 @@ local function handle_console_command(full_command, params, output_device)
         log_info("console-disable apply_enabled=false")
         state.last_result = "disabled"
     elseif command == "enable" then
-        state.apply_enabled = true
-        console_log(output_device, "enabled visual apply passes")
-        log_info("console-enable apply_enabled=true")
-        state.last_result = "enabled"
+        if not state.module_enabled then
+            console_log(output_device, "Drowned visual module is disabled by config; set ENABLE_DROWNED_VISUAL_MODULE=true and restart to allow apply passes")
+            log_info("console-enable module_enabled=false blocked")
+            state.last_result = "module-disabled"
+        else
+            state.apply_enabled = true
+            console_log(output_device, "enabled visual apply passes")
+            log_info("console-enable apply_enabled=true")
+            state.last_result = "enabled"
+        end
     else
         console_log(output_device, "unknown tn command: " .. tostring(command))
         log_info("console-unknown command=" .. console_token(command))
@@ -2047,7 +2069,7 @@ end)
 schedule_startup_apply()
 
 log_info(string.format(
-    "%s loaded. %s applies drowned buyer visuals, %s reports booth/buyer state, %s restores touched visuals, %s disables further apply passes, %s logs console status. console_command=%s dashboard_bridge=%s startupApply=%s drownedAnimClass=%s directMesh=%s nativeMeshSetter=%s compositeParams=%s renderRefresh=%s rebuild=%s portraitScout=true",
+    "%s loaded. %s applies drowned buyer visuals, %s reports booth/buyer state, %s restores touched visuals, %s disables further apply passes, %s logs console status. console_command=%s dashboard_bridge=%s moduleEnabled=%s startupApply=%s drownedAnimClass=%s directMesh=%s nativeMeshSetter=%s compositeParams=%s renderRefresh=%s rebuild=%s portraitScout=true",
     MOD_VERSION,
     config.APPLY_KEY,
     config.REPORT_KEY,
@@ -2056,6 +2078,7 @@ log_info(string.format(
     config.CONSOLE_STATUS_KEY,
     config.CONSOLE_COMMAND,
     state.dashboard_bridge_status,
+    tostring(config.ENABLE_DROWNED_VISUAL_MODULE),
     tostring(config.APPLY_ON_STARTUP),
     tostring(config.USE_DROWNED_ANIM_CLASS),
     tostring(config.APPLY_DIRECT_MESH),

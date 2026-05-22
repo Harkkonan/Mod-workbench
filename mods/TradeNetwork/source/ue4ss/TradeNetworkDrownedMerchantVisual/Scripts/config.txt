@@ -1,4 +1,4 @@
-# TradeNetworkDrownedMerchantVisual lab config
+# TradeNetwork Drowned Merchant Visual Module lab config
 #
 # Default behavior is manual and visual-only.
 # F9 applies the drowned visual pass to live Buyer_01/02/03 booth actors.
@@ -14,6 +14,10 @@
 
 LOG_LEVEL=info
 ENABLE_FILE_LOG=true
+
+# Release-style module gate. Set false to keep reports, status, handoff, and
+# restore available while blocking visual apply passes and tn enable until restart.
+ENABLE_DROWNED_VISUAL_MODULE=true
 
 APPLY_KEY=F9
 REPORT_KEY=F10

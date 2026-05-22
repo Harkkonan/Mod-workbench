@@ -1,7 +1,12 @@
-TradeNetworkDrownedMerchantVisual
-=================================
+TradeNetwork Drowned Merchant Visual Module
+===========================================
 
-Lab-only UE4SS visual proof for the TradeNetwork drowned merchant booth plan.
+Lab-only UE4SS visual proof for the TradeNetwork Drowned Merchant visual module.
+This is a TradeNetwork-owned optional module test harness, not a standalone
+public mod identity. The current UE4SS runtime folder remains
+TradeNetworkDrownedMerchantVisual only so UE4SS and the Workbench can install,
+enable, disable, and test it separately while the final TradeNetwork package
+shape is still lab-only.
 
 Current source version: v005-apply-crash-guard.
 
@@ -76,6 +81,9 @@ Dashboard-accepted visual actions are deliberately allowlisted. Use `tn report-r
 Safety Defaults
 ---------------
 
+- ENABLE_DROWNED_VISUAL_MODULE is true in the lab harness. Set it false to
+  keep report/status/handoff/restore available while blocking visual apply
+  passes and tn enable until the next restart.
 - Startup mutation is off.
 - The module is manual hotkey only unless APPLY_ON_STARTUP is changed.
 - It does not edit booth Blueprints, craft handlers, inventory data, trade UI, save data, prices, stock, factions, AI, loot, combat, or interaction targets.
@@ -87,7 +95,7 @@ Safety Defaults
 Install For Lab Test
 --------------------
 
-Copy the TradeNetworkDrownedMerchantVisual folder into the UE4SS Mods folder for a controlled local test. Keep TradeNetworkScout separate; it remains read-only discovery tooling.
+Copy the TradeNetworkDrownedMerchantVisual folder into the UE4SS Mods folder for a controlled local test. Keep TradeNetworkScout separate; it remains read-only discovery tooling. For release, this visual route should be exposed as an optional TradeNetwork module, config toggle, or optional file group, not as a separate public mod page.
 
 Recommended First Run
 ---------------------

@@ -4,19 +4,19 @@
   "displayName": "TradeNetwork",
   "author": "Brian",
   "version": "0.1.0",
-  "workbenchBuild": "v013-evidence-pipeline",
+  "workbenchBuild": "v014-drowned-visual-module",
   "modType": "hybrid",
-  "summary": "Evidence-first TradeOutpost economy workspace. Clay is the vanilla comparator for proving exact fields, packaging, authority, stacks, delivery, and save/reload behavior before any player-facing TradeNetwork economy package is built.",
+  "summary": "Evidence-first TradeOutpost economy workspace. Clay is the vanilla comparator for proving exact fields, packaging, authority, stacks, delivery, and save/reload behavior before any player-facing TradeNetwork economy package is built. The Drowned Merchant visual route is a TradeNetwork-owned optional module represented by a lab UE4SS test harness.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-16",
   "releaseChannel": "lab",
   "confidence": "candidate",
   "createdUtc": "2026-05-16T00:00:00Z",
-  "updatedUtc": "2026-05-21T21:00:00Z",
+  "updatedUtc": "2026-05-22T03:20:00Z",
   "isInstallable": true,
   "packageReady": false,
-  "installableScope": "staged-ue4ss-visual-lab-helper-only",
-  "planningInstallTarget": "ue4ss-runtime-lab-helper-and-workbench-only-economy-planning",
+  "installableScope": "staged-tradenetwork-optional-drowned-visual-module-lab-harness-only",
+  "planningInstallTarget": "ue4ss-runtime-lab-module-harness-and-workbench-only-economy-planning",
   "installTargets": [
     "workbench-only",
     "ue4ss-runtime"
@@ -33,18 +33,33 @@
     "scope": "TradeOutpost evidence pipeline before vendor stock and price balance",
     "resourceGroups": "natural resources, animal products, food",
     "pricingModel": "congruent prices, delivery timers, crate outputs, and quantities after exact local proof",
-    "implementationStatus": "evidence-pipeline-with-staged-lab-visual-helper-not-economy-package",
+    "implementationStatus": "evidence-pipeline-with-staged-tradenetwork-owned-optional-visual-module-lab-harness-not-economy-package",
     "currentMilestone": "TradeOutpost Evidence Pipeline",
     "clayComparatorRule": "Clay is already sold by the base game and is used as the vanilla transaction/package/stack/save comparator, not as the first TradeNetwork feature to add.",
     "evidenceMatrix": "notes/tradeoutpost-evidence-matrix.md",
     "publicCatalogPolicy": "Public WindrosePlus/WIM/Rimmy catalog facts are narrowing leads labeled community-claim until local FModel, runtime scout, gameplay baseline, or package proof confirms them. Do not commit raw public catalog JSON, icons, third-party files, or copied game assets.",
-    "intendedImplementationType": "pak-override for vendor/economy data; UE4SS runtime proof only for drowned booth visuals until cooked Blueprint override tooling is proven",
+    "intendedImplementationType": "pak-override for vendor/economy data; TradeNetwork optional visual module for drowned booth visuals, currently proven only through a UE4SS lab harness until cooked Blueprint override tooling is proven",
     "firstBuildRule": "Replace one existing market/contract/trade row first; do not add new rows until save and uninstall behavior are proven.",
     "targetRouteCandidates": "Trade Outpost/resource trader is the strongest current route; permit/base market, contract market, trade buy UI, and generic merchant remain comparison routes.",
     "labScout": "source/ue4ss/TradeNetworkScout is read-only discovery tooling, not part of an installable gameplay package.",
-    "drownedMerchantVisual": "source/ue4ss/TradeNetworkDrownedMerchantVisual is a manual lab-only visual proof for Buyer_01/02/03 in player-built trader booths; it does not change vendor behavior. v005 detects the visible buyer Mesh directly, applies mesh first, disables composite params/material/render refresh/rebuild methods by default after the 08:32 apply crash, keeps the Steam screenshot key free, and includes a read-only trade UI portrait scout while preserving the desktop-only versus Mobile/LAN-safe bridge split.",
+    "drownedMerchantVisual": "TradeNetwork-owned optional visual module. source/ue4ss/TradeNetworkDrownedMerchantVisual is the current manual lab-only test harness for Buyer_01/02/03 in player-built trader booths; the runtime folder is not a separate public mod identity. It does not change vendor behavior. v005 detects the visible buyer Mesh directly, applies mesh first, disables composite params/material/render refresh/rebuild methods by default after the 08:32 apply crash, adds ENABLE_DROWNED_VISUAL_MODULE as the module gate, keeps the Steam screenshot key free, and includes a read-only trade UI portrait scout while preserving the desktop-only versus Mobile/LAN-safe bridge split.",
     "currencyCharacterEditorTargets": "Currency and Character Editor research confirms Piastre/Guinea as inventory stack items with item.itemParams and count on character/ship inventory slot surfaces. Use this as price/cost mapping evidence only; do not use save mutation as the TradeNetwork release route."
   },
+  "optionalModules": [
+    {
+      "id": "drownedMerchantVisual",
+      "displayName": "Drowned Merchant Visual",
+      "ownerModId": "TradeNetwork",
+      "currentRuntimeFolder": "TradeNetworkDrownedMerchantVisual",
+      "currentRuntimePath": "source/ue4ss/TradeNetworkDrownedMerchantVisual",
+      "status": "lab-test-harness",
+      "publicStandaloneMod": false,
+      "testSeparately": true,
+      "currentConfigGate": "ENABLE_DROWNED_VISUAL_MODULE",
+      "releaseTogglePolicy": "Expose as a TradeNetwork optional module, config toggle, or optional file group; do not publish as a separate public mod. Keep default-off or clearly optional until Resources, Food, Animals, trade interaction, save/reload, and removal tests pass.",
+      "disabledBehavior": "Current lab harness keeps report, status, handoff, and restore available while blocking visual apply passes and tn enable until the game restarts with ENABLE_DROWNED_VISUAL_MODULE=true."
+    }
+  ],
   "runtimeMarkers": {
     "version": "v005-dashboard-console-bridge-visual-crash-guard",
     "consoleCommand": "tn",
@@ -75,22 +90,22 @@
       "relativePath": "stage/ue4ss/TradeNetworkDrownedMerchantVisual/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/TradeNetworkDrownedMerchantVisual",
-      "sha256": "86D1C53FEBB45DE934A2AF297255ABCDF1C1EE340ADD85C06B3BFF6ED619D91F",
-      "sizeBytes": 6201
+      "sha256": "D987D274CD61ED0D5DDB423F30CB2CF3D0AECFE85ABFA4E187E511A1BA4C09BE",
+      "sizeBytes": 6899
     },
     {
       "relativePath": "stage/ue4ss/TradeNetworkDrownedMerchantVisual/Scripts/main.lua",
       "installRole": "ue4ss-lua-main",
       "targetFolder": "ue4ss/Mods/TradeNetworkDrownedMerchantVisual/Scripts",
-      "sha256": "11714C810ABEAB12BDB6A1BBA605235D2777E575F1B12B9DE7B8B9E09CDE95A4",
-      "sizeBytes": 82043
+      "sha256": "5DF83D50C030D16E9CBFE1799F3B7DAF81F8C39C53D10CBE44E18C91B9254C35",
+      "sizeBytes": 83414
     },
     {
       "relativePath": "stage/ue4ss/TradeNetworkDrownedMerchantVisual/Scripts/config.txt",
       "installRole": "ue4ss-config",
       "targetFolder": "ue4ss/Mods/TradeNetworkDrownedMerchantVisual/Scripts",
-      "sha256": "2DD8B4BA6367A3AD1F9ACC3DCCCA5647E829BCEB41F3CA3C17987E5D649D1400",
-      "sizeBytes": 3801
+      "sha256": "4729C37734BFE12FBB41C4BF2A03090A66E65EED0192E312A0C237DEA6A597D6",
+      "sizeBytes": 4007
     }
   ],
   "sourceAssets": [
@@ -488,12 +503,16 @@
     },
     {
       "id": "TradeNetworkDrownedMerchantVisual",
+      "moduleId": "drownedMerchantVisual",
+      "ownerModId": "TradeNetwork",
+      "publicStandaloneMod": false,
+      "releaseTogglePolicy": "Ship as an optional TradeNetwork module/config/file group, not a separate public mod identity.",
       "type": "ue4ss-lua-runtime-proof",
       "version": "v005-apply-crash-guard",
       "releaseChannel": "lab",
       "installablePackage": false,
       "path": "source/ue4ss/TradeNetworkDrownedMerchantVisual",
-      "purpose": "Manual visual-only runtime proof with tn console/dashboard bridge commands that swap the player-built Resources/Food/Animals trader booth buyer actors toward the regular unarmored drowned mesh. v005 uses mesh-first apply, keeps direct property writes/material/composite/render refresh/rebuild methods disabled by default after the 08:32 apply crash, hides pirate weapon meshes, and provides a read-only trade UI portrait scout without touching trade behavior.",
+      "purpose": "TradeNetwork-owned optional Drowned Merchant visual module lab harness with tn console/dashboard bridge commands that swap the player-built Resources/Food/Animals trader booth buyer actors toward the regular unarmored drowned mesh. v005 uses mesh-first apply, keeps direct property writes/material/composite/render refresh/rebuild methods disabled by default after the 08:32 apply crash, adds ENABLE_DROWNED_VISUAL_MODULE as the module gate, hides pirate weapon meshes, and provides a read-only trade UI portrait scout without touching trade behavior.",
       "dedicatedLog": "Scripts/TradeNetworkDrownedMerchantVisual.log",
       "logPrefix": "[TradeNetworkDrownedMerchantVisual]",
       "consoleCommand": "tn",
@@ -622,6 +641,8 @@
         "tn handoff"
       ],
       "safety": {
+        "moduleConfigGate": "ENABLE_DROWNED_VISUAL_MODULE",
+        "moduleDisabledBehavior": "Blocks visual apply passes and tn enable until restart while report/status/handoff/restore remain available.",
         "startupMutation": false,
         "gameplayMutation": "visual-components-only",
         "inventoryMutation": false,
@@ -705,7 +726,7 @@
     }
   ],
   "knownRisks": [
-    "The staged UE4SS files are only the lab drowned-merchant visual helper; the TradeNetwork economy package is still not package-ready.",
+    "The staged UE4SS files are only the TradeNetwork-owned Drowned Merchant visual module lab harness; the TradeNetwork economy package is still not package-ready.",
     "Do not build or publish economy files until sourceAssets contains build-approved cooked paths and one tiny vendor test target is selected.",
     "Public catalog rows are narrowing leads only; do not treat WindrosePlus/WIM/Rimmy facts as release proof until local evidence confirms the same fields.",
     "Runtime scout evidence confirms core Clay/outpost/currency classes and top-level fields, but exact cost/result/loot/list struct entries and override relationships are not proven yet.",
@@ -726,7 +747,8 @@
     "TradeNetworkScout is discovery source only and must not be copied into a release package.",
     "TradeNetworkScout.log is evidence output only; do not package or publish it.",
     "The 2026-05-20 TradeNetworkScout pass found some static UI/scenario LoadAsset calls are game-thread limited and the broad authority scan cannot rely on class enumeration; future scouts should use narrow loaded-object and struct-entry expansion instead of broader scans.",
-    "TradeNetworkDrownedMerchantVisual is a staged lab proof, not a cooked pak override or public release package.",
+    "TradeNetworkDrownedMerchantVisual is the current runtime folder for a TradeNetwork-owned optional visual module lab harness, not a standalone public mod identity, cooked pak override, or public release package.",
+    "ENABLE_DROWNED_VISUAL_MODULE can block visual apply passes for lab/release-style toggling, but final release still needs an obvious TradeNetwork module/config/file-group UI before sharing.",
     "TradeNetworkDrownedMerchantVisual v005 keeps the Steam screenshot key unbound; old logs mentioning that key are stale evidence from earlier installed runs and must not be treated as current controls.",
     "The v003 Animal Products proof changed composite refs and hid weapons but missed the visible native Mesh property; v004 found the MeshComponent but crashed at 08:32 immediately after the apply-buyer step. v005 must be loaded after a game restart before judging the drowned world-booth body or trade-window portrait result.",
     "After the 08:32 v004 crash dump, composite params, direct mesh property writes, material override, render refresh, and rebuild methods are disabled by default; do not re-enable them until the mesh-only pass is proven.",
@@ -736,7 +758,7 @@
   ],
   "uninstall": {
     "strategy": "remove-listed-files",
-    "notes": "For the current lab helper, remove the TradeNetworkDrownedMerchantVisual folder from the UE4SS Mods folder and remove or disable its entry from mods.txt/enabled.txt. Future economy packages must list every installed file here before testing."
+    "notes": "For the current lab module harness, remove the TradeNetworkDrownedMerchantVisual folder from the UE4SS Mods folder and remove or disable its entry from mods.txt/enabled.txt. Future TradeNetwork packages should expose the Drowned Merchant visual route as an optional module/config/file group and must list every installed file here before testing."
   },
   "links": {
     "source": "",

@@ -441,6 +441,11 @@ Runtime proof helper:
 
 ```text
 helperName: TradeNetworkDrownedMerchantVisual
+moduleOwner: TradeNetwork
+moduleId: drownedMerchantVisual
+publicStandaloneMod: false
+releaseTogglePolicy: expose as an optional TradeNetwork module/config/file group, not a separate public mod; default off or clearly optional until full visual, interaction, save/reload, and removal proof exists
+currentConfigGate: ENABLE_DROWNED_VISUAL_MODULE
 helperVersion: v005-apply-crash-guard
 helperPath: source/ue4ss/TradeNetworkDrownedMerchantVisual
 consoleCommand: tn
@@ -464,7 +469,7 @@ inventoryMutation: false
 tradeUiMutation: false
 saveMutation: false
 portraitScoutMutation: false
-status: staged lab helper; no packaged pak override or v005 crash-guarded mesh-only gameplay proof recorded yet
+status: staged TradeNetwork-owned visual module lab harness; no standalone public mod, no packaged pak override, and no successful visual-change proof recorded yet
 ```
 
 Visual proof pass/fail checklist:

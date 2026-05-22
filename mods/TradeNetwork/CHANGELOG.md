@@ -1,5 +1,12 @@
 # Changelog
 
+## v014-fold-drowned-visual-module - 2026-05-21
+
+- Folded the Drowned Merchant visual work into TradeNetwork as an optional module, not a separate public mod identity.
+- Kept the current `TradeNetworkDrownedMerchantVisual` UE4SS folder as a lab test harness so it can still be tested, enabled, disabled, and removed independently while the release package shape is unproven.
+- Added `ENABLE_DROWNED_VISUAL_MODULE` to the visual harness config; when false, report/status/handoff/restore stay available but visual apply passes and `tn enable` stay blocked until restart.
+- Updated TradeNetwork manifest, README, notes, release audit, decision index, and dashboard profile language around the new module policy.
+
 ## v013-evidence-pipeline - 2026-05-21
 
 - Reframed TradeNetwork around the `TradeOutpost Evidence Pipeline`: Clay is the vanilla comparator, not the first feature to add.
