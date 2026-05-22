@@ -697,13 +697,211 @@ function workshopRelativePath(value) {
   return sourceLocationLabel(value || "");
 }
 
+function workshopNormalizePath(value) {
+  return String(value || "").replace(/\\/g, "/").replace(/\/+$/, "");
+}
+
+function workshopModRootInfo(sourceOrPath) {
+  const rawPath = typeof sourceOrPath === "string" ? sourceOrPath : sourceOrPath?.path;
+  const normalized = workshopNormalizePath(rawPath);
+  const lower = normalized.toLowerCase();
+  const relative = workshopNormalizePath(workshopRelativePath(rawPath));
+  const marker = "/mods/";
+  const markerIndex = lower.indexOf(marker);
+  const rootStart = markerIndex >= 0 ? markerIndex + 1 : lower.startsWith("mods/") ? 0 : -1;
+  if (rootStart < 0) {
+    return {
+      folder: typeof sourceOrPath === "object" ? sourceOrPath?.name || normalized : normalized,
+      rootPath: rawPath || "",
+      rootRel: relative || normalized
+    };
+  }
+  const folderStart = rootStart + "mods/".length;
+  const folder = normalized.slice(folderStart).split("/")[0] || "";
+  const rootPath = normalized.slice(0, folderStart + folder.length);
+  return {
+    folder,
+    rootPath,
+    rootRel: workshopNormalizePath(workshopRelativePath(rootPath))
+  };
+}
+
+function workshopSourceIsArchive(source) {
+  const path = workshopNormalizePath(source?.path);
+  return /archive/i.test(source?.kind || "") || /\.(zip|7z|rar)$/i.test(path);
+}
+
+function workshopSourceIsTechnicalDuplicate(source, info = workshopModRootInfo(source)) {
+  const path = workshopNormalizePath(source?.path).toLowerCase();
+  const root = workshopNormalizePath(info.rootPath).toLowerCase();
+  if (!path) return true;
+  if (workshopSourceIsArchive(source)) return true;
+  if (path !== root && /\/(source|dist|build|local)\//i.test(path)) return true;
+  return false;
+}
+
+function workshopDecisionForInfo(info) {
+  const mods = state.decisionIndex?.mods || [];
+  const folder = String(info?.folder || "").toLowerCase();
+  const rootRel = workshopNormalizePath(info?.rootRel).toLowerCase();
+  return mods.find((mod) => {
+    const candidates = [mod.folder, mod.id, mod.modRoot, mod.displayName].map((value) => workshopNormalizePath(value).toLowerCase());
+    return candidates.includes(folder) || candidates.includes(rootRel);
+  }) || null;
+}
+
+function workshopCuratedShelf() {
+  const groups = new Map();
+  for (const source of state.sources || []) {
+    const info = workshopModRootInfo(source);
+    const key = String(info.folder || source?.name || info.rootPath || "").toLowerCase();
+    if (!key) continue;
+    if (!groups.has(key)) {
+      groups.set(key, { info, sources: [], rootSource: null, visibleSource: null });
+    }
+    const group = groups.get(key);
+    group.sources.push(source);
+    const technical = workshopSourceIsTechnicalDuplicate(source, info);
+    const path = workshopNormalizePath(source.path).toLowerCase();
+    const root = workshopNormalizePath(info.rootPath).toLowerCase();
+    if (!technical && path === root) group.rootSource = source;
+    if (!technical && !group.visibleSource) group.visibleSource = source;
+  }
+
+  const entries = [];
+  let hiddenCount = 0;
+  for (const group of groups.values()) {
+    const decision = workshopDecisionForInfo(group.info);
+    const source = group.rootSource || group.visibleSource || group.sources.find((item) => !workshopSourceIsArchive(item));
+    if (!source || workshopSourceIsArchive(source)) {
+      hiddenCount += group.sources.length;
+      continue;
+    }
+    const curatedSource = {
+      ...source,
+      name: decision?.displayName || source.name || group.info.folder,
+      path: (group.rootSource || source).path || group.info.rootPath
+    };
+    entries.push({
+      source: curatedSource,
+      decision,
+      info: group.info,
+      hiddenCount: Math.max(0, group.sources.length - 1)
+    });
+    hiddenCount += Math.max(0, group.sources.length - 1);
+  }
+  entries.sort((a, b) => String(a.source.name || "").localeCompare(String(b.source.name || "")));
+  return { entries, hiddenCount, rawCount: (state.sources || []).length };
+}
+
+function workshopSelectedInfo() {
+  return workshopModRootInfo(workshopSelectedPath());
+}
+
+function workshopSelectedDecision() {
+  return workshopDecisionForInfo(workshopSelectedInfo());
+}
+
 function workshopManifest() {
   return state.inspected?.manifest || state.nextTest?.manifest || {};
 }
 
 function workshopDisplayName() {
   const manifest = workshopManifest();
-  return manifest.displayName || state.inspected?.name || state.nextTest?.name || "No mod selected";
+  const decision = workshopSelectedDecision();
+  return manifest.displayName || decision?.displayName || state.inspected?.name || state.nextTest?.name || "No mod selected";
+}
+
+function workshopLimitText(value, limit = 170) {
+  const text = String(value || "").replace(/\s+/g, " ").trim();
+  if (text.length <= limit) return text;
+  const sliced = text.slice(0, limit - 1).replace(/\s+\S*$/, "");
+  return `${sliced || text.slice(0, limit - 1)}...`;
+}
+
+function workshopPlainifyText(value) {
+  return String(value || "")
+    .replace(/`/g, "")
+    .replace(/\bptd\s+drunk\b/g, "the drunk-status scout")
+    .replace(/\bptd\s+alcohol\b/g, "the alcohol scout")
+    .replace(/\bptd\s+drink\b/g, "the drink scout")
+    .replace(/\bptd\s+triggers\b/g, "the trigger check")
+    .replace(/\bptd\s+handoff\b/g, "the proof handoff")
+    .replace(/\bptd\s+ping\b/g, "the ping check")
+    .replace(/\bptd\s+cockpit\b/g, "the cockpit check")
+    .replace(/\bptd\s+session\b[^\s.,;)]*/g, "the session marker")
+    .replace(/\bptd\s+mark\b[^\s.,;)]*/g, "the result marker")
+    .replace(/\bptd\s+[a-z0-9_-]+\b/g, "the selected scout")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function workshopPlainLimit(value, limit = 170) {
+  return workshopLimitText(workshopPlainifyText(value), limit);
+}
+
+function workshopProofLine(value) {
+  const plain = workshopPlainifyText(value);
+  if (/loads as/i.test(plain)) return "The selected route loads cleanly and records the expected evidence.";
+  return plain;
+}
+
+function workshopFirstUsefulLine(values) {
+  return (values || []).map((item) => String(item || "").trim()).find(Boolean) || "";
+}
+
+function workshopPlainTitle(title, limit = 58) {
+  let text = String(title || "Next test route")
+    .replace(/\bv?\d+(?:\.\d+)+(?:[-_][\w-]+)?/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+-\s+/g, " ")
+    .trim();
+  for (const name of [workshopDisplayName(), state.nextTest?.name, state.inspected?.name].filter(Boolean)) {
+    if (text.toLowerCase().startsWith(String(name).toLowerCase())) {
+      text = text.slice(String(name).length).replace(/^[-:\s]+/, "").trim();
+    }
+  }
+  return workshopLimitText(text || "Next test route", limit);
+}
+
+function workshopPlainNextGoal(data = state.nextTest) {
+  if (!data) return "Needs a chart";
+  if (data.title) return workshopPlainTitle(data.title, 36);
+  if (data.summary) return workshopPlainLimit(data.summary, 36);
+  return workshopPlainTitle(data.suggestedCommand || "Next test route", 36);
+}
+
+function workshopBookRouteLabel(decision) {
+  const channel = String(decision?.releaseChannel || "").toLowerCase();
+  const route = String(decision?.currentRoute || "").toLowerCase();
+  if (channel === "stable") return "stable harbor";
+  if (channel === "scout") return "scout voyage";
+  if (route.includes("planning")) return "charted plan";
+  if (channel === "lab") return "lab waters";
+  return "unmapped route";
+}
+
+function workshopBookDescription(manifest, decision) {
+  const summary = state.nextTest?.summary || manifest?.summary || decision?.currentRoute || "";
+  if (summary) return workshopPlainLimit(summary, 210);
+  return "This book has not been inspected yet. Open proof when you want the Workbench to chart the next safe test.";
+}
+
+function workshopNavigatorLines(data) {
+  if (!data) return ["Inspect or refresh this book to load the current route before launching Windrose."];
+  const lines = [];
+  lines.push(`Next voyage: ${workshopPlainTitle(data.title || data.suggestedCommand || "Current test route")}`);
+  if (data.summary) lines.push(`Navigator's note: ${workshopPlainLimit(data.summary, 190)}`);
+  const setup = workshopFirstUsefulLine(data.setup);
+  if (setup) lines.push(`Make ready: ${workshopPlainLimit(setup, 120)}`);
+  const expected = workshopFirstUsefulLine(data.expected);
+  if (expected) lines.push(`Proof to bring back: ${workshopLimitText(workshopProofLine(expected), 150)}`);
+  const stop = workshopFirstUsefulLine(data.stopConditions);
+  if (stop) lines.push(`Turn back if: ${workshopPlainLimit(stop, 145)}`);
+  const commandCount = (data.commands || []).length;
+  lines.push(commandCount ? `Exact console commands are in the goggles dashboard: ${commandCount} step(s).` : "No console command list is recorded yet; use manual review.");
+  if (data.warnings?.length) lines.push(`Freshness warning: ${workshopPlainLimit(data.warnings[0], 170)}`);
+  return lines;
 }
 
 function workshopStatusSeverity(errorCount, warningCount, cautionWhenMissing = false) {
@@ -795,34 +993,34 @@ function workshopCharmToken({ title, label, detail, severity = "neutral", mark =
 }
 
 function workshopReleaseLabel() {
-  if (!state.releaseGate) return { severity: "neutral", label: "not checked", detail: "Validate Release to check shareability." };
+  if (!state.releaseGate) return { severity: "neutral", label: "Uncharted", detail: "Validate Release to check shareability." };
   const errors = state.releaseGate.counts?.errors || 0;
   const warnings = state.releaseGate.counts?.warnings || 0;
   return {
     severity: workshopStatusSeverity(errors, warnings),
-    label: state.releaseGate.verdict?.label || (errors ? "blocked" : warnings ? "caution" : "ready"),
+    label: errors ? "Do not share" : warnings ? "Needs review" : "Share review",
     detail: `${errors} blocker(s), ${warnings} caution(s)`
   };
 }
 
 function workshopConflictLabel() {
-  if (!state.conflictReport) return { severity: "neutral", label: "not checked", detail: "Check Conflicts to compare overlap." };
+  if (!state.conflictReport) return { severity: "neutral", label: "Uncharted", detail: "Check Conflicts to compare overlap." };
   const errors = state.conflictReport.counts?.errors || 0;
   const warnings = state.conflictReport.counts?.warnings || 0;
   return {
     severity: workshopStatusSeverity(errors, warnings),
-    label: errors ? "blocked" : warnings ? "review" : "clear",
+    label: errors ? "Collision risk" : warnings ? "Shared waters" : "Clear waters",
     detail: `${errors} blocker(s), ${warnings} caution(s)`
   };
 }
 
 function workshopInstallLabel() {
-  if (!state.runtimeInstallMatch) return { severity: "neutral", label: "not checked", detail: "Refresh Proof checks runtime install match." };
+  if (!state.runtimeInstallMatch) return { severity: "neutral", label: "Uncharted", detail: "Refresh Proof checks runtime install match." };
   const stale = state.runtimeInstallMatch.counts?.stale || 0;
   const warnings = state.runtimeInstallMatch.counts?.warnings || 0;
   return {
     severity: stale ? "critical" : warnings || state.runtimeInstallMatch.ready === false ? "caution" : "neutral",
-    label: stale ? "stale" : warnings || state.runtimeInstallMatch.ready === false ? "review" : "matched",
+    label: stale ? "Stale rigging" : warnings || state.runtimeInstallMatch.ready === false ? "Check rigging" : "Matched rigging",
     detail: `${stale} stale, ${warnings} warning(s)`
   };
 }
@@ -831,15 +1029,25 @@ function renderWorkshopBooks() {
   const shelf = $("workshop-book-shelf");
   if (!shelf) return;
   shelf.innerHTML = "";
-  const sources = filteredSources();
-  const selected = workshopSelectedPath().toLowerCase();
-  if (!sources.length) {
+  const shelfNote = $("workshop-shelf-note");
+  const curated = workshopCuratedShelf();
+  const selectedInfo = workshopSelectedInfo();
+  const selectedFolder = String(selectedInfo.folder || "").toLowerCase();
+  if (shelfNote) {
+    shelfNote.textContent = curated.rawCount
+      ? `${curated.entries.length} active book(s). ${curated.hiddenCount} source/archive duplicate(s) live in the goggles dashboard.`
+      : "Scan sources from the goggles dashboard to fill the shelf.";
+  }
+  if (!curated.entries.length) {
     shelf.innerHTML = `<div class="row health info"><div class="row-main">No mod sources found yet. Scan Sources from the Mods tab.</div></div>`;
     return;
   }
-  for (const source of sources) {
+  for (const entry of curated.entries) {
+    const source = entry.source;
     const sourcePath = String(source.path || "");
-    const active = selected && sourcePath.toLowerCase() === selected;
+    const active = selectedFolder && String(entry.info.folder || "").toLowerCase() === selectedFolder;
+    const routeLabel = workshopBookRouteLabel(entry.decision);
+    const warningCount = entry.decision?.warnings?.length || 0;
     const button = document.createElement("button");
     button.type = "button";
     button.className = `mod-book${active ? " active" : ""}`;
@@ -848,7 +1056,7 @@ function renderWorkshopBooks() {
     button.innerHTML = `
       <span class="book-spine" aria-hidden="true">${escapeHtml((source.name || "?").slice(0, 1).toUpperCase())}</span>
       <span class="book-title">${escapeHtml(source.name || "Unnamed mod")}</span>
-      <span class="book-meta">${escapeHtml(source.kind || "mod")} | ${escapeHtml(workshopRelativePath(sourcePath))}</span>
+      <span class="book-meta">${escapeHtml(routeLabel)}${warningCount ? ` | ${warningCount} caution(s)` : ""}</span>
     `;
     shelf.append(button);
   }
@@ -867,6 +1075,7 @@ function renderWorkshop() {
   const goggles = $("workshop-goggles");
   const gogglesLabel = $("workshop-goggles-label");
   const selectedPath = workshopSelectedPath();
+  const selectedDecision = workshopSelectedDecision();
   const attention = workshopAttentionState();
 
   if (goggles) {
@@ -879,21 +1088,20 @@ function renderWorkshop() {
 
   if (summary) {
     summary.innerHTML = "";
-    const fields = [
-      ["Selected", workshopDisplayName()],
-      ["Version", [manifest.version, manifest.workbenchBuild].filter(Boolean).join(" | ") || state.inspected?.version || ""],
-      ["Channel", manifest.releaseChannel || ""],
-      ["Confidence", manifest.confidence || ""],
-      ["Source", selectedPath ? workshopRelativePath(selectedPath) : "choose a book"],
-      ["Quest charm", workshopQuestCharm(manifest).label]
-    ];
-    for (const [key, value] of fields) {
-      const dt = document.createElement("dt");
-      dt.textContent = key;
-      const dd = document.createElement("dd");
-      dd.textContent = value || "";
-      summary.append(dt, dd);
-    }
+    const routeLabel = workshopBookRouteLabel(selectedDecision);
+    const version = manifest.version || state.inspected?.version || "";
+    summary.innerHTML = selectedPath ? `
+      <h3 class="workshop-book-name">${escapeHtml(workshopDisplayName())}</h3>
+      <p class="captain-note">${escapeHtml(workshopBookDescription(manifest, selectedDecision))}</p>
+      <div class="workshop-plain-lines">
+        <span>${escapeHtml(routeLabel)}</span>
+        ${version ? `<span>${escapeHtml(version)}</span>` : ""}
+        <span>${escapeHtml(workshopQuestCharm(manifest).label)}</span>
+      </div>
+    ` : `
+      <p class="captain-note">Choose a book from the shelf. The goggles dashboard keeps the exact paths, commands, and release checks.</p>
+      <div class="workshop-plain-lines"><span>No book open</span></div>
+    `;
   }
 
   if (charms) {
@@ -905,7 +1113,7 @@ function renderWorkshop() {
     const nextWarnings = state.nextTest?.warnings?.length || 0;
     charms.append(
       workshopCharmToken({ title: "Quest", label: quest.label, detail: quest.detail, severity: "neutral", mark: quest.mark }),
-      workshopCharmToken({ title: "Next Test", label: state.nextTest?.suggestedCommand || "not checked", detail: state.nextTest?.title || "", severity: nextWarnings ? "caution" : state.nextTest ? "neutral" : "caution", mark: "T" }),
+      workshopCharmToken({ title: "Voyage", label: workshopPlainNextGoal(), detail: state.nextTest?.title || "", severity: nextWarnings ? "caution" : state.nextTest ? "neutral" : "caution", mark: "T" }),
       workshopCharmToken({ title: "Release", label: release.label, detail: release.detail, severity: release.severity, mark: "R" }),
       workshopCharmToken({ title: "Conflict", label: conflict.label, detail: conflict.detail, severity: conflict.severity, mark: "C" }),
       workshopCharmToken({ title: "Install", label: install.label, detail: install.detail, severity: install.severity, mark: "I" })
@@ -918,18 +1126,7 @@ function renderWorkshop() {
     } else if (!state.nextTest) {
       output.textContent = "Inspect or refresh the selected book to load next-test evidence.";
     } else {
-      output.textContent = [
-        state.nextTest.title || "Next Test",
-        state.nextTest.summary || "",
-        "",
-        state.nextTest.suggestedCommand ? `Suggested command: ${state.nextTest.suggestedCommand}` : "Suggested command: manual review",
-        "",
-        "Commands:",
-        ...((state.nextTest.commands || []).length ? state.nextTest.commands.map((item) => `  ${item}`) : ["  none"]),
-        "",
-        "Source:",
-        `  ${state.nextTest.source?.path || state.nextTest.source?.label || "not recorded"}`
-      ].join("\n");
+      output.textContent = workshopNavigatorLines(state.nextTest).join("\n\n");
     }
   }
 

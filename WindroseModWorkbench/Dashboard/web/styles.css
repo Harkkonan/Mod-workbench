@@ -554,6 +554,13 @@ input[type="checkbox"] {
     linear-gradient(180deg, rgba(31, 33, 28, 0.94), rgba(15, 16, 14, 0.94));
 }
 
+.workshop-shelf-note {
+  margin: -4px 0 12px;
+  color: #cfbd93;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .book-shelf {
   display: grid;
   grid-template-columns: 1fr;
@@ -652,6 +659,41 @@ input[type="checkbox"] {
 
 .book-page .row {
   color: var(--text);
+}
+
+.workshop-book-summary {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0 0;
+}
+
+.workshop-book-name {
+  margin: 0;
+  color: #241808;
+}
+
+.captain-note {
+  margin: 0;
+  color: #241808;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.workshop-plain-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.workshop-plain-lines span {
+  max-width: 100%;
+  padding: 5px 8px;
+  border: 1px solid rgba(80, 49, 14, 0.42);
+  border-radius: 8px;
+  color: #241808;
+  background: rgba(255, 246, 212, 0.44);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .charm-strip {

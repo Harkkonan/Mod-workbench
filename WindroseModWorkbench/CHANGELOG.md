@@ -4,6 +4,8 @@
 
 - Added the Workshop page as the first dashboard surface with mod books, an open-book selected-mod view, status charms, and safety-attention goggles.
 - Wired the Workshop View to existing Next Test, Release Gate, Conflict Detection, runtime install match, profile marker, runtime safety, and local-only sweep evidence without changing backend behavior.
+- Curated the Workshop shelf to one active book per mod route while keeping source folders, archives, and generated package duplicates in the goggles dashboard.
+- Simplified the open-book view into a concise mod description, navigator-flavored next-test summary, and plain-language charms; exact command lists remain in the detailed dashboard.
 - Kept classic tabs available as the detailed control layer for review, testing, install, release, debug, and Git workflows.
 
 ## 2026-05-21 - selected next-test guidance
