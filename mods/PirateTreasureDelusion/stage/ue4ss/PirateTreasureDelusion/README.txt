@@ -1,7 +1,7 @@
 Pirate Treasure Delusion
 
 Current build:
-v0.62-narrow-rum-long-effect-scout
+v0.62.1-console-only-rum-scout
 
 Purpose:
 This is a tiny, separate UE4SS mod for finding whether Windrose exposes
@@ -52,27 +52,10 @@ tooltip surface before reading text, logs `mode`, `path_candidates`,
 `text_reads`, and `stopped_early`, and does not refresh trigger evidence, allow
 paint, or run automatically during normal play.
 
-Current hotkeys:
-F4 - After `ptd effects` observes the Conquistador trigger, hover Piastre or
-     Guinea, then press F4 to repaint the expanded tooltip amount with a lore
-     message. Without the trigger, F4 logs a blocked paint-gate result.
-     The old guarded matching inventory slot badge painter remains disabled
-     after the v0.51 Piastre crash.
-F5 - Read-only marker-only equipment check. Rerun only if the worn head gear
-     actually changed; Conquistador helmet evidence is already the proven path.
-F6 - Read-only inventory/equipment screen scout. Open the inventory/equipment
-     screen first, then press F6 once.
-F7 - Read-only Character Info status/effects scout. Open the Character Info
-     stat/effects screen first, then press F7 once. This prints visible text
-     and status-effect-row lines for grouped effect rows. The deeper row-field,
-     buff-widget, and struct probes are disabled by default after a crash.
-F8 - Deep diagnostic only: read-only equipment/effect class and function hunt.
-     Not part of the normal smoke test; use only when a larger research scan is
-     explicitly needed.
-F9 - Print the current Pirate Treasure Delusion status summary to the UE4SS
-     console/log.
-F11 - No-console fallback. Writes the current testing goals to the UE4SS/file
-      logs when Windrose will not open a console.
+Current controls:
+PTD v0.62.1 registers no runtime hotkeys. Use the Windrose/UE console or the
+Workbench dashboard command bridge only. Older F-key notes are historical and
+should not be followed for current testing.
 
 In-game console:
 Open the Windrose/UE console and type:
@@ -104,11 +87,11 @@ ptd safe      - show mutation/safety switches
 ptd stop      - stop the treasure hunt watch
 
 Lab-only or legacy-compatible commands:
-ptd paint     - same as F4; requires observed Conquistador trigger by default
+ptd paint     - requires observed Conquistador trigger by default
 ptd hunt      - broad Piastre/Guinea watch; prefer ptd piastre for current smoke
-ptd equipment - same as F5
-ptd panel     - same as F6
-ptd classes   - deep diagnostic only; same as F8
+ptd equipment - focused equipment marker
+ptd panel     - equipment panel scout
+ptd classes   - deep diagnostic class/function hunt
 ptd now/next/awesome - cockpit aliases kept for older notes and quick typing
 
 PTD command bridge allowlist still accepts the old command names for compatibility,
@@ -153,8 +136,8 @@ changed gameplay state. For long UI evidence passes, run
 `ptd mark after_inventory_exit` after returning to play, then record the
 approximate UI duration plus time-of-day/brightness/weather before and after.
 
-What v0.20 keeps from v0.13:
-1. Registers one hotkey, F4 by default.
+Historical v0.20 behavior before v0.62.1 removed runtime hotkeys:
+1. Registered one hotkey, F4 by default.
 2. When pressed, scans TextBlock UI widgets only.
 3. Checks only live tooltip item-name text for Piastre or Guinea.
 4. Avoids the old broad context logging by default.
@@ -163,14 +146,32 @@ What v0.20 keeps from v0.13:
    tooltip's sibling amount text widget to the configured lore tooltip string,
    or the old full-stack display number when lore is disabled.
 7. Repaints the same tooltip amount a few times over 600 ms in case the game
-   redraws the count immediately after F4.
+   redrew the count immediately after F4.
 8. Replaces the old broad icon-count painter with a guarded slot badge painter
    that only arms after a live matching tooltip is found and skips ambiguous
    badge candidates.
 9. Optionally prints a tiny property-name catalog only if explicitly enabled in
    Scripts\config.txt.
 
-What v0.62 includes:
+What v0.62.1 includes:
+1. No runtime hotkeys are registered. Testing uses `ptd` console commands or
+   Workbench dashboard bridge commands only.
+2. `ptd drunk`, `ptd alcohol`, and `ptd drink` still scout visible
+   alcohol/drunk surfaces only when manually run.
+3. The scout now path-filters to the long-effect tooltip surface before reading
+   live text, reducing the broad text-read cost seen in v0.61.
+4. The scout still promotes the observed `WBP_LongEffectsPanel_C` /
+   `WBP_LongEffectEntity_C` / `WBP_Tooltip_Item_C` Rum Bottle text into a
+   `rum_long_effect` candidate.
+5. It records `rum-long-effect-candidate`, `rum_long_effect`, `mode`,
+   `path_candidates`, `text_reads`, `stopped_early`, and existing
+   `drunk-status-*` markers for Workbench Copy + Prepare Analysis.
+6. The rum long-effect scout is not wired to the paint gate. It logs
+   `gated_for_paint=false` and leaves Conquistador trigger evidence unchanged.
+7. The current test route is `ptd_v062_rum_narrow`; use `ptd effects` only as a
+   separate Conquistador comparison route.
+
+What v0.62 included:
 1. `ptd drunk`, `ptd alcohol`, and `ptd drink` still scout visible
    alcohol/drunk surfaces only when manually run.
 2. The scout now path-filters to the long-effect tooltip surface before reading
@@ -194,46 +195,46 @@ What v0.59 includes:
    trigger freshness, age_seconds, expires_in, and ttl_seconds.
 3. Connected mods can provide message= or directMessage= through
    CurrencyLoreMarketState.txt for display-only currency tooltip lore.
-4. F5 is now a marker-only read-only equipment check after v0.20 froze during
+4. `ptd equipment` is now a marker-only read-only equipment check after v0.20 froze during
    deep equipment probing.
 3. It follows the local player to R5PlayerEquipment and prints only short
    controller, pawn, equipment, and array summary markers.
-3. F6 reports equipment panel presence and custom slot/widget class counts after
+3. `ptd panel` reports equipment panel presence and custom slot/widget class counts after
    v0.21 froze during widget text/candidate probing.
-4. F6 separately finds live WBP_PlayerEquipment_Panel_C objects and scans child
+4. `ptd panel` separately finds live WBP_PlayerEquipment_Panel_C objects and scans child
    widgets whose full paths live under those equipment panel instances.
-5. F6 includes custom slot widgets such as WBP_InventorySlot_Default_C,
+5. `ptd panel` includes custom slot widgets such as WBP_InventorySlot_Default_C,
    WBP_InventorySlot_Base_C, WBP_VirtualSlot_C, and WBP_Inventory_Item_C.
-6. F6 also prints a capped head/tail global sample plus the likely equipment
+6. `ptd panel` also prints a capped head/tail global sample plus the likely equipment
    index window because the screenshot plus v0.25 class_total=56 suggests armor
    starts around index 41.
-7. F7 is a bounded read-only Character Info effects/stat text scout for visible
+7. `ptd effects` is a bounded read-only Character Info effects/stat text scout for visible
    statuses such as Hunger, Conquistador, and Bulwark.
-8. F7 groups name/description/count/duration text under the same parent
+8. `ptd effects` groups name/description/count/duration text under the same parent
    WBP_CharacterBuff_C or WBP_CharacterBuffDescription_C instance and prints
    `status-effect-row` lines.
-9. F7 no longer inspects grouped row identity fields by default after a crash
+9. `ptd effects` no longer inspects grouped row identity fields by default after a crash
    during the deeper status/effects path.
-10. F7 no longer runs the focused buff-widget pass by default after a crash
+10. `ptd effects` no longer runs the focused buff-widget pass by default after a crash
     during ST_CharacterBuff probing.
-11. F8 remains a read-only deep diagnostic class/function hunt for equipment,
+11. `ptd classes` remains a read-only deep diagnostic class/function hunt for equipment,
     head slot, slot, and item names. It is not part of normal smoke tests.
 12. The v0.57 `ptd helm` direct equipment property walk is disabled after it
     crashed Windrose immediately after reaching the live R5PlayerEquipment
     object. Keep helmet-only trigger work out of live equipment property reads
     until a safer static/UI route exists.
-12. F6 no longer runs the noisy broad UI/view-model scan after the panel scan.
-13. F5 no longer recursively walks the full 267-entry EquipmentSlotsView array
+12. `ptd panel` no longer runs the noisy broad UI/view-model scan after the panel scan.
+13. `ptd equipment` no longer recursively walks the full 267-entry EquipmentSlotsView array
    or prints nested focused-value/equipment-value blocks.
-14. F6 no longer reads widget text values or nested candidate fields.
-15. F7 disables the ST_CharacterBuff struct field probe by default.
+14. `ptd panel` no longer reads widget text values or nested candidate fields.
+15. `ptd effects` disables the ST_CharacterBuff struct field probe by default.
 16. The old deep probes remain config-gated for lab-only work, not normal tests.
 17. File logging writes PirateTreasureDelusion.log next to main.lua using the
     script directory path and prints a file-log enabled/failed startup marker.
 18. The `ptd` console interface exposes the current smoke path first, then
-    keeps status/config/reference commands and bounded F4-F8 scouts available
+    keeps status/config/reference commands and bounded scout commands available
     for manual lab work through the in-game console.
-19. F9 prints a compact status summary to the UE4SS console/log.
+19. `ptd status` prints a compact status summary to the UE4SS console/log.
 20. `ptd ping`, `ptd route`, `ptd session`, `ptd mark`, and `ptd handoff`
     emit stable console-event/console-mark/console-handoff markers for
     Workbench log review.
@@ -242,8 +243,10 @@ What v0.59 includes:
 22. `ptd goals` also reads the enabled UE4SS mod list and adds known Workbench
     companion goals for loaded mods such as Every ship is a Whale, Boarding
     Completion Scout, and TradeNetworkScout.
-23. F11 writes the same goal summary to the log as a no-console fallback.
-24. F10 is left free for UE4SS ConsoleEnablerMod to open the in-game console.
+23. Runtime hotkeys are removed in v0.62.1; no no-console fallback key is
+    registered in testing builds.
+24. ConsoleEnablerMod owns visible console access; PTD uses only the `ptd`
+    command surface.
 25. `ptd effects` is shallow by default and should not touch struct fields.
 26. `ptd cockpit`, `ptd now`, `ptd awesome`, and `ptd next` print the loaded
     build, enabled mod list, safety posture, last evidence, and the next best
@@ -262,7 +265,7 @@ What v0.59 includes:
     not replace an unacknowledged command unless the user deliberately clears it.
 32. The Workbench Asset Research Request dossier confirmed the main inventory
     tooltip target as WBP_Tooltip_Item_C with txt_ItemName and txt_Amount.
-33. F4 focus/paint filters now include WBP_Tooltip_Item, WBP_Currency_Item,
+33. `ptd paint` focus/paint filters now include WBP_Tooltip_Item, WBP_Currency_Item,
     txt_ItemName, and txt_Amount so tooltip paint evidence follows the static
     UI asset names more directly.
 34. `ptd research` prints the current local research dossier path plus the
@@ -308,7 +311,7 @@ What v0.59 includes:
 47. `ptd effects` records whether that shallow status-row signal is currently
     observed, and `ptd triggers` prints the registry plus the latest result.
 48. v0.55 gates Piastre/Guinea tooltip paint on that observed trigger by
-    default. If the trigger is missing, F4/`ptd paint` and the treasure watches
+    default. If the trigger is missing, `ptd paint` and the treasure watches
     log `blocked-trigger-gate` instead of scanning or painting.
 49. Trigger-gated paint still does not touch saves, inventory slots, stack
     counts, item data, prices, or recipes.
@@ -373,8 +376,8 @@ Head equipment scout:
    status/effect observation.
 6. Use `ptd effects` only as an optional comparison pass from the Character Info
    screen. It can visibly stall the UI.
-7. Rerun F5/F6 only if the direct helm scout needs extra equipment screen
-   context.
+7. Rerun `ptd equipment`/`ptd panel` only if the direct helm scout needs extra
+   equipment screen context.
 8. Update/copy UE4SS.log and search for:
    helmet-identity
    helmet-identity-candidate
@@ -391,7 +394,7 @@ Head equipment scout:
    status-buff-widget-scout skipped
 
 Deep diagnostic:
-F8 / `ptd classes` is no longer a normal smoke-test step. Use it only when a new
+`ptd classes` is no longer a normal smoke-test step. Use it only when a new
 class/function search is explicitly needed. The current Conquistador/effects
 route is covered by `ptd triggers` and `ptd effects`; the new direct identity
 route is covered by `ptd helm`. Item and currency context is supplied by FModel
@@ -407,7 +410,7 @@ These are UI-only display numbers. The local WindrosePlus item catalog lists
 both Piastre and Guinea with `maxStackSize=9999`.
 
 Activation:
-The current test is hotkey-driven and trigger-gated. The Conquistador trigger
+The current test is console-command-driven and trigger-gated. The Conquistador trigger
 must be observed before painting treasure counts unless
 `TRIGGER_REQUIRE_FOR_PAINT=false` is set for a deliberate lab pass.
 Focused treasure watches also stop after the first successful paint unless

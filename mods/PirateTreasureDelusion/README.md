@@ -2,7 +2,7 @@
 
 Pirate Treasure Delusion is a UE4SS Lua runtime tool for Windrose.
 
-Current workbench build: `v0.62-narrow-rum-long-effect-scout`
+Current workbench build: `v0.62.1-console-only-rum-scout`
 
 ## Purpose
 
@@ -18,7 +18,7 @@ is still understood as a legacy fallback.
 default. `ptd effects` records whether the shallow Character Info scan sees
 the known `Conquistador`/`Bulwark` status-row signal, and `ptd triggers`
 prints the current target registry plus the latest paint gate state. If the
-trigger is not observed, F4/`ptd paint` and the treasure watches log a blocked
+trigger is not observed, `ptd paint` and the treasure watches log a blocked
 gate result instead of painting.
 
 `v0.56` keeps that gate and changes the focused treasure watch to low-impact
@@ -77,15 +77,11 @@ until the trigger route is low-impact and explicitly save-safe.
 - Tested install requirement: client-only local runtime tool, multiplayer requirement unverified
 - Current helper: install the staged UE4SS folder through the Workbench Mods page
 
-## Hotkeys
+## Controls
 
-- `F4`: after `ptd effects` observes the Conquistador trigger, hover Piastre or Guinea and paint the expanded tooltip amount with a lore message. The old slot badge painter remains disabled after the v0.51 Piastre crash.
-- `F5`: read-only marker-only equipment check. This should finish quickly.
-- `F6`: read-only safe equipment panel/custom slot scout with a capped head/tail sample plus the likely equipment index window. Open the inventory/equipment screen first.
-- `F7`: safe shallow Character Info effects/stat text scout with grouped effect-row output. Open the stat screen first.
-- `F8`: deep diagnostic only; read-only equipment/effect class and function hunt.
-- `F9`: print the current Pirate Treasure Delusion status summary to the UE4SS console/log.
-- `F11`: no-console fallback; write the current testing goals to the UE4SS/file logs.
+PTD v0.62.1 registers no runtime hotkeys. Use the in-game console or Workbench
+dashboard bridge commands only while testing. Older builds used F-key scouts;
+those notes are historical and should not be followed for current tests.
 
 ## In-Game Console
 
@@ -119,11 +115,11 @@ Reference and evidence helpers:
 
 Lab-only or legacy-compatible commands:
 
-- `ptd paint`: same action as `F4`; a single hover paint attempt that requires the observed Conquistador trigger by default.
+- `ptd paint`: a single hover paint attempt that requires the observed Conquistador trigger by default.
 - `ptd hunt`: broad Piastre/Guinea watch. Prefer `ptd piastre` for the current smoke test.
-- `ptd equipment`: same action as `F5`.
-- `ptd panel`: same action as `F6`.
-- `ptd classes`: deep diagnostic only; same action as `F8`.
+- `ptd equipment`: focused equipment marker.
+- `ptd panel`: equipment panel scout.
+- `ptd classes`: deep diagnostic class/function hunt.
 - `ptd now`, `ptd awesome`, `ptd next`: cockpit aliases kept for older notes and quick typing.
 
 The PTD command bridge can execute allowlisted commands once a Workbench bridge
@@ -144,7 +140,7 @@ Bridge profile summary:
 - Access tiers: `read-only` for status/session/mark/handoff/config/safe, `scout` for bounded reports and gated display-only tooltip paint, and no `server-risk` commands.
 - Mobile-safe commands: status/cockpit/goals/research/currency/route/session/mark/handoff/config/safe plus bounded read-only scout reports.
 - Current watched smoke actions: `ptd drunk` for the v0.62 narrow Rum Bottle long-effect scout, or `ptd effects` only when deliberately refreshing the already-proven Conquistador trigger evidence, then `ptd piastre` or `ptd guinea` while the matching tooltip is open.
-- Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and F4/F5/F6/F7 scout equivalents when you are actively watching the game. F8/`ptd classes` is deep diagnostic only.
+- Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and `ptd classes` when you are actively watching the game. These remain console/dashboard commands only.
 
 Current evidence focus: test whether v0.62 reduced the Rum Bottle scout cost.
 `ptd drunk` is still manual and diagnostic; it must not allow paint or become
@@ -338,9 +334,34 @@ example and can be enabled by adding it to `activeThemeIds`.
 
 ## Safety
 
-F5, F6, and F7 are read-only. F4 only changes live UI text widgets after the Conquistador trigger is observed and a Piastre/Guinea tooltip is detected. The slot badge painter is disabled by default after the v0.51 Piastre smoke crash; treat it as a retired unsafe path until a narrower selector replaces it.
+Runtime hotkeys are removed in v0.62.1. The same bounded actions are still
+available through explicit `ptd` console/dashboard commands. `ptd equipment`,
+`ptd panel`, `ptd effects`, and `ptd classes` are read-only scout commands.
+`ptd paint` only changes live tooltip text widgets after the Conquistador
+trigger is observed and a Piastre/Guinea tooltip is detected. The slot badge
+painter is disabled by default after the v0.51 Piastre smoke crash; treat it as
+a retired unsafe path until a narrower selector replaces it.
 
-The v0.56 build keeps F5 marker-only and keeps F6 from reading widget text or nested candidate fields. F7 stays shallow by default after a crash during `ST_CharacterBuff` struct probing: it keeps the bounded effects/stat UI text scout and `status-effect-row` grouping for name/description/count/duration text under the same parent buff widget, but disables row-field scouting, buff-widget scouting, and struct probing unless deliberately re-enabled in config for a lab pass. The trigger registry gates tooltip paint by default through `TRIGGER_REQUIRE_FOR_PAINT=true`, and focused treasure watches stop after the first successful tooltip paint through `TREASURE_HUNT_STOP_AFTER_PAINT=true`. File logging writes `PirateTreasureDelusion.log` next to `main.lua` and prints a `file-log enabled` or `file-log failed` startup marker. The `ptd` console interface only calls the same bounded hotkey actions and reports summaries; it does not add inventory, save, or gameplay mutation. It emits stable `console-event`, `console-goals`, `console-cockpit`, `console-research`, `console-currency`, `console-triggers`, `console-mark`, `console-route`, `console-handoff`, `trigger-observed`, `paint-gate`, `treasure-hunt`, `currency-lore`, `CurrencyLoreTooltipFramework`, and `dashboard-bridge` markers so Workbench log handoff can reconstruct the test sequence, current evidence, next actions, and the reason for the test. `ptd cockpit` reports `effects_mode=shallow-safe` when all crash-prone deep effects probes are disabled.
+The v0.56 build kept the equipment scout marker-only and kept the panel scout
+from reading widget text or nested candidate fields. The effects scout stays
+shallow by default after a crash during `ST_CharacterBuff` struct probing: it
+keeps the bounded effects/stat UI text scout and `status-effect-row` grouping
+for name/description/count/duration text under the same parent buff widget, but
+disables row-field scouting, buff-widget scouting, and struct probing unless
+deliberately re-enabled in config for a lab pass. The trigger registry gates
+tooltip paint by default through `TRIGGER_REQUIRE_FOR_PAINT=true`, and focused
+treasure watches stop after the first successful tooltip paint through
+`TREASURE_HUNT_STOP_AFTER_PAINT=true`. File logging writes
+`PirateTreasureDelusion.log` next to `main.lua` and prints a `file-log enabled`
+or `file-log failed` startup marker. The `ptd` console interface does not add
+inventory, save, or gameplay mutation. It emits stable `console-event`,
+`console-goals`, `console-cockpit`, `console-research`, `console-currency`,
+`console-triggers`, `console-mark`, `console-route`, `console-handoff`,
+`trigger-observed`, `paint-gate`, `treasure-hunt`, `currency-lore`,
+`CurrencyLoreTooltipFramework`, and `dashboard-bridge` markers so Workbench log
+handoff can reconstruct the test sequence, current evidence, next actions, and
+the reason for the test. `ptd cockpit` reports `effects_mode=shallow-safe` when
+all crash-prone deep effects probes are disabled.
 
 The latest Workbench Asset Research Request dossier is local-only:
 `_analysis/WindroseAssetLibrary/requests/20260517-035004-Pirate_Treasure_Delusion_tooltip_equipment_status_research.md`.
@@ -507,10 +528,9 @@ for acknowledgement/output. The dashboard refuses to replace an unacknowledged
 pending command; refresh for the game acknowledgement or use Clear Pending when
 you deliberately want to discard the waiting command.
 
-`v0.47-dashboard-command-surface` fixes the dashboard command surface so the
-visible dropdown matches PTD's workflow: `ptd paint`, the bounded F5-F7 scouts,
-diagnostic F8, and `ptd session research_targets` are available without typing a
-custom command.
+`v0.47-dashboard-command-surface` fixed the dashboard command surface so the
+visible dropdown matched PTD's workflow at the time. Current testing uses
+console/dashboard commands only; runtime hotkeys were removed in v0.62.1.
 
 The v0.47 in-game Guinea smoke test passed: while hovering a Guinea inventory
 item/tooltip, `ptd paint` reported `target=2`, `roots=2`, and

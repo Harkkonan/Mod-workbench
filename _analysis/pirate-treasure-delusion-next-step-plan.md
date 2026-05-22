@@ -9,13 +9,15 @@ far fewer live text reads while paint stays blocked.
 
 ## Current State
 
-PTD v0.62 is a display-only UE4SS scout. It keeps the v0.56
+PTD v0.62.1 is a display-only UE4SS scout. It keeps the v0.56
 stop-after-first-paint behavior, the v0.55 Conquistador status/effects trigger
 gate, the v0.59 60-second trigger freshness rule, the old slot badge painter
 disabled, and no inventory, save, item data, stack count, price, recipe, or
 toolbar writes. The focused treasure watch stops after the first successful
 tooltip paint by default, and the command surface now presents the current
-narrow Rum Bottle route before older lab scouts.
+narrow Rum Bottle route before older lab scouts. Runtime hotkeys are removed in
+v0.62.1; use only `ptd` console commands or the Workbench dashboard bridge while
+testing.
 
 The v0.56.1 smoke pass confirmed one successful Piastre tooltip paint followed
 by automatic disarm with `reason=painted`. The message disappeared after the
@@ -75,7 +77,7 @@ then line up that moment with the sampler CSV and PTD log markers.
 
 Next prepared pass:
 
-- Restart Windrose so PTD loads v0.62 cleanly.
+- Restart Windrose so PTD loads v0.62.1 cleanly.
 - Do not run `ptd effects` before or during this pass; that command is useful
   evidence, but it can freeze the UI and would mix the older Conquistador route
   into the drinking scout.

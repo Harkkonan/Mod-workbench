@@ -1,10 +1,9 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.62-narrow-rum-long-effect-scout"
+local MOD_VERSION = "v0.62.1-console-only-rum-scout"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
     LOG_LEVEL = "info",
-    SCAN_KEY = "F4",
     SCAN_CLASSES = "TextBlock",
     MAX_OBJECTS_PER_CLASS = "1100",
     MAX_TOTAL_MATCHES = "80",
@@ -60,10 +59,6 @@ local config = {
     MAX_PROPERTIES_PER_OBJECT = "12",
     MAX_VALUE_LENGTH = "160",
     INCLUDE_DEFAULTS = "false",
-    STATUS_SCAN_KEY = "F5",
-    EQUIPMENT_UI_SCAN_KEY = "F6",
-    STATUS_EFFECT_UI_KEY = "F7",
-    STATUS_CLASS_HUNT_KEY = "F8",
     STATUS_SCAN_CLASSES = "R5PlayerEquipment,R5EquipmentComponent,R5DefaultInventoryVM,BP_InventoryEquipmentManager_SC_C,WBP_PlayerEquipment_Panel_C,BP_HFSM_InventoryAndEquipment_C,BP_LongEffectPanelMounter_SC_C,BP_AdditionalStatsScreenEffects_SC_C,WBP_LongEffectsPanel_C",
     STATUS_OBJECT_FILTER = "head,hat,helmet,mask,equip,equipment,equipped,gear,wear,worn,slot,item,default,inventory,player,widget,panel,viewmodel,vm,longeffect,effect,status",
     STATUS_PROPERTY_FILTER = "head,hat,helmet,mask,equip,equipment,equipped,gear,wear,worn,slot,item,itemdef,definition,displayname,name,default,inventory,player,widget,panel,viewmodel,vm,longeffect,effect,status",
@@ -134,8 +129,6 @@ local config = {
     ENABLE_FILE_LOG = "true",
     ENABLE_CONSOLE_INTERFACE = "true",
     CONSOLE_COMMAND = "ptd",
-    CONSOLE_STATUS_KEY = "F9",
-    CONSOLE_GOALS_KEY = "F11",
     CONSOLE_DEFAULT_SESSION = "default",
     ENABLE_DASHBOARD_COMMAND_BRIDGE = "true",
     DASHBOARD_COMMAND_FILE = "dashboard-command.txt",
@@ -145,12 +138,6 @@ local config = {
     TREASURE_HUNT_TICKS = "15",
     TREASURE_HUNT_INTERVAL_MS = "1000",
     TREASURE_HUNT_STOP_AFTER_PAINT = "true",
-}
-
-local key_lookup = {
-    F1 = Key.F1, F2 = Key.F2, F3 = Key.F3, F4 = Key.F4,
-    F5 = Key.F5, F6 = Key.F6, F7 = Key.F7, F8 = Key.F8,
-    F9 = Key.F9, F10 = Key.F10, F11 = Key.F11,
 }
 
 local runtime_state = {
@@ -498,8 +485,6 @@ local function load_config()
     config.ENABLE_FILE_LOG = tostring(config.ENABLE_FILE_LOG):lower()
     config.ENABLE_CONSOLE_INTERFACE = tostring(config.ENABLE_CONSOLE_INTERFACE):lower()
     config.CONSOLE_COMMAND = trim(config.CONSOLE_COMMAND or "ptd")
-    config.CONSOLE_STATUS_KEY = trim(config.CONSOLE_STATUS_KEY or "F9")
-    config.CONSOLE_GOALS_KEY = trim(config.CONSOLE_GOALS_KEY or "F11")
     config.CONSOLE_DEFAULT_SESSION = trim(config.CONSOLE_DEFAULT_SESSION or "default")
     config.ENABLE_DASHBOARD_COMMAND_BRIDGE = tostring(config.ENABLE_DASHBOARD_COMMAND_BRIDGE or "true"):lower()
     config.DASHBOARD_COMMAND_FILE = trim(config.DASHBOARD_COMMAND_FILE or "dashboard-command.txt")
@@ -3038,7 +3023,7 @@ local function scan_status_effects()
     runtime_state.last_action = "focused-equipment"
     runtime_state.last_result = "running"
     log_info("focused-equipment-scout start version=" .. MOD_VERSION .. " purpose=head-slot-equipment-marker-only")
-    print(string.format("%s ==== focused equipment scout begin key=%s ====", LOG_PREFIX, tostring(config.STATUS_SCAN_KEY)))
+    print(string.format("%s ==== focused equipment scout begin command=ptd_equipment ====", LOG_PREFIX))
 
     local pawn = find_local_pawn()
     local pc = find_local_controller()
@@ -3113,7 +3098,7 @@ local function scan_status_classes()
     runtime_state.last_action = "class-hunt"
     runtime_state.last_result = "running"
     log_info("equipment-status-class-hunt start version=" .. MOD_VERSION)
-    print(string.format("%s ==== equipment/status class/function hunt begin key=%s ====", LOG_PREFIX, tostring(config.STATUS_CLASS_HUNT_KEY)))
+    print(string.format("%s ==== equipment/status class/function hunt begin command=ptd_classes ====", LOG_PREFIX))
 
     local ok_find, classes = pcall(FindObjects, config.MAX_STATUS_CLASS_HUNT_CLASSES, "Class", nil, nil, nil, false)
     if not ok_find or not classes then
@@ -3361,7 +3346,7 @@ end
 
 local function scan_status_buff_widgets()
     log_info("status-buff-widget-scout start version=" .. MOD_VERSION)
-    print(string.format("%s ==== status buff widget scout begin key=%s ====", LOG_PREFIX, tostring(config.STATUS_EFFECT_UI_KEY)))
+    print(string.format("%s ==== status buff widget scout begin command=ptd_effects ====", LOG_PREFIX))
 
     local total_reports = 0
     local seen = {}
@@ -4021,7 +4006,7 @@ local function scan_status_effect_ui()
     runtime_state.last_action = "status-effects"
     runtime_state.last_result = "running"
     log_info("status-effect-ui-scout start version=" .. MOD_VERSION)
-    print(string.format("%s ==== status/effects ui scout begin key=%s ====", LOG_PREFIX, tostring(config.STATUS_EFFECT_UI_KEY)))
+    print(string.format("%s ==== status/effects ui scout begin command=ptd_effects ====", LOG_PREFIX))
 
     local total_reports = 0
     local seen = {}
@@ -4403,9 +4388,7 @@ local function status_lines()
             .. " last_command_id=" .. tostring(runtime_state.last_command_id ~= "" and runtime_state.last_command_id or "<none>")
             .. " last_command=" .. tostring(runtime_state.last_command ~= "" and runtime_state.last_command or "<none>")
             .. " last_mark=" .. tostring(runtime_state.last_mark ~= "" and runtime_state.last_mark or "<none>"),
-        "keys F4=paint F5=equipment F6=panel F7=effects F8=classes "
-            .. tostring(config.CONSOLE_STATUS_KEY or "F9") .. "=status "
-            .. tostring(config.CONSOLE_GOALS_KEY or "F11") .. "=goals",
+        "input=console-only hotkeys=removed commands=ptd help/status/cockpit/goals/route/effects/drunk/piastre/guinea/handoff",
         "last_action=" .. tostring(runtime_state.last_action)
             .. " last_result=" .. tostring(runtime_state.last_result)
             .. " at=" .. tostring(runtime_state.last_scan_time ~= "" and runtime_state.last_scan_time or "<none>"),
@@ -4715,7 +4698,7 @@ local function console_help(output_device)
     console_log(output_device, "ptd piastre   - current low-impact Piastre tooltip watch; stops after first paint")
     console_log(output_device, "ptd guinea    - matching Guinea control watch; stops after first paint")
     console_log(output_device, "ptd handoff   - print status plus Workbench handoff markers")
-    console_log(output_device, tostring(config.CONSOLE_GOALS_KEY or "F11") .. "          - no-console fallback; write goals to the log")
+    console_log(output_device, "No runtime hotkeys are registered in this testing build; use console or Workbench commands only.")
     console_log(output_device, "Reference and evidence helpers:")
     console_log(output_device, "ptd status    - show current mod state")
     console_log(output_device, "ptd goals     - show the current testing goals for this loaded build")
@@ -4728,11 +4711,11 @@ local function console_help(output_device)
     console_log(output_device, "ptd stop      - stop the treasure hunt watch")
     console_log(output_device, "Aliases still accepted: ptd now, ptd next, ptd awesome, ptd alcohol, ptd drink, ptd currencies, ptd coins, ptd wallet, ptd targets, ptd evidence")
     console_log(output_device, "Lab-only/manual scouts:")
-    console_log(output_device, "ptd paint     - same as F4; requires observed Conquistador trigger by default")
+    console_log(output_device, "ptd paint     - single hover paint attempt; requires observed Conquistador trigger by default")
     console_log(output_device, "ptd hunt      - broad Piastre/Guinea watch; prefer ptd piastre for current smoke")
-    console_log(output_device, "ptd equipment - same as F5, focused equipment marker")
-    console_log(output_device, "ptd panel     - same as F6, equipment panel scout")
-    console_log(output_device, "ptd classes   - deep diagnostic F8 class/function hunt")
+    console_log(output_device, "ptd equipment - focused equipment marker")
+    console_log(output_device, "ptd panel     - equipment panel scout")
+    console_log(output_device, "ptd classes   - deep diagnostic class/function hunt")
     console_log(output_device, "dashboard bridge accepts these commands for compatibility; prefer the smoke path first")
 end
 
@@ -4759,13 +4742,13 @@ local function console_goal_lines()
         "Decision gate: v0.62 narrows Rum Bottle long-effect tooltip evidence, but it is not connected to the paint gate until a follow-up pass proves it is stable and low-impact.",
     }
     if enabled_mods.WR_EveryShipIsAWhale then
-        lines[#lines + 1] = "Loaded companion goal: Every ship is a Whale - as host, press F9 before the final boarding crew kill and look for ARMED, piastre-tracking, REWARD-DETECTED, and grant-success."
+        lines[#lines + 1] = "Loaded companion goal: Every ship is a Whale - use its console/dashboard route and look for ARMED, piastre-tracking, REWARD-DETECTED, and grant-success."
     end
     if enabled_mods.WR_BoardingCompletionScout then
-        lines[#lines + 1] = "Loaded companion goal: Boarding Completion Scout - use its F9/F10/F8 capture path to prove boarding completion timing and reward objects without mutation."
+        lines[#lines + 1] = "Loaded companion goal: Boarding Completion Scout - use its console/dashboard capture route to prove boarding completion timing and reward objects without mutation."
     end
     if enabled_mods.TradeNetworkScout then
-        lines[#lines + 1] = "Loaded companion goal: TradeNetworkScout - use F5/F6/F7 evidence to prove vendor, recipe, price, stock, quantity, and authority signals."
+        lines[#lines + 1] = "Loaded companion goal: TradeNetworkScout - use its console/dashboard evidence route to prove vendor, recipe, price, stock, quantity, and authority signals."
     end
     return lines
 end
@@ -4893,15 +4876,6 @@ local function console_trigger_reset(output_device, reason)
     console_triggers(output_device)
 end
 
-local function print_goals_to_log()
-    print_status_to_log()
-    for _, line in ipairs(console_goal_lines()) do
-        log_info("console-goals " .. line)
-        log_info("console-goals-hotkey " .. line)
-    end
-    console_event("goals-hotkey", { result = "printed", build = MOD_VERSION })
-end
-
 local function append_cockpit_step(lines, state, text)
     state.index = state.index + 1
     lines[#lines + 1] = tostring(state.index) .. ". " .. text
@@ -4949,7 +4923,7 @@ local function cockpit_lines()
         "Treasure hunt: " .. treasure_hunt_line(),
     }
     if enabled_mods.WR_EveryShipIsAWhale then
-        lines[#lines + 1] = "Companion loaded: WR_EveryShipIsAWhale - keep its F9 boarding reward path in the run plan."
+        lines[#lines + 1] = "Companion loaded: WR_EveryShipIsAWhale - keep its console/dashboard boarding reward path in the run plan."
     end
     if enabled_mods.WR_BoardingCompletionScout then
         lines[#lines + 1] = "Companion loaded: WR_BoardingCompletionScout - capture boarding completion timing when relevant."
@@ -5073,7 +5047,7 @@ local function console_config(output_device)
         .. " gated_for_paint=false")
     console_log(output_device, paint_gate_line())
     console_log(output_device, "console_command=" .. tostring(config.CONSOLE_COMMAND)
-        .. " status_key=" .. tostring(config.CONSOLE_STATUS_KEY))
+        .. " hotkeys=removed dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status))
     console_log(output_device, "effects_row_fields=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT)
         .. " effects_buff_widgets=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT)
         .. " effects_struct_probe=" .. tostring(config.ENABLE_STATUS_STRUCT_PROBE))
@@ -5613,70 +5587,10 @@ load_currency_lore_config()
 register_console_interface()
 start_dashboard_bridge()
 
-local scan_key = key_lookup[string.upper(config.SCAN_KEY or "F4")] or Key.F4
-RegisterKeyBind(scan_key, function()
-    ExecuteInGameThread(function()
-        local ok, err = pcall(scan_ui_candidates)
-        if not ok then log_info("ui scout failed: " .. tostring(err)) end
-    end)
-end)
-
-local equipment_status_scan_key = key_lookup[string.upper(config.STATUS_SCAN_KEY or "F5")] or Key.F5
-RegisterKeyBind(equipment_status_scan_key, function()
-    ExecuteInGameThread(function()
-        local ok, err = pcall(scan_status_effects)
-        if not ok then log_info("focused equipment scout failed: " .. tostring(err)) end
-    end)
-end)
-
-local equipment_ui_scan_key = key_lookup[string.upper(config.EQUIPMENT_UI_SCAN_KEY or "F6")] or Key.F6
-RegisterKeyBind(equipment_ui_scan_key, function()
-    ExecuteInGameThread(function()
-        local ok, err = pcall(scan_equipment_ui_objects)
-        if not ok then log_info("equipment ui/viewmodel scout failed: " .. tostring(err)) end
-    end)
-end)
-
-local status_effect_ui_key = key_lookup[string.upper(config.STATUS_EFFECT_UI_KEY or "F7")] or Key.F7
-RegisterKeyBind(status_effect_ui_key, function()
-    ExecuteInGameThread(function()
-        local ok, err = pcall(scan_status_effect_ui)
-        if not ok then log_info("status/effects ui scout failed: " .. tostring(err)) end
-    end)
-end)
-
-local equipment_status_class_hunt_key = key_lookup[string.upper(config.STATUS_CLASS_HUNT_KEY or "F8")] or Key.F8
-RegisterKeyBind(equipment_status_class_hunt_key, function()
-    ExecuteInGameThread(function()
-        local ok, err = pcall(scan_status_classes)
-        if not ok then log_info("equipment/status class hunt failed: " .. tostring(err)) end
-    end)
-end)
-
-local console_status_key = key_lookup[string.upper(config.CONSOLE_STATUS_KEY or "F9")] or Key.F9
-RegisterKeyBind(console_status_key, function()
-    ExecuteInGameThread(function()
-        local ok, err = pcall(print_status_to_log)
-        if not ok then log_info("console status key failed: " .. tostring(err)) end
-    end)
-end)
-
-local console_goals_key = key_lookup[string.upper(config.CONSOLE_GOALS_KEY or "F11")] or Key.F11
-RegisterKeyBind(console_goals_key, function()
-    ExecuteInGameThread(function()
-        local ok, err = pcall(print_goals_to_log)
-        if not ok then log_info("console goals key failed: " .. tostring(err)) end
-    end)
-end)
+log_info("runtime-hotkeys disabled reason=testing-console-only use_console_command=" .. tostring(config.CONSOLE_COMMAND))
 
 log_info("loaded " .. MOD_VERSION
-    .. " key=" .. tostring(config.SCAN_KEY)
-    .. " equipment_status_key=" .. tostring(config.STATUS_SCAN_KEY)
-    .. " equipment_ui_key=" .. tostring(config.EQUIPMENT_UI_SCAN_KEY)
-    .. " status_effect_ui_key=" .. tostring(config.STATUS_EFFECT_UI_KEY)
-    .. " equipment_class_key=" .. tostring(config.STATUS_CLASS_HUNT_KEY)
-    .. " console_status_key=" .. tostring(config.CONSOLE_STATUS_KEY)
-    .. " console_goals_key=" .. tostring(config.CONSOLE_GOALS_KEY)
+    .. " hotkeys=removed"
     .. " console_command=" .. tostring(config.CONSOLE_COMMAND)
     .. " dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status)
     .. " dashboard_poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS)

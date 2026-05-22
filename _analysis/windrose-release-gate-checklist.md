@@ -9,7 +9,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - `mod.json` exists.
 - `README.md` exists.
 - `CHANGELOG.md` exists.
-- README lists every in-game control, hotkey, scout key, or toggle, including the exact search/scan target and useful result markers.
+- README lists every in-game control, console/dashboard command, release-approved hotkey, scout route, or toggle, including the exact search/scan target and useful result markers.
 - README lists every console or dashboard bridge command, including the console prefix, dashboard profile, command risk level, and whether each command is mobile-safe.
 - README includes a plain-language `How It Works` or `Reviewer Notes` section for release-shaped mods, explaining the main behavior, main files to inspect, safety boundaries, and proof evidence.
 - Release channel is set: `stable`, `scout`, or `lab`.
@@ -70,8 +70,9 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Runtime-shaped manifests include an explicit `runtimeSafety` block for safe mode, startup mutation, loops, broad discovery defaults, scan caps, protected calls, nil/missing-field guards, kill switch, stable markers, retired unsafe scans, and Mobile/LAN mutation status.
 - Runtime source comments explain non-obvious or risky sections without restating every line.
 - Large runtime scripts have a README code map or reviewer note rather than excessive inline commentary.
-- Hotkey/scout behavior in README matches config, script, manifest markers, and session notes, including what each key searches for.
+- Console/dashboard command and scout behavior in README matches config, script, manifest markers, and session notes, including what each route searches for.
 - F12 is not bound as a runtime hotkey, fallback key, kill switch, scout key, or dashboard command alias; it stays free for Steam screenshots unless the user explicitly overrides that rule.
+- Testing builds do not register runtime hotkeys unless the project owner has explicitly approved that test.
 - Workbench file operations are manifest-listed and path-validated.
 - Bridge-enabled mods document the full command allowlist, the mobile-safe subset, the command file, and the acknowledgement file.
 - Bridge-enabled mods declare access tiers for commands: `read-only`, `scout`, `mutating-lab`, or `server-risk`.
@@ -94,7 +95,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 ## Runtime Performance
 
 - Scan counts, output lines, and repeat intervals are capped.
-- Heavy discovery scouts are lab-only or manual hotkey only.
+- Heavy discovery scouts are lab-only and manual console/dashboard-command only.
 - Performance-sensitive runtime behavior has a publishable summary in the
   README, changelog, release notes, or linked session summary.
 - The performance summary records the tested scenario, player feel, relevant
@@ -105,7 +106,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Pak/IoStore mods explain changed cooked assets, rows, tables, sidecars, target choice, proof evidence, and removal expectations in README, notes, or release docs.
 - Risky runtime work has kill switches, protected calls where practical, `nil`/missing-field checks, and stable begin/end/warning markers.
 - Safe-by-default behavior is explicit: startup mutation is off, repeated loops are off, and a safe mode exists for first boot in new environments.
-- A kill switch hotkey exists for any risky runtime features and prints a stable "disabled" marker when used.
+- A kill/stop command exists for any risky runtime features and prints a stable "disabled" marker when used. Hotkey kill switches are release-only unless explicitly approved.
 - Gameplay-changing runtime passes are narrow and reversible where practical.
 - Pak packages include only necessary files.
 - IoStore sidecars are complete when used.

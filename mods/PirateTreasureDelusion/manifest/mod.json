@@ -3,10 +3,10 @@
   "id": "PirateTreasureDelusion",
   "displayName": "Pirate Treasure Delusion",
   "author": "Brian",
-  "version": "0.62.0",
-  "workbenchBuild": "v0.62-narrow-rum-long-effect-scout",
+  "version": "0.62.1",
+  "workbenchBuild": "v0.62.1-console-only-rum-scout",
   "modType": "ue4ss-lua",
-  "summary": "Narrows the scout-only Rum Bottle long-effect route while keeping display-only Piastre/Guinea tooltip lore paint gated on proven Conquistador status/effect evidence. ptd drunk/ptd alcohol/ptd drink path-filter to long-effect tooltip candidates before reading text and report path_candidates/text_reads/stopped_early; they do not refresh trigger evidence, allow paint, or mutate inventory/save state.",
+  "summary": "Removes PTD runtime hotkeys for testing builds while keeping display-only Piastre/Guinea tooltip lore paint and the narrow Rum Bottle scout reachable through explicit ptd console commands and the Workbench dashboard bridge only. No inventory/save/item mutation is implemented.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
@@ -52,9 +52,8 @@
     "protectedCalls": true,
     "nilGuards": true,
     "killSwitch": {
-      "hotkey": "F7",
-      "command": "ptd safe",
-      "marker": "disabled"
+      "command": "ptd stop",
+      "marker": "treasure-hunt disarmed"
     },
     "stableMarkers": [
       "loaded",
@@ -75,7 +74,9 @@
       "path_candidates",
       "text_reads",
       "stopped_early",
-      "long-effect-focused"
+      "long-effect-focused",
+      "runtime-hotkeys disabled",
+      "hotkeys=removed"
     ],
     "retiredUnsafeScans": [
       "DumpAllActors",
@@ -84,11 +85,13 @@
       "ptd helm direct equipment property walk",
       "icon-count-paint"
     ],
-    "mobileMutationAllowed": false
+    "mobileMutationAllowed": false,
+    "manualCommandsOnly": true,
+    "hotkeysRegistered": false
   },
   "variants": {
-    "runtimeTool": "narrow-rum-long-effect-scout-plus-drunk-status-scout-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
-    "triggerPlan": "narrow-rum-long-effect-scout-only-v0.62; broad rum-long-effect scout runtime-confirmed-v0.61; drunk-consumable-status-scout-only-v0.60; status-effect-ui-gate-active-with-60-second-freshness; direct-helmet-property-walk-disabled-after-crash",
+    "runtimeTool": "console-only-narrow-rum-long-effect-scout-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
+    "triggerPlan": "console-only narrow-rum-long-effect-scout-v0.62.1; runtime hotkeys removed; broad rum-long-effect scout runtime-confirmed-v0.61; status-effect-ui-gate-active-with-60-second-freshness; direct-helmet-property-walk-disabled-after-crash",
     "currencyTargets": "Piastre, Guinea",
     "connectedLoreState": "Reads CurrencyLoreMarketState.txt directMessage/message/provider fields for display-only connected-mod tooltip lines.",
     "bridgeCommands": [
@@ -151,10 +154,10 @@
       "ptd alcohol": "scout",
       "ptd drink": "scout"
     },
-    "nextTest": "ptd_v062_rum_narrow: drink/use Rum Bottle, hover its tooltip in Inventory status buffs or the Character Status/effects page, run ptd drunk, confirm mode=long-effect-focused with low text_reads, confirm rum_long_effect candidate evidence, record which tooltip surface was used, and verify paint remains blocked unless the Conquistador route is deliberately refreshed separately."
+    "nextTest": "ptd_v062_rum_narrow: use only ptd console/dashboard commands, drink/use Rum Bottle, hover its tooltip in Inventory status buffs or the Character Status/effects page, run ptd drunk, confirm mode=long-effect-focused with low text_reads, confirm rum_long_effect candidate evidence, record which tooltip surface was used, and verify paint remains blocked unless the Conquistador route is deliberately refreshed separately."
   },
   "runtimeMarkers": {
-    "version": "v0.62-narrow-rum-long-effect-scout",
+    "version": "v0.62.1-console-only-rum-scout",
     "consoleCommand": "ptd",
     "important": [
       "console-interface registered",
@@ -168,14 +171,13 @@
       "dashboard-command",
       "target-tooltip-root",
       "display-paint",
-      "focused equipment scout",
-      "equipment panel widget-tree scout",
-      "status/effects ui scout",
+      "focused equipment scout command=ptd_equipment",
+      "equipment panel widget-tree scout command=ptd_panel",
+      "status/effects ui scout command=ptd_effects",
       "status-effect-row",
       "status-row-field",
       "status-buff-widget",
       "console-goals",
-      "console-goals-hotkey",
       "ConsoleEnablerMod",
       "status-row-field-scout skipped",
       "status-buff-widget-scout skipped",
@@ -344,7 +346,9 @@
       "mode=long-effect-focused",
       "path_candidates",
       "text_reads",
-      "stopped_early"
+      "stopped_early",
+      "runtime-hotkeys disabled",
+      "hotkeys=removed"
     ]
   },
   "files": [
@@ -352,22 +356,22 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
-      "sha256": "36180A5F8101A3F7D43F87B8E6B2B32A386300C2F6D9E7C42F3B9BB8ACD7814D",
-      "sizeBytes": 22172
+      "sha256": "1F6C6624BAA5474397B0CC3E23E0E4AE91443CFD1221DD32A1B1E8B523C49779",
+      "sizeBytes": 23247
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
       "installRole": "ue4ss-lua-main",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "25B98C73C52D98E938A5CABD480545F9B944BE501394F97EC2511182295F7E57",
-      "sizeBytes": 267954
+      "sha256": "383DA8DE6C6D3D62B9FCBC74E735F9F4199FC84A4AABEB2664FA402FC47B77B9",
+      "sizeBytes": 270412
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/config.txt",
       "installRole": "ue4ss-config",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "5B9FB8B2BBDB88B02857A0FCDB4E5CA6A878B63F96989A37A0D69358C3AF8F59",
-      "sizeBytes": 14996
+      "sha256": "DA0C53848CF6CA87F381F516CCCAB812010EA75949C5732A57154B420AE50F6B",
+      "sizeBytes": 15160
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/CurrencyLoreTooltipMessages.json",
@@ -458,7 +462,7 @@
     {
       "id": "ConsoleEnablerMod",
       "required": false,
-      "notes": "Needed for the visible in-game console. PTD v0.56.1 keeps F11 as a log-only goals fallback if the visible console is unavailable; PTD commands now present the current smoke path first: ptd ping, ptd cockpit, ptd session, ptd triggers, manual ptd effects, focused Piastre/Guinea treasure watches that stop after the first successful paint by default, and ptd handoff. Older paint/equipment/panel/classes commands remain lab-only compatibility choices. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
+      "notes": "Needed for the visible in-game console. PTD v0.62.1 registers no runtime hotkeys; use the ptd console commands or Workbench dashboard bridge for current smoke paths: ptd ping, ptd cockpit, ptd session, ptd triggers, manual ptd effects, ptd drunk, focused Piastre/Guinea treasure watches that stop after the first successful paint by default, and ptd handoff. Older paint/equipment/panel/classes commands remain lab-only compatibility choices. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
     }
   ],
   "conflicts": [
@@ -658,20 +662,22 @@
       "sessionId": "2026-05-22_PirateTreasureDelusion_v0.62_narrow_rum_long_effect_scout",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-22_PirateTreasureDelusion_v0.62_narrow_rum_long_effect_scout/summary.md",
       "result": "prepared-pending-in-game-test"
+    },
+    {
+      "sessionId": "2026-05-22_PirateTreasureDelusion_v0.62.1_console_only_hotkeys_removed",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-22_PirateTreasureDelusion_v0.62.1_console_only_hotkeys_removed/summary.md",
+      "result": "prepared-installed-pending-runtime-load-proof"
     }
   ],
   "knownRisks": [
     "Windrose is Early Access; UI widget names and equipment runtime objects may change after game updates.",
-    "F5, F6, and F7 are scouts and may need another pass before the head-slot/status-buff trigger can be automated.",
     "The ptd console workflow depends on UE4SS RegisterConsoleCommandHandler and the in-game console being available.",
     "The v0.51 guarded slot badge painter crashed during the first Piastre smoke test immediately after icon-count-paint armed; ENABLE_ICON_COUNT_PAINT defaults false until a narrower selector is designed.",
     "The ptd goals command is a static Workbench testing guide; use latest log evidence and ptd cockpit state to decide whether goals have been completed.",
     "The ptd goals command can only add companion goals for enabled UE4SS mod names it knows about; unknown loaded mods still need manual Workbench review.",
     "The visible in-game command prompt requires the Workbench ConsoleEnablerMod utility plus shared UEHelpers to be installed/enabled, followed by a Windrose restart.",
-    "The F11 no-console fallback is a log-only hotkey and does not open a visible in-game command prompt.",
     "Deep status row-field scouting, buff-widget scouting, and ST_CharacterBuff struct probing are disabled by default because v0.41 crashed during ptd effects on the Character Info status screen.",
     "Research dossier output is local-only and must not be packaged or redistributed; PTD only promotes paths, conclusions, and confidence notes.",
-    "The dashboard command bridge accepts only explicitly allowlisted PTD workflow commands; live UI actions are still bounded to the normal F4-F7 scout paths plus diagnostic F8 and do not mutate inventory, saves, or item data.",
     "The v0.47 Guinea hover test visually changed both the hovered inventory item/tooltip display text path and reported display_paints=2; no inventory value write was logged.",
     "The v0.50 Piastre-focused hunt and currency dossier are runtime-confirmed for display-only Piastre tooltip painting; they do not prove safe save mutation or reload persistence.",
     "The v0.50 currency dossier promotes Agent Edit metadata only; maxStackSize=9999 supports the display target but does not prove safe save mutation or reload persistence.",
@@ -691,7 +697,8 @@
     "The v0.60 drunk/alcohol scout found Rum Bottle text in a long-effect tooltip surface, but did not prove a stable Character Info drunk status row.",
     "The v0.61 Rum Bottle long-effect scout runtime-confirmed Rum Bottle long-effect tooltip evidence and kept paint blocked, but ptd drunk scanned 1149 TextBlocks over about 4.8 seconds; keep it manual/scout-only and narrow the long-effect path before using it as a gameplay trigger gate.",
     "The v0.62 narrow Rum Bottle long-effect scout is prepared but runtime proof is pending; it should reduce live text reads compared with the v0.61 1149-TextBlock pass, but it must remain manual/scout-only until local testing confirms lower gameplay impact and blocked paint.",
-    "For v0.62 Rum Bottle testing, the combat HUD Rum Bottle icon is context only; ptd drunk needs a visible mouse tooltip from Inventory status buffs or the Character Status/effects page."
+    "For v0.62 Rum Bottle testing, the combat HUD Rum Bottle icon is context only; ptd drunk needs a visible mouse tooltip from Inventory status buffs or the Character Status/effects page.",
+    "Runtime hotkeys are intentionally removed from PTD v0.62.1 testing builds; use ptd console commands or the Workbench dashboard bridge only."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",

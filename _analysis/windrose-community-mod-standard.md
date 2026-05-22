@@ -98,12 +98,19 @@ Default to `unknown or unverified` for mods that touch inventory, stacks, storag
 
 ## Runtime Hotkey Rules
 
+Testing builds should not register runtime hotkeys by default. Use in-game
+console commands and Workbench dashboard bridge commands for scout routes,
+diagnostics, status reports, handoff markers, and kill/stop actions. Hotkeys can
+be reconsidered for a release build only after an explicit design decision and a
+conflict review.
+
 F12 is reserved for Steam screenshots across the Workbench. UE4SS runtime mods,
 dashboard bridge aliases, fallback keys, scout keys, and kill switches must not
 bind F12 unless the user explicitly asks to override the reservation.
 
 When a runtime mod exposes hotkeys:
 
+- State why console/dashboard commands are not enough for the release use case.
 - Choose keys that do not conflict with Steam, UE4SS console access, or the
   mod's existing controls.
 - Keep `Scripts/config.txt`, `Scripts/main.lua`, README controls, manifest
@@ -827,14 +834,15 @@ Use ProjectRules-style Unreal safety guidance in a Windrose modding form.
 
 For UE4SS/runtime tools:
 
-- Prefer event, hotkey, timer, or explicitly bounded passes over constant polling.
+- Prefer explicit console/dashboard commands, events, timers, or explicitly
+  bounded passes over constant polling. Avoid runtime hotkeys in testing builds.
 - Avoid expensive work in repeated loops. If a scan must run repeatedly, cap object counts, cap output lines, and add cooldowns.
 - Check every object, property, function, widget, and array access before reading or writing it.
 - Treat `nil`, stale userdata, unloaded assets, and changed class names as normal Early Access conditions, not rare edge cases.
 - Log warnings in stable, searchable prefixes instead of crashing or silently skipping.
 - Log the loaded build/version and a dedicated file-log success/failure marker on startup.
 - Record retired unsafe scan shapes in the README, config, or latest session notes so later chats do not accidentally re-enable them.
-- Keep risky probes behind config flags or lab-only hotkeys.
+- Keep risky probes behind config flags or lab-only console/dashboard commands.
 - Separate discovery scouts from gameplay-changing mods whenever possible.
 
 For cooked/pak mods:
@@ -863,7 +871,7 @@ Every UE4SS runtime mod that scouts, reads live objects, touches UI widgets, cha
 Required defaults (what "safe by default" means):
 
 - startup mutation: off (explicit user action required)
-- repeated loops/timers: off (manual hotkey first)
+- repeated loops/timers: off (manual console/dashboard command first)
 - safe mode: on for first boot in any new environment (new game version, new mod list, new save, or first install)
 - kill switch: present and documented (instant disable of risky features without editing files)
 - discovery scope: narrow-by-default (single target class/name/path; no "scan everything" defaults)
@@ -873,7 +881,7 @@ Minimum pattern:
 
 - read-only discovery before mutation
 - startup mutation off by default unless already proven safe
-- manual hotkeys for scouts and risky diagnostics
+- manual console/dashboard commands for scouts and risky diagnostics
 - config kill switches for risky features
 - `nil`, stale userdata, unloaded asset, missing function, and missing field checks
 - protected-call wrappers around risky Lua reads/calls when practical
@@ -892,12 +900,13 @@ Practical implementation guidance:
   - reduces scan/output caps
   - disables any "dump UI tree" / "dump all properties" style scouts
 - The kill switch should be usable while the game is running:
-  - a hotkey that disables risky features and prints a stable "disabled" marker
-  - and/or a config toggle that is read at startup (use both when practical)
+  - a console/dashboard command that disables risky features and prints a stable "disabled" marker
+  - and/or a config toggle that is read at startup
 - Avoid "work every tick" logic. If repeated work is necessary, prefer:
-  - manual hotkey, or
+  - manual console/dashboard command, or
   - a cooldowned interval (seconds, not frames), with strict caps and early exits
-- If a scout is useful but crash-prone, keep it `lab` and require an explicit hotkey chord (not a normal gameplay key).
+- If a scout is useful but crash-prone, keep it `lab` and require an explicit
+  console/dashboard command; do not hide it behind a normal gameplay key.
 
 Native/DLL escalation policy (UE4SS C++ mods):
 
@@ -913,10 +922,10 @@ Recommended README entry:
 Crash protection:
 - startup mutation: off
 - safe mode default: on (first boot)
-- loops/timers: off (manual hotkey first)
+- loops/timers: off (manual console/dashboard command first)
 - risky features: config-gated
-- scouts: manual hotkeys only
-- kill switch hotkey:
+- scouts: manual console/dashboard commands only
+- kill switch command:
 - scan caps:
 - recursion/depth caps:
 - protected calls:
@@ -942,7 +951,6 @@ Recommended `mod.json` `runtimeSafety` entry:
   "protectedCalls": true,
   "nilGuards": true,
   "killSwitch": {
-    "hotkey": "F7",
     "command": "mod safe",
     "marker": "disabled"
   },

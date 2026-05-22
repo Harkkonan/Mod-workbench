@@ -1,6 +1,6 @@
 # Pirate Treasure Delusion - UI/text scout config
 #
-# v0.62 keeps the v0.56 stop-after-first-paint tooltip route, accepts a
+# v0.62.1 keeps the v0.56 stop-after-first-paint tooltip route, accepts a
 # connected-mod direct lore line from CurrencyLoreMarketState.txt, and disables the
 # v0.57 direct helmet identity scout after `ptd helm` crashed Windrose while
 # walking the live Equipment object. The proven status/effect paint gate remains
@@ -13,8 +13,9 @@
 # struct probe stay disabled by default after a crash dump proved the struct
 # probe can take down Windrose. The in-game console remains a repeatable evidence
 # workflow with session labels, markers, loaded-mod goals, a test cockpit
-# command, routes, trigger reports, handoff markers, a dashboard command bridge,
-# and an F11 no-console fallback.
+# command, routes, trigger reports, handoff markers, and a dashboard command bridge.
+# Runtime hotkeys are intentionally removed from testing builds; use console or
+# Workbench commands only.
 # Core display paint remains active for the tooltip and CurrencyLoreTooltipFramework
 # only after the Conquistador trigger is observed. The guarded matching
 # inventory slot badge remains disabled by default after the v0.51 Piastre crash.
@@ -23,7 +24,6 @@
 ENABLE_FILE_LOG=true
 
 LOG_LEVEL=info
-SCAN_KEY=F4
 
 # In-game console interface. Open the UE/Windrose console and type:
 #   ptd help
@@ -53,14 +53,12 @@ SCAN_KEY=F4
 #   ptd stop
 ENABLE_CONSOLE_INTERFACE=true
 CONSOLE_COMMAND=ptd
-CONSOLE_STATUS_KEY=F9
-CONSOLE_GOALS_KEY=F11
 CONSOLE_DEFAULT_SESSION=default
 
 # Dashboard-to-game command bridge. The dashboard writes one command envelope to
 # dashboard-command.txt; PTD polls it and executes only allowlisted console
 # commands, then writes dashboard-command-ack.txt. The accepted live UI actions
-# are the bounded F4-F7 scouts, diagnostic F8, and the short treasure watch.
+# are explicit console/dashboard commands plus the short treasure watch.
 ENABLE_DASHBOARD_COMMAND_BRIDGE=true
 DASHBOARD_COMMAND_FILE=dashboard-command.txt
 DASHBOARD_ACK_FILE=dashboard-command-ack.txt
@@ -78,7 +76,7 @@ TREASURE_HUNT_TICKS=15
 TREASURE_HUNT_INTERVAL_MS=1000
 TREASURE_HUNT_STOP_AFTER_PAINT=true
 
-# Keep this small. Press F4 only while an inventory/trade/chest UI is open.
+# Keep this small. Run `ptd paint` only while an inventory/trade/chest UI is open.
 SCAN_CLASSES=TextBlock
 MAX_OBJECTS_PER_CLASS=1100
 MAX_TOTAL_MATCHES=80
@@ -187,29 +185,26 @@ INCLUDE_DEFAULTS=false
 # Test flow:
 # 1. Use the proven Conquistador's Helmet route unless head gear changed.
 # 2. Use `ptd triggers` to review the current registry and last effect result.
-# 3. Open Character Info and run F7/`ptd effects` once to refresh the trigger.
-# 4. Rerun F5/F6 only when equipment state or screen evidence changed.
+# 3. Open Character Info and run `ptd effects` once to refresh the trigger.
+# 4. Rerun `ptd equipment`/`ptd panel` only when equipment state or screen
+#    evidence changed.
 #
-# F6 scans live inventory/equipment panel widgets and custom slot widgets by
+# `ptd panel` scans live inventory/equipment panel widgets and custom slot widgets by
 # class/name/path only. It also prints a capped head/tail global slot-widget
 # sample plus the likely equipment window. The screenshot plus v0.25 total=56
 # suggests action slots are 1-8, backpack slots are 9-40, armor starts near 41,
 # accessories near 46, and ammo near 49.
 # It does not read widget text or nested candidate fields.
-# Open the inventory/equipment screen first, then press F6 once.
+# Open the inventory/equipment screen first, then run `ptd panel` once.
 #
-# F7 scans the Character Info effects/stat screen by visible UI text and groups
+# `ptd effects` scans the Character Info effects/stat screen by visible UI text and groups
 # name/description/count/duration text by parent status-effect row. The deeper
 # row-field scout, buff-widget scout, and struct probe are disabled by default
 # after a crash during ST_CharacterBuff probing.
-# Open the Character Info screen first, then press F7 once.
+# Open the Character Info screen first, then run `ptd effects` once.
 #
-# F8 searches loaded class/function names for equipment/head-slot words.
+# `ptd classes` searches loaded class/function names for equipment/head-slot words.
 # Deep diagnostic only; normal smoke tests should use ptd triggers/effects.
-STATUS_SCAN_KEY=F5
-EQUIPMENT_UI_SCAN_KEY=F6
-STATUS_EFFECT_UI_KEY=F7
-STATUS_CLASS_HUNT_KEY=F8
 STATUS_SCAN_CLASSES=R5PlayerEquipment,R5EquipmentComponent,R5DefaultInventoryVM,BP_InventoryEquipmentManager_SC_C,WBP_PlayerEquipment_Panel_C,BP_HFSM_InventoryAndEquipment_C,BP_LongEffectPanelMounter_SC_C,BP_AdditionalStatsScreenEffects_SC_C,WBP_LongEffectsPanel_C
 STATUS_OBJECT_FILTER=head,hat,helmet,mask,equip,equipment,equipped,gear,wear,worn,slot,item,default,inventory,player,widget,panel,viewmodel,vm,longeffect,effect,status
 STATUS_PROPERTY_FILTER=head,hat,helmet,mask,equip,equipment,equipped,gear,wear,worn,slot,item,itemdef,definition,displayname,name,default,inventory,player,widget,panel,viewmodel,vm,longeffect,effect,status

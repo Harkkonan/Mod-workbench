@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.62.1-console-only-rum-scout - 2026-05-22
+
+- Removed PTD runtime hotkey registration entirely for testing builds.
+- Kept all active actions reachable through explicit `ptd` console commands and
+  the Workbench dashboard command bridge.
+- Updated current README, installed notes, manifest, config comments, and route
+  text so F-key notes are historical only.
+- Added a `runtime-hotkeys disabled` startup marker and `hotkeys=removed` loaded
+  marker for log analysis.
+
 ## v0.62-narrow-rum-long-effect-scout - 2026-05-22
 
 - Narrowed `ptd drunk` from the v0.61 broad text-read scout to a
