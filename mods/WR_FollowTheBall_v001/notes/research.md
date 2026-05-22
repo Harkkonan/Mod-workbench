@@ -64,6 +64,22 @@ Pickup and dropped-item leads:
 
 Stand near Galen or a boar, run `ball targets` to preview matches, press `F8` or run `ball target` to choose the visual target, drop one goat horn near the player, run `ball report`, and identify whether any candidate line points at the dropped goat horn. If a candidate appears, arm the mod briefly and check whether `pull-tick moved=` rises and the item visibly moves toward the chosen target.
 
+## Autotarget Investigation Addendum - 2026-05-22
+
+Evidence label: `project-contributor-input`
+Source: Brian asked in the Codex thread to consider autotarget functionality as a way to enhance the investigation path for attracting loot to a target. Intent note: this mod is meant to be fun.
+Contributor role and permission: project owner; durable project-direction note allowed. Scope: design intent only, not proof of runtime behavior.
+
+Autotarget should be treated as a future helper around target selection, not as permission to broaden movement or loot mutation. The current explicit-target gate remains first: prove `ball targets`, `ball target`, `target-set`, `ball report`, and one short armed pull before changing code.
+
+Proposed investigation shape:
+
+- Keep `ball targets` as the read-only preview/ranking step so the player can see which Galen/JohnDoe/boar-like targets were found.
+- After manual target proof, consider a separate autotarget mode that chooses the highest-ranked safe visual target from the existing allowlist.
+- Do not let autotarget arm movement by itself; `F9` or `ball arm` should remain the explicit "start the fun" action.
+- Record whether the chosen target makes the loot movement easier to test and more enjoyable, not only whether the log markers succeed.
+- Keep actor fallback, broad scans, inventory writes, grants, pickup collection, duplication, and save changes out of the autotarget lane.
+
 ## Unknowns
 
 - True dropped item class names.

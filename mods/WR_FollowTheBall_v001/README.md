@@ -86,6 +86,20 @@ Current evidence gate:
 - Keep movement blocked until an explicit target is chosen.
 - Keep actor fallback disabled by default. Do not broaden candidate scans until the real dropped-item actor class is proven.
 
+## Autotarget Investigation Path
+
+Evidence label: `project-contributor-input`, 2026-05-22. Role: project owner. Scope: design intent for this lab mod, not proof of runtime behavior. Permission note: recorded as durable project direction. Brian asked to consider autotarget functionality to improve the loot-to-target investigation path, with the mod staying playful and fun.
+
+This is a proposed next lane, not implemented behavior in the current build. After the explicit-target test proves the manual target route, consider an autotarget helper that ranks safe visual targets and can choose one for the player before arming. Autotarget should make the "make the loot chase the chosen thing" loop easier to play with, but it should not arm movement by itself and should not grant, duplicate, collect, or edit loot.
+
+Safe first shape:
+
+- `ball targets` remains the read-only preview and ranking surface.
+- A future autotarget pass should only choose from the same bounded visual target allowlist until runtime proof expands it.
+- Arming should stay a separate local action through `F9` or `ball arm`.
+- Safe mode should keep autotarget conservative: no broad actor fallback, no all-actor movement, no startup movement, and no Mobile/LAN mutation.
+- Useful test evidence should record the ranked target, chosen target, dropped-item candidate, `pull-tick moved=`, and whether the result was actually fun to watch.
+
 ## Safety
 
 - Startup movement is off.

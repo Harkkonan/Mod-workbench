@@ -1,5 +1,9 @@
 # Follow the Ball Changelog
 
+## Unreleased
+
+- Recorded Brian's 2026-05-22 autotarget idea as a proposed future investigation lane: help choose fun safe visual targets after the manual explicit-target proof, without arming movement automatically or touching inventory/save state.
+
 ## v001-goathorn-visual-target-lab - 2026-05-17
 
 - Added research-backed goat horn item hints: `SM_Loot_T02_GoatHorn_01`, `DA_DID_Resource_GoatHorn_T02`, and goat-horn icon paths.
