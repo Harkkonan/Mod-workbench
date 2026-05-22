@@ -2,7 +2,7 @@
 
 Pirate Treasure Delusion is a UE4SS Lua runtime tool for Windrose.
 
-Current workbench build: `v0.61-rum-long-effect-scout`
+Current workbench build: `v0.62-narrow-rum-long-effect-scout`
 
 ## Purpose
 
@@ -54,6 +54,12 @@ tooltip surface into explicit `rum_long_effect` evidence when it is visible.
 This command does not refresh trigger evidence, does not allow coin paint, and
 does not run automatically during normal play.
 
+`v0.62` narrows that Rum Bottle scout. `ptd drunk` now path-filters to the
+long-effect tooltip surface before reading live text, stops once useful Rum
+Bottle evidence is complete, and reports `mode`, `path_candidates`,
+`text_reads`, and `stopped_early` so the next test can compare it against the
+v0.61 broad `1149` TextBlock pass.
+
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
 still a backlog item until it is found in exported item data.
@@ -94,7 +100,7 @@ Current smoke-test commands:
 - `ptd triggers`: show the trigger registry, trigger freshness, paint gate state, and last observed Character Info status signal.
 - `ptd helm`: disabled after the v0.57 crash; logs a `disabled-after-crash` marker only.
 - `ptd effects`: manual trigger prep; safe shallow Character Info effects scout. Use once when trigger evidence needs refreshing.
-- `ptd drunk`: scout Rum Bottle long-effect/drunk UI after using a drink. It does not allow paint.
+- `ptd drunk`: narrow Rum Bottle long-effect scout after using a drink. It does not allow paint.
 - `ptd piastre`: current low-impact Piastre tooltip watch. It should stop after the first successful tooltip paint.
 - `ptd guinea`: matching Guinea control watch. It should also stop after the first successful tooltip paint.
 - `ptd handoff`: print compact status and Workbench handoff markers after a test.
@@ -137,32 +143,32 @@ Bridge profile summary:
 - Ack file: `Scripts/dashboard-command-ack.txt`
 - Access tiers: `read-only` for status/session/mark/handoff/config/safe, `scout` for bounded reports and gated display-only tooltip paint, and no `server-risk` commands.
 - Mobile-safe commands: status/cockpit/goals/research/currency/route/session/mark/handoff/config/safe plus bounded read-only scout reports.
-- Current watched smoke actions: `ptd drunk` for the v0.61 Rum Bottle long-effect scout, or `ptd effects` only when deliberately refreshing the already-proven Conquistador trigger evidence, then `ptd piastre` or `ptd guinea` while the matching tooltip is open.
+- Current watched smoke actions: `ptd drunk` for the v0.62 narrow Rum Bottle long-effect scout, or `ptd effects` only when deliberately refreshing the already-proven Conquistador trigger evidence, then `ptd piastre` or `ptd guinea` while the matching tooltip is open.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and F4/F5/F6/F7 scout equivalents when you are actively watching the game. F8/`ptd classes` is deep diagnostic only.
 
-Current evidence focus: the v0.61 Rum Bottle long-effect scout is
-runtime-confirmed, and the next PTD slice should narrow that scout before it is
-allowed to influence gameplay. `ptd drunk` is still manual and diagnostic; it
-must not allow paint or become automatic gameplay behavior. Use `ptd effects`
-only in a separate deliberate Conquistador comparison route, because it can
-visibly stall the UI. End with `ptd handoff`, then use Workbench Logs >
-Copy + Prepare Analysis.
+Current evidence focus: test whether v0.62 reduced the Rum Bottle scout cost.
+`ptd drunk` is still manual and diagnostic; it must not allow paint or become
+automatic gameplay behavior. Use `ptd effects` only in a separate deliberate
+Conquistador comparison route, because it can visibly stall the UI. End with
+`ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
 
-## Last v0.61 Test Flow
+## Test Flow
 
 1. Confirm the current staged build is installed and restart Windrose.
 2. Start the optional CPU/memory watcher if this is a gameplay-impact pass:
-   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v061_rum_long -DurationSeconds 360`.
+   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v062_rum_narrow -DurationSeconds 360`.
 3. Run `ptd ping`, then `ptd cockpit`.
-4. Run `ptd session ptd_v061_rum_long reset`.
+4. Run `ptd session ptd_v062_rum_narrow reset`.
 5. Use Rum Bottle in-game.
 6. Open the long-effect tooltip/effects surface and run `ptd drunk`.
 7. Run `ptd triggers` and confirm the paint gate stayed blocked unless the
    Conquistador route was deliberately refreshed separately.
-8. If `rum_long_effect observed=true` appears, run
+8. Confirm `ptd drunk` reports `mode=long-effect-focused`; `text_reads` should
+   be far below the v0.61 broad `1149` TextBlock pass.
+9. If `rum_long_effect observed=true` appears, run
    `ptd mark rum_long_effect_seen`; otherwise run
    `ptd mark rum_long_effect_missing`.
-9. Run `ptd cockpit` and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
+10. Run `ptd cockpit` and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
 
 Current evidence gate:
 
@@ -217,6 +223,12 @@ Current evidence gate:
   route. It records `rum-long-effect-candidate`, `rum_long_effect`, and
   `drunk-status-*` evidence, leaves the paint gate untouched, and remains manual
   until the signal is proven stable and low-impact.
+- v0.62 implementation note: `ptd drunk` now uses
+  `DRUNK_STATUS_SCAN_MODE=long-effect-focused`, path-filters to the long-effect
+  tooltip surface before reading text, caps long-effect text reads at `80`, and
+  stops early once the Rum Bottle name plus description have been found. It
+  reports `mode`, `path_candidates`, `text_reads`, and `stopped_early` for
+  gameplay-impact comparison.
 - v0.61 runtime proof: after a character switch to get Rum Bottle, the named
   session `ptd_v061_rum_long` started with `reset`, so the earlier default
   `ptd ping` marker did not contaminate trigger evidence. `ptd drunk` found
@@ -252,9 +264,9 @@ Current evidence gate:
   `pool=direct-market-state`. A windowed-mode Alt+Tab left the live tooltip
   visually attached to the mouse until `Esc` refreshed the Windrose UI; record
   this as a stale-hover/window-focus observation, not as item persistence.
-- Next design pass: v0.62 should narrow the Rum Bottle long-effect scout before
-  any drinking route can influence the paint gate. The scout should target the
-  long-effect tooltip surface more directly, reduce scan cost, keep
+- Next prepared pass: `ptd_v062_rum_narrow` should prove the Rum Bottle
+  long-effect scout still observes `rum_long_effect=true` while reporting much
+  lower `text_reads` than v0.61 and keeping the paint gate blocked. Keep
   `ptd effects` separate/manual, and keep `ptd helm` disabled-after-crash.
 
 Published performance evidence to keep with PTD:
@@ -271,6 +283,9 @@ Published performance evidence to keep with PTD:
   useful long-effect evidence but scanned `1149` TextBlocks over about `4.8`
   seconds. Keep it manual/lab-only and narrow it before using it as a normal
   trigger route.
+- The v0.62 build responds by path-filtering before text reads. The next pass
+  should compare `text_reads`, `path_candidates`, player feel, and any UI pause
+  against the v0.61 baseline before the drinking trigger idea moves forward.
 
 Troubleshooting observation for long UI routes:
 

@@ -1,29 +1,33 @@
 # Pirate Treasure Delusion Gameplay-Impact Investigation Plan
 
-Date: 2026-05-20
+Date: 2026-05-22
 
-Current goal: recover from the v0.57 direct helmet crash while keeping the
-now-confirmed v0.56/v0.56.1 stop-after-first-paint route as the safe tooltip
-baseline. The immediate next pass is a fresh v0.58 helmet-only blocked test
-that deliberately avoids `ptd effects`.
+Current goal: finish the drinking-trigger investigation without adding gameplay
+impact. The immediate next pass is `ptd_v062_rum_narrow`, which should prove
+that the Rum Bottle long-effect evidence found in v0.61 can be detected with
+far fewer live text reads while paint stays blocked.
 
 ## Current State
 
-PTD v0.56.1 is a display-only UE4SS scout. It keeps the v0.56
+PTD v0.62 is a display-only UE4SS scout. It keeps the v0.56
 stop-after-first-paint behavior, the v0.55 Conquistador status/effects trigger
-gate, the old slot badge painter disabled, and no inventory, save, item data,
-stack count, price, recipe, or toolbar writes. The focused treasure watch stops
-after the first successful tooltip paint by default, and the command surface now
-presents the current smoke path before older lab scouts.
+gate, the v0.59 60-second trigger freshness rule, the old slot badge painter
+disabled, and no inventory, save, item data, stack count, price, recipe, or
+toolbar writes. The focused treasure watch stops after the first successful
+tooltip paint by default, and the command surface now presents the current
+narrow Rum Bottle route before older lab scouts.
 
 The v0.56.1 smoke pass confirmed one successful Piastre tooltip paint followed
 by automatic disarm with `reason=painted`. The message disappeared after the
 player moved away and returned to the tooltip, matching the live-UI-only design.
 The v0.57 slice attempted `ptd helm` direct Conquistador helmet identity
 detection on bounded local equipment evidence, but the test crashed Windrose
-immediately after reaching the live `R5PlayerEquipment` object. v0.57.1 keeps
-`ptd helm` as a disabled crash marker only. The paint gate still uses the proven
-status/effect UI signal.
+immediately after reaching the live `R5PlayerEquipment` object. v0.57.1 and
+later keep `ptd helm` as a disabled crash marker only. The paint gate still uses
+the proven status/effect UI signal. The v0.61 Rum Bottle scout found useful
+long-effect tooltip evidence but scanned `1149` TextBlocks over about `4.8`
+seconds, so v0.62 path-filters before reading text and logs `path_candidates`,
+`text_reads`, and `stopped_early`.
 
 ## Key Investigation Rules
 
@@ -71,18 +75,23 @@ then line up that moment with the sampler CSV and PTD log markers.
 
 Next prepared pass:
 
-- Restart Windrose so PTD starts with no remembered status/effect observation.
-- Wear only the Conquistador helmet if practical, not the full Conquistador set.
+- Restart Windrose so PTD loads v0.62 cleanly.
 - Do not run `ptd effects` before or during this pass; that command is useful
-  evidence, but it can freeze the UI and would invalidate a no-effects blocked
-  gate test.
-- Run `ptd ping`, `ptd cockpit`,
-  `ptd session ptd_v058_helmet_only_blocked_no_effects`, `ptd triggers`,
-  `ptd helm`, hover Piastre, `ptd piastre`, and `ptd handoff`.
-- Expected result: `ptd helm` logs only `disabled-after-crash`, the paint gate
-  stays blocked with `reason=trigger-not-observed`, `ptd piastre` logs
-  `blocked-trigger-gate`, `display_paints=0`, `icon_paints=0`, and
-  `no_inventory_writes=true`.
+  evidence, but it can freeze the UI and would mix the older Conquistador route
+  into the drinking scout.
+- Run `ptd ping`, `ptd cockpit`, and
+  `ptd session ptd_v062_rum_narrow reset`.
+- Drink/use Rum Bottle in-game.
+- Open the long-effect tooltip/effects surface.
+- Run `ptd drunk`, then `ptd triggers`.
+- If the scout finds Rum Bottle, run `ptd mark rum_long_effect_seen`; otherwise
+  run `ptd mark rum_long_effect_missing`.
+- Run `ptd cockpit` and `ptd handoff`.
+- Expected result: `ptd drunk` reports `mode=long-effect-focused`,
+  `path_candidates`, `text_reads`, and `stopped_early`; `text_reads` should be
+  far below the v0.61 `1149` TextBlock pass; `rum_long_effect` should observe
+  if the long-effect tooltip is visible; paint should stay blocked with
+  `display_paints=0`, `icon_paints=0`, and no inventory writes.
 
 Baseline:
 
@@ -152,6 +161,7 @@ one successful paint, automatic disarm, no inventory writes, no slot badge
 paint, and live-UI-only tooltip behavior. v0.57 showed that direct live
 equipment property walking is crash-prone; helmet-only evidence should move to
 static or UI-only routes before any future trigger promotion. The prepared
-v0.58 helmet-only blocked pass is a boundary test: it should prove that a single
-helmet does not currently open the status/effect gate and that the retired helm
-command stays safe after restart.
+v0.62 narrow Rum Bottle pass is a performance and safety boundary test: it
+should prove that drinking evidence can be found without repeating the broad
+v0.61 text-read cost, before any later slice considers connecting the drinking
+signal to the paint gate.

@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.62-narrow-rum-long-effect-scout - 2026-05-22
+
+- Narrowed `ptd drunk` from the v0.61 broad text-read scout to a
+  `long-effect-focused` scout that checks object path first and reads live text
+  only on long-effect tooltip candidates.
+- Added scan-impact markers for the next test: `mode`, `path_candidates`,
+  `text_reads`, and `stopped_early`.
+- Capped the focused Rum Bottle text reads at `80` and stop early after the Rum
+  Bottle name plus description are found.
+- Kept the route scout-only: it still does not refresh Conquistador trigger
+  evidence, allow tooltip paint, start a treasure watch, mutate inventory, or
+  touch saves.
+- Updated the PTD route to `ptd_v062_rum_narrow` so the next pass can compare
+  the new focused scan against the v0.61 `1149` TextBlock / about `4.8s`
+  baseline.
+
 ## v0.61-rum-long-effect-scout - 2026-05-21
 
 - Promoted the observed Rum Bottle long-effect tooltip surface into an explicit

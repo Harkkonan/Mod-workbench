@@ -1,13 +1,14 @@
 # Pirate Treasure Delusion - UI/text scout config
 #
-# v0.60 keeps the v0.56 stop-after-first-paint tooltip route, accepts a
+# v0.62 keeps the v0.56 stop-after-first-paint tooltip route, accepts a
 # connected-mod direct lore line from CurrencyLoreMarketState.txt, and disables the
 # v0.57 direct helmet identity scout after `ptd helm` crashed Windrose while
 # walking the live Equipment object. The proven status/effect paint gate remains
 # active but expires after 60 seconds; direct helmet-only work moves back to
 # static/UI evidence until a safer route exists. `ptd drunk` is a manual,
-# scout-only alcohol/consumable status check; it does not refresh the paint gate
-# and exists to learn whether a stable drunk/intoxication status row appears.
+# scout-only Rum Bottle long-effect check; it path-filters to the long-effect
+# tooltip surface before reading text, stops early once useful evidence is found,
+# and does not refresh the paint gate.
 # The row-field scout, buff-widget scout, and ST_CharacterBuff
 # struct probe stay disabled by default after a crash dump proved the struct
 # probe can take down Windrose. The in-game console remains a repeatable evidence
@@ -228,9 +229,12 @@ MAX_STATUS_EFFECT_ROWS=16
 DRUNK_STATUS_TEXT_FILTER=drunk,drunken,intoxicated,intoxication,alcohol,rum,grog,ale,beer,wine,mead,tavern,booze,liquor,spirits,dizzy,dizziness,sway,blur,blurred,hallucination,hallucinations,delusion
 DRUNK_STATUS_PATH_FILTER=effect,status,buff,stat,bonus,long,character,info,panel,screen
 RUM_LONG_EFFECT_NAME_FILTER=rum bottle
+DRUNK_STATUS_SCAN_MODE=long-effect-focused
 MAX_DRUNK_STATUS_TEXT_OBJECTS=1200
-MAX_DRUNK_STATUS_TEXT_REPORTS=24
-MAX_DRUNK_STATUS_ROWS=12
+MAX_DRUNK_STATUS_TEXT_REPORTS=8
+MAX_DRUNK_STATUS_ROWS=4
+MAX_DRUNK_LONG_EFFECT_TEXT_READS=80
+DRUNK_LONG_EFFECT_STOP_AFTER_OBSERVED=true
 
 # Trigger target. v0.55 gates tooltip paint on the proven
 # Conquistador/Bulwark Character Info status row by default. The v0.57 direct
