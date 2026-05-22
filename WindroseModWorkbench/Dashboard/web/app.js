@@ -1433,6 +1433,43 @@ function row(title, meta, actionsHtml, extraClass = "") {
   return el;
 }
 
+function renderRuntimeModRow(mod) {
+  const status = mod.status || ((mod.modsTxt === "1" || mod.enabledTxt === "1") ? "enabled"
+    : (mod.modsTxt === "0" || mod.enabledTxt === "0") ? "disabled" : "unlisted");
+  const enabled = Boolean(mod.enabled ?? status.startsWith("enabled"));
+  const mixed = Boolean(mod.mixed || status.includes("mixed"));
+  const stateClass = enabled ? "enabled" : status === "unlisted" ? "unlisted" : "disabled";
+  const rowClass = enabled ? "health ok" : status === "unlisted" ? "health info" : "health warning";
+  const statusLabel = mixed ? `${enabled ? "ENABLED" : "DISABLED"} / MIXED LISTS`
+    : enabled ? "ENABLED"
+      : status === "unlisted" ? "UNLISTED"
+        : "DISABLED";
+  const modsTxt = mod.listFlags?.modsTxt || mod.modsTxt || "missing";
+  const enabledTxt = mod.listFlags?.enabledTxt || mod.enabledTxt || "missing";
+  const actions = `
+    ${enabled ? `<button data-disable="${escapeHtml(mod.name)}">Disable</button>` : `<button data-enable="${escapeHtml(mod.name)}">Enable</button>`}
+    <button class="danger" data-uninstall="${escapeHtml(mod.name)}">Uninstall</button>
+  `;
+  const el = document.createElement("div");
+  el.className = `row runtime-mod-row ${rowClass}`.trim();
+  el.innerHTML = `
+    <div class="row-main">
+      <div class="runtime-title-line">
+        <span class="runtime-status ${stateClass}">${escapeHtml(statusLabel)}</span>
+        <span>${escapeHtml(mod.name)}</span>
+      </div>
+      <div class="row-meta">
+        version ${escapeHtml(mod.version || "unknown")} | folder ${mod.folderExists ? "installed" : "missing"}
+      </div>
+      <div class="runtime-flags">
+        mods.txt=${escapeHtml(modsTxt)} | enabled.txt=${escapeHtml(enabledTxt)}
+      </div>
+    </div>
+    <div class="row-actions">${actions}</div>
+  `;
+  return el;
+}
+
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
     "&": "&amp;",
@@ -1582,20 +1619,18 @@ async function installMod() {
 async function refreshRuntime() {
   const data = await api("/api/runtime/installed");
   const list = $("runtime-list");
+  const summary = $("runtime-summary");
   list.innerHTML = "";
+  if (summary) {
+    const counts = data.summary || {};
+    summary.textContent = `Runtime mod flags: ${counts.enabled ?? 0} enabled, ${counts.disabled ?? 0} disabled, ${counts.unlisted ?? 0} unlisted${counts.mixed ? `, ${counts.mixed} mixed` : ""}. ${counts.restartNote || "Restart Windrose after changing runtime mod flags."}`;
+  }
   if (!data.mods.length) {
     list.innerHTML = `<div class="row"><div class="row-main">No runtime mods found.</div></div>`;
     return;
   }
   for (const mod of data.mods) {
-    const status = (mod.modsTxt === "1" || mod.enabledTxt === "1") ? "enabled" :
-      (mod.modsTxt === "0" || mod.enabledTxt === "0") ? "disabled" : "unlisted";
-    const actions = `
-      <button data-disable="${escapeHtml(mod.name)}">Disable</button>
-      <button class="danger" data-uninstall="${escapeHtml(mod.name)}">Uninstall</button>
-    `;
-    const item = row(mod.name, `${status} | version ${mod.version} | folder ${mod.folderExists}`, actions);
-    list.append(item);
+    list.append(renderRuntimeModRow(mod));
   }
 }
 
@@ -3331,11 +3366,18 @@ function wireEvents() {
 
   $("runtime-list").addEventListener("click", async (event) => {
     try {
+      const enable = event.target.getAttribute("data-enable");
       const disable = event.target.getAttribute("data-disable");
       const uninstall = event.target.getAttribute("data-uninstall");
+      if (enable) {
+        await api("/api/runtime/enable", { method: "POST", body: JSON.stringify({ name: enable }) });
+        toast(`Enabled ${enable}. Restart Windrose before testing.`);
+        await loadStatus();
+        await refreshRuntime();
+      }
       if (disable) {
         await api("/api/runtime/disable", { method: "POST", body: JSON.stringify({ name: disable }) });
-        toast(`Disabled ${disable}.`);
+        toast(`Disabled ${disable}. Restart Windrose before testing.`);
         await loadStatus();
         await refreshRuntime();
       }

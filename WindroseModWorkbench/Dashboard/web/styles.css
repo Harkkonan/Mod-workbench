@@ -360,6 +360,58 @@ input[type="checkbox"] {
 .row-main { min-width: 0; overflow-wrap: anywhere; }
 .row-meta { color: var(--muted); font-size: 12px; margin-top: 3px; }
 .row-actions { display: flex; gap: 8px; align-items: center; }
+.runtime-summary {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.runtime-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.runtime-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+  border: 1px solid var(--line-soft);
+}
+
+.runtime-status.enabled {
+  color: #d7f2dd;
+  border-color: #4a965c;
+  background: #183a20;
+}
+
+.runtime-status.disabled {
+  color: #ffe4b9;
+  border-color: #a38443;
+  background: #3b2d12;
+}
+
+.runtime-status.unlisted {
+  color: #d7e9fa;
+  border-color: #51708f;
+  background: #17293a;
+}
+
+.runtime-flags {
+  margin-top: 3px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
 .row.health.ok {
   border-color: #4a965c;
   background: linear-gradient(180deg, #142817, #0d170e);

@@ -41,7 +41,7 @@ Active dashboard features:
 - Install, enable, disable, list, and uninstall UE4SS runtime mods such as PirateTreasureDelusion.
 - Install Workbench utility UE4SS mods such as ConsoleEnablerMod when a test needs direct in-game console typing.
 - Label read-only/scout UE4SS Lua tools as Lua checkers and mutating Lua tools as Lua runtime mods in the source picker.
-- Show installed runtime mod versions in the installed mods list and install log.
+- Show installed runtime mod versions, enabled/disabled/unlisted state, and exact `mods.txt`/`enabled.txt` flags in the installed mods list and install log.
 - Compare workspace `source/ue4ss`, `stage/ue4ss`, and installed UE4SS runtime files before gameplay tests, including `Scripts/main.lua`, `Scripts/config.txt`, and reviewer README files.
 - Show stale installed runtime warnings when the game may load code/config or reviewer notes that no longer match the selected source or stage folder.
 - Prepare a gameplay test from the Debug page before launching or reviewing results. The prep report combines selected bridge profile, source/stage/installed runtime truth, enabled-mod state, risky command tiers, pending bridge commands, Windrose process/restart status, and expected log markers.

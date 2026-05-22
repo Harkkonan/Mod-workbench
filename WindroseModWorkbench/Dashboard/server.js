@@ -379,7 +379,51 @@ function runtimeMods(modsPath) {
       item.version = getRuntimeModVersion(fullPath);
     }
   }
-  return [...state.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return [...state.values()]
+    .map((mod) => {
+      const modsTxt = mod.modsTxt || "";
+      const enabledTxt = mod.enabledTxt || "";
+      const enabled = runtimeModIsEnabled(mod);
+      const explicitlyDisabled = modsTxt === "0" || enabledTxt === "0";
+      const mixed = Boolean(modsTxt && enabledTxt && modsTxt !== enabledTxt);
+      return {
+        ...mod,
+        enabled,
+        explicitlyDisabled,
+        mixed,
+        status: mixed ? (enabled ? "enabled-mixed" : "disabled-mixed")
+          : enabled ? "enabled"
+            : explicitlyDisabled ? "disabled"
+              : "unlisted",
+        modsTxt: modsTxt || "",
+        enabledTxt: enabledTxt || "",
+        listFlags: {
+          modsTxt: modsTxt || "missing",
+          enabledTxt: enabledTxt || "missing"
+        }
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function runtimeModsSummary(mods) {
+  const summary = {
+    total: mods.length,
+    enabled: 0,
+    disabled: 0,
+    unlisted: 0,
+    mixed: 0,
+    missingFolder: 0,
+    restartNote: "Restart Windrose after changing runtime mod flags; UE4SS reads the mod list during startup."
+  };
+  for (const mod of mods) {
+    if (mod.enabled) summary.enabled += 1;
+    else if (mod.explicitlyDisabled) summary.disabled += 1;
+    else summary.unlisted += 1;
+    if (mod.mixed) summary.mixed += 1;
+    if (!mod.folderExists) summary.missingFolder += 1;
+  }
+  return summary;
 }
 
 function supportedArchiveExt(filePath) {
@@ -11105,12 +11149,23 @@ async function handleApi(req, res, pathname, url = null) {
     const body = await readBody(req);
     return json(res, 200, attachAssetReference(settings, body.path, body.topic));
   }
-  if (req.method === "GET" && pathname === "/api/runtime/installed") return json(res, 200, { mods: runtimeMods(settings.UE4SSModsPath) });
+  if (req.method === "GET" && pathname === "/api/runtime/installed") {
+    const mods = runtimeMods(settings.UE4SSModsPath);
+    return json(res, 200, { mods, summary: runtimeModsSummary(mods) });
+  }
+  if (req.method === "POST" && pathname === "/api/runtime/enable") {
+    const body = await readBody(req);
+    setRuntimeModEnabled(settings.UE4SSModsPath, body.name, true);
+    writeStatus(`Dashboard enabled runtime mod '${body.name}'. Restart Windrose before relying on the changed UE4SS mod set.`);
+    const mods = runtimeMods(settings.UE4SSModsPath);
+    return json(res, 200, { ok: true, mods, summary: runtimeModsSummary(mods) });
+  }
   if (req.method === "POST" && pathname === "/api/runtime/disable") {
     const body = await readBody(req);
     setRuntimeModEnabled(settings.UE4SSModsPath, body.name, false);
-    writeStatus(`Dashboard disabled runtime mod '${body.name}'.`);
-    return json(res, 200, { ok: true, mods: runtimeMods(settings.UE4SSModsPath) });
+    writeStatus(`Dashboard disabled runtime mod '${body.name}'. Restart Windrose before relying on the changed UE4SS mod set.`);
+    const mods = runtimeMods(settings.UE4SSModsPath);
+    return json(res, 200, { ok: true, mods, summary: runtimeModsSummary(mods) });
   }
   if (req.method === "POST" && pathname === "/api/runtime/uninstall") {
     const body = await readBody(req);
