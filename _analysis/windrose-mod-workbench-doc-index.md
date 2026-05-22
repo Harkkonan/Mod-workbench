@@ -55,6 +55,10 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
   - Current Workbench UI design consultant status and graphite-artist brief.
   - Use this when Brian brings in private contributor feedback, sketches, or design notes; classify that input as `project-contributor-input`, not public web research.
 
+- `_analysis/windrose-workbench-ui-artist-input-2026-05-21.md`
+  - First private artist-guided GUI concept record for the Workbench.
+  - Translates the books, charms, goggles, and bench sketch into implementation requirements without tracking the raw private image.
+
 - `mods/AlphaGoatProject/notes/research-tool-pak-targets.md`
   - Current AlphaGoatProject direction record.
   - Treat AlphaGoatProject as pak/IoStore research with `isInstallable=false` and `packageReady=false` until a dedicated build/test proves otherwise.

@@ -176,8 +176,9 @@ Status: second slice implemented. The dashboard now exposes a Mods page Communit
 - Record invited artist, consultant, playtester, and collaborator feedback as `project-contributor-input` with role, date, scope, and permission notes.
 - Translate sketches and critique into UI requirements, layout decisions, labels, accessibility/readability notes, and implementation tasks instead of committing raw private artwork by default.
 - Preserve the Workbench's core functional categories in the design: Mod Shelf, Build And Package Bench, Install And Rollback, Live Test Console, Logs And Crash Notes, Discovery Tools, Release Readiness, and Documentation / Truth Notes.
+- Use the first artist-guided concept from `_analysis/windrose-workbench-ui-artist-input-2026-05-21.md` as the starting visual direction: mods as books, selected next tests as charms, a workbench/table management surface, and period-appropriate goggles/eyeglasses as the hideable direct-navigation affordance.
 
-Status: Brian plans to bring in a trusted private graphite artist/design consultant for the next Workbench UI direction pass.
+Status: first contributor concept captured. The raw PNG remains untracked by default, while durable requirements now record the books, charms, goggles, and workbench-table direction for a future UI prototype.
 
 ## Priority 17: Selected Mod Next Test Instructions
 

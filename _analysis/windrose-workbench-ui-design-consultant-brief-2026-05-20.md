@@ -12,9 +12,13 @@ Brian plans to bring in a trusted private graphite artist as a Workbench UI desi
 
 Do not commit raw private artwork, personal notes, photos, or source files unless Brian explicitly says they are meant to be tracked. Distill the design decisions into notes, UI requirements, or implementation tasks when possible.
 
+First contributor concept captured: `_analysis/windrose-workbench-ui-artist-input-2026-05-21.md`. The raw PNG stays outside Git by default; the tracked note records the books, charms, goggles, and workbench-table direction as requirements.
+
 ## Design Goal
 
 The Workbench should feel like a careful maker's bench for Windrose modding: organized, understandable, reversible, and honest about risk. It should not feel like a hidden-power tool or a hacker console. The visual language can borrow from workshop benches, field journals, cartography, shipwright tools, labeled drawers, proof notes, and safety tags.
+
+The first artist-guided concept adds a stronger navigation metaphor: mods as books, selected-mod testing status as charms, and a hideable direct toolbar represented through period-appropriate eyeglasses or goggles. This should remain a parallel design layer over the reliable dashboard workflows, not a reason to hide safety-critical controls.
 
 The design should help a newer modder understand what is happening without needing chat history or expert Unreal knowledge.
 
