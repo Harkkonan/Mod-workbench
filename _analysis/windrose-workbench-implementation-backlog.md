@@ -178,8 +178,9 @@ Status: second slice implemented. The dashboard now exposes a Mods page Communit
 - Preserve the Workbench's core functional categories in the design: Mod Shelf, Build And Package Bench, Install And Rollback, Live Test Console, Logs And Crash Notes, Discovery Tools, Release Readiness, and Documentation / Truth Notes.
 - Use the first artist-guided concept from `_analysis/windrose-workbench-ui-artist-input-2026-05-21.md` as the starting visual direction: mods as books, selected next tests as charms, a workbench/table management surface, and period-appropriate goggles/eyeglasses as the hideable direct-navigation affordance.
 - Add a charm catalog and per-mod quest charm selection so each mod can choose a theme/status charm from original Workbench art, artist variants, placeholders, or permission-cleared game-inspired references. Keep text labels and source/permission metadata with every charm.
+- Let critical safety warnings alter the goggles/eyeglasses affordance into an attention state. Drive it from Release Gate, Before Test, local-only sweep, stale install, pending command/ack, crash-prone scan, and save/server-risk blockers; include text, tooltip, keyboard access, and reduced-motion fallback.
 
-Status: first contributor concept captured. The raw PNG remains untracked by default, while durable requirements now record the books, customizable charms, goggles, and workbench-table direction for a future UI prototype.
+Status: first contributor concept captured. The raw PNG remains untracked by default, while durable requirements now record the books, customizable charms, safety-attention goggles, and workbench-table direction for a future UI prototype.
 
 ## Priority 17: Selected Mod Next Test Instructions
 

@@ -35,6 +35,7 @@ The sketch proposes a charming, workshop-like Workbench interface that can sit o
 - Let each mod choose a quest charm once the Workbench has a charm catalog. The selected charm should express the mod's quest, theme, or current proof route while the text label still explains the status.
 - Make Release Readiness visible as a truth/proof layer, such as tags, seals, notes, or margin marks attached to the open book.
 - Use animation as orientation only. The book-opening motion should be short, optional, and disabled by reduced-motion settings.
+- Let critical safety warnings change the goggles/eyeglasses affordance into an attention state, such as a red/amber lens tint, subtle pulse, or warning mark, so the user knows the direct control layer needs review.
 - Preserve all information in text. No charm, book mark, icon, or sketch detail should be the only place a user can learn a status or action.
 - Keep dangerous or crash-prone actions visually distinct from ordinary testing, and make safe defaults easier to see than risky commands.
 - Use private contributor art as direction, not source artwork, until Brian explicitly chooses what can be tracked or published.
@@ -51,6 +52,18 @@ The Workshop View should support a charm catalog and a per-mod quest charm assig
 - The selected charm should be visible near the opened book, Next Test route, and Release Gate summary.
 - Every charm must have a text label and tooltip so the UI remains understandable without knowing the icon.
 - If a selected charm is missing, untrusted, or private-only, fall back to a neutral placeholder charm and show the mod's text status.
+
+## Attention Goggles
+
+The goggles/eyeglasses affordance should double as a global safety attention indicator for the Workshop View.
+
+- Trigger it only from high-confidence Workbench safety signals, such as Release Gate blockers, Before Test blockers, local-only sweep errors, stale installed runtime files, pending command/ack problems, crash-prone scan configuration, or save/server-risk warnings.
+- Use severity states instead of a single alarm: neutral, caution, critical, and blocked.
+- For critical or blocked states, the goggles may tint, glow, pulse, or briefly flash to draw attention.
+- Avoid continuous fast flashing. Respect reduced-motion settings and provide a non-animated warning mark when motion is disabled.
+- Never rely on motion or color alone. The goggles state must expose a text label, tooltip, and click/keyboard route to the exact warning list.
+- The indicator should clear only when the underlying Workbench warning clears or the user intentionally accepts a lab-only risk for the current session.
+- Do not use this signal for ordinary informational notes; otherwise users will learn to ignore it.
 
 ## Workbench Category Mapping
 
@@ -71,7 +84,8 @@ The Workshop View should support a charm catalog and a per-mod quest charm assig
 4. Prototype charm-like status tokens for Next Test and Release Gate states with plain text labels and tooltips.
 5. Add a small charm catalog prototype with placeholder/original charms and let each selected mod choose one quest charm.
 6. Add a hide/show or "goggles" affordance for switching between themed navigation and direct tab navigation.
-7. Review the prototype with Brian and the design consultant before committing to a larger visual rewrite.
+7. Wire critical safety/blocker states into the goggles attention state with reduced-motion and text fallback.
+8. Review the prototype with Brian and the design consultant before committing to a larger visual rewrite.
 
 ## Open Questions For The Artist
 
@@ -80,5 +94,6 @@ The Workshop View should support a charm catalog and a per-mod quest charm assig
 - Which charms should be per-mod quest identity charms, and which should remain status charms controlled by Workbench evidence?
 - Which in-game charm ideas should become original Workbench variants rather than direct visual copies?
 - Should the goggles feel like a top toolbar handle, a mode switch, or a persistent inspection lens?
+- When a safety warning is critical, should the goggles read more like cracked glass, tinted lenses, a warning ribbon, or a small stamped mark?
 - How much motion feels charming without slowing down repeated testing work?
 - Which parts of the current dashboard should stay plain and utilitarian even inside the themed shell?
