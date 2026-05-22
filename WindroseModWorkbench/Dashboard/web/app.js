@@ -19,7 +19,9 @@ const state = {
   currentAssetSearch: null,
   characterEditorEvidence: null,
   assetRelationships: null,
+  assetRelationshipRows: [],
   assetSessionSuggestions: null,
+  editingAssetRelationshipKey: "",
   workspaceHealth: null,
   assetRequest: null,
   assetBusy: false,
@@ -101,6 +103,13 @@ function setAssetBusy(isBusy, title = "Working", detail = "Please wait...") {
     "asset-confidence-level",
     "asset-confidence-session",
     "asset-confidence-notes",
+    "asset-confidence-query",
+    "asset-confidence-topic-filter",
+    "asset-confidence-filter",
+    "asset-confidence-evidence-filter",
+    "apply-asset-confidence-filter",
+    "clear-asset-confidence-filter",
+    "clear-asset-confidence-form",
     "save-asset-confidence",
     "suggest-asset-confidence",
     "apply-asset-confidence",
@@ -2003,6 +2012,36 @@ function assetConfidenceForPath(relativePath) {
   return state.assetRelationships?.byAssetPath?.[key] || null;
 }
 
+function renderAssetConfidenceSelection() {
+  const el = $("asset-confidence-selected");
+  if (!el) return;
+  const label = state.editingAssetRelationshipKey ? "Editing" : state.selectedAssetPath ? "Selected" : "No asset selected";
+  const value = state.selectedAssetPath || "Pick an asset result or edit an existing relationship record.";
+  el.textContent = `${label}: ${value}`;
+}
+
+function clearAssetConfidenceForm() {
+  state.selectedAssetPath = "";
+  state.editingAssetRelationshipKey = "";
+  if ($("asset-confidence-visible")) $("asset-confidence-visible").value = "";
+  if ($("asset-confidence-level")) $("asset-confidence-level").value = "candidate";
+  if ($("asset-confidence-session")) $("asset-confidence-session").value = "";
+  if ($("asset-confidence-notes")) $("asset-confidence-notes").value = "";
+  document.querySelectorAll("#asset-results .row").forEach((item) => item.classList.remove("selected"));
+  renderAssetConfidenceSelection();
+}
+
+function fillAssetConfidenceForm(record, { editing = false } = {}) {
+  state.selectedAssetPath = record.assetPath || "";
+  state.editingAssetRelationshipKey = editing ? record.recordKey || "" : "";
+  if ($("asset-topic")) $("asset-topic").value = record.topic || "general";
+  if ($("asset-confidence-visible")) $("asset-confidence-visible").value = record.visibleName || "";
+  if ($("asset-confidence-level")) $("asset-confidence-level").value = record.confidence || "candidate";
+  if ($("asset-confidence-session")) $("asset-confidence-session").value = record.sessionPath || "";
+  if ($("asset-confidence-notes")) $("asset-confidence-notes").value = record.notes || "";
+  renderAssetConfidenceSelection();
+}
+
 function renderAssetSearchResults(data) {
   state.currentAssetSearch = {
     query: data.query || $("asset-search").value.trim(),
@@ -2012,6 +2051,8 @@ function renderAssetSearchResults(data) {
   };
   state.assetResults = state.currentAssetSearch.results;
   state.selectedAssetPath = "";
+  state.editingAssetRelationshipKey = "";
+  renderAssetConfidenceSelection();
   const list = $("asset-results");
   list.innerHTML = "";
   if (!state.assetResults.length) {
@@ -2029,26 +2070,25 @@ function renderAssetSearchResults(data) {
 
 function renderAssetRelationships(data) {
   state.assetRelationships = data;
+  state.assetRelationshipRows = data.records || [];
   const summary = $("asset-confidence-summary");
   const list = $("asset-confidence-list");
   if (!summary || !list) return;
   summary.innerHTML = "";
   list.innerHTML = "";
-  const counts = {};
-  for (const record of data.records || []) counts[record.confidence || "unknown"] = (counts[record.confidence || "unknown"] || 0) + 1;
-  const ageCounts = {};
-  for (const record of data.records || []) {
-    const age = record.workflow?.evidenceAgeStatus || "unknown";
-    ageCounts[age] = (ageCounts[age] || 0) + 1;
-  }
+  const counts = data.counts?.confidence || {};
+  const shownCounts = data.shownCounts?.confidence || {};
+  const ageCounts = data.counts?.evidence || {};
   const fields = [
-    ["Records", data.count ?? 0],
+    ["Shown", `${data.count ?? 0} of ${data.filtered ?? data.count ?? 0}`],
+    ["Total", data.total ?? data.count ?? 0],
     ["candidate", counts.candidate || 0],
     ["linked", counts.linked || 0],
     ["runtime-confirmed", counts["runtime-confirmed"] || 0],
     ["mod-proven", counts["mod-proven"] || 0],
     ["age current", ageCounts.current || 0],
     ["age stale", ageCounts.stale || 0],
+    ["shown candidates", shownCounts.candidate || 0],
     ["Store", data.path || ""]
   ];
   for (const [key, value] of fields) {
@@ -2060,25 +2100,37 @@ function renderAssetRelationships(data) {
   }
   const records = data.records || [];
   if (!records.length) {
-    list.append(row("No relationship records", "Select an asset result, choose confidence, and save a local evidence record.", "", "health warning"));
+    list.append(row("No relationship records", "Adjust filters or select an asset result, choose confidence, and save a local evidence record.", "", "health warning"));
     return;
   }
-  for (const record of records.slice(0, 40)) {
+  for (const [index, record] of records.entries()) {
     const title = record.visibleName || record.assetPath || "asset target";
     const next = record.workflow?.nextConfidence && record.workflow?.nextConfidence !== record.confidence ? ` | next=${record.workflow.nextConfidence}` : "";
     const evidence = record.workflow?.evidenceStatus && record.workflow.evidenceStatus !== "ok" ? ` | evidence=${record.workflow.evidenceStatus}` : "";
     const age = record.workflow?.evidenceAgeStatus && record.workflow.evidenceAgeStatus !== "unknown" ? ` | age=${record.workflow.evidenceAgeStatus}` : "";
-    const meta = `${record.confidence || "candidate"}${next}${evidence}${age} | ${record.topic || "general"}${record.sessionPath ? ` | ${record.sessionPath}` : ""}${record.notes ? ` | ${record.notes}` : ""}`;
+    const meta = `${record.confidence || "candidate"}${next}${evidence}${age} | ${record.topic || "general"}${record.assetPath ? ` | ${record.assetPath}` : ""}${record.sessionPath ? ` | ${record.sessionPath}` : ""}${record.notes ? ` | ${record.notes}` : ""}`;
     const rowState = record.workflow?.evidenceStatus === "error" ? "error"
       : record.workflow?.evidenceAgeStatus === "stale" || record.workflow?.evidenceStatus === "warning" ? "warning"
         : record.confidence === "mod-proven" || record.confidence === "runtime-confirmed" ? "ok"
           : "warning";
-    list.append(row(title, meta, "", `health ${rowState}`));
+    const actions = `<button data-asset-confidence-edit="${index}">Edit</button>`;
+    list.append(row(title, meta, actions, `health ${rowState}`));
   }
 }
 
 async function loadAssetRelationships() {
-  const data = await api("/api/assets/relationships");
+  const params = new URLSearchParams();
+  const query = $("asset-confidence-query")?.value.trim() || "";
+  const topic = $("asset-confidence-topic-filter")?.value.trim() || "";
+  const confidence = $("asset-confidence-filter")?.value || "";
+  const evidence = $("asset-confidence-evidence-filter")?.value || "";
+  if (query) params.set("query", query);
+  if (topic) params.set("topic", topic);
+  if (confidence) params.set("confidence", confidence);
+  if (evidence) params.set("evidence", evidence);
+  params.set("limit", "200");
+  const suffix = params.toString() ? `?${params.toString()}` : "";
+  const data = await api(`/api/assets/relationships${suffix}`);
   renderAssetRelationships(data);
   return data;
 }
@@ -2091,11 +2143,15 @@ async function saveAssetConfidence() {
       visibleName: $("asset-confidence-visible").value.trim(),
       confidence: $("asset-confidence-level").value,
       sessionPath: $("asset-confidence-session").value.trim(),
-      notes: $("asset-confidence-notes").value.trim()
+      notes: $("asset-confidence-notes").value.trim(),
+      recordKey: state.editingAssetRelationshipKey
     };
     const data = await api("/api/assets/relationships", { method: "POST", body: JSON.stringify(body) });
     renderAssetRelationships(data);
     if (state.currentAssetSearch) renderAssetSearchResults(state.currentAssetSearch);
+    state.editingAssetRelationshipKey = data.record?.recordKey || "";
+    state.selectedAssetPath = data.record?.assetPath || state.selectedAssetPath;
+    renderAssetConfidenceSelection();
     toast(`Saved ${data.record?.confidence || body.confidence} confidence.`);
   });
 }
@@ -3189,9 +3245,44 @@ function wireEvents() {
       toast("Asset confidence records refreshed.");
     }).catch((e) => toast(e.message));
   });
+  $("apply-asset-confidence-filter").addEventListener("click", () => {
+    withAssetBusy("Filtering confidence records", "Applying relationship search and evidence filters.", async () => {
+      await loadAssetRelationships();
+      toast("Asset confidence filters applied.");
+    }).catch((e) => toast(e.message));
+  });
+  $("clear-asset-confidence-filter").addEventListener("click", () => {
+    $("asset-confidence-query").value = "";
+    $("asset-confidence-topic-filter").value = "";
+    $("asset-confidence-filter").value = "";
+    $("asset-confidence-evidence-filter").value = "";
+    withAssetBusy("Clearing confidence filters", "Reloading all local relationship records.", async () => {
+      await loadAssetRelationships();
+      toast("Asset confidence filters cleared.");
+    }).catch((e) => toast(e.message));
+  });
+  for (const id of ["asset-confidence-query", "asset-confidence-topic-filter"]) {
+    $(id).addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      loadAssetRelationships().then(() => toast("Asset confidence filters applied.")).catch((e) => toast(e.message));
+    });
+  }
+  $("clear-asset-confidence-form").addEventListener("click", () => {
+    clearAssetConfidenceForm();
+    toast("Asset confidence form cleared.");
+  });
   $("save-asset-confidence").addEventListener("click", () => saveAssetConfidence().catch((e) => toast(e.message)));
   $("suggest-asset-confidence").addEventListener("click", () => suggestAssetConfidenceFromSession().catch((e) => toast(e.message)));
   $("apply-asset-confidence").addEventListener("click", () => applyAssetConfidenceSuggestions().catch((e) => toast(e.message)));
+  $("asset-confidence-list").addEventListener("click", (event) => {
+    const index = event.target.getAttribute("data-asset-confidence-edit");
+    if (index === null) return;
+    const record = state.assetRelationshipRows[Number(index)];
+    if (!record) return;
+    fillAssetConfidenceForm(record, { editing: true });
+    toast(`Editing ${record.visibleName || record.assetPath || "asset relationship"}.`);
+  });
   $("build-asset-index").addEventListener("click", () => buildAssetIndex().catch((e) => toast(e.message)));
   $("load-asset-index").addEventListener("click", () => loadAssetIndex().catch((e) => toast(e.message)));
   $("search-assets").addEventListener("click", () => searchAssets().catch((e) => toast(e.message)));
@@ -3278,15 +3369,20 @@ function wireEvents() {
     const selected = event.target.getAttribute("data-asset-path");
     if (!selected) return;
     state.selectedAssetPath = selected;
+    state.editingAssetRelationshipKey = "";
     document.querySelectorAll("#asset-results .row").forEach((item) => item.classList.remove("selected"));
     event.target.closest(".row")?.classList.add("selected");
     const asset = state.assetResults.find((item) => item.fullName === selected);
     if (asset && $("asset-confidence-visible")) {
       const existing = assetConfidenceForPath(asset.relativePath);
-      $("asset-confidence-visible").value = existing?.visibleName || asset.name?.replace(/\.[^.]+$/, "") || "";
-      $("asset-confidence-level").value = existing?.confidence || "candidate";
-      $("asset-confidence-session").value = existing?.sessionPath || "";
-      $("asset-confidence-notes").value = existing?.notes || "";
+      fillAssetConfidenceForm({
+        topic: existing?.topic || $("asset-topic")?.value || "general",
+        visibleName: existing?.visibleName || asset.name?.replace(/\.[^.]+$/, "") || "",
+        assetPath: selected,
+        confidence: existing?.confidence || "candidate",
+        sessionPath: existing?.sessionPath || "",
+        notes: existing?.notes || ""
+      });
     }
     toast(`Selected ${selected}`);
     if (selected.toLowerCase().endsWith(".json")) {
@@ -3305,6 +3401,7 @@ async function boot() {
   wireEvents();
   renderHealth([]);
   renderManifest(null);
+  renderAssetConfidenceSelection();
   await loadStatus();
   await refreshAll();
   if ($("mod-path").value.trim()) {

@@ -75,7 +75,7 @@ Active dashboard features:
 - Build a metadata-only Asset index for large FModel exports before opening individual JSON files.
 - Save Asset search result snapshots and reload them later without rescanning the full FModel export tree.
 - Create Asset research request dossiers from a mod question, gathering matching FModel paths, saved searches, local reference notes, tracked mod/research notes, recent UE4SS log evidence, and candidate relationship seeds.
-- Track asset confidence as `candidate`, `linked`, `runtime-confirmed`, or `mod-proven` from the Assets page. Session summaries can suggest and apply local-only confidence records from named asset paths, while tracked manifest `sourceAssets` changes remain review-first.
+- Track asset confidence as `candidate`, `linked`, `runtime-confirmed`, or `mod-proven` from the Assets page. Relationship records can be searched, filtered by topic/confidence/evidence state, and edited in place. Session summaries can suggest and apply local-only confidence records from named asset paths, while tracked manifest `sourceAssets` changes remain review-first.
 - Initialize and manage the clean workspace Git repo from the Git tab, with a safety gate that refuses generated packages, logs, dumps, binaries, backups, local asset-library output, and machine settings before commit.
 - Start a gameplay session from the Debug page that captures the gameplay test prep report, runtime install match report, runtime safety report, installed mod list, bridge status, copied logs, per-mod logs, and crash dump metadata.
 - Finalize a gameplay session into a proof summary, optionally mirror the sanitized summary into the owning mod, and optionally apply local asset-confidence promotions from the named asset targets in that session.

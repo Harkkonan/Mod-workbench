@@ -388,6 +388,10 @@
             <span>Visible name</span>
             <input id="asset-confidence-visible" type="text" spellcheck="false" placeholder="Piastre, Drowned spitter attributes, Clay loot table">
           </label>
+          <div class="inline-status">
+            <span id="asset-confidence-selected">No asset selected.</span>
+            <button id="clear-asset-confidence-form" type="button">Clear</button>
+          </div>
           <label>
             <span>Confidence</span>
             <select id="asset-confidence-level" aria-label="Asset confidence">
@@ -418,8 +422,43 @@
             <h2>Relationship Records</h2>
             <button id="refresh-asset-relationships">Refresh</button>
           </div>
+          <div class="filter-row">
+            <label>
+              <span>Find</span>
+              <input id="asset-confidence-query" type="search" spellcheck="false" placeholder="Drowned, GE_Mob, BusinessRules">
+            </label>
+            <label>
+              <span>Topic</span>
+              <input id="asset-confidence-topic-filter" type="search" spellcheck="false" placeholder="WR_DrownedEnemyDirector_v001">
+            </label>
+            <label>
+              <span>Confidence</span>
+              <select id="asset-confidence-filter">
+                <option value="">All</option>
+                <option value="candidate">candidate</option>
+                <option value="linked">linked</option>
+                <option value="runtime-confirmed">runtime-confirmed</option>
+                <option value="mod-proven">mod-proven</option>
+              </select>
+            </label>
+            <label>
+              <span>Evidence</span>
+              <select id="asset-confidence-evidence-filter">
+                <option value="">All</option>
+                <option value="attention">Needs attention</option>
+                <option value="current">Current</option>
+                <option value="stale">Stale</option>
+                <option value="needs-session">Needs session</option>
+                <option value="missing-session">Missing session</option>
+              </select>
+            </label>
+          </div>
+          <div class="row-actions spaced">
+            <button id="apply-asset-confidence-filter">Filter</button>
+            <button id="clear-asset-confidence-filter">Clear Filters</button>
+          </div>
           <dl id="asset-confidence-summary" class="details"></dl>
-          <div id="asset-confidence-list" class="list compact"></div>
+          <div id="asset-confidence-list" class="list asset-record-list"></div>
         </section>
       </div>
 

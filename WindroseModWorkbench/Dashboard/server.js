@@ -9469,6 +9469,37 @@ function assetRelationshipWorkflow(settings, record) {
   };
 }
 
+function assetRelationshipIndex(records) {
+  const byAssetPath = {};
+  for (const record of records || []) {
+    if (!record.assetPath) continue;
+    for (const key of assetPathAliases(record.assetPath)) {
+      if (!byAssetPath[key] || assetConfidenceRank(record.confidence) > assetConfidenceRank(byAssetPath[key].confidence)) {
+        byAssetPath[key] = record;
+      }
+    }
+  }
+  return byAssetPath;
+}
+
+function assetRelationshipCounts(records) {
+  const counts = {
+    total: records.length,
+    confidence: {},
+    evidence: {},
+    topics: {}
+  };
+  for (const record of records || []) {
+    const confidence = normalizeAssetConfidence(record.confidence) || "candidate";
+    const evidence = record.workflow?.evidenceAgeStatus || record.workflow?.evidenceStatus || "unknown";
+    const topic = String(record.topic || "general").trim() || "general";
+    counts.confidence[confidence] = (counts.confidence[confidence] || 0) + 1;
+    counts.evidence[evidence] = (counts.evidence[evidence] || 0) + 1;
+    counts.topics[topic] = (counts.topics[topic] || 0) + 1;
+  }
+  return counts;
+}
+
 function readAssetRelationshipStore(settings) {
   const target = assetRelationshipPath(settings);
   if (!fs.existsSync(target)) {
@@ -9534,35 +9565,57 @@ function listAssetRelationships(settings, options = {}) {
   const store = readAssetRelationshipStore(settings);
   const topic = String(options.topic || "").trim().toLowerCase();
   const query = String(options.query || "").trim().toLowerCase();
-  let records = (store.records || []).map((record) => ({
+  const rawConfidenceFilter = String(options.confidence || "").trim();
+  const confidenceFilter = rawConfidenceFilter ? normalizeAssetConfidence(rawConfidenceFilter) || "" : "";
+  const evidenceFilter = String(options.evidence || "").trim().toLowerCase();
+  const limit = Math.max(1, Math.min(500, Number(options.limit || 200)));
+  const allRecords = (store.records || []).map((record) => ({
     ...record,
+    recordKey: assetRelationshipKey(record),
     confidence: normalizeAssetConfidence(record.confidence) || "candidate",
     workflow: assetRelationshipWorkflow(settings, record)
   }));
-  if (topic) records = records.filter((record) => String(record.topic || "").toLowerCase() === topic);
+  let records = allRecords;
+  if (topic) records = records.filter((record) => String(record.topic || "").toLowerCase().includes(topic));
+  if (confidenceFilter) records = records.filter((record) => record.confidence === confidenceFilter);
+  if (evidenceFilter) {
+    records = records.filter((record) => {
+      const workflow = record.workflow || {};
+      if (evidenceFilter === "needs-session") return assetConfidenceAtLeast(record.confidence, "runtime-confirmed") && !workflow.sessionExists;
+      if (evidenceFilter === "missing-session") return Boolean(workflow.sessionPath) && !workflow.sessionExists;
+      if (evidenceFilter === "attention") return workflow.evidenceStatus === "error" || workflow.evidenceStatus === "warning" || workflow.evidenceAgeStatus === "stale";
+      return workflow.evidenceStatus === evidenceFilter || workflow.evidenceAgeStatus === evidenceFilter;
+    });
+  }
   if (query) {
     records = records.filter((record) => {
-      const haystack = `${record.visibleName || ""} ${record.assetPath || ""} ${record.assetClass || ""} ${record.runtimeClass || ""} ${record.notes || ""}`.toLowerCase();
+      const haystack = `${record.topic || ""} ${record.visibleName || ""} ${record.assetPath || ""} ${record.assetClass || ""} ${record.runtimeClass || ""} ${record.notes || ""} ${record.sessionPath || ""}`.toLowerCase();
       return haystack.includes(query);
     });
   }
-  const byAssetPath = {};
-  for (const record of records) {
-    if (!record.assetPath) continue;
-    for (const key of assetPathAliases(record.assetPath)) {
-      if (!byAssetPath[key] || assetConfidenceRank(record.confidence) > assetConfidenceRank(byAssetPath[key].confidence)) {
-        byAssetPath[key] = record;
-      }
-    }
-  }
+  const shown = records.slice(0, limit);
   return {
     ok: true,
     path: assetRelationshipPath(settings),
     policy: "Local-only relationship confidence records. Promote only distilled paths, evidence links, and conclusions.",
     confidenceLevels: assetConfidenceLevels(),
-    count: records.length,
-    records,
-    byAssetPath
+    filters: {
+      topic,
+      query,
+      confidence: confidenceFilter,
+      evidence: evidenceFilter,
+      limit
+    },
+    count: shown.length,
+    total: allRecords.length,
+    filtered: records.length,
+    counts: assetRelationshipCounts(allRecords),
+    shownCounts: assetRelationshipCounts(shown),
+    topics: Object.entries(assetRelationshipCounts(allRecords).topics)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+    records: shown,
+    byAssetPath: assetRelationshipIndex(allRecords)
   };
 }
 
@@ -9579,6 +9632,7 @@ function saveAssetRelationship(settings, body = {}) {
   }
   const now = new Date().toISOString();
   const store = readAssetRelationshipStore(settings);
+  const originalKey = String(body.recordKey || body.originalKey || "").trim();
   const nextRecord = {
     topic: String(body.topic || "general").trim() || "general",
     visibleName,
@@ -9596,14 +9650,22 @@ function saveAssetRelationship(settings, body = {}) {
   const key = assetRelationshipKey(nextRecord);
   let updated = false;
   const records = (store.records || []).map((record) => {
-    if (assetRelationshipKey(record) !== key) return record;
+    const recordKey = assetRelationshipKey(record);
+    if (originalKey ? recordKey !== originalKey : recordKey !== key) return record;
     updated = true;
     return { ...record, ...nextRecord, created: record.created || now, updated: now };
   });
   if (!updated) records.push(nextRecord);
   const target = writeAssetRelationshipStore(settings, { ...store, records });
   writeStatus(`Saved asset relationship confidence '${confidence}' for '${assetPath || visibleName}' to ${target}.`);
-  return { ok: true, path: target, record: records.find((record) => assetRelationshipKey(record) === key), ...listAssetRelationships(settings) };
+  const relationships = listAssetRelationships(settings);
+  const savedKey = assetRelationshipKey(nextRecord);
+  return {
+    ok: true,
+    path: target,
+    record: relationships.records.find((record) => record.recordKey === savedKey) || { ...nextRecord, recordKey: savedKey },
+    ...relationships
+  };
 }
 
 function sourceAssetPath(asset) {
@@ -10998,7 +11060,13 @@ async function handleApi(req, res, pathname, url = null) {
   if (req.method === "GET" && pathname === "/api/assets/index") return json(res, 200, readAssetMetadataIndex(settings));
   if (req.method === "POST" && pathname === "/api/assets/index") return json(res, 200, buildAssetMetadataIndex(settings));
   if (req.method === "GET" && pathname === "/api/assets/relationships") {
-    return json(res, 200, listAssetRelationships(settings, { topic: url?.searchParams?.get("topic") || "", query: url?.searchParams?.get("query") || "" }));
+    return json(res, 200, listAssetRelationships(settings, {
+      topic: url?.searchParams?.get("topic") || "",
+      query: url?.searchParams?.get("query") || "",
+      confidence: url?.searchParams?.get("confidence") || "",
+      evidence: url?.searchParams?.get("evidence") || "",
+      limit: url?.searchParams?.get("limit") || ""
+    }));
   }
   if (req.method === "POST" && pathname === "/api/assets/relationships") {
     const body = await readBody(req);
