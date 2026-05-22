@@ -681,4 +681,4 @@ end)
 
 register_reward_hooks()
 
-log_info(MOD_VERSION .. " loaded. 99 arms boarding capture + hook window; 910 snapshots now; 98 searches loaded boarding/reward classes. Reward hooks " .. (config_bool("ENABLE_REWARD_HOOKS", true) and "active" or "disabled") .. " (registered=" .. tostring(state.hooks_registered) .. " failed=" .. tostring(state.hooks_failed) .. "). Read-only scout.")
+log_info(MOD_VERSION .. " loaded. F9 arms boarding capture + hook window; F10 snapshots now; F8 searches loaded boarding/reward classes. Reward hooks " .. (config_bool("ENABLE_REWARD_HOOKS", true) and "active" or "disabled") .. " (registered=" .. tostring(state.hooks_registered) .. " failed=" .. tostring(state.hooks_failed) .. "). Read-only scout.")

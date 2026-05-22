@@ -1,25 +1,29 @@
-# WR Every ship is a Whale! - v014 Runtime Boarding Bonus + UI Scout Disabled
+# WR Every ship is a Whale! - v015 Reward Grant Path Disabled
 #
-# Host-side UE4SS mod that multiplies Piastre received from boarding.
-# Read-only scout approach failed (cooked pak loot tables don't control
-# the live boarding reward). This mod monitors inventory at runtime and
-# grants bonus Piastre when a boarding reward is detected.
-# v014 keeps discovery safe-shallow, disables static Piastre asset lookup,
-# uses Character Editor currency identifiers, keeps the display-only PTD
-# CurrencyLoreMarketState.txt bridge, and disables the guarded live UI
-# correlation scout after a repeat v013 `whale ui` pass crashed mid-TextBlock
-# scan. Re-enable only for an isolated lab test.
+# Host-side UE4SS lab mod for the Whale boarding reward investigation.
+# v015 keeps discovery safe-shallow, disables the old runtime reward-grant path
+# by default, keeps the display-only PTD CurrencyLoreMarketState.txt bridge, and
+# keeps the guarded live UI correlation scout disabled after a repeat v013
+# `whale ui` pass crashed mid-TextBlock scan. Re-enable risky switches only for
+# an isolated lab test with backups.
 #
 # IMPORTANT: Host/listen-host only. Does not work as client-only.
 
-# Piastre multiplier applied to boarding rewards.
-# Example: MULTIPLIER=10 means a 50 Piastre reward becomes 500.
+# Piastre multiplier reserved for a future hook-aware grant path.
+# With ENABLE_REWARD_GRANT_PATH=false, this value is not applied.
 MULTIPLIER=10
 
 # Polling interval in milliseconds. Lower = faster detection, higher CPU.
 POLL_MS=500
 
-# Arm key to start/stop boarding bonus window.
+# Reward grant path is intentionally disabled for v015. F9, whale arm, and
+# whale poll log "reward-grant-path disabled" unless this is deliberately true.
+# Current proof route: run WR_BoardingCompletionScout_v001 v004 during boarding
+# completion and compare hook fires, visible Piastre reward, and later evidence.
+ENABLE_REWARD_GRANT_PATH=false
+
+# Arm key for the disabled reward grant path. With the default v015 config this
+# only logs the disabled marker and does not read/write Piastre.
 ARM_KEY=F9
 
 # Diagnostic key to dump inventory structure to log.
@@ -43,7 +47,8 @@ ENABLE_FILE_LOG=true
 #   whale status
 #   whale discover
 #   whale lore
-#   whale arm
+#   whale arm     (disabled marker unless ENABLE_REWARD_GRANT_PATH=true)
+#   whale poll    (disabled marker unless ENABLE_REWARD_GRANT_PATH=true)
 #   whale handoff
 ENABLE_CONSOLE_INTERFACE=true
 CONSOLE_COMMAND=whale

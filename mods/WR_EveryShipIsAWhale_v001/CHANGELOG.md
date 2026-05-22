@@ -1,5 +1,19 @@
 # Every ship is a Whale! Changelog
 
+## 0.2.13 - 2026-05-22
+
+- Added `v015-reward-grant-path-disabled`.
+- Added `ENABLE_REWARD_GRANT_PATH=false` as the default safety gate for the old
+  runtime grant path.
+- Made `F9`, `whale arm`, and `whale poll` log
+  `reward-grant-path disabled` unless the grant path is deliberately enabled.
+- Kept `whale lore` as the proven display-only Pirate Treasure Delusion bridge.
+- Kept `whale ui` as a disabled crash-evidence command only.
+- Documented Boarding Completion Scout v004 as Whale's official companion
+  boarding reward evidence lane before any hook-aware v016 grant design.
+- Added manifest safety metadata for runtime behavior, retired scans, and the
+  optional Boarding Completion Scout relationship.
+
 ## Test evidence - 2026-05-20
 
 - Runtime-confirmed v014's disabled UI scout marker: `whale ui` logged

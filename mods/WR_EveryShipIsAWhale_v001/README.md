@@ -2,18 +2,19 @@
 
 Host-side Windrose UE4SS Lua mod.
 
-Current workbench build: `v014-ui-scout-disabled-after-repeat-crash`
+Current workbench build: `v015-reward-grant-path-disabled`
 
 ## Purpose
 
-Multiplies Piastre earned from ship boarding rewards while you are hosting.
+Researches and prepares host-side Piastre reward evidence for ship boarding while keeping the proven Pirate Treasure Delusion lore bridge available.
 
-The first cooked pak attempt changed 31 ship boarding loot tables, but repeated proof builds showed live boarding payouts stayed in vanilla ranges. The current candidate uses a runtime inventory monitor instead: press `F9` before finishing a boarding crew quota, or queue `whale arm` through the dashboard bridge, and the mod grants extra Piastre when it detects the reward increase.
+The first cooked pak attempt changed 31 ship boarding loot tables, but repeated proof builds showed live boarding payouts stayed in vanilla ranges. Later Whale builds carried a runtime inventory monitor that could grant extra Piastre after a detected live reward increase. v015 keeps that code path for future lab reference but disables it by default with `ENABLE_REWARD_GRANT_PATH=false`.
 
 Current implemented mode:
 
 - `currencyLoreStateBridge`: display-only integration with Pirate Treasure Delusion. `whale lore` writes a small `CurrencyLoreMarketState.txt` state file for PTD so Piastre/Guinea tooltips can show a Whale boarding line without changing real currency.
-- `runtimeInventoryMonitor`: direct `10x` Piastre payout during a manually armed boarding window.
+- `runtimeInventoryMonitor`: present but disabled by default. `F9`, `whale arm`, and `whale poll` log `reward-grant-path disabled` unless `ENABLE_REWARD_GRANT_PATH=true` is deliberately set for an isolated lab test.
+- `boardingRewardEvidenceLane`: Boarding Completion Scout v004 is the official companion scout for reward-path proof. Use it to capture hook fires during boarding completion before designing a Whale v016 hook-aware grant path.
 
 Planned future modes:
 
@@ -25,9 +26,9 @@ The future timed/corruption modes need fresh runtime scouting for world time, bo
 
 ## Controls
 
-- `F9`: arm or disarm the boarding bonus window. Press before completing the boarding crew kill quota.
+- `F9`: logs `reward-grant-path disabled` with the default v015 config. It does not arm or write Piastre unless `ENABLE_REWARD_GRANT_PATH=true` is deliberately enabled.
 - `F10`: print the current Whale status block to the log.
-- `F11`: run inventory discovery if `F9` cannot find the Piastre slot.
+- `F11`: run safe-shallow inventory discovery.
 - Console/dashboard bridge: `whale cockpit`, `whale status`, `whale discover`, `whale ui` (disabled crash-evidence marker), `whale lore`, `whale lore-clear`, `whale arm`, `whale disarm`, `whale route`, `whale handoff`.
 
 Bridge profile summary:
@@ -37,7 +38,7 @@ Bridge profile summary:
 - Command file: `Scripts/dashboard-command.txt`
 - Ack file: `Scripts/dashboard-command-ack.txt`
 - Mobile-safe commands: help/ping/cockpit/goals/route/status/config/safe/session/mark/handoff. `whale ui` is no longer a normal test command.
-- Desktop-only or in-game-only lab actions: `whale discover`, `whale lore`, `whale lore-clear`, `whale arm`, `whale disarm`, and `whale poll`, because they can affect runtime discovery, cross-mod display state, or the reward-grant window.
+- Desktop-only or in-game-only lab actions: `whale discover`, `whale lore`, `whale lore-clear`, `whale arm`, `whale disarm`, and `whale poll`, because they can affect runtime discovery, cross-mod display state, or the reward-grant window. In v015, `whale arm` and `whale poll` are disabled evidence markers unless `ENABLE_REWARD_GRANT_PATH=true`.
 
 ## Settings
 
@@ -45,6 +46,7 @@ Edit `stage/ue4ss/WR_EveryShipIsAWhale/Scripts/config.txt` before install if nee
 
 - `MULTIPLIER=10`: a `50` Piastre boarding reward becomes `500` total.
 - `POLL_MS=500`: how often the armed window checks Piastre.
+- `ENABLE_REWARD_GRANT_PATH=false`: disables the old runtime grant path. With the default setting, `F9`, `whale arm`, and `whale poll` log `reward-grant-path disabled` and do not read/write Piastre.
 - `BOARDING_WINDOW_SECONDS=120`: auto-disarm timer.
 - `MAX_SCAN_ITEMS=250`: maximum item entries inspected per inventory-like array.
 - `ENABLE_FILE_LOG=true`: writes `WR_EveryShipIsAWhale.log` beside `main.lua`.
@@ -74,6 +76,18 @@ Every ship is a whale until sunrise.
 
 Use `whale lore-clear` to remove a Whale-owned state file. It refuses to clear the file if another provider wrote it, so a future Drowned Merchant market state is not wiped accidentally.
 
+## Boarding Completion Scout Evidence Lane
+
+Do not merge Boarding Completion Scout into Whale yet. For v015, it is the official companion scout for reward-path proof.
+
+Next gameplay test:
+
+1. Install Whale v015 and Boarding Completion Scout v004.
+2. Do not enable `ENABLE_REWARD_GRANT_PATH`.
+3. During boarding, press Boarding Scout `F9` after boarding starts and before the final crew quota kill.
+4. Finish boarding, note the visible Piastre reward, then compare `boarding-hook fire`, `boarding-hook-param`, visible payout, and later Character Editor/Workbench evidence.
+5. Use that evidence to design a Whale v016 hook-aware grant path.
+
 ## Install Target
 
 - Type: `ue4ss-lua`
@@ -85,14 +99,15 @@ Use `whale lore-clear` to remove a Whale-owned state file. It refuses to clear t
 
 1. Install this mod through the Workbench or copy the staged `stage/ue4ss/WR_EveryShipIsAWhale` folder into the UE4SS `Mods` folder.
 2. Start Windrose fresh as host.
-3. Confirm the log contains `v014-ui-scout-disabled-after-repeat-crash loaded`.
+3. Confirm the log contains `v015-reward-grant-path-disabled loaded`.
 4. From the Workbench bridge, queue `whale cockpit`, then `whale discover`.
 5. Do not run `whale ui` for slot proof; it is disabled after the repeat v013 live-UI crash.
 6. Queue `whale lore`.
 7. With Pirate Treasure Delusion installed, use the proven PTD trigger route and hover Piastre/Guinea to confirm the display-only Whale line.
-8. Do not run `whale arm` until a non-crashy writable Piastre-slot route is proven.
-9. Queue `whale status` and `whale handoff`.
-10. Check `WR_EveryShipIsAWhale.log` for `currency-lore-state written`, `dashboard-bridge command-ack`, and any disabled/crash markers.
+8. Run Boarding Completion Scout v004 for hook evidence during boarding completion.
+9. Do not enable Whale arming. With default v015 config, `whale arm` and `whale poll` should only log `reward-grant-path disabled`.
+10. Queue `whale status` and `whale handoff`.
+11. Check `WR_EveryShipIsAWhale.log` for `currency-lore-state written`, `dashboard-bridge command-ack`, `reward-grant-path disabled`, and any disabled/crash markers.
 
 Current evidence gate:
 
@@ -117,7 +132,13 @@ Current evidence gate:
   exact log checks found zero `ui-currency-class begin class=TextBlock` lines
   after the pass, no crash occurred, and `whale lore` still wrote the PTD
   display-only state file.
+- v015 is a cleanup/safety build prepared for the Boarding Completion Scout
+  evidence lane. It disables the Whale reward grant path by default and makes
+  `F9`, `whale arm`, and `whale poll` emit `reward-grant-path disabled` unless
+  `ENABLE_REWARD_GRANT_PATH=true`.
 - Keep `ENABLE_DEEP_DISCOVERY=false` and `ENABLE_STATIC_PIASTRE_LOOKUP=false`.
+- Keep `ENABLE_REWARD_GRANT_PATH=false` until Boarding Completion Scout v004
+  proves the relevant hook path during boarding completion.
 - Treat Character Editor Agent Piastre evidence as target mapping, not proof that a live grant is safe.
 - Do not arm or rely on reward grants until the log proves a real tracked
   Piastre slot, not just visible UI amount text.
@@ -136,17 +157,19 @@ Decision record:
 
 ## Compatibility
 
-This can stack with other mods that grant Piastre or change inventory values. Disable one mod if rewards become larger than intended.
+The default v015 Whale path does not grant Piastre. If the reward grant path is deliberately enabled in a future isolated lab test, it can stack with other mods that grant Piastre or change inventory values. Disable one mod if rewards become larger than intended.
 
 ## Safety And Limitations
 
 - No save files are edited directly.
-- Mutation only happens while the `F9` window is armed.
-- Any Piastre increase while armed can trigger the bonus, not only boarding rewards.
+- Reward grants are disabled by default in v015. `F9`, `whale arm`, and
+  `whale poll` log `reward-grant-path disabled` unless deliberately enabled.
+- If `ENABLE_REWARD_GRANT_PATH=true` is enabled for a future isolated lab test,
+  any Piastre increase while armed can trigger the bonus, not only boarding rewards.
 - Inventory field names are discovered at runtime, so a Windrose update may require another diagnostic pass.
 - Character Editor evidence says Piastre is a stack item, not a single wallet: player default inventory slot `0`, player action module, and ship inventory can all contain Piastre. Whale now prefers the player default target and downranks ship/action copies.
 - `whale ui` is disabled by default after the repeat v013 live-UI crash. Read-only UE4SS UI scans can still crash if they touch stale or unsafe widget objects.
-- Keep this in `lab` until an in-game test proves the grant path and uninstall path.
+- Keep this in `lab` until Boarding Completion Scout evidence supports a hook-aware grant design and a later in-game test proves the grant and uninstall paths.
 
 ## Uninstall
 

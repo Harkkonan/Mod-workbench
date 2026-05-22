@@ -4,10 +4,15 @@ Read-only UE4SS scout for the Every ship is a Whale! boarding reward investigati
 
 Current workbench build: `v004-reward-hook-scout`
 
+Whale v015 treats this as the official boarding reward evidence lane. If Whale
+is installed with this scout, keep Whale's `ENABLE_REWARD_GRANT_PATH=false` so
+Boarding Scout `F9` captures hook evidence without arming Whale reward grants.
+
 - Install through Workbench.
 - Restart Windrose.
 - Press `F9` after boarding starts and before the last crew quota kill.
 - Finish boarding, note the Piastre reward, then inspect `UE4SS.log`.
+- Do not run Whale arming during this pass.
 
 Hotkeys:
 
@@ -22,6 +27,8 @@ Current evidence gate:
 - v004 should stay a narrow read-only hook logger.
 - Do not restore broad combat TextBlock scans, broad property dumps, or recursive field probing from earlier crash-prone builds.
 - If a hook fires during the armed window, log compact parameters and preserve the route as evidence for Whale; do not infer payout authority until a visible reward and Agent/Workbench evidence agree.
+- Pair with Whale v015+ or otherwise confirm Whale reward grants are disabled
+  before using Boarding Scout `F9`.
 
 ## v004 Reward Hooks
 

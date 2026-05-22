@@ -1,10 +1,11 @@
 local MOD_NAME = "WR_EveryShipIsAWhale"
-local MOD_VERSION = "v014-ui-scout-disabled-after-repeat-crash"
+local MOD_VERSION = "v015-reward-grant-path-disabled"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
     MULTIPLIER = "10",
     POLL_MS = "500",
+    ENABLE_REWARD_GRANT_PATH = "false",
     ARM_KEY = "F9",
     DISCOVER_KEY = "F11",
     ENABLE_FILE_LOG = "true",
@@ -85,6 +86,7 @@ local state = {
     currency_lore_bridge_status = "not-run",
     currency_lore_state_path = "",
     last_currency_lore_result = "",
+    reward_grant_path_status = "disabled",
 }
 
 local PIASTRE_TARGET = {
@@ -329,6 +331,20 @@ local function log_info(msg)
         log_file_handle:write(string.format("[%s] %s\n", os.date("%H:%M:%S"), msg))
         log_file_handle:flush()
     end
+end
+
+local function reward_grant_path_enabled()
+    return config_bool("ENABLE_REWARD_GRANT_PATH", false)
+end
+
+local function log_reward_grant_disabled(action)
+    local action_token = tostring(action or "unknown"):gsub("[%c\r\n\t]", "_"):gsub("%s+", "_")
+    state.armed = false
+    state.reward_grant_path_status = "disabled"
+    state.last_action = tostring(action or "reward-grant")
+    state.last_result = "reward-grant-path-disabled"
+    log_info("reward-grant-path disabled action=" .. action_token
+        .. " reason=boarding-scout-evidence-lane enable=ENABLE_REWARD_GRANT_PATH")
 end
 
 -- ============================================================
@@ -882,6 +898,11 @@ end
 -- ============================================================
 
 local function arm_boarding()
+    if not reward_grant_path_enabled() then
+        log_reward_grant_disabled("arm")
+        return
+    end
+
     state.piastre_slots = find_piastre_slots(active_scan_classes())
     state.tracked_slot = state.piastre_slots[1]
 
@@ -895,6 +916,7 @@ local function arm_boarding()
     state.arm_time = os.time()
     state.baseline_piastre = current
     state.last_known_piastre = current
+    state.reward_grant_path_status = "enabled"
 
     local multiplier = to_int(config.MULTIPLIER, 10)
     local window = to_int(config.BOARDING_WINDOW_SECONDS, 120)
@@ -915,6 +937,11 @@ end
 
 local function poll_piastre()
     if not state.armed then return end
+
+    if not reward_grant_path_enabled() then
+        log_reward_grant_disabled("poll")
+        return
+    end
 
     local elapsed = os.time() - state.arm_time
     local window = to_int(config.BOARDING_WINDOW_SECONDS, 120)
@@ -1386,6 +1413,7 @@ local function status_lines()
             .. " path=" .. tostring(state.currency_lore_state_path ~= "" and state.currency_lore_state_path or currency_lore_state_path()),
         "Config: multiplier=" .. tostring(config.MULTIPLIER)
             .. " poll_ms=" .. tostring(config.POLL_MS)
+            .. " reward_grant_path=" .. tostring(config.ENABLE_REWARD_GRANT_PATH)
             .. " window_seconds=" .. tostring(config.BOARDING_WINDOW_SECONDS)
             .. " max_scan_items=" .. tostring(config.MAX_SCAN_ITEMS),
         "Console: " .. tostring(state.console_status)
@@ -1423,12 +1451,13 @@ end
 local function goal_lines()
     return {
         "Whale test goals:",
-        "1. Confirm v014 loads and the dashboard bridge is watching.",
+        "1. Confirm v015 loads and the dashboard bridge is watching.",
         "2. Run whale discover near the player inventory and confirm safe discovery completes.",
         "3. Do not use whale ui for slot proof; it is disabled after the v013 repeat live-UI crash.",
         "4. Run whale lore to hand PTD a display-only currency lore state, then confirm PTD can show the Whale line on a currency tooltip.",
-        "5. Hold boarding reward work until a non-crashy writable-slot route is designed.",
-        "6. Run whale handoff, then use Workbench Logs > Copy + Prepare Analysis.",
+        "5. Run Boarding Completion Scout v004 for boarding reward hook evidence; keep Whale reward grants disabled.",
+        "6. Hold Whale reward mutation until a hook-aware v016 route is designed.",
+        "7. Run whale handoff, then use Workbench Logs > Copy + Prepare Analysis.",
     }
 end
 
@@ -1445,15 +1474,16 @@ local function route_lines()
         "Recommended Whale bridge route:",
         "1. whale ping",
         "2. whale cockpit",
-        "3. whale session v014",
+        "3. whale session v015",
         "4. whale discover while in-game with inventory loaded",
         "5. skip whale ui; it is disabled after the v013 repeat live-UI crash.",
         "6. whale lore to write PTD's CurrencyLoreMarketState.txt with the Whale boarding message.",
         "7. In PTD, use the proven trigger route and hover Piastre/Guinea to confirm the display-only lore line.",
-        "8. Do not run whale arm until a non-crashy writable Piastre-slot route is proven.",
-        "9. whale status",
-        "10. whale disarm if still armed, then whale lore-clear if you want normal PTD market lore again.",
-        "11. whale handoff, then Workbench Logs > Copy + Prepare Analysis.",
+        "8. Use Boarding Completion Scout v004 for the boarding reward hook pass; do not enable Whale reward grants.",
+        "9. whale arm and whale poll should only log reward-grant-path disabled with default config.",
+        "10. whale status",
+        "11. whale disarm if still armed, then whale lore-clear if you want normal PTD market lore again.",
+        "12. whale handoff, then Workbench Logs > Copy + Prepare Analysis.",
     }
 end
 
@@ -1481,7 +1511,10 @@ local function cockpit_lines()
         "Tracking: " .. tracked_source(),
         "Currency lore bridge: status=" .. tostring(state.currency_lore_bridge_status)
             .. " result=" .. tostring(state.last_currency_lore_result ~= "" and state.last_currency_lore_result or "<none>"),
-        "Safety: host-side only; no save edit; mutation only after whale arm/F9 and only on tracked Piastre count.",
+        "Reward grant path: " .. tostring(state.reward_grant_path_status)
+            .. " config=" .. tostring(config.ENABLE_REWARD_GRANT_PATH)
+            .. " marker=reward-grant-path disabled",
+        "Safety: host-side only; no save edit; whale arm/F9/poll are disabled by default while Boarding Completion Scout gathers reward evidence.",
         "Dashboard bridge: " .. tostring(state.dashboard_bridge_status)
             .. " command_file=" .. tostring(state.dashboard_command_file ~= "" and state.dashboard_command_file or "<not-started>")
             .. " last=" .. tostring(state.last_dashboard_command ~= "" and state.last_dashboard_command or "<none>")
@@ -1493,7 +1526,7 @@ local function cockpit_lines()
         lines[#lines + 1] = tostring(next_index) .. ". " .. text
         next_index = next_index + 1
     end
-    if state.session_label == "default" then step("whale session v014") end
+    if state.session_label == "default" then step("whale session v015") end
     if not state.discovery_ran or #state.piastre_slots == 0 then step("whale discover") end
     if config_bool("ENABLE_UI_CURRENCY_SCOUT", false) and state.last_ui_currency_guard_result ~= "single" then
         step("hover Piastre or Guinea, run whale ui, and rerun with visible amount if multiple counts appear")
@@ -1501,10 +1534,10 @@ local function cockpit_lines()
         step("skip whale ui; it is disabled after the v013 repeat live-UI crash")
     end
     if state.currency_lore_bridge_status ~= "written" then step("whale lore to hand PTD the Whale currency message") end
-    if #state.piastre_slots > 0 and not state.armed then
+    if reward_grant_path_enabled() and #state.piastre_slots > 0 and not state.armed then
         step("whale arm before the boarding reward lands")
     else
-        step("do not arm yet; no writable tracked Piastre slot is proven")
+        step("keep Whale arming disabled; run Boarding Completion Scout v004 for reward hook evidence")
     end
     step("whale status after reward")
     step("whale handoff")
@@ -1540,9 +1573,9 @@ local function console_help(output_device)
         command .. " ui (disabled after repeat live-UI crash)",
         command .. " lore",
         command .. " lore-clear",
-        command .. " arm",
+        command .. " arm (disabled unless ENABLE_REWARD_GRANT_PATH=true)",
         command .. " disarm",
-        command .. " poll",
+        command .. " poll (disabled unless ENABLE_REWARD_GRANT_PATH=true)",
         command .. " config",
         command .. " safe",
         command .. " handoff",
@@ -1557,7 +1590,8 @@ local function console_config(output_device)
     local lines = {
         "multiplier=" .. tostring(config.MULTIPLIER)
             .. " poll_ms=" .. tostring(config.POLL_MS)
-            .. " window_seconds=" .. tostring(config.BOARDING_WINDOW_SECONDS),
+            .. " window_seconds=" .. tostring(config.BOARDING_WINDOW_SECONDS)
+            .. " reward_grant_path=" .. tostring(config.ENABLE_REWARD_GRANT_PATH),
         "arm_key=" .. tostring(config.ARM_KEY)
             .. " discover_key=" .. tostring(config.DISCOVER_KEY)
             .. " console_command=" .. tostring(config.CONSOLE_COMMAND),
@@ -1580,12 +1614,15 @@ end
 
 local function console_safe(output_device)
     local lines = {
-        "startup_scan=false save_mutation=false client_only_supported=false",
-        "inventory_mutation=only-while-armed tracked_slot=" .. tracked_source(),
+        "startup_scan=false save_mutation=false client_only_supported=false reward_grant_path_default=false",
+        "inventory_mutation=disabled-by-default tracked_slot=" .. tracked_source(),
+        "reward_grant_path=" .. tostring(config.ENABLE_REWARD_GRANT_PATH)
+            .. "; F9, whale arm, and whale poll log reward-grant-path disabled unless explicitly enabled.",
         "ui_currency_scout=disabled-after-repeat-crash; whale ui logs a disabled marker and does not scan live TextBlocks.",
         "currency_lore_state_bridge=display-only-file provider_mod=" .. tostring(config.CURRENCY_LORE_PROVIDER_MOD)
             .. " clear_only_own_provider=true",
-        "dashboard_actions=discover,lore,lore-clear,status,handoff; do not use whale arm until a non-crashy writable slot route is proven.",
+        "boarding_reward_evidence_lane=WR_BoardingCompletionScout_v001 v004; compare hook fires, visible Piastre reward, and later Workbench/Agent evidence.",
+        "dashboard_actions=discover,lore,lore-clear,status,handoff; arm/poll are disabled evidence markers unless ENABLE_REWARD_GRANT_PATH=true.",
     }
     for _, line in ipairs(lines) do
         console_log(output_device, line)
@@ -1729,11 +1766,21 @@ local function handle_console_command(full_command, params, output_device)
             state.last_result = tostring(state.last_currency_lore_result ~= "" and state.last_currency_lore_result or "lore-clear-failed")
         end
     elseif command == "arm" or command == "f9" then
-        queue_game_thread_action(output_device, "arm", arm_boarding)
+        if not reward_grant_path_enabled() then
+            log_reward_grant_disabled("console-arm")
+            console_log(output_device, "reward-grant-path disabled; keep Whale arming off and use Boarding Completion Scout v004 for reward hook evidence")
+        else
+            queue_game_thread_action(output_device, "arm", arm_boarding)
+        end
     elseif command == "disarm" then
         queue_game_thread_action(output_device, "disarm", disarm)
     elseif command == "poll" then
-        queue_game_thread_action(output_device, "poll", poll_piastre)
+        if not reward_grant_path_enabled() then
+            log_reward_grant_disabled("console-poll")
+            console_log(output_device, "reward-grant-path disabled; whale poll will not read/write Piastre with default v015 config")
+        else
+            queue_game_thread_action(output_device, "poll", poll_piastre)
+        end
     else
         console_log(output_device, "unknown whale command: " .. tostring(command))
         log_info("console-unknown command=" .. console_token(command))
@@ -2013,7 +2060,7 @@ local function start_dashboard_bridge()
     log_info("dashboard-bridge watching command_file=" .. state.dashboard_command_file
         .. " ack_file=" .. state.dashboard_ack_file
         .. " poll_ms=" .. tostring(to_int(config.DASHBOARD_COMMAND_POLL_MS, 1000))
-        .. " allowed=help,ping,cockpit,goals,route,session,mark,handoff,status,config,safe,discover,ui,lore,lore-clear,arm,disarm,poll")
+        .. " allowed=help,ping,cockpit,goals,route,session,mark,handoff,status,config,safe,discover,ui,lore,lore-clear,arm-disabled-by-default,disarm,poll-disabled-by-default")
     schedule_dashboard_bridge_poll(to_int(config.DASHBOARD_COMMAND_POLL_MS, 1000))
 end
 
@@ -2056,6 +2103,10 @@ local discover_key = key_lookup[string.upper(config.DISCOVER_KEY or "F11")] or K
 
 RegisterKeyBind(arm_key, function()
     ExecuteInGameThread(function()
+        if not reward_grant_path_enabled() then
+            log_reward_grant_disabled("hotkey-f9")
+            return
+        end
         if state.armed then
             disarm()
         else
@@ -2091,5 +2142,5 @@ else
     log_info("LoopAsync unavailable; 99 can arm the mod, but automatic reward polling is disabled")
 end
 
-log_info(string.format("%s loaded. F9=arm/disarm boarding bonus (%dx). F10=status. F11=inventory diagnostic. console=%s. dashboard_bridge=%s. poll=%dms. Host-side only.",
-    MOD_VERSION, multiplier, tostring(config.CONSOLE_COMMAND), tostring(state.dashboard_bridge_status), poll_ms))
+log_info(string.format("%s loaded. F9=reward-grant-path disabled by default (%dx path config=%s). F10=status. F11=inventory diagnostic. console=%s. dashboard_bridge=%s. poll=%dms. Host-side only.",
+    MOD_VERSION, multiplier, tostring(config.ENABLE_REWARD_GRANT_PATH), tostring(config.CONSOLE_COMMAND), tostring(state.dashboard_bridge_status), poll_ms))

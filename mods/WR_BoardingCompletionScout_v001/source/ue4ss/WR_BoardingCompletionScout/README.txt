@@ -8,6 +8,10 @@ This is a read-only UE4SS scout for Every ship is a Whale! It captures loaded
 boarding, scenario, inventory, reward, and UI-object evidence around the moment
 the boarding crew quota completes.
 
+Whale v015 treats this scout as the official boarding reward evidence lane. If
+Whale is installed at the same time, keep Whale's ENABLE_REWARD_GRANT_PATH=false
+so this scout can use F9 without arming Whale reward grants.
+
 v004 adds narrow RegisterHook calls on 11 scenario end/event and inventory
 reward business rule candidates. Hooks log whenever they fire, and during the
 armed F9 window they also log safe parameter summaries.
@@ -31,7 +35,8 @@ Recommended Test Flow
 4. When the boarding objective is active, press F9 before the final quota kill.
 5. Complete the quota, note the Piastre reward, ship level, ship label, and
    whether a chest icon was visible.
-6. After the reward appears, stop playing or alt-tab and inspect UE4SS.log.
+6. Do not run or enable Whale arming during this pass.
+7. After the reward appears, stop playing or alt-tab and inspect UE4SS.log.
 
 Useful log searches
 

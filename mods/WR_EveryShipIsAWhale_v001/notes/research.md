@@ -13,20 +13,29 @@ The player-facing goal is unchanged: make ship boarding feel like hitting a mone
 Current candidate:
 
 - Mod type: `ue4ss-lua`
-- Build: `v014-ui-scout-disabled-after-repeat-crash`
+- Build: `v015-reward-grant-path-disabled`
 - Reward mode: `runtimeInventoryMonitor`
 - Multiplier: configurable, default `10x`
-- Control: `F9` arms a limited boarding window before the crew quota completes
+- Control: `F9` logs `reward-grant-path disabled` by default. The old arm/poll
+  grant path remains present only behind `ENABLE_REWARD_GRANT_PATH=true`.
 - Diagnostic: `F11` or `whale discover` scans inventory structure and logs Piastre slot candidates
-- Bridge: dashboard queues `whale cockpit`, `whale status`, `whale discover`, `whale lore`, `whale lore-clear`, `whale arm`, `whale disarm`, `whale route`, and `whale handoff`
+- Bridge: dashboard queues `whale cockpit`, `whale status`, `whale discover`,
+  `whale lore`, `whale lore-clear`, `whale arm`, `whale poll`,
+  `whale disarm`, `whale route`, and `whale handoff`. `whale arm` and
+  `whale poll` are disabled evidence markers unless the reward grant path is
+  deliberately enabled.
 
 Current evidence gate:
 
-- Test `v014-ui-scout-disabled-after-repeat-crash` before changing code.
+- Test `v015-reward-grant-path-disabled` before changing code.
+- Keep `ENABLE_REWARD_GRANT_PATH=false`. Boarding Completion Scout v004 is now
+  the official companion lane for boarding reward hook evidence.
 - Keep `ENABLE_DEEP_DISCOVERY=false` and `ENABLE_STATIC_PIASTRE_LOOKUP=false`.
 - Keep `ENABLE_UI_CURRENCY_SCOUT=false`. `whale ui` is retained only as a disabled crash-evidence command after the repeat v013 live TextBlock scan crashed.
 - Treat Character Editor Agent data as mapping evidence only; it proves item paths, stack shape, and likely slots, not that a live runtime grant is safe.
-- Do not rely on `whale arm` until a real tracked Piastre slot is proven by a non-crashy route, not just visible TextBlock amount text.
+- Do not rely on `whale arm` until Boarding Completion Scout hook evidence,
+  visible Piastre reward, and later Workbench/Agent evidence agree on a
+  non-crashy reward path.
 
 ## Cooked Pak Attempt
 
@@ -94,7 +103,17 @@ Focused class hunt candidates included:
 - `/Script/R5Scenario.R5ScenarioEventComponent:CallEventByTag`
 - `/Script/R5Scenario.R5ScenarioGraph:EndScenario`
 
-Instead of hooking those functions immediately, the current Whale build uses a simpler lab-safe route: manually arm before completion, watch the player Piastre count, and write the bonus to the discovered Piastre slot after the game's own reward lands.
+Earlier Whale runtime builds avoided hooks by manually arming before completion,
+watching the player Piastre count, and writing the bonus to the discovered
+Piastre slot after the game's own reward landed.
+
+v015 changes that direction: the old manually armed grant path is disabled by
+default with `ENABLE_REWARD_GRANT_PATH=false`, and Boarding Completion Scout
+v004 becomes the official companion evidence lane. The next proof target is not
+a Whale grant. It is a clean boarding completion pass that compares
+`boarding-hook fire` / `boarding-hook-param` lines, visible Piastre reward, and
+later Character Editor/Workbench evidence. Only after that should Whale v016
+design a hook-aware grant path.
 
 ## v004 Hardening
 
@@ -141,7 +160,13 @@ Changes:
 
 Implemented now:
 
-- `runtimeInventoryMonitor`: always multiply detected Piastre increases while the F9 boarding window is armed.
+- `currencyLoreStateBridge`: display-only Whale message for Pirate Treasure
+  Delusion.
+- `runtimeInventoryMonitor`: present but disabled by default in v015. It should
+  not multiply detected Piastre increases unless `ENABLE_REWARD_GRANT_PATH=true`
+  is deliberately enabled for an isolated lab test.
+- `boardingRewardEvidenceLane`: Boarding Completion Scout v004 captures hook
+  evidence for the next Whale grant design.
 
 Planned hybrid modes:
 
@@ -156,6 +181,9 @@ The timed and corruption modes need fresh runtime scouting for real world-time f
 - Windrose is Early Access, so inventory and scenario class names may change.
 - Host/listen-host is the only intended target for this build.
 - Client-only multiplayer cannot authoritatively grant the bonus.
-- Any Piastre increase while armed can trigger the bonus, so avoid trading, looting, or other currency changes during the armed window.
+- In v015, the reward grant path is disabled by default. If it is deliberately
+  enabled in a future isolated lab test, any Piastre increase while armed can
+  trigger the bonus, so avoid trading, looting, or other currency changes during
+  the armed window.
 - Multiple Piastre-granting mods can stack.
 - Keep release channel as `lab` and confidence as `candidate` until a gameplay test records `REWARD-DETECTED`, `grant-success`, visible payout, and uninstall behavior.

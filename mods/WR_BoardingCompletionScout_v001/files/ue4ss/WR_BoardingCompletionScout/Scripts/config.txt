@@ -2,6 +2,9 @@
 #
 # Read-only scout for the Every ship is a Whale! investigation.
 # It does not change loot, currency, inventory, quests, or corruption.
+# Whale v015 treats this scout as the official boarding reward evidence lane.
+# If Whale is installed at the same time, keep its ENABLE_REWARD_GRANT_PATH=false
+# so Boarding Scout F9 captures hooks without arming Whale reward grants.
 
 LOG_LEVEL=info
 

@@ -3,16 +3,16 @@
   "id": "WR_EveryShipIsAWhale_v001",
   "displayName": "Every ship is a Whale!",
   "author": "Brian",
-  "version": "0.2.12",
-  "workbenchBuild": "v014-ui-scout-disabled-after-repeat-crash",
+  "version": "0.2.13",
+  "workbenchBuild": "v015-reward-grant-path-disabled",
   "modType": "ue4ss-lua",
-  "summary": "Host-side UE4SS mod that multiplies Piastre earned from boarding by 10x. Monitors one best player/default-looking Piastre inventory slot at runtime, exposes the whale console/dashboard bridge, keeps unsafe discovery and static lookup paths disabled, keeps the display-only Pirate Treasure Delusion lore-state bridge, and disables the live UI currency scout after a repeat v013 TextBlock scan crash.",
+  "summary": "Host-side UE4SS lab mod for Whale boarding reward evidence. Keeps the proven display-only Pirate Treasure Delusion lore bridge, keeps unsafe UI/static/deep routes disabled, and disables the runtime reward grant path by default while Boarding Completion Scout v004 gathers hook evidence.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "lab",
   "confidence": "candidate",
   "createdUtc": "2026-05-15T00:00:00Z",
-  "updatedUtc": "2026-05-20T00:00:00Z",
+  "updatedUtc": "2026-05-22T00:00:00Z",
   "installTargets": [
     "listen-host"
   ],
@@ -25,9 +25,9 @@
     "mustLoadBefore": []
   },
   "variants": {
-    "rewardMode": "runtimeInventoryMonitor",
+    "rewardMode": "runtimeInventoryMonitor-disabled-by-default",
     "piastreMultiplier": "10x",
-    "scope": "runtime boarding reward detection via safe-shallow inventory polling, Character Editor Piastre identifiers, dashboard console bridge testing, disabled live UI currency scout after repeat crash, and display-only Pirate Treasure Delusion lore-state bridge",
+    "scope": "safe-shallow inventory discovery, Character Editor Piastre identifiers, dashboard console bridge testing, disabled live UI scout after repeat crash, display-only Pirate Treasure Delusion lore-state bridge, and disabled-by-default reward grant path while Boarding Completion Scout gathers hook evidence",
     "currencyLoreStateBridge": "whale lore writes a PTD-compatible CurrencyLoreMarketState.txt line; whale lore-clear removes only a Whale-owned state file. This is the current safe PTD bridge path.",
     "bridgeCommands": [
       "whale ping",
@@ -89,7 +89,9 @@
       "whale poll"
     ],
     "futureModes": "timeWindowMultiplier, timeWindowCorruption, timeWindowPotionCorruption",
-    "cookedPakExperimentDecision": "keep-current-cooked-pak-files-ignored-local-evidence"
+    "cookedPakExperimentDecision": "keep-current-cooked-pak-files-ignored-local-evidence",
+    "rewardGrantPathDefault": "disabled-by-default-v015; F9, whale arm, and whale poll log reward-grant-path disabled unless ENABLE_REWARD_GRANT_PATH=true",
+    "boardingRewardEvidenceLane": "WR_BoardingCompletionScout_v001 v004 remains a separate companion scout for reward hook proof before a Whale v016 hook-aware grant path."
   },
   "reviewDecisions": {
     "cookedPakExperiment20260517": {
@@ -104,7 +106,7 @@
     }
   },
   "runtimeMarkers": {
-    "version": "v014-ui-scout-disabled-after-repeat-crash",
+    "version": "v015-reward-grant-path-disabled",
     "consoleCommand": "whale",
     "important": [
       "console-interface registered command=whale",
@@ -145,7 +147,13 @@
       "ui-scout-disabled-after-repeat-crash",
       "disabled-after-repeat-crash",
       "ui-currency-scout skipped reason=disabled-after-repeat-crash",
-      "ENABLE_UI_CURRENCY_SCOUT=false"
+      "ENABLE_UI_CURRENCY_SCOUT=false",
+      "v015-reward-grant-path-disabled",
+      "reward-grant-path disabled",
+      "reason=boarding-scout-evidence-lane",
+      "ENABLE_REWARD_GRANT_PATH=false",
+      "boarding-scout evidence lane",
+      "WR_BoardingCompletionScout_v001"
     ]
   },
   "files": [
@@ -153,22 +161,22 @@
       "relativePath": "stage/ue4ss/WR_EveryShipIsAWhale/Scripts/main.lua",
       "installRole": "ue4ss-script",
       "targetFolder": "ue4ss/Mods/WR_EveryShipIsAWhale/Scripts",
-      "sha256": "791EBD303C98C6C75E3A6727D1D2115B2E08F57B9B1504774EC058BCF85F47FD",
-      "sizeBytes": 86443
+      "sha256": "99B2E613AF1531284A5B0753A7AA79C80063BC25D9F488AD1ECE9EAC54E62F3C",
+      "sizeBytes": 89335
     },
     {
       "relativePath": "stage/ue4ss/WR_EveryShipIsAWhale/Scripts/config.txt",
       "installRole": "ue4ss-config",
       "targetFolder": "ue4ss/Mods/WR_EveryShipIsAWhale/Scripts",
-      "sha256": "E08B233C650BFAF05FD77A3092CECB3BBF94137BBBEE2803EDAC7FD764B65422",
-      "sizeBytes": 4489
+      "sha256": "982CC3A9679906639A4BE1C90F4BA2C9EBD298ADA87911859C6FDE9AF6041AB7",
+      "sizeBytes": 4874
     },
     {
       "relativePath": "stage/ue4ss/WR_EveryShipIsAWhale/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/WR_EveryShipIsAWhale",
-      "sha256": "9431FD4183FF5D7560ED49016D7F1F1D6E4D8D149497AA1C4E024F641E7BABEA",
-      "sizeBytes": 6281
+      "sha256": "033E12BE6F173B4C633B1A213BCD6C74C84F56DB3ACA3EC8084EA107EEB772F6",
+      "sizeBytes": 7343
     }
   ],
   "sourceAssets": [
@@ -191,6 +199,11 @@
       "assetPath": "runtime/disabled-ui-currency-scout",
       "class": "UE4SS-Lua",
       "changeSummary": "Keeps whale ui as a disabled crash-evidence command that logs disabled-after-repeat-crash instead of scanning live TextBlocks."
+    },
+    {
+      "assetPath": "runtime/boarding-scout-evidence-lane",
+      "class": "UE4SS-Lua companion route",
+      "changeSummary": "Boarding Completion Scout v004 remains separate and read-only while collecting reward hook evidence for a future Whale v016 grant design."
     }
   ],
   "dependencies": [
@@ -208,6 +221,11 @@
       "id": "ConsoleEnablerMod",
       "required": false,
       "notes": "Needed for visible in-game whale console commands. The dashboard bridge can still queue allowlisted commands when its file bridge is active."
+    },
+    {
+      "id": "WR_BoardingCompletionScout_v001",
+      "required": false,
+      "notes": "Optional companion read-only scout. v004 is the current boarding reward evidence lane before any Whale v016 hook-aware grant path."
     }
   ],
   "conflicts": [
@@ -215,19 +233,30 @@
       "id": "other-piastre-multiplier-mods",
       "severity": "warning",
       "reason": "Multiple mods granting bonus Piastre on the same boarding event will stack. Disable one if rewards are too high."
+    },
+    {
+      "id": "WR_BoardingCompletionScout_v001-f9-overlap-if-grant-enabled",
+      "severity": "warning",
+      "reason": "Boarding Scout uses F9 for hook capture. Whale v015 disables F9 reward grants by default; do not set ENABLE_REWARD_GRANT_PATH=true while running the Scout evidence pass."
     }
   ],
   "saveRisk": {
     "level": "high",
     "reasons": [
-      "The armed Whale path can add Piastre after a detected live currency increase.",
+      "v015 disables the armed reward grant path by default with ENABLE_REWARD_GRANT_PATH=false.",
+      "If deliberately enabled later, the armed Whale path can add Piastre after a detected live currency increase.",
       "Currency and loot behavior can affect economy/progression and host/server authority.",
-      "The v011 lore bridge itself is display-only, but the mod still contains server-risk arm and poll commands.",
+      "The lore bridge itself is display-only, but the mod still contains server-risk arm and poll code behind the disabled reward-grant gate.",
       "The live UI currency scout is disabled after a repeat read-only TextBlock scan crashed; keep UI object probing out of normal tests."
     ],
     "backupRequired": true
   },
   "testSessions": [
+    {
+      "sessionId": "2026-05-22_WR_EveryShipIsAWhale_v015_reward_grant_path_disabled",
+      "summaryPath": "mods/WR_EveryShipIsAWhale_v001/sessions/2026-05-22_WR_EveryShipIsAWhale_v015_reward_grant_path_disabled/summary.md",
+      "result": "prepared-pending-in-game-test"
+    },
     {
       "sessionId": "2026-05-20_WR_EveryShipIsAWhale_v014_ui_scout_disabled_after_repeat_crash",
       "summaryPath": "mods/WR_EveryShipIsAWhale_v001/sessions/2026-05-20_WR_EveryShipIsAWhale_v014_ui_scout_disabled_after_repeat_crash/summary.md",
@@ -314,7 +343,10 @@
     "v013 guards visible-count parsing after v012 hit a tonumber range error with a 10-Piastre Dandinn test, but whale ui remains read-only correlation evidence and must not justify whale arm until a writable tracked Piastre slot is proven.",
     "v014 disables whale ui by default after the second v013 live TextBlock scan crashed with no Lua traceback or tonumber error. Do not re-enable the UI scout outside an isolated lab test.",
     "The first v013 whale ui pass found two visible Piastre tooltip roots and two matching 10-count slot candidates, so it remained ambiguous and did not prove a writable Piastre slot.",
-    "Read-only UE4SS widget scans can still crash if they touch unsafe or stale live UI objects; whale ui now logs disabled-after-repeat-crash instead of scanning."
+    "Read-only UE4SS widget scans can still crash if they touch unsafe or stale live UI objects; whale ui now logs disabled-after-repeat-crash instead of scanning.",
+    "v015 disables Whale reward grants by default. F9, whale arm, and whale poll should only log reward-grant-path disabled unless ENABLE_REWARD_GRANT_PATH=true is deliberately enabled.",
+    "If ENABLE_REWARD_GRANT_PATH=true is enabled while Boarding Completion Scout is installed, both mods can react to F9; keep Whale grants disabled during Scout evidence passes.",
+    "Boarding Completion Scout v004 hook fires are evidence leads only until visible Piastre reward and later Workbench/Agent evidence agree."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",
@@ -325,5 +357,51 @@
     "nexus": "",
     "curseforge": "",
     "github": ""
+  },
+  "sourceTrust": {
+    "status": "workbench-authored",
+    "sourceUrl": "",
+    "checkedDate": "2026-05-22",
+    "evidenceLabel": "local-confirmed",
+    "notes": "Workbench-authored UE4SS lab mod. Source trust does not prove runtime behavior; linked sessions carry behavior evidence.",
+    "permissions": "Private project source by Brian; no third-party files bundled."
+  },
+  "runtimeSafety": {
+    "safeModeDefault": true,
+    "startupMutation": false,
+    "startupLoops": true,
+    "manualActivationOnly": true,
+    "broadDiscoveryDefault": false,
+    "scanCaps": {
+      "maxScanItems": 250,
+      "safeDiscoveryClasses": 4,
+      "uiCurrencyObjectsDefault": 0,
+      "uiCurrencyObjectsIfExplicitlyEnabled": 900,
+      "dashboardCommandMaxBytes": 4096,
+      "pollMs": 500,
+      "dashboardPollMs": 1000
+    },
+    "protectedCalls": true,
+    "nilGuards": true,
+    "killSwitch": {
+      "hotkey": "F9 when ENABLE_REWARD_GRANT_PATH=true toggles disarm; default v015 F9 logs disabled",
+      "command": "whale disarm",
+      "marker": "DISARMED / reward-grant-path disabled"
+    },
+    "stableMarkers": [
+      "loaded",
+      "dashboard-bridge watching",
+      "dashboard-bridge command-ack",
+      "console-handoff",
+      "currency-lore-state written",
+      "ui-currency-scout skipped reason=disabled-after-repeat-crash",
+      "reward-grant-path disabled"
+    ],
+    "retiredUnsafeScans": [
+      "ENABLE_DEEP_DISCOVERY=true pawn/player-state property probing after at-sea crash",
+      "ENABLE_STATIC_PIASTRE_LOOKUP=true StaticFindObject Piastre lookup after live discover crash",
+      "ENABLE_UI_CURRENCY_SCOUT=true live TextBlock scan after repeat v013 native access violation"
+    ],
+    "mobileMutationAllowed": false
   }
 }

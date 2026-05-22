@@ -1,5 +1,14 @@
 # Boarding Completion Scout Changelog
 
+## 0.1.5 - Whale companion safety metadata - 2026-05-22
+
+- Documented Boarding Completion Scout v004 as Whale v015's official boarding
+  reward evidence lane.
+- Added guidance to keep Whale's `ENABLE_REWARD_GRANT_PATH=false` when both mods
+  are installed so Boarding Scout `F9` does not arm Whale reward grants.
+- Added runtime safety/source trust manifest metadata.
+- Fixed the startup log wording so it names `F9`, `F10`, and `F8` directly.
+
 ## 0.1.4 - source-stage-alignment - 2026-05-17
 
 - Synced the source UE4SS files to the staged v004 reward-hook scout so future edits start from the same code that the manifest packages.
