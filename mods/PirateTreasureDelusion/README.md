@@ -171,9 +171,9 @@ Bridge profile summary:
 
 Current evidence focus: v0.63 Rum Bottle gating is locally confirmed for the
 blocked/no-rum path and the allowed/rum Piastre tooltip paint path. The next
-small proof is TTL expiry: let the Rum trigger age beyond 60 seconds, confirm
-`ptd triggers` reports it stale/expired with `expires_in=0`, then confirm
-`ptd piastre` blocks until `ptd drunk` observes Rum again. Use `ptd effects`
+small proof is v0.64 TTL expiry: let the Rum trigger age beyond 60 seconds,
+confirm `ptd triggers` reports it stale/expired with `expires_in=0`, then
+confirm `ptd piastre` blocks until `ptd drunk` observes Rum again. Use `ptd effects`
 only in a separate deliberate Conquistador comparison route, because it can
 visibly stall the UI. End tests with `ptd handoff`, then use Workbench Logs >
 Copy + Prepare Analysis.
@@ -186,22 +186,27 @@ surface you used.
 
 ## Test Flow
 
-1. Confirm the current staged build is installed and restart Windrose.
-2. Start the optional CPU/memory watcher if this is a gameplay-impact pass:
-   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v063_rum_gate -DurationSeconds 360`.
-3. Run `ptd ping`, then `ptd cockpit`.
-4. Run `ptd session ptd_v063_rum_gate reset`.
-5. Blocked/no-rum proof: hover Piastre and run `ptd piastre`. Expected:
-   `paint_gate=blocked`, `display_paints=0`, and `icon_paints=0`.
-6. Use Rum Bottle in-game.
-7. Open Inventory status buffs or the Character Status / effects page, hover
+Current v0.64 TTL proof:
+
+1. Confirm the current staged build is installed and restart Windrose if needed.
+2. Run `ptd ping`, then `ptd cockpit`.
+3. Run `ptd session ptd_v064_ttl reset`.
+4. Use Rum Bottle in-game.
+5. Open Inventory status buffs or the Character Status / effects page, hover
    the Rum Bottle effect so its mouse tooltip is visible, and run `ptd drunk`.
-8. Run `ptd triggers` and confirm `rum_long_effect freshness=fresh`,
-   `food_status_runtime_only=true`, and paint gate source/reason for Rum.
-9. Hover Piastre and run `ptd piastre` while the Rum trigger is fresh.
-   Expected: one tooltip paint, no icon paint, no inventory/save mutation, and
-   `treasure-hunt disarmed reason=painted`.
-10. Run `ptd cockpit` and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
+6. Run `ptd triggers` immediately and confirm `rum_long_effect freshness=fresh`,
+   `expires_in` near `60`, `food_status_runtime_only=true`, and paint gate
+   source/reason for Rum.
+7. Wait longer than 60 seconds without running `ptd drunk`, `ptd effects`, or
+   any command that could refresh trigger evidence.
+8. Run `ptd triggers` again. Expected: Rum evidence stale/expired,
+   `expires_in=0`, and paint gate blocked or not allowed from Rum.
+9. Hover Piastre and run `ptd piastre`. Expected: blocked gate,
+   `display_paints=0`, `icon_paints=0`, and no inventory/save mutation.
+10. Optional: hover the visible Rum Bottle tooltip again, run `ptd drunk`, then
+   hover Piastre and run `ptd piastre` to prove a fresh Rum observation starts a
+   new allowed window.
+11. Run `ptd cockpit` and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
 
 v0.63 runtime proof from `ptd_v063_rum_gate`:
 
@@ -350,6 +355,23 @@ Published performance evidence to keep with PTD:
   reused that narrow path: `path_candidates=4`, `text_reads=4`, `reports=2`,
   and `stopped_early=true` while proving blocked/no-rum and allowed/rum
   behavior. No new broad scan was needed for the successful drinking route.
+- v0.65 timed-buff testing must use the CPU/memory watcher because it may add
+  repeated timer/refresh behavior. Start it from the repo root with a label such
+  as `ptd_v065_timed_buff`, then compare player feel against PTD timer,
+  refresh, expiry, and paint markers.
+
+Timed-buff direction:
+
+- v0.64 proves the existing 60-second TTL blocks after expiry.
+- v0.65 should promote the Rum route into a named PTD-local timed buff, not a
+  real Windrose status-effect mutation.
+- The first buff model should start a local timer after `ptd drunk` observes Rum
+  evidence, allow coin messages only while that timer is active, expire cleanly,
+  and start a new timer only after another bounded Rum observation.
+- The timer length and refresh method are gameplay-feel variables to tune after
+  testing.
+- Base/sample messages are placeholders. Module-provided message sets should
+  become the normal source, with base messages kept only as a fallback.
 
 Troubleshooting observation for long UI routes:
 

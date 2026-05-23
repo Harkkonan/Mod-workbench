@@ -3,26 +3,28 @@
 Date: 2026-05-22
 Last updated: 2026-05-23
 
-Current goal: finish the v0.63 drinking trigger proof into a small release
-candidate direction. The `ptd_v063_rum_gate` pass proved that Piastre paint
-stays blocked after reset with no Rum trigger, then becomes allowed after
-`ptd drunk` observes a visible Rum Bottle long-effect tooltip. v0.63 lets fresh
-`rum_long_effect` evidence allow tooltip paint without touching inventory,
-saves, item data, toolbar slots, or automatic gameplay behavior. Treat this
-like a food status effect: it is runtime-only, expires after 60 seconds or when
-the game session/logged-in character ends, and must never be restored from PTD
-logs, dashboard files, manifests, or save data.
+Current goal: prove the v0.64 TTL/expiry behavior before turning the Rum route
+into a fuller PTD-local timed buff. The `ptd_v063_rum_gate` pass proved that
+Piastre paint stays blocked after reset with no Rum trigger, then becomes
+allowed after `ptd drunk` observes a visible Rum Bottle long-effect tooltip.
+v0.64 should prove the other half: once the 60-second Rum evidence expires,
+Piastre paint blocks again until Rum is observed again. Treat this like a food
+status effect: it is runtime-only, expires after 60 seconds or when the game
+session/logged-in character ends, and must never be restored from PTD logs,
+dashboard files, manifests, or save data.
 
 ## Current State
 
-PTD v0.63 is a display-only UE4SS runtime-confirmed drinking-trigger build. It
-keeps the v0.56 stop-after-first-paint behavior, the v0.55 Conquistador
-status/effects trigger gate, the v0.59 60-second trigger freshness rule, the old slot badge painter
+PTD v0.63 is the installed display-only UE4SS runtime-confirmed drinking-trigger
+build. The v0.64 slice is a proof session using that code, not a new runtime
+implementation unless the TTL test exposes a bug. It keeps the v0.56
+stop-after-first-paint behavior, the v0.55 Conquistador status/effects trigger
+gate, the v0.59 60-second trigger freshness rule, the old slot badge painter
 disabled, and no inventory, save, item data, stack count, price, recipe, or
 toolbar writes. The focused treasure watch stops after the first successful
-tooltip paint by default, and the command surface now presents the current
-Rum Bottle gate route before older lab scouts. Runtime hotkeys remain removed;
-use only `ptd` console commands or the Workbench dashboard bridge while testing.
+tooltip paint by default, and the command surface now presents the current Rum
+Bottle gate route before older lab scouts. Runtime hotkeys remain removed; use
+only `ptd` console commands or the Workbench dashboard bridge while testing.
 
 The v0.56.1 smoke pass confirmed one successful Piastre tooltip paint followed
 by automatic disarm with `reason=painted`. The message disappeared after the
@@ -95,16 +97,18 @@ then line up that moment with the sampler CSV and PTD log markers.
 
 ## Test Route
 
-Next prepared pass:
+Next prepared pass: v0.64 TTL proof
 
 - Restart Windrose or begin from a known clean PTD state.
-- Run `ptd ping`, `ptd cockpit`, and `ptd session ptd_v063_ttl reset`.
+- Run `ptd ping`, `ptd cockpit`, and `ptd session ptd_v064_ttl reset`.
 - Drink/use Rum Bottle in-game.
 - Open Inventory status buffs or the Character Status / effects page, hover the
   Rum Bottle effect tooltip, and run `ptd drunk`.
 - Run `ptd triggers` immediately and confirm `rum_long_effect freshness=fresh`,
   `expires_in` near `60`, and `paint_gate source=rum_long_effect`.
-- Wait longer than 60 seconds without refreshing Rum evidence.
+- Wait longer than 60 seconds without refreshing Rum evidence. Stay out of
+  `ptd drunk` and `ptd effects` during the wait so the timer cannot be
+  refreshed by accident.
 - Run `ptd triggers` again. Expected: `rum_long_effect` stale/expired,
   `expires_in=0`, and paint gate blocked or not allowed from Rum.
 - Hover Piastre and run `ptd piastre`. Expected: blocked gate, no display paint,
@@ -192,5 +196,45 @@ keeping the route display-only. Use food-status semantics for that trigger:
 fresh in the current live session, short-lived, cleared by `ptd reset` /
 `ptd session <label> reset`, and naturally gone after logoff or game restart.
 
-The next practical test is TTL expiry/stale blocking, followed by player-facing
-polish for the Rum trigger route.
+The next practical test is v0.64 TTL expiry/stale blocking. If that passes,
+v0.65 should turn the raw `rum_long_effect` evidence into a named PTD-local
+timed buff.
+
+## v0.65 Timed-Buff Direction
+
+Brian's current preferred model:
+
+- PTD notices visible Rum Bottle long-effect evidence through `ptd drunk`.
+- PTD starts a short local timer, initially 60 seconds.
+- While the timer is active, coin tooltip messages are allowed.
+- When the timer expires, coin tooltip messages stop.
+- After expiry, PTD may check again only through a deliberate bounded route and
+  then start a new timer if Rum evidence is still visible or observed again.
+- Timer duration and refresh method can change after gameplay-feel testing.
+
+Keep this PTD-local at first. Do not create or mutate a real Windrose status
+effect yet. The PTD-local buff should have clear fields such as `name`,
+`source`, `started_at`, `expires_at`, `remaining_seconds`, `state`, and
+`last_refresh_reason`, and a console readout such as `ptd buff`.
+
+Performance requirement for v0.65:
+
+- Run the CPU/memory watcher during v0.65 timed-buff tests.
+- Use a specific label, for example:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v065_timed_buff -DurationSeconds 420
+```
+
+- Compare player feel against PTD markers: timer start, timer expiry, tooltip
+  paint, refresh attempt, and any UI stutter or delayed input.
+
+Message-module direction:
+
+- The current sample/base messages are placeholders.
+- Longer-term, module-provided message sets should replace or override the base
+  sample messages.
+- PTD should keep the base set only as a fallback for missing or invalid module
+  message packs.
+- The timed buff should choose from the active module messages, not from hard
+  coded Lua strings.

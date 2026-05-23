@@ -163,7 +163,8 @@
       "ptd alcohol": "scout",
       "ptd drink": "scout"
     },
-    "nextTest": "v0.63 TTL expiry pass: arm rum_long_effect with ptd drunk on a visible Rum Bottle tooltip, confirm fresh/allowed with expires_in near 60, wait past 60 seconds, confirm stale/expired with expires_in=0, then hover Piastre and run ptd piastre to prove paint blocks until Rum is observed again."
+    "nextTest": "v0.64 TTL expiry pass: use ptd session ptd_v064_ttl reset, arm rum_long_effect with ptd drunk on a visible Rum Bottle tooltip, confirm fresh/allowed with expires_in near 60, wait past 60 seconds without refreshing Rum evidence, confirm stale/expired with expires_in=0, then hover Piastre and run ptd piastre to prove paint blocks until Rum is observed again. v0.65 should promote this to a PTD-local timed buff and must use the CPU/memory watcher.",
+    "futureTimedBuff": "v0.65 direction: PTD-local Rum Delusion timed buff starts after bounded Rum evidence, allows messages while active, expires cleanly, and starts another timer only after another bounded Rum observation; do not mutate real Windrose status effects yet; module message sets should replace base/sample messages with base as fallback."
   },
   "runtimeMarkers": {
     "version": "v0.63-food-status-rum-trigger",
@@ -375,22 +376,22 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
-      "sha256": "A4608EF6675E954447CA2BBBA172FE2607433D39A7B2E8583256ADA6EC9D8913",
-      "sizeBytes": 26282
+      "sha256": "54FCCEFA9D99766A27535EA33105C01F9160CEB80554940D0D0CE80F5EE9C3EE",
+      "sizeBytes": 26913
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
       "installRole": "ue4ss-lua-main",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "383DA8DE6C6D3D62B9FCBC74E735F9F4199FC84A4AABEB2664FA402FC47B77B9",
-      "sizeBytes": 270412
+      "sha256": "F80BA0645291B84E4A8ECAF14885A712D4A95EB690946A1C6DF5600134E1C779",
+      "sizeBytes": 279324
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/config.txt",
       "installRole": "ue4ss-config",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "DA0C53848CF6CA87F381F516CCCAB812010EA75949C5732A57154B420AE50F6B",
-      "sizeBytes": 15160
+      "sha256": "F7BA7CDEE88725D3F5BA1DE274A4101243D8B5E22B30440DF55602C7BA0BAFC0",
+      "sizeBytes": 15321
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/CurrencyLoreTooltipMessages.json",

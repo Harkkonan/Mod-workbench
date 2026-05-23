@@ -169,6 +169,21 @@ Let the Rum trigger age beyond 60 seconds, run `ptd triggers`, and confirm
 run `ptd piastre`; it should block until `ptd drunk` observes the Rum Bottle
 tooltip again.
 
+Use session label:
+
+ptd session ptd_v064_ttl reset
+
+Do not run `ptd drunk` or `ptd effects` during the 60-second wait, because that
+could refresh trigger evidence and spoil the TTL proof.
+
+Next design direction:
+v0.65 should make this a PTD-local timed buff. When `ptd drunk` observes Rum
+evidence, PTD starts a local timer. While the timer is active, coin messages are
+allowed. When it expires, messages stop until a bounded Rum observation starts a
+new timer. Keep this local to PTD first; do not mutate real Windrose status
+effects yet. v0.65 tests should use the CPU/memory watcher with a label such as
+`ptd_v065_timed_buff`.
+
 Long inventory/equipment screen observation:
 If you stay in inventory/equipment for a long time, then return to normal play,
 world time may catch up quickly. Day/night brightness and weather indicators
