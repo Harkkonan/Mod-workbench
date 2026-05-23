@@ -146,6 +146,23 @@ new detector type. Keep the proven Rum Delusion route, but reduce or gate
 repeated tooltip repaints and investigate whether the paint scan can avoid
 unnecessary duplicate-root work.
 
+## v0.67 Low-Clunk Preparation
+
+v0.67 implements the first tuning response to the v0.66.1 clunky-feel note. It
+does not add new trigger types or new gameplay behavior. It keeps the proven Rum
+Delusion route and lowers active tooltip work:
+
+- stop the UI scan after the first target tooltip root by default;
+- cap target tooltip roots at `1`;
+- cap display paint writes at `1`;
+- reduce delayed display repaint from `75/150/300/600ms` to one `150ms`
+  repaint;
+- log scan count and early-stop state so the next performance pass can compare
+  the reduction against v0.66.1.
+
+The next test should use session `ptd_v067_clunk` and performance label
+`ptd_v067_low_clunk`.
+
 ## Publication Form
 
 Keep a cleaned performance summary with PTD's published README, changelog, or

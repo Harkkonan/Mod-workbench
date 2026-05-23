@@ -1,7 +1,7 @@
 Pirate Treasure Delusion
 
 Current build:
-v0.66.1-timed-buff-message-pool-fix
+v0.67-low-clunk-tooltip-paint
 
 Purpose:
 This is a tiny, separate UE4SS mod for finding whether Windrose exposes
@@ -41,11 +41,11 @@ real amount, but only after a fresh trigger signal. Current accepted triggers
 are the proven Conquistador status/effect route or PTD's local Rum Delusion
 timed buff. The buff starts or refreshes only when `ptd drunk` sees a visible
 Rum Bottle long-effect tooltip. The raw Rum evidence remains fresh for 60
-seconds, while the PTD-local Rum Delusion buff lasts 90 seconds in v0.66.1 unless
+seconds, while the PTD-local Rum Delusion buff lasts 90 seconds in v0.67 unless
 deliberately refreshed.
 
 Drunk/consumable route:
-v0.66.1 keeps `ptd drunk` / `ptd alcohol` / `ptd drink` manual, but connects
+v0.67 keeps `ptd drunk` / `ptd alcohol` / `ptd drink` manual, but connects
 fresh Rum Bottle long-effect evidence to a PTD-local timed buff named Rum
 Delusion.
 After using Rum Bottle, open Inventory status buffs or the Character Status /
@@ -57,13 +57,13 @@ tooltip surface before reading text, logs `mode`, `path_candidates`,
 `text_reads`, and `stopped_early`, and starts or refreshes a runtime-only
 90-second local buff when the tooltip is observed. While that local buff is
 active, the `rum_delusion_default` TimedBuff message pool is preferred over
-base sample messages. v0.66.1 fixes the pool matcher so non-tier pools such as
-`rumDelusion` do not inherit fake amount-tier filters. It does not run
+base sample messages. The v0.66.1 pool matcher fix remains active so non-tier
+pools such as `rumDelusion` do not inherit fake amount-tier filters. It does not run
 automatically during normal play, and it
 does not create or mutate a real Windrose status effect.
 
 Current controls:
-PTD v0.66.1 registers no runtime hotkeys. Use the Windrose/UE console or the
+PTD v0.67 registers no runtime hotkeys. Use the Windrose/UE console or the
 Workbench dashboard command bridge only. Older F-key notes are historical and
 should not be followed for current testing.
 
@@ -125,8 +125,8 @@ after logoff or game restart. PTD must not restore that trigger from logs,
 dashboard files, manifests, or save data.
 
 Current implementation:
-v0.66.1 keeps the PTD-local timed buff model and tunes the player-facing message
-window. `ptd drunk` can start or refresh the `local_timed_buff` for 90 seconds
+v0.67 keeps the PTD-local timed buff model and the player-facing message
+window, then lowers the active tooltip-paint workload. `ptd drunk` can start or refresh the `local_timed_buff` for 90 seconds
 when it sees the Rum Bottle long-effect tooltip. The underlying Rum tooltip
 evidence still has its own 60-second freshness window, so the local buff is the
 only thing that carries the delusion forward after the original visible effect
@@ -264,6 +264,30 @@ The paired sampler reported no Windows not-responding samples and no memory
 growth, but Brian reported lag that was hard to track and a clunky feel. Next
 direction: tune tooltip-paint clunk before adding new trigger types.
 
+Prepared v0.67 low-clunk route:
+v0.67 keeps the proven Rum Delusion message source and changes only the active
+tooltip-paint workload. It stops the UI scan after the first target tooltip root
+by default, caps display paint to one tooltip amount widget, and performs only
+one delayed display repaint at 150ms. Expected proof markers are
+`ui scout complete ... stopped_early=true max_roots=1`, `display_paints=1`,
+one `display-repaint delay_ms=150`, `icon_paints=0`, and disarm after paint.
+
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v067_low_clunk -DurationSeconds 300
+
+ptd ping
+ptd cockpit
+ptd session ptd_v067_clunk reset
+hover Piastre with no Rum buff and run ptd piastre
+drink/use Rum Bottle in-game
+open Inventory status buffs or Character Status effects, hover the Rum Bottle tooltip
+ptd drunk
+ptd buff
+ptd triggers
+hover Piastre while local_timed_buff is active and run ptd piastre
+record feel immediately: tooltip delay, input freeze, stutter, or no noticeable change
+ptd cockpit
+ptd handoff
+
 Runtime-confirmed v0.65 test route:
 
 powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v065_timed_buff -DurationSeconds 420
@@ -317,7 +341,15 @@ Historical v0.20 behavior before v0.62.1 removed runtime hotkeys:
 9. Optionally prints a tiny property-name catalog only if explicitly enabled in
    Scripts\config.txt.
 
-What v0.66.1 includes:
+What v0.67 includes:
+
+1. Keeps the v0.66.1 message-pool fix and Rum Delusion timed-buff route.
+2. Sets MAX_TOOLTIP_ROOTS=1 and STOP_UI_SCAN_AFTER_TARGET_ROOTS=true.
+3. Sets MAX_DISPLAY_PAINTS=1.
+4. Sets DISPLAY_PAINT_RETRY_MS=150.
+5. Adds status/cockpit/config/log markers for scan count and early-stop state.
+
+What v0.66.1 included:
 1. No runtime hotkeys are registered. Testing uses `ptd` console commands or
    Workbench dashboard bridge commands only.
 2. The raw Rum Bottle long-effect evidence stays on its proven 60-second

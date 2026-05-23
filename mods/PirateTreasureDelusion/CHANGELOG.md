@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.67-low-clunk-tooltip-paint - 2026-05-23
+
+- Prepared the low-clunk follow-up to the v0.66.1 message proof without adding
+  new trigger types, automatic polling, inventory mutation, save mutation,
+  status mutation, slot badge paint, or runtime hotkeys.
+- Kept the proven Rum Bottle -> PTD-local Rum Delusion -> `rum_delusion_default`
+  TimedBuff tooltip route.
+- Added low-clunk tooltip scan caps: `STOP_UI_SCAN_AFTER_TARGET_ROOTS=true` and
+  `MAX_TOOLTIP_ROOTS=1`, so the active UI scan can stop after the first target
+  tooltip root instead of continuing through the full TextBlock list.
+- Lowered tooltip amount work from `MAX_DISPLAY_PAINTS=8` to `1`.
+- Lowered delayed display repaint work from `0,75,150,300,600` to a single
+  `150ms` repaint.
+- Added cockpit/status/config/log markers for UI scan count, early-stop state,
+  max tooltip roots, max display paints, and repaint timing.
+- Updated the next test route to `ptd_v067_clunk` with performance label
+  `ptd_v067_low_clunk`.
+
 ## v0.66.1-timed-buff-message-pool-fix - 2026-05-23
 
 - Runtime-reviewed session `ptd_v066_msg`: the 90-second local timed buff,

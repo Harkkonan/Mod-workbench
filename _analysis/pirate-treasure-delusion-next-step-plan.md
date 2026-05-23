@@ -180,6 +180,15 @@ Prepared direction: v0.67 low-clunk paint tuning
 - Treat Brian's clunky-feel note as design evidence paired with the sampler and
   the `ui-class scanned=1062` / repaint-through-`600ms` markers.
 
+Prepared v0.67 implementation:
+
+- `STOP_UI_SCAN_AFTER_TARGET_ROOTS=true`
+- `MAX_TOOLTIP_ROOTS=1`
+- `MAX_DISPLAY_PAINTS=1`
+- `DISPLAY_PAINT_RETRY_MS=150`
+- New log/status markers expose `scan_scanned`, `scan_stopped_early`,
+  `stopped_early`, and `max_roots` during the active tooltip scan.
+
 Completed v0.66.1 proof route:
 
 ```powershell

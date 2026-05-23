@@ -1,16 +1,18 @@
 # Pirate Treasure Delusion - UI/text scout config
 #
-# v0.66.1 keeps the v0.56 stop-after-first-paint tooltip route, accepts a
+# v0.67 keeps the v0.56 stop-after-first-paint tooltip route, accepts a
 # connected-mod direct lore line from CurrencyLoreMarketState.txt, keeps raw Rum
 # Bottle long-effect evidence fresh for 60 seconds, and promotes that evidence
 # into a PTD-local timed buff named Rum Delusion for 90 seconds. While the local
 # buff is active, the tracked rum_delusion_default message theme is preferred
 # over base sample messages, and non-tier message pools no longer inherit a fake
-# amount tier. `ptd drunk` path-filters to the long-effect tooltip
-# surface before reading text, stops early once useful evidence is found, and
-# starts or refreshes the runtime-only local buff. `ptd buff` prints the buff
-# state and remaining seconds. `ptd reset` and `ptd session <name> reset` clear
-# Conquistador trigger evidence, Rum evidence, and the local buff. The v0.57
+# amount tier. v0.67 lowers tooltip-paint clunk by stopping the active UI scan
+# after the first target tooltip root and by doing only one short repaint.
+# `ptd drunk` path-filters to the long-effect tooltip surface before reading
+# text, stops early once useful evidence is found, and starts or refreshes the
+# runtime-only local buff. `ptd buff` prints the buff state and remaining
+# seconds. `ptd reset` and `ptd session <name> reset` clear Conquistador trigger
+# evidence, Rum evidence, and the local buff. The v0.57
 # direct helmet identity scout stays disabled after `ptd helm` crashed Windrose
 # while walking the live Equipment object.
 # The row-field scout, buff-widget scout, and ST_CharacterBuff
@@ -164,8 +166,10 @@ DROWNED_MERCHANT_STATE_FILE=CurrencyLoreMarketState.txt
 DISPLAY_PAINT_CLASSES=TextBlock
 DISPLAY_PAINT_NAME_FILTER=txt_amount
 DISPLAY_PAINT_PATH_FILTER=wbp_tooltip_item,txt_amount
-MAX_DISPLAY_PAINTS=8
-DISPLAY_PAINT_RETRY_MS=0,75,150,300,600
+MAX_DISPLAY_PAINTS=1
+DISPLAY_PAINT_RETRY_MS=150
+STOP_UI_SCAN_AFTER_TARGET_ROOTS=true
+MAX_TOOLTIP_ROOTS=1
 
 # Guarded inventory slot badge painter. It only runs after a live Piastre or
 # Guinea tooltip target is found, prefers a slot amount with the same pre-paint

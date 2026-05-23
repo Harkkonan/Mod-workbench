@@ -2,7 +2,7 @@
 
 Pirate Treasure Delusion is a UE4SS Lua runtime tool for Windrose.
 
-Current workbench build: `v0.66.1-timed-buff-message-pool-fix`
+Current workbench build: `v0.67-low-clunk-tooltip-paint`
 
 ## Purpose
 
@@ -144,6 +144,14 @@ found no Windows not-responding samples and no memory growth, but Brian reported
 the pass worked with lag that was hard to track and a clunky feel. The next
 slice should tune tooltip-paint clunk before adding new trigger types.
 
+`v0.67` prepares that low-clunk tuning slice. It keeps the proven Rum Delusion
+route and changes only the active tooltip-paint workload: the UI scan stops
+after the first target tooltip root by default, tooltip amount paint is capped
+to one visible amount widget, and delayed repaint drops from four passes
+(`75/150/300/600ms`) to one pass at `150ms`. The test should compare player
+feel and sampler output against the v0.66.1 clunky pass while preserving the
+same display-only/no-inventory-write behavior.
+
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
 still a backlog item until it is found in exported item data.
@@ -163,7 +171,7 @@ until the trigger route is low-impact and explicitly save-safe.
 
 ## Controls
 
-PTD v0.66.1 registers no runtime hotkeys. Use the in-game console or Workbench
+PTD v0.67 registers no runtime hotkeys. Use the in-game console or Workbench
 dashboard bridge commands only while testing. Older builds used F-key scouts;
 those notes are historical and should not be followed for current tests.
 
@@ -224,13 +232,14 @@ Bridge profile summary:
 - Ack file: `Scripts/dashboard-command-ack.txt`
 - Access tiers: `read-only` for status/session/mark/handoff/config/safe, `scout` for bounded reports and gated display-only tooltip paint, and no `server-risk` commands.
 - Mobile-safe commands: status/cockpit/goals/research/currency/route/session/mark/handoff/config/safe plus bounded read-only scout reports.
-- Current watched smoke actions: `ptd piastre` blocked after a reset/no-buff path, then `ptd drunk` on a visible Rum Bottle long-effect tooltip, `ptd buff`, then `ptd piastre` while the local timed buff is active and the `rum_delusion_default` TimedBuff pool is expected. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
+- Current watched smoke actions: `ptd session ptd_v067_clunk reset`, `ptd piastre` blocked after a reset/no-buff path, then `ptd drunk` on a visible Rum Bottle long-effect tooltip, `ptd buff`, then `ptd piastre` while the local timed buff is active. Expected v0.67 markers are the `rum_delusion_default` TimedBuff pool, `display_paints=1`, one `display-repaint` at `150ms`, and `ui scout ... stopped_early=true`. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and `ptd classes` when you are actively watching the game. These remain console/dashboard commands only.
 
-Current evidence focus: v0.66.1 proved that the `rum_delusion_default`
-TimedBuff pool wins while the 90-second local buff is active. It also produced
-a player-feel caveat: the pass worked, but felt laggy/clunky enough that the
-next slice should reduce tooltip-paint work before expanding triggers. v0.65 is
+Current evidence focus: v0.67 should prove lower-clunk tooltip paint while
+preserving the v0.66.1 `rum_delusion_default` TimedBuff message source. v0.66.1
+also produced a player-feel caveat: the pass worked, but felt laggy/clunky
+enough that this slice reduces tooltip-root and repaint work before expanding
+triggers. v0.65 is
 locally confirmed as a
 named PTD-local timed buff with performance monitoring. v0.63 Rum Bottle gating is locally confirmed
 for blocked/no-rum and allowed/rum Piastre tooltip paint, v0.64 confirms the
@@ -304,6 +313,27 @@ display-only with `display_paints=2`, `icon_paints=0`, and
 all `127` samples and Windows reported `0` not-responding samples, but Brian
 reported lag that was hard to track and a clunky feel. Next direction: v0.67
 low-clunk tooltip-paint tuning.
+
+Prepared v0.67 low-clunk tooltip-paint test:
+
+1. Confirm the staged v0.67 build is installed and restart Windrose if needed.
+2. Start CPU/memory capture from the repo root:
+   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v067_low_clunk -DurationSeconds 300`.
+3. Run `ptd ping`, then `ptd cockpit`.
+4. Run `ptd session ptd_v067_clunk reset`.
+5. Hover Piastre before any Rum observation and run `ptd piastre`. Expected:
+   blocked gate, zero display paints, zero icon paints.
+6. Use Rum Bottle in-game.
+7. Open Inventory status buffs or the Character Status / effects page, hover
+   the Rum Bottle effect tooltip, and run `ptd drunk`.
+8. Run `ptd buff`, then `ptd triggers`, and confirm the local buff is active.
+9. Hover Piastre and run `ptd piastre` while the local timed buff is active.
+   Expected: `currency-lore timed-buff-message`, `display_paints=1`, one
+   `display-repaint` at `150ms`, `ui scout ... stopped_early=true`,
+   `max_roots=1`, `icon_paints=0`, and disarm after paint.
+10. Record feel immediately: tooltip delay, input freeze, stutter, or no
+    noticeable change.
+11. Run `ptd cockpit` and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
 
 Runtime-confirmed v0.65 local timed-buff proof: use the same shape with
 `ptd_v065_buff`, the `ptd_v065_timed_buff` performance label, and a 60-second

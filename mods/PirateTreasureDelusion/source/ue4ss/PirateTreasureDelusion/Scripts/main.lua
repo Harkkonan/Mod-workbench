@@ -1,5 +1,5 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.66.1-timed-buff-message-pool-fix"
+local MOD_VERSION = "v0.67-low-clunk-tooltip-paint"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -44,8 +44,10 @@ local config = {
     DISPLAY_PAINT_CLASSES = "TextBlock",
     DISPLAY_PAINT_NAME_FILTER = "txt_amount",
     DISPLAY_PAINT_PATH_FILTER = "wbp_tooltip_item,txt_amount",
-    MAX_DISPLAY_PAINTS = "8",
-    DISPLAY_PAINT_RETRY_MS = "0,75,150,300,600",
+    MAX_DISPLAY_PAINTS = "1",
+    DISPLAY_PAINT_RETRY_MS = "150",
+    STOP_UI_SCAN_AFTER_TARGET_ROOTS = "true",
+    MAX_TOOLTIP_ROOTS = "1",
     ENABLE_ICON_COUNT_PAINT = "false",
     ICON_COUNT_PAINT_CLASSES = "TextBlock",
     ICON_COUNT_NAME_FILTER = "itemamount,txt_itemamount,amount,count,quantity,stack,txt_amount,txt_count,text_amount,text_count",
@@ -162,6 +164,8 @@ local runtime_state = {
     last_target_matches = 0,
     last_target_roots = 0,
     last_target_item = "",
+    last_ui_scan_scanned = 0,
+    last_ui_scan_stopped_early = false,
     last_display_paints = 0,
     last_icon_paints = 0,
     last_equipment_status = "not-run",
@@ -377,6 +381,12 @@ local function load_config()
     config.MAX_CONTEXT_MATCHES = tonumber(config.MAX_CONTEXT_MATCHES) or config.MAX_TOTAL_MATCHES
     config.MAX_TARGET_MATCHES = tonumber(config.MAX_TARGET_MATCHES) or config.MAX_TOTAL_MATCHES
     config.MAX_DISPLAY_PAINTS = tonumber(config.MAX_DISPLAY_PAINTS) or 12
+    if config.MAX_DISPLAY_PAINTS < 1 then config.MAX_DISPLAY_PAINTS = 1 end
+    if config.MAX_DISPLAY_PAINTS > 12 then config.MAX_DISPLAY_PAINTS = 12 end
+    config.STOP_UI_SCAN_AFTER_TARGET_ROOTS = tostring(config.STOP_UI_SCAN_AFTER_TARGET_ROOTS or "true"):lower()
+    config.MAX_TOOLTIP_ROOTS = tonumber(config.MAX_TOOLTIP_ROOTS) or 1
+    if config.MAX_TOOLTIP_ROOTS < 1 then config.MAX_TOOLTIP_ROOTS = 1 end
+    if config.MAX_TOOLTIP_ROOTS > 8 then config.MAX_TOOLTIP_ROOTS = 8 end
     config.MAX_ICON_COUNT_PAINTS = tonumber(config.MAX_ICON_COUNT_PAINTS) or 6
     config.ICON_COUNT_VALUE_MIN = tonumber(config.ICON_COUNT_VALUE_MIN) or 2
     config.ICON_COUNT_VALUE_MAX = tonumber(config.ICON_COUNT_VALUE_MAX) or 9998
@@ -4588,6 +4598,8 @@ local function scan_ui_candidates(expected_target)
     runtime_state.last_result = "running"
     runtime_state.last_display_paints = 0
     runtime_state.last_icon_paints = 0
+    runtime_state.last_ui_scan_scanned = 0
+    runtime_state.last_ui_scan_stopped_early = false
     local paint_allowed, gate_state, gate_reason, gate_source = paint_gate_state()
     if not paint_allowed then
         block_paint_for_trigger_gate("tooltip-paint", target_filter)
@@ -4608,7 +4620,10 @@ local function scan_ui_candidates(expected_target)
     local seen_context = {}
     local target_roots = {}
     local seen_target_roots = {}
+    local stop_scan_after_roots = bool_enabled(config.STOP_UI_SCAN_AFTER_TARGET_ROOTS) and config.MAX_TOOLTIP_ROOTS > 0
+    local stop_scan = false
     for _, class_name in ipairs(config.SCAN_CLASS_LIST or {}) do
+        if stop_scan then break end
         local ok_find, objects = pcall(FindAllOf, class_name)
         if not ok_find or not objects then
             log_info("ui-class class=" .. class_name .. " unavailable")
@@ -4616,8 +4631,10 @@ local function scan_ui_candidates(expected_target)
             local scanned = 0
             local matched = 0
             for _, obj in ipairs(objects) do
+                if stop_scan then break end
                 scanned = scanned + 1
                 if scanned > config.MAX_OBJECTS_PER_CLASS then break end
+                runtime_state.last_ui_scan_scanned = runtime_state.last_ui_scan_scanned + 1
 
                 if is_live_object(obj) then
                     local fname = safe_fname(obj) or ""
@@ -4667,6 +4684,10 @@ local function scan_ui_candidates(expected_target)
                                     item_name,
                                     root
                                 ))
+                                if stop_scan_after_roots and #target_roots >= config.MAX_TOOLTIP_ROOTS then
+                                    stop_scan = true
+                                    runtime_state.last_ui_scan_stopped_early = true
+                                end
                             end
                         else
                             context_matches = context_matches + 1
@@ -4703,11 +4724,26 @@ local function scan_ui_candidates(expected_target)
                     end
                 end
             end
-            log_info(string.format("ui-class class=%s scanned=%d matched=%d context=%d target=%d", class_name, scanned, matched, context_matches, target_matches))
+            log_info(string.format(
+                "ui-class class=%s scanned=%d matched=%d context=%d target=%d stopped_early=%s max_roots=%d",
+                class_name,
+                scanned,
+                matched,
+                context_matches,
+                target_matches,
+                tostring(stop_scan),
+                config.MAX_TOOLTIP_ROOTS
+            ))
         end
     end
 
-    log_info("ui scout complete matches=" .. tostring(total_matches) .. " context=" .. tostring(context_matches) .. " target=" .. tostring(target_matches))
+    log_info("ui scout complete matches=" .. tostring(total_matches)
+        .. " context=" .. tostring(context_matches)
+        .. " target=" .. tostring(target_matches)
+        .. " roots=" .. tostring(#target_roots)
+        .. " scanned=" .. tostring(runtime_state.last_ui_scan_scanned)
+        .. " stopped_early=" .. tostring(runtime_state.last_ui_scan_stopped_early)
+        .. " max_roots=" .. tostring(config.MAX_TOOLTIP_ROOTS))
     runtime_state.last_target_matches = target_matches
     runtime_state.last_target_roots = #target_roots
     runtime_state.last_target_item = #target_roots > 0 and first_target_item(target_roots) or target_filter
@@ -4747,6 +4783,8 @@ local function status_lines()
         "tooltip target_matches=" .. tostring(runtime_state.last_target_matches)
             .. " roots=" .. tostring(runtime_state.last_target_roots)
             .. " item=" .. tostring(runtime_state.last_target_item ~= "" and runtime_state.last_target_item or "<none>")
+            .. " scan_scanned=" .. tostring(runtime_state.last_ui_scan_scanned)
+            .. " scan_stopped_early=" .. tostring(runtime_state.last_ui_scan_stopped_early)
             .. " display_paints=" .. tostring(runtime_state.last_display_paints)
             .. " icon_paints=" .. tostring(runtime_state.last_icon_paints),
         "currency_lore=" .. tostring(runtime_state.currency_lore_status)
@@ -5087,10 +5125,10 @@ local function console_goal_lines()
         "2. Label the run with ptd session <short-test-name>; use ptd session <short-test-name> reset when a clean gate matters.",
         "3. Use ptd triggers to review the current Conquistador and Rum trigger freshness before testing.",
         "4. Do not run the old direct helmet property scout; ptd helm now records disabled-after-crash only.",
-        "5. For v0.66.1, first prove blocked/no-buff by hovering Piastre and running ptd piastre after a reset.",
+        "5. For v0.67, first prove blocked/no-buff by hovering Piastre and running ptd piastre after a reset.",
         "6. Drink/use Rum Bottle, open Inventory buffs or Character Status effects, hover the Rum Bottle tooltip, and run ptd drunk to start a PTD-local Rum Delusion buff.",
         "7. Use ptd buff or ptd triggers to confirm local_timed_buff state=active, ttl_seconds, and remaining_seconds before painting.",
-        "8. Hover Piastre and use ptd piastre while the Rum Delusion buff is active; it stops after the first successful paint by default.",
+        "8. Hover Piastre and use ptd piastre while the Rum Delusion buff is active; it stops after the first successful paint and uses low-clunk tooltip-root/repaint limits by default.",
         "9. Open Character Info and use ptd effects only for the already-proven Conquistador comparison route; this can visibly stall the UI, and its observation expires after 60 seconds.",
         "10. Use ptd guinea only as the matching currency control, and ptd hunt only for a deliberate broad Piastre/Guinea lab pass.",
         "11. Keep longer watch behavior as lab-only by changing TREASURE_HUNT_STOP_AFTER_PAINT=false deliberately.",
@@ -5098,7 +5136,7 @@ local function console_goal_lines()
         "13. Use ptd research when you need the static UI/equipment/status targets behind the current route.",
         "14. For long inventory/equipment holds, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up separately.",
         "15. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
-        "Decision gate: v0.66.1 keeps Rum Bottle evidence manual, tests the 90-second local buff window, and proves rum_delusion_default messages win while the buff is active.",
+        "Decision gate: v0.67 keeps the proven Rum Delusion message route and tests whether one tooltip root plus one repaint reduces clunk.",
     }
     if enabled_mods.WR_EveryShipIsAWhale then
         lines[#lines + 1] = "Loaded companion goal: Every ship is a Whale - use its console/dashboard route and look for ARMED, piastre-tracking, REWARD-DETECTED, and grant-success."
@@ -5134,8 +5172,8 @@ local function research_lines()
         "Status targets remain WBP_CharacterStats_ScreenBig_C, WBP_CharacterBuff_C, WBP_CharacterBuffDescription_C, and ST_CharacterBuff",
         "Trigger target: Conquistador's Helmet itemParams /R5BusinessRules/InventoryItems/Equipments/Armor/DA_EID_Armor_Conquistador_Base_Head.DA_EID_Armor_Conquistador_Base_Head",
         "Trigger status evidence: v0.27/v0.29 Character Info rows showed Conquistador, Bulwark, and 15% damage resistance text.",
-        "Drunk/consumable status evidence: v0.66.1 ptd drunk path-filters to Rum Bottle long-effect tooltip evidence before reading text, then starts or refreshes a volatile PTD-local timed buff; use Inventory buff or Character Status effect tooltips, not the combat HUD icon alone.",
-        "Safe next proof: prove blocked/no-buff, active-buff paint, and expired-buff blocking before returning to direct equipment detection; do not use direct equipment property walks.",
+        "Drunk/consumable status evidence: v0.67 keeps the v0.66.1 path-filtered Rum Bottle long-effect tooltip evidence route, then starts or refreshes a volatile PTD-local timed buff; use Inventory buff or Character Status effect tooltips, not the combat HUD icon alone.",
+        "Safe next proof: compare v0.67 low-clunk active-buff paint against v0.66.1 feel/perf evidence before returning to direct equipment detection; do not use direct equipment property walks.",
     }
 end
 
@@ -5299,6 +5337,8 @@ local function cockpit_lines()
             .. " effects_reports=" .. tostring(runtime_state.last_effect_reports)
             .. " effects_rows=" .. tostring(runtime_state.last_effect_rows)
             .. " tooltip_matches=" .. tostring(runtime_state.last_target_matches)
+            .. " ui_scanned=" .. tostring(runtime_state.last_ui_scan_scanned)
+            .. " ui_stopped_early=" .. tostring(runtime_state.last_ui_scan_stopped_early)
             .. " display_paints=" .. tostring(runtime_state.last_display_paints)
             .. " icon_paints=" .. tostring(runtime_state.last_icon_paints),
         "Trigger: " .. trigger_status_line(),
@@ -5345,7 +5385,7 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd mark panel_ok")
     end
     if runtime_state.drunk_status_last_result == "not-run" then
-        append_cockpit_step(lines, step, "for v0.66.1 timed buff route: after blocked/no-buff proof, drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then ptd drunk")
+        append_cockpit_step(lines, step, "for v0.67 low-clunk route: after blocked/no-buff proof, drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then ptd drunk")
     elseif runtime_state.drunk_status_observed then
         append_cockpit_step(lines, step, "ptd buff to review the local timed buff before painting")
     else
@@ -5403,6 +5443,8 @@ local function console_cockpit(output_device)
         local_timed_buff_age_seconds = tostring(buff_age ~= nil and buff_age or ""),
         local_timed_buff_remaining_seconds = tostring(buff_remaining ~= nil and buff_remaining or ""),
         tooltip_matches = runtime_state.last_target_matches,
+        tooltip_scan_scanned = runtime_state.last_ui_scan_scanned,
+        tooltip_scan_stopped_early = runtime_state.last_ui_scan_stopped_early and "true" or "false",
     })
 end
 
@@ -5411,9 +5453,13 @@ local function console_config(output_device)
         .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT)
         .. " file_log=" .. tostring(config.ENABLE_FILE_LOG))
     console_log(output_device, "scan_classes=" .. tostring(config.SCAN_CLASSES)
-        .. " target_text=" .. tostring(config.TARGET_TEXT_FILTER))
+        .. " target_text=" .. tostring(config.TARGET_TEXT_FILTER)
+        .. " stop_after_roots=" .. tostring(config.STOP_UI_SCAN_AFTER_TARGET_ROOTS)
+        .. " max_tooltip_roots=" .. tostring(config.MAX_TOOLTIP_ROOTS))
     console_log(output_device, "paint_text piastre=" .. tostring(config.PIASTRE_FULL_STACK_TEXT)
-        .. " guinea=" .. tostring(config.GUINEA_FULL_STACK_TEXT))
+        .. " guinea=" .. tostring(config.GUINEA_FULL_STACK_TEXT)
+        .. " max_display_paints=" .. tostring(config.MAX_DISPLAY_PAINTS)
+        .. " repaint_ms=" .. tostring(config.DISPLAY_PAINT_RETRY_MS))
     console_log(output_device, "currency_lore=" .. tostring(runtime_state.currency_lore_status)
         .. " enabled=" .. tostring(currency_lore_config.settings.enabled)
         .. " themes=" .. tostring(runtime_state.currency_lore_loaded_themes)
@@ -5465,7 +5511,10 @@ local function console_safe(output_device)
     console_log(output_device, "startup_scan=false inventory_mutation=false save_mutation=false")
     console_log(output_device, "display_paint=" .. tostring(config.ENABLE_DISPLAY_PAINT)
         .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT)
-        .. " bounded_scouts=true file_log=" .. tostring(config.ENABLE_FILE_LOG))
+        .. " bounded_scouts=true"
+        .. " low_clunk_roots=" .. tostring(config.MAX_TOOLTIP_ROOTS)
+        .. " repaint_ms=" .. tostring(config.DISPLAY_PAINT_RETRY_MS)
+        .. " file_log=" .. tostring(config.ENABLE_FILE_LOG))
     console_log(output_device, "effects_deep_probes=false row_fields=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT)
         .. " buff_widgets=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT)
         .. " struct_probe=" .. tostring(config.ENABLE_STATUS_STRUCT_PROBE))
@@ -5509,16 +5558,16 @@ local function console_route(output_device)
         "Recommended PTD evidence route:",
         "1. ptd ping",
         "2. ptd cockpit",
-        "3. Start CPU/memory capture from repo root: powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-PTDPerfCapture.ps1 -Label ptd_v0661_msg_pool -DurationSeconds 300",
-        "4. ptd session ptd_v0661_msg reset",
+        "3. Start CPU/memory capture from repo root: powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-PTDPerfCapture.ps1 -Label ptd_v067_low_clunk -DurationSeconds 300",
+        "4. ptd session ptd_v067_clunk reset",
         "5. Blocked/no-buff proof: hover Piastre and run ptd piastre; expected blocked gate and zero paints.",
         "6. Drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then run ptd drunk. The combat HUD icon alone is context only.",
         "7. Use ptd buff and ptd triggers to confirm local_timed_buff state=active, ttl_seconds=90, and remaining_seconds near 90.",
-        "8. Hover Piastre and run ptd piastre while the Rum Delusion buff is active; expected one tooltip paint from the TimedBuff rum_delusion_default pool, currency-lore timed-buff-message, and disarm reason=painted.",
-        "9. Wait more than 90 seconds without ptd drunk, then ptd buff and ptd triggers should show expired/blocked.",
+        "8. Hover Piastre and run ptd piastre while the Rum Delusion buff is active; expected TimedBuff rum_delusion_default message, display_paints=1, one display-repaint at 150ms, ui scout stopped_early=true, and disarm reason=painted.",
+        "9. Record feel immediately: tooltip delay, input freeze, stutter, or no noticeable change.",
         "10. ptd cockpit",
         "11. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
-        "Pass target: v0.66.1 should show blocked/no-buff first, then TimedBuff module message paint while local_timed_buff is active, then blocked after expiry.",
+        "Pass target: v0.67 should preserve the proven message source while lowering scan/repaint work from the v0.66.1 clunky pass.",
         "Already proven route: fresh Conquistador status trigger, hover Piastre, ptd piastre, one successful tooltip paint, then disarm reason=painted",
         "Reference only: ptd goals/status/config/safe/buff/currency/research/mark/stop",
         "Lab only: ptd paint, ptd hunt, ptd equipment, ptd panel, ptd classes",
@@ -6020,7 +6069,8 @@ log_info("loaded " .. MOD_VERSION
     .. " dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status)
     .. " dashboard_poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS)
     .. " treasure_hunt_ticks=" .. tostring(config.TREASURE_HUNT_TICKS)
-    .. " treasure_hunt_interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS))
+    .. " treasure_hunt_interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS)
+    .. " low_clunk_tooltip_paint=true")
 log_info("loaded-safety startup_scan=false inventory_mutation=false focused_equipment=true"
     .. " head_trigger_candidate=true"
     .. " helmet_identity_scout=" .. tostring(config.ENABLE_HELMET_IDENTITY_SCOUT)
@@ -6047,6 +6097,10 @@ log_info("loaded-ui equipment_panel_widget_tree=true status_effect_ui=true"
     .. " status_buff_widget_scout=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT)
     .. " struct_field_probe=" .. tostring(config.ENABLE_STATUS_STRUCT_PROBE)
     .. " console_interface=true display_paint=" .. tostring(config.ENABLE_DISPLAY_PAINT)
+    .. " stop_ui_scan_after_target_roots=" .. tostring(config.STOP_UI_SCAN_AFTER_TARGET_ROOTS)
+    .. " max_tooltip_roots=" .. tostring(config.MAX_TOOLTIP_ROOTS)
+    .. " max_display_paints=" .. tostring(config.MAX_DISPLAY_PAINTS)
+    .. " display_paint_retry_ms=" .. tostring(config.DISPLAY_PAINT_RETRY_MS)
     .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT)
     .. " CurrencyLoreTooltipFramework=true currency_lore=" .. tostring(runtime_state.currency_lore_status)
     .. " currency_lore_themes=" .. tostring(runtime_state.currency_lore_loaded_themes)
