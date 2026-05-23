@@ -81,6 +81,20 @@ First prove the merged v002 startup and Workbench route: load a world, confirm `
 
 After that magnet lane is labeled, stand near Galen or a boar, run `ball targets` to preview matches, press `F8` or run `ball target` to choose the visual target, drop one goat horn near the player, run `ball report`, and identify whether any candidate line points at the dropped goat horn. If a candidate appears, arm the mod briefly and check whether `pull-tick moved=` rises and the item visibly moves toward the chosen target.
 
+## UE4SS Best Practices Safety Update - 2026-05-23
+
+Evidence label: `community-claim`
+Source: Brian's downloaded `C:\Users\Brian\Downloads\UE4SS Best Practices.md`, summarized in `_analysis/windrose-ue4ss-best-practices-review-2026-05-23.md`.
+
+The community note reports that Windrose UE4SS can crash when `K2_SetActorLocation` receives `nil` for the `SweepHitResult` out parameter. Follow the Ball previously tried a second `K2_SetActorLocation(target_vector, false, nil, teleport)` fallback after the safer `{}` call. That fallback is now removed from both source and staged Lua.
+
+Current movement rule for this mod:
+
+- Use `K2_SetActorLocation(target_vector, false, {}, teleport)` when available.
+- Do not pass `nil` for that out parameter.
+- Keep `SetActorLocation` fallbacks guarded and continue updating X, Y, and Z together.
+- Do not claim the movement route is proven until a fresh session shows the mod loads and the intended item movement behavior works in game.
+
 ## Autotarget Investigation Addendum - 2026-05-22
 
 Evidence label: `project-contributor-input`

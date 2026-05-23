@@ -120,6 +120,7 @@ Safe first shape:
 - `ball magnet-disable` stops further magnet writes for the loaded run.
 - `F12` is not bound by this mod.
 - Actor fallback is off by default because broad actor movement can touch the wrong object.
+- Movement uses guarded actor-location calls and avoids the known Windrose UE4SS `K2_SetActorLocation(..., nil, ...)` crash path.
 - The mod does not edit saves, inventory contents, currency amounts, quests, or loot tables.
 - The magnet lane writes only in-memory runtime pickup ability values after explicit desktop-confirmed commands; it is not a permanent cooked asset or save edit.
 - This should stay lab-only until a gameplay test proves the real dropped-item class, movement method, and uninstall path.

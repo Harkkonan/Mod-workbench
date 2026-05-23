@@ -45,6 +45,8 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - UE 5.7 tools are treated as unverified for Windrose 5.6.x unless a package-load session proves compatibility.
 - Original plain `.pak` sources were packed with `repak`; original IoStore `.utoc/.ucas` sources were packed with `retoc`.
 - UE4SS Lua mods use `Mods/<ModName>/Scripts/main.lua`.
+- UE4SS Lua packages record the required Windrose UE4SS setup when relevant: `UE4SS.log` load proof, `[EngineVersionOverride]` `MajorVersion=5` / `MinorVersion=6`, and F10 as the confirmed direct console key.
+- UE4SS loader assumptions are labeled: current Workbench global `mods.txt` / global `enabled.txt` behavior is locally observed, while per-mod root `enabled.txt` remains a candidate until local loader proof exists.
 - Generated archives live in `dist/`; hand-edited work stays in `source/`.
 - Release notes draft names the mod ID, version, release channel, confidence, files, provenance, evidence, known risks, and uninstall strategy.
 - Workbench Archive Helper plan was reviewed for the recommended top-level folder, `files/pak` or `files/ue4ss` layout, release-manifest preview, and provenance checklist before building the archive.
@@ -66,6 +68,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Inventory/save mutation is absent or explicitly marked as lab-only.
 - Save/inventory tools preserve unknown fields, bags, slots, ship modules, item levels, and item data by default.
 - Runtime tools avoid unbounded polling, broad repeated scans, and unsafe object/property access.
+- Runtime tools avoid known Windrose UE4SS hazard patterns unless a newer local session proves them safe: `K2_SetActorLocation` with a `nil` out parameter, player `GetActorTransform()` fallbacks, `Pawn:PossessedBy`, canvas `ReceiveDrawHUD`, `PrintString`, and debug-draw screen text.
 - Runtime tools log warnings with stable prefixes instead of silently failing.
 - Runtime-shaped manifests include an explicit `runtimeSafety` block for safe mode, startup mutation, loops, broad discovery defaults, scan caps, protected calls, nil/missing-field guards, kill switch, stable markers, retired unsafe scans, and Mobile/LAN mutation status.
 - Runtime source comments explain non-obvious or risky sections without restating every line.

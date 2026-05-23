@@ -1,6 +1,6 @@
 # Windrose Mod Workbench Document Index
 
-Last updated: 2026-05-22
+Last updated: 2026-05-23
 
 Purpose: make the durable Windrose modding rules easy for future chats, tools, or collaborators to find without needing chat history.
 
@@ -124,6 +124,10 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
 - `_analysis/windrose-pinned-ue-modding-resources-review-2026-05-23.md`
   - Review of Discord-pinned general UE modding resources from `Buckminsterfullerene02/UE-Modding-Tools` and `Dmgvol/UE_Modding`.
   - Use this for local-only resource folder location, `.usmap` choice, UE5.6 `retoc` proof lanes, FModel Zen export cautions, UHT/header discovery, CDO/template-object leads, and hotkey cleanup guidance.
+
+- `_analysis/windrose-ue4ss-best-practices-review-2026-05-23.md`
+  - Review of Brian's downloaded Discord community UE4SS best-practices note.
+  - Use this for Windrose-specific runtime safety rules: UE4SS engine override, F10 console, player/location lookup, `K2_SetActorLocation` out-parameter safety, hook hazards, UMG/HFSM screen-text cautions, and root `enabled.txt` as an unverified loader lead.
 
 - `_analysis/windrose-ethical-modding-policy.md`
   - Local policy for consent, private testing, save safety, and respecting game-owned assets or other mod authors' work.

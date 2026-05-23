@@ -10,6 +10,7 @@ Primary source notes:
 - `_analysis/windrose-public-modding-research-update-2026-05-20.md`
 - `_analysis/windrose-public-item-id-source-sweep-2026-05-21.md`
 - `_analysis/windrose-pinned-ue-modding-resources-review-2026-05-23.md`
+- `_analysis/windrose-ue4ss-best-practices-review-2026-05-23.md`
 
 ## Source Trust
 

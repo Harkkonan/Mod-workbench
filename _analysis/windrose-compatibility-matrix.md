@@ -24,6 +24,10 @@ Use this document before recommending Unreal Engine installs, UnrealPak, retoc, 
 | Package layout | `.pak`, `.utoc`, `.ucas` sidecars present | local-confirmed | 2026-05-18 | Treat missing IoStore sidecars as a release blocker for IoStore-sourced packages. |
 | Standard pak install target | `R5/Content/Paks/~mods` | community-claim | 2026-05-18 | Confirm per package with local install/load evidence. |
 | Standard UE4SS install target | `R5/Binaries/Win64/ue4ss/Mods/<ModName>/Scripts/main.lua` | local-confirmed | 2026-05-18 | Dashboard accepts canonical shortened manifest paths and maps to this runtime folder. |
+| UE4SS engine override | `[EngineVersionOverride] MajorVersion=5`, `MinorVersion=6` | local-confirmed | 2026-05-23 | Current local settings match the Windrose UE 5.6 baseline. The community best-practices note also calls this required for Windrose UE4SS. |
+| Current UE4SS runtime enablement | Global `mods.txt` and global `enabled.txt` modes are present in local logs | local-confirmed | 2026-05-23 | Keep current Workbench global-list behavior until a dedicated loader test proves a replacement. |
+| Per-mod root `enabled.txt` loader mode | Candidate community-recommended mode | community-claim | 2026-05-23 | The downloaded community note says each mod root can use an empty `enabled.txt` and does not need `mods.txt`; test locally before changing Workbench installers. |
+| Confirmed direct UE4SS console key | F10 | community-claim | 2026-05-23 | Matches current Workbench console guidance; F9 may be overlay or version-dependent. F12 remains reserved for Steam screenshots. |
 | UE `4.27` requirement | Not supported by current local evidence | unverified | 2026-05-19 | An empty local `UE_4.27` folder is not a usable toolchain. |
 | UE `5.7.x` tools | Unverified for Windrose `5.6.x` | unverified | 2026-05-19 | Requires a package-load test before recommendation. |
 | Current local `.usmap` candidates | `R5-5.6.1-0+UE5-0196ef29.usmap`, `R5-5.6.1-0+UE5-06474186.usmap` | local-confirmed | 2026-05-23 | Prefer the newer `06474186` mapping for the next targeted FModel/UAssetGUI pass; keep the older mapping for comparison if exports regress. |
@@ -41,6 +45,8 @@ Use this document before recommending Unreal Engine installs, UnrealPak, retoc, 
 | UnrealPak from UE `5.7.x` | Newer Unreal tool route. | Unverified mismatch risk. | unverified | Do not recommend for Windrose `5.6.x` packages without package-load proof. |
 | Unreal Engine `4.27` tools | Older Unreal route mentioned in some claims. | Not supported by current evidence. | unverified | Do not require or recommend for Windrose unless a future test proves the need. |
 | WindrosePlus server scripts | Server-side scripting/config route. | Research candidate. | community-claim | Keep separate from UE4SS/pak package claims until server evidence exists. |
+| Windrose UE4SS canvas/HUD text routes | `PrintString`, `DrawDebugString`, `ReceiveDrawHUD`, and `NativePaint` screen-text paths. | Retired or unverified for Windrose. | community-claim | Prefer existing UMG widget manipulation or a locally proven widget creation route; do not spend release work on canvas HUD drawing without new proof. |
+| Windrose UE4SS actor movement | Runtime item/loot actor movement through reflected actor functions. | Lab route only. | community-claim | Use guarded `K2_SetActorLocation(newLocation, false, {}, true)` if available; do not pass `nil` for the out parameter and do not claim movement works until a session proves it. |
 
 ## Per-Mod Compatibility Fields
 

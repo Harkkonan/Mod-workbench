@@ -346,11 +346,8 @@ local function move_actor_to(actor, current, next_location)
 
     local attempts = {
         function()
+            -- Windrose UE4SS can crash if the SweepHitResult out parameter is nil.
             if actor.K2_SetActorLocation then actor:K2_SetActorLocation(target_vector, false, {}, teleport); return true end
-            return false
-        end,
-        function()
-            if actor.K2_SetActorLocation then actor:K2_SetActorLocation(target_vector, false, nil, teleport); return true end
             return false
         end,
         function()

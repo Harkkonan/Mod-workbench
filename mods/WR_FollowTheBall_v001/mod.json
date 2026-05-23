@@ -12,7 +12,7 @@
   "releaseChannel": "lab",
   "confidence": "candidate",
   "createdUtc": "2026-05-17T00:00:00Z",
-  "updatedUtc": "2026-05-22T00:00:00Z",
+  "updatedUtc": "2026-05-23T00:00:00Z",
   "installTargets": [
     "listen-host",
     "ue4ss-runtime"
@@ -137,8 +137,8 @@
       "relativePath": "stage/ue4ss/WR_FollowTheBall/Scripts/main.lua",
       "installRole": "ue4ss-lua-main",
       "targetFolder": "ue4ss/Mods/WR_FollowTheBall/Scripts",
-      "sha256": "444828BAAB2AC469FE7060E812399330DC4EC22C6A6CA58E6A9B92EA5AAC08D6",
-      "sizeBytes": 99591
+      "sha256": "F6173CC29799CF1035D1946EAB7BF35EB6E1C08799A2936C00A9258EC95A9F31",
+      "sizeBytes": 99492
     },
     {
       "relativePath": "stage/ue4ss/WR_FollowTheBall/Scripts/config.txt",

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- No changes yet.
+- Removed the `K2_SetActorLocation(..., nil, ...)` movement fallback from source and stage after Brian's 2026-05-23 community UE4SS best-practices note identified it as a Windrose crash risk.
 
 ## v002-merged-magnet-cockpit-lab - 2026-05-22
 

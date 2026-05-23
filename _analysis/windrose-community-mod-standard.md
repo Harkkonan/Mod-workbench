@@ -1,6 +1,6 @@
 # Windrose Community Mod Standard
 
-Last updated: 2026-05-21
+Last updated: 2026-05-23
 
 Purpose: define stable rules and workflows for Windrose mods so files made by Windrose Mod Workbench can be understood by other modders, server hosts, mod managers, and future chats.
 
@@ -977,6 +977,30 @@ local function safe_call(label, fn)
 end
 ```
 
+## Windrose UE4SS Runtime Best Practices
+
+Brian's 2026-05-23 downloaded community note is summarized in `_analysis/windrose-ue4ss-best-practices-review-2026-05-23.md`. Treat the note as `community-claim` evidence unless a local setting, log, repo scan, or controlled session proves the claim on this machine.
+
+Current Windrose-specific runtime rules:
+
+- UE4SS installs under `R5/Binaries/Win64` and active scripts live under `ue4ss/Mods/<ModName>/Scripts/main.lua`.
+- Local settings checked on 2026-05-23 use `[EngineVersionOverride]` with `MajorVersion = 5` and `MinorVersion = 6`. Keep this with the UE 5.6 compatibility baseline; do not turn it into a UE 4.27 requirement.
+- Check `ue4ss/UE4SS.log` for runtime load proof, console registration, and file-log markers before trusting an installed runtime mod.
+- Use F10 as the confirmed direct Windrose UE4SS console key. F9 can remain a mod/test hotkey only when a mod's README, config, and conflict review explicitly allow it. F12 stays reserved for Steam screenshots.
+- Prefer a guarded player lookup order of `BP_R5Character_C`, then `PlayerController:GetPawn()`, then `UEHelpers.GetPlayer`. Do not reject a valid player object only because a later location read failed.
+- Prefer `K2_GetActorLocation()` for actor world location, with guarded `RootComponent.RelativeLocation` as a fallback. Validate vector fields numerically before using them.
+- Do not use `GetActorTransform()` as a player-location fallback unless a later local session proves it safe.
+- When moving actors with `K2_SetActorLocation`, pass an empty table `{}` for the `SweepHitResult` out parameter. Do not pass `nil` there; the community note reports this as a Windrose crash path.
+- Update X, Y, and Z together when repositioning loot or pickup actors so items are not left below the usable pickup sphere.
+- Prefer `PlayerController:ClientRestart` plus a short `ExecuteWithDelay` for world-ready startup logic when a runtime mod needs an automatic start marker.
+- Do not use `Pawn:PossessedBy` or `ReceiveDrawHUD` hooks in Windrose runtime mods unless a newer local session proves those exact hooks safe. Treat canvas HUD drawing, `PrintString`, `DrawDebugString`, and `NativePaint` routes as retired or unverified for Windrose's UMG/HFSM UI stack.
+- Start recurring runtime work from a hook, console command, or dashboard command. Chain `ExecuteWithDelay` at the end of the tick/pass, keep caps and stop conditions visible, and avoid persistent top-level module-load loops.
+- `RegisterConsoleCommandHandler` handlers should return `true` after handling a command so the command is consumed predictably.
+
+Loader note:
+
+- The community note recommends per-mod root `enabled.txt` and says `mods.txt` is not needed. Local logs on 2026-05-23 also show the current Workbench environment using global `mods.txt` and global `enabled.txt` modes. Keep Workbench global-list behavior until a dedicated local test proves per-mod root `enabled.txt` is sufficient for this UE4SS build.
+
 ## Publishing Rules
 
 Before publishing:
@@ -1020,5 +1044,6 @@ Do not promote a mod to `stable` unless behavior proof and rollback proof exist 
 - CurseForge Windrose upload guide: archive shape and Windrose mod type upload expectations.
 - Nexus Windrose mod pages: current community package naming, install paths, variant naming, and manager features.
 - UE4SS documentation: Lua and C++ mod folder structure.
+- Brian's 2026-05-23 downloaded Discord community UE4SS best-practices note, summarized in `_analysis/windrose-ue4ss-best-practices-review-2026-05-23.md`.
 - WindrosePlus GitHub: structured JSONL logging and server-side scripting patterns.
 - Local project notes: `windrose-modding-journal.md`, `windrose-asset-and-test-index.md`, and `uploaded-mods/mod-comparison-notes.md`.
