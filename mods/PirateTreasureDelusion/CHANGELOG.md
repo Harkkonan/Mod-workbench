@@ -14,6 +14,21 @@
 - Updated the next smoke route to `ptd_v0661_msg` with perf label
   `ptd_v0661_msg_pool`; expected proof is a `currency-lore
   timed-buff-message` marker from `rum_delusion_default`.
+- Runtime-confirmed session `ptd_v0661_msg`: the blocked/no-buff Piastre path
+  still blocked, `ptd drunk` observed the visible Rum Bottle long-effect tooltip
+  with `path_candidates=4`, `text_reads=4`, `reports=2`, and
+  `stopped_early=true`, and the active Piastre tooltip selected the
+  `rum_delusion_default` TimedBuff message `rum_delusion_time_remaining`.
+- Confirmed the visible text proof: `Rum Delusion has 76 seconds left to lie.`
+  appeared on the Piastre tooltip while the local buff was active. The paint
+  stayed display-only with `display_paints=2`, `icon_paints=0`,
+  `no_inventory_writes=true`, and `treasure-hunt disarmed reason=painted`.
+- Recorded paired performance evidence: the sampler found the Windrose process
+  for all `127` samples, Windows reported `0` not-responding samples, memory
+  did not grow, but system CPU reached `100%` and Brian reported the pass worked
+  with lag that was hard to track and a clunky feel.
+- Promoted the next direction to v0.67 low-clunk tooltip-paint tuning before
+  adding new trigger types.
 
 ## v0.66-timed-buff-message-tuning - 2026-05-23
 

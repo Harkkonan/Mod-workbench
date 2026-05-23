@@ -129,9 +129,20 @@ long-effect evidence with `path_candidates=4`, `text_reads=4`, `reports=2`,
 and `stopped_early=true`, a 90-second `Rum Delusion` local buff, one
 stop-after-first Piastre tooltip paint, and expired-buff blocking. The painted
 line came from the fallback amount-tier pool because the `rumDelusion` message
-pool inherited a fake amount tier during normalization. `v0.66.1` fixes that
-pool matching bug; the next proof should show `currency-lore
-timed-buff-message` from `rum_delusion_default` while the local buff is active.
+pool inherited a fake amount tier during normalization. `v0.66.1` fixed that
+pool matching bug, and the follow-up proof showed `currency-lore
+timed-buff-message` from `rum_delusion_default` while the local buff was active.
+
+`v0.66.1` runtime-confirmed that message-source fix. Session `ptd_v0661_msg`
+proved the blocked/no-buff path still blocks, `ptd drunk` observes the visible
+Rum Bottle long-effect tooltip, and active Piastre paint uses the
+`rum_delusion_default` TimedBuff message `rum_delusion_time_remaining`. The
+visible proof line was `Rum Delusion has 76 seconds left to lie.` The pass
+remained display-only with `display_paints=2`, `icon_paints=0`,
+`no_inventory_writes=true`, and stop-after-first disarm. The paired sampler
+found no Windows not-responding samples and no memory growth, but Brian reported
+the pass worked with lag that was hard to track and a clunky feel. The next
+slice should tune tooltip-paint clunk before adding new trigger types.
 
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
@@ -216,10 +227,11 @@ Bridge profile summary:
 - Current watched smoke actions: `ptd piastre` blocked after a reset/no-buff path, then `ptd drunk` on a visible Rum Bottle long-effect tooltip, `ptd buff`, then `ptd piastre` while the local timed buff is active and the `rum_delusion_default` TimedBuff pool is expected. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and `ptd classes` when you are actively watching the game. These remain console/dashboard commands only.
 
-Current evidence focus: v0.66 proved the 90-second local buff gate and
-stop-after-first paint behavior, but exposed a TimedBuff message-source bug.
-v0.66.1 is prepared to prove the `rum_delusion_default` TimedBuff pool now wins
-while the local buff is active. v0.65 is locally confirmed as a
+Current evidence focus: v0.66.1 proved that the `rum_delusion_default`
+TimedBuff pool wins while the 90-second local buff is active. It also produced
+a player-feel caveat: the pass worked, but felt laggy/clunky enough that the
+next slice should reduce tooltip-paint work before expanding triggers. v0.65 is
+locally confirmed as a
 named PTD-local timed buff with performance monitoring. v0.63 Rum Bottle gating is locally confirmed
 for blocked/no-rum and allowed/rum Piastre tooltip paint, v0.64 confirms the
 60-second stale/expired block, and v0.65 confirms the named local buff with no
@@ -235,7 +247,7 @@ surface you used.
 
 ## Test Flow
 
-Prepared v0.66.1 timed-buff message pool proof:
+Runtime-confirmed v0.66.1 timed-buff message pool proof:
 
 1. Confirm the current staged build is installed and restart Windrose if needed.
 2. Start CPU/memory capture from the repo root:
@@ -279,6 +291,19 @@ blocked with `reason=rum-delusion-buff-expired`. The handoff still reported
 `pool=AmountTier:rum_delusion_default:1.0.0|drowned_merchant_default:1.0.0` and
 `id=drowned_merchant_default_wealthy_3`, so v0.66.1 fixes pool matching before
 retesting TimedBuff messages.
+
+Observed result from `ptd_v0661_msg`: the fixed message source passed. The
+blocked/no-buff Piastre attempt stayed blocked, `ptd drunk` found the visible
+Rum Bottle long-effect tooltip with `path_candidates=4`, `text_reads=4`,
+`reports=2`, and `stopped_early=true`, and active Piastre paint logged
+`currency-lore timed-buff-message` with `id=rum_delusion_time_remaining` and
+`remaining_seconds=76`. The visible tooltip showed `Rum Delusion has 76 seconds
+left to lie.`, then the treasure watch disarmed after paint. The pass remained
+display-only with `display_paints=2`, `icon_paints=0`, and
+`no_inventory_writes=true`. The paired sampler found the Windrose process for
+all `127` samples and Windows reported `0` not-responding samples, but Brian
+reported lag that was hard to track and a clunky feel. Next direction: v0.67
+low-clunk tooltip-paint tuning.
 
 Runtime-confirmed v0.65 local timed-buff proof: use the same shape with
 `ptd_v065_buff`, the `ptd_v065_timed_buff` performance label, and a 60-second

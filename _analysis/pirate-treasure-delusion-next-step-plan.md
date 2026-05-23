@@ -3,10 +3,12 @@
 Date: 2026-05-22
 Last updated: 2026-05-23
 
-Current goal: gameplay-test the v0.66.1 PTD-local timed-buff message-pool fix
-before adding new detector types. The v0.66 pass proved the 90-second Rum
-Delusion window and expired blocking, but the active tooltip message came from
-the fallback AmountTier pool instead of the intended TimedBuff module.
+Current goal: tune PTD v0.67 for lower-clunk tooltip paint before adding new
+detector types. The v0.66.1 pass proved the PTD-local timed-buff message-pool
+fix: active Piastre paint selected the `rum_delusion_default` TimedBuff message
+while the local Rum Delusion buff was active. The same pass also produced a
+player-feel caveat: it worked, but felt laggy/clunky enough to tune before
+expanding triggers.
 The `ptd_v063_rum_gate` pass proved that Piastre paint stays blocked after
 reset with no Rum trigger, then becomes allowed after `ptd drunk` observes a
 visible Rum Bottle long-effect tooltip. The `ptd_v064_ttl` pass proved the
@@ -18,9 +20,10 @@ manifests, or save data.
 
 ## Current State
 
-PTD v0.66.1 is the prepared display-only UE4SS build for timed-buff message
-pool matching. v0.66 is now runtime-confirmed for the named local timed-buff
-timer/gate behavior, but not for the intended TimedBuff message source. The
+PTD v0.66.1 is the display-only UE4SS build that runtime-confirmed timed-buff
+message pool matching. v0.66 is runtime-confirmed for the named local timed-buff
+timer/gate behavior, and v0.66.1 is runtime-confirmed for the intended
+TimedBuff message source. The
 v0.64 slice was a proof session using the v0.63 code, not a separate runtime
 implementation. v0.65 turned the proven Rum timer into explicit local buff
 state; v0.66 keeps that state and separates raw Rum evidence freshness from the
@@ -84,6 +87,15 @@ or Drowned Merchant direct message is present, record it through `ptd config` /
 `ptd handoff` and clear or ignore that bridge state before judging whether the
 v0.66.1 TimedBuff pool won the tooltip message.
 
+The v0.66.1 `ptd_v0661_msg` pass proved the message source: active Piastre paint
+logged `currency-lore timed-buff-message` with `id=rum_delusion_time_remaining`
+and showed `Rum Delusion has 76 seconds left to lie.` The pass remained
+display-only with `display_paints=2`, `icon_paints=0`,
+`no_inventory_writes=true`, and stop-after-first disarm. The paired sampler
+found the Windrose process for all `127` samples, Windows reported `0`
+not-responding samples, and memory did not grow. Brian reported the pass worked
+but felt laggy/clunky and hard to track.
+
 ## Key Investigation Rules
 
 - Treat Piastre in the toolbelt as the normal player case.
@@ -131,26 +143,21 @@ then line up that moment with the sampler CSV and PTD log markers.
 
 ## Test Route
 
-Next pass: v0.66.1 timed-buff message pool proof
+Next pass: v0.67 low-clunk tooltip-paint tuning
 
-- Verify the corrected message source for Rum-triggered delusion, not a real
-  Windrose status-effect mutation.
-- Keep `ptd drunk` as the bounded manual observation that starts or refreshes
-  the local timer.
-- Check readable fields in cockpit/triggers/status output: buff name, state,
-  source, started time, expires time, remaining seconds, refresh count, and last
-  refresh reason.
-- Use `ptd buff` as the compact console readout.
-- Confirm Piastre/Guinea tooltip paint is allowed only while the local timed
-  buff is active.
-- Confirm the active-buff tooltip message comes from the TimedBuff
-  `rum_delusion_default` pool unless a connected-mod direct message is
-  deliberately being tested.
-- Confirm `ptd reset` and `ptd session <label> reset` clear the local buff.
-- Use CPU/memory capture again so the message-pool fix is paired with the same
-  player-feel evidence standard as the v0.65/v0.66 timer passes.
+- Keep the proven `ptd drunk` -> PTD-local `Rum Delusion` -> TimedBuff tooltip
+  route.
+- Do not add automatic polling, background status/effects scanning, or new
+  detector types in this slice.
+- Keep stop-after-first-paint, no icon-count paint, no inventory/save mutation,
+  no real status-effect mutation, and no runtime hotkeys.
+- Reduce or gate repeated tooltip repaints; the v0.66.1 pass scheduled repaints
+  through `600ms` after the first successful paint.
+- Investigate whether the paint scan can avoid unnecessary duplicate-root work
+  or reuse narrower tooltip evidence.
+- Use CPU/memory capture and a player-feel note again.
 
-Prepared direction: v0.66.1 message-pool proof
+Completed direction: v0.66.1 message-pool proof
 
 - Keep the proven `ptd drunk` -> PTD-local `Rum Delusion` -> tooltip-message
   route.
@@ -165,7 +172,15 @@ Prepared direction: v0.66.1 message-pool proof
 - Keep equipment detection as a separate static/UI-only investigation. Do not
   revive the live `R5PlayerEquipment` property walk.
 
-v0.66.1 command route:
+Prepared direction: v0.67 low-clunk paint tuning
+
+- Keep the v0.66.1 message source intact.
+- Tune tooltip paint cost before changing trigger behavior.
+- Prefer fewer repeat writes over stronger tooltip persistence.
+- Treat Brian's clunky-feel note as design evidence paired with the sampler and
+  the `ui-class scanned=1062` / repaint-through-`600ms` markers.
+
+Completed v0.66.1 proof route:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v0661_msg_pool -DurationSeconds 300
@@ -200,7 +215,7 @@ Baseline:
 
 Blocked path:
 
-- Start from `ptd session ptd_v065_buff reset`.
+- Start from `ptd session <current-test-label> reset`.
 - Do not run `ptd effects` or `ptd drunk`.
 - Hover Piastre and run `ptd piastre`.
 - Expected result: `blocked-trigger-gate`, `display_paints=0`,

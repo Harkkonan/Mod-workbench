@@ -207,7 +207,7 @@ Running `ptd drunk` again refreshes the timer. That is useful for the future
 timed-buff direction, but a TTL proof should measure expiry from the most recent
 Rum observation.
 
-Prepared v0.66.1 test route:
+Completed v0.66.1 test route:
 Start the CPU/memory watcher from the repo root before the gameplay pass:
 
 powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v0661_msg_pool -DurationSeconds 300
@@ -249,7 +249,20 @@ Observed v0.66 result: session `ptd_v066_msg` proved the 90-second local timer,
 blocked/no-buff path, one stop-after-first Piastre tooltip paint, and
 expired-buff block. It did not prove the intended message source because the
 painted message came from the fallback AmountTier pool. v0.66.1 fixes that
-message-pool matching bug before retesting.
+message-pool matching bug; the follow-up route below passed.
+
+Observed v0.66.1 result: session `ptd_v0661_msg` proved the fixed message
+source. The blocked/no-buff Piastre attempt stayed blocked. `ptd drunk` found
+the visible Rum Bottle long-effect tooltip with `path_candidates=4`,
+`text_reads=4`, `reports=2`, and `stopped_early=true`. Active Piastre paint
+logged `currency-lore timed-buff-message` with
+`id=rum_delusion_time_remaining`, `buff_name=Rum_Delusion`, and
+`remaining_seconds=76`; the visible tooltip showed "Rum Delusion has 76 seconds
+left to lie." The pass remained display-only with `display_paints=2`,
+`icon_paints=0`, `no_inventory_writes=true`, and stop-after-first disarm.
+The paired sampler reported no Windows not-responding samples and no memory
+growth, but Brian reported lag that was hard to track and a clunky feel. Next
+direction: tune tooltip-paint clunk before adding new trigger types.
 
 Runtime-confirmed v0.65 test route:
 

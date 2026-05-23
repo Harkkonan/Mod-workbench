@@ -116,6 +116,36 @@ v0.66.1 fixes the pool matcher and should be tested with performance label
 the same low-impact route plus a `currency-lore timed-buff-message` marker from
 `rum_delusion_default` while the local buff is active.
 
+## v0.66.1 Message Source And Clunk Result
+
+Session `ptd_v0661_msg` runtime-confirmed the message-pool fix. The reset/no
+Rum Piastre attempt blocked first. `ptd drunk` then observed the visible Rum
+Bottle long-effect tooltip with `path_candidates=4`, `text_reads=4`,
+`reports=2`, and `stopped_early=true`, refreshing the local `Rum Delusion` buff
+for 90 seconds. While active, Piastre tooltip paint selected
+`currency-lore timed-buff-message` with `id=rum_delusion_time_remaining` and
+showed `Rum Delusion has 76 seconds left to lie.` The pass remained
+display-only with `display_paints=2`, `icon_paints=0`,
+`no_inventory_writes=true`, and stop-after-first disarm.
+
+Performance summary:
+
+- The capture found `Windrose-Win64-Shipping` for all `127` samples from
+  `12:13:46` to `12:17:41`.
+- Windows reported `0` not-responding samples.
+- The game process averaged about `47%` CPU and peaked around `72%` during the
+  capture.
+- Total system CPU reached `100%`, including around the active Piastre paint
+  window.
+- Working set did not grow during the pass.
+- Brian's player-feel note: the test worked, but there was lag that was hard to
+  track and the interaction felt clunky.
+
+Design consequence: v0.67 should be low-clunk tooltip-paint tuning before any
+new detector type. Keep the proven Rum Delusion route, but reduce or gate
+repeated tooltip repaints and investigate whether the paint scan can avoid
+unnecessary duplicate-root work.
+
 ## Publication Form
 
 Keep a cleaned performance summary with PTD's published README, changelog, or
@@ -135,9 +165,10 @@ For the first reviewed pass, the publishable version is:
 - The v0.65 local timed-buff pass found no noticeable player-felt impact and no
   Windows not-responding samples while proving blocked/no-buff, active-buff
   paint, and expired-buff blocking.
-- The v0.66 pass should add a publishable note for the longer 90-second window:
-  whether the player felt any input/tooltip delay, whether Windows reported
-  not-responding samples, and whether memory/thread counts returned to normal.
+- The v0.66.1 pass proved the longer 90-second window and TimedBuff message
+  source, with no Windows not-responding samples and no memory growth. Brian
+  reported lag that was hard to track and a clunky feel, so the next design
+  consequence is low-clunk tooltip-paint tuning before adding new triggers.
 
 Keep raw sampler CSVs, copied full logs, local file paths, and machine-specific
 captures out of public packages unless a support case specifically needs a
