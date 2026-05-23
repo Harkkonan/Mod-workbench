@@ -6,13 +6,13 @@
   "version": "0.63.0",
   "workbenchBuild": "v0.63-food-status-rum-trigger",
   "modType": "ue4ss-lua",
-  "summary": "Adds a runtime-only 60-second Rum Bottle long-effect trigger for display-only Piastre/Guinea tooltip lore while keeping console-only controls, no inventory/save/item mutation, disabled icon badge paint, and the disabled-after-crash helmet scout boundary.",
+  "summary": "Runtime-confirmed 60-second Rum Bottle long-effect trigger for display-only Piastre/Guinea tooltip lore while keeping console-only controls, no inventory/save/item mutation, disabled icon badge paint, and the disabled-after-crash helmet scout boundary.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
-  "confidence": "candidate",
+  "confidence": "runtime-confirmed",
   "createdUtc": "2026-05-14T00:00:00Z",
-  "updatedUtc": "2026-05-22T00:00:00Z",
+  "updatedUtc": "2026-05-23T00:00:00Z",
   "installTargets": [
     "client",
     "ue4ss-runtime"
@@ -99,7 +99,7 @@
   },
   "variants": {
     "runtimeTool": "console-only-food-status-rum-trigger-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
-    "triggerPlan": "v0.63 candidate build connects fresh rum_long_effect evidence to the paint gate as a 60-second runtime-only food-status trigger; reset/session-reset clears Rum and Conquistador evidence; status-effect-ui-gate remains active with 60-second freshness; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed",
+    "triggerPlan": "v0.63 runtime pass confirmed fresh rum_long_effect evidence as a 60-second runtime-only food-status paint trigger; reset/session-reset clears Rum and Conquistador evidence; status-effect-ui-gate remains active with 60-second freshness; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed",
     "currencyTargets": "Piastre, Guinea",
     "connectedLoreState": "Reads CurrencyLoreMarketState.txt directMessage/message/provider fields for display-only connected-mod tooltip lines.",
     "bridgeCommands": [
@@ -163,7 +163,7 @@
       "ptd alcohol": "scout",
       "ptd drink": "scout"
     },
-    "nextTest": "v0.63 runtime pass: ptd session ptd_v063_rum_gate reset, hover Piastre with no Rum trigger and run ptd piastre to prove blocked/no-rum, drink/use Rum Bottle, hover Rum Bottle tooltip in Inventory buffs or Character Status effects, run ptd drunk, confirm rum_long_effect freshness=fresh and source=rum_long_effect, then hover Piastre and run ptd piastre for one display-only tooltip paint with icon_paints=0 and no inventory/save mutation."
+    "nextTest": "v0.63 TTL expiry pass: arm rum_long_effect with ptd drunk on a visible Rum Bottle tooltip, confirm fresh/allowed with expires_in near 60, wait past 60 seconds, confirm stale/expired with expires_in=0, then hover Piastre and run ptd piastre to prove paint blocks until Rum is observed again."
   },
   "runtimeMarkers": {
     "version": "v0.63-food-status-rum-trigger",
@@ -375,8 +375,8 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
-      "sha256": "195727D2CE91C27FB5724F1E1183B9B4783A3D1A797F01E58FAE8156B5828069",
-      "sizeBytes": 23926
+      "sha256": "A4608EF6675E954447CA2BBBA172FE2607433D39A7B2E8583256ADA6EC9D8913",
+      "sizeBytes": 26282
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
@@ -686,6 +686,11 @@
       "sessionId": "2026-05-22_PirateTreasureDelusion_v0.62.1_console_only_hotkeys_removed",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-22_PirateTreasureDelusion_v0.62.1_console_only_hotkeys_removed/summary.md",
       "result": "runtime-confirmed-console-only-rum-narrow-pass"
+    },
+    {
+      "sessionId": "2026-05-23_PirateTreasureDelusion_v0.63_food_status_rum_trigger",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-23_PirateTreasureDelusion_v0.63_food_status_rum_trigger/summary.md",
+      "result": "runtime-confirmed-food-status-rum-trigger-blocked-and-allowed-display-only"
     }
   ],
   "knownRisks": [
@@ -717,7 +722,7 @@
     "The v0.61 Rum Bottle long-effect scout runtime-confirmed Rum Bottle long-effect tooltip evidence and kept paint blocked, but ptd drunk scanned 1149 TextBlocks over about 4.8 seconds; keep it manual/scout-only and narrow the long-effect path before using it as a gameplay trigger gate.",
     "For v0.62 Rum Bottle testing, the combat HUD Rum Bottle icon is context only; ptd drunk needs a visible mouse tooltip from Inventory status buffs or the Character Status/effects page.",
     "Rum Bottle trigger evidence should behave like a food status effect: runtime-only, cleared by reset/session reset, not restored from logs/dashboard/manifests/saves, and naturally gone after logoff or game restart.",
-    "The v0.63 Rum Bottle trigger is candidate code until the blocked/no-rum and allowed/rum runtime pass proves one tooltip paint, icon_paints=0, and no inventory/save mutation.",
+    "The v0.63 Rum Bottle trigger is runtime-confirmed for reset/no-rum blocking and fresh Rum allowed Piastre tooltip paint; the remaining follow-up is explicit stale-after-60-seconds blocking and logoff/restart proof.",
     "Runtime hotkeys are intentionally removed from PTD v0.63 testing builds; use ptd console commands or the Workbench dashboard bridge only."
   ],
   "uninstall": {

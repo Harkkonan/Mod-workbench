@@ -102,7 +102,7 @@ but the Workbench and README should prefer the current smoke path first.
 walk is disabled after a crash. It does not read helmet fields and does not
 change paint gating.
 
-Current runtime proof:
+Previous runtime proof:
 The v0.62.1 console-only route passed with `ptd_v062_rum_narrow`.
 `ptd drunk` found the Rum Bottle long-effect tooltip with
 `mode=long-effect-focused`, `path_candidates=4`, `text_reads=4`, `reports=2`,
@@ -121,6 +121,19 @@ an alternate fresh paint gate for 60 seconds, while `ptd reset` and
 `ptd session <label> reset` clear Rum and Conquistador evidence together. This
 is still display-only tooltip paint; it does not edit status effects,
 inventory, saves, toolbar slots, or item counts.
+
+Current v0.63 runtime proof:
+Session `ptd_v063_rum_gate` confirmed the drinking route. After
+`ptd session ptd_v063_rum_gate reset`, hovering Piastre and running
+`ptd piastre` blocked with `blocked-trigger-gate`, `display_paints=0`, and
+`icon_paints=0`. Then `ptd drunk` observed the visible Rum Bottle long-effect
+tooltip with `mode=long-effect-focused`, `path_candidates=4`, `text_reads=4`,
+`reports=2`, and `stopped_early=true`. The Rum trigger armed with
+`source=rum_long_effect`, `reason=rum-long-effect-fresh`, `expires_in=60`, and
+`food_status_runtime_only=true`. The allowed Piastre pass painted the live
+tooltip only, stopped after the first paint window, and ended with
+`display_paints=2`, `icon_paints=0`, while the Conquistador trigger stayed
+reset/missing.
 
 Repro route:
 
@@ -149,6 +162,12 @@ The combat HUD Rum Bottle icon alone does not count as the tooltip-text surface;
 record Inventory-buff tooltip or Character-Status tooltip as the tested surface.
 `ptd helm` stays disabled-after-crash if run separately; it is not part of the
 trigger gate.
+
+Next proof:
+Let the Rum trigger age beyond 60 seconds, run `ptd triggers`, and confirm
+`rum_long_effect` is stale/expired with `expires_in=0`. Then hover Piastre and
+run `ptd piastre`; it should block until `ptd drunk` observes the Rum Bottle
+tooltip again.
 
 Long inventory/equipment screen observation:
 If you stay in inventory/equipment for a long time, then return to normal play,

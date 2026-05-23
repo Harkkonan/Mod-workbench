@@ -13,6 +13,18 @@
 - Preserved the existing safety posture: no runtime hotkeys, no inventory/save
   mutation, no icon-count paint, `ptd effects` remains manual, and `ptd helm`
   remains disabled after the v0.57 crash.
+- Runtime-confirmed the v0.63 gate on 2026-05-23 with session
+  `ptd_v063_rum_gate`: after `ptd session ptd_v063_rum_gate reset`, a Piastre
+  hover/run blocked with `blocked-trigger-gate`, `display_paints=0`, and
+  `icon_paints=0`.
+- Confirmed the Rum route armed from the visible long-effect tooltip:
+  `path_candidates=4`, `text_reads=4`, `reports=2`, `stopped_early=true`,
+  `food_status_runtime_only=true`, and `paint_gate=allowed` from
+  `source=rum_long_effect` / `reason=rum-long-effect-fresh`.
+- Confirmed the allowed Piastre pass stayed display-only and stopped after the
+  first live tooltip paint: `display_paints=2`, `icon_paints=0`,
+  `treasure_hunt=idle`, and the older Conquistador trigger remained reset /
+  missing during the Rum-triggered paint.
 
 ## v0.62.1-console-only-rum-scout - 2026-05-22
 

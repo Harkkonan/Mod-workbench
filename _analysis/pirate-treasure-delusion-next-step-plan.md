@@ -1,21 +1,23 @@
 # Pirate Treasure Delusion Gameplay-Impact Investigation Plan
 
 Date: 2026-05-22
+Last updated: 2026-05-23
 
-Current goal: runtime-test the v0.63 drinking trigger carefully. The
-`ptd_v062_rum_narrow` pass proved that Rum Bottle long-effect evidence can be
-detected with far fewer live text reads while paint stays blocked. v0.63 now
-lets fresh `rum_long_effect` evidence allow tooltip paint without touching
-inventory, saves, item data, toolbar slots, or automatic gameplay behavior.
-Treat this like a food status effect: it is runtime-only, expires after 60
-seconds or when the game session/logged-in character ends, and must never be
-restored from PTD logs, dashboard files, manifests, or save data.
+Current goal: finish the v0.63 drinking trigger proof into a small release
+candidate direction. The `ptd_v063_rum_gate` pass proved that Piastre paint
+stays blocked after reset with no Rum trigger, then becomes allowed after
+`ptd drunk` observes a visible Rum Bottle long-effect tooltip. v0.63 lets fresh
+`rum_long_effect` evidence allow tooltip paint without touching inventory,
+saves, item data, toolbar slots, or automatic gameplay behavior. Treat this
+like a food status effect: it is runtime-only, expires after 60 seconds or when
+the game session/logged-in character ends, and must never be restored from PTD
+logs, dashboard files, manifests, or save data.
 
 ## Current State
 
-PTD v0.63 is a display-only UE4SS candidate build. It keeps the v0.56
-stop-after-first-paint behavior, the v0.55 Conquistador status/effects trigger
-gate, the v0.59 60-second trigger freshness rule, the old slot badge painter
+PTD v0.63 is a display-only UE4SS runtime-confirmed drinking-trigger build. It
+keeps the v0.56 stop-after-first-paint behavior, the v0.55 Conquistador
+status/effects trigger gate, the v0.59 60-second trigger freshness rule, the old slot badge painter
 disabled, and no inventory, save, item data, stack count, price, recipe, or
 toolbar writes. The focused treasure watch stops after the first successful
 tooltip paint by default, and the command surface now presents the current
@@ -40,8 +42,11 @@ Bottle long-effect tooltip with `path_candidates=4`, `text_reads=4`,
 pass kept `paint_gate=blocked` with `reason=trigger-not-observed`,
 `display_paints=0`, `icon_paints=0`, and console-only `hotkeys=removed`.
 The v0.63 code connects that same `rum_long_effect` evidence to the paint gate
-as a 60-second runtime-only trigger, but it still needs the blocked/no-rum and
-allowed/rum gameplay proof before becoming runtime-confirmed.
+as a 60-second runtime-only trigger. The 2026-05-23 pass confirmed
+blocked/no-rum and allowed/rum gameplay proof: blocked first with
+`display_paints=0` and `icon_paints=0`, then allowed from `source=rum_long_effect`
+with `display_paints=2`, `icon_paints=0`, and Conquistador evidence still
+reset/missing.
 
 ## Key Investigation Rules
 
@@ -92,33 +97,22 @@ then line up that moment with the sampler CSV and PTD log markers.
 
 Next prepared pass:
 
-- Restart Windrose so PTD loads v0.63 cleanly.
-- Do not run `ptd effects` before or during the Rum Bottle trigger pass; that
-  command is useful
-  evidence, but it can freeze the UI and would mix the older Conquistador route
-  into the drinking scout.
-- Run `ptd ping`, `ptd cockpit`, and
-  `ptd session ptd_v063_rum_gate reset`.
-- Blocked/no-rum proof: hover Piastre and run `ptd piastre`. Expected:
-  `paint_gate=blocked`, `display_paints=0`, `icon_paints=0`, and no inventory
-  or save mutation.
+- Restart Windrose or begin from a known clean PTD state.
+- Run `ptd ping`, `ptd cockpit`, and `ptd session ptd_v063_ttl reset`.
 - Drink/use Rum Bottle in-game.
-- Open Inventory status buffs or the Character Status / effects page, then
-  hover the Rum Bottle effect so its mouse tooltip is visible. The combat HUD
-  icon alone is useful context, but it is not enough for this tooltip-text
-  scout.
-- Run `ptd drunk`, then `ptd triggers`.
-- If the scout finds Rum Bottle, confirm `rum_long_effect freshness=fresh`,
-  `food_status_runtime_only=true`, and `paint_gate source=rum_long_effect`;
-  otherwise run `ptd mark rum_long_effect_missing`.
-- Hover Piastre and run `ptd piastre` while the Rum trigger is fresh. Expected:
-  one display-only tooltip paint, `icon_paints=0`, `no_inventory_writes=true`,
-  and `treasure-hunt disarmed reason=painted`.
-- Run `ptd cockpit` and `ptd handoff`.
-- Compare v0.63 `mode`, `path_candidates`, `text_reads`, player feel, and any
-  UI pause against the confirmed v0.62.1 result:
-  `mode=long-effect-focused`, `path_candidates=4`, `text_reads=4`,
-  `stopped_early=true`, and `rum_long_effect=observed`.
+- Open Inventory status buffs or the Character Status / effects page, hover the
+  Rum Bottle effect tooltip, and run `ptd drunk`.
+- Run `ptd triggers` immediately and confirm `rum_long_effect freshness=fresh`,
+  `expires_in` near `60`, and `paint_gate source=rum_long_effect`.
+- Wait longer than 60 seconds without refreshing Rum evidence.
+- Run `ptd triggers` again. Expected: `rum_long_effect` stale/expired,
+  `expires_in=0`, and paint gate blocked or not allowed from Rum.
+- Hover Piastre and run `ptd piastre`. Expected: blocked gate, no display paint,
+  no icon paint, and no inventory/save mutation.
+- Optional: run `ptd drunk` again on the visible Rum tooltip, then verify one
+  fresh Piastre paint still works.
+- Run `ptd cockpit` and `ptd handoff`, then Workbench Logs > Copy + Prepare
+  Analysis.
 
 Baseline:
 
@@ -192,9 +186,11 @@ equipment property walking is crash-prone; helmet-only evidence should move to
 static or UI-only routes before any future trigger promotion. The prepared
 v0.62.1 narrow Rum Bottle pass was a performance and safety boundary test: it
 proved that drinking evidence can be found without repeating the broad v0.61
-text-read cost. The next implementation should connect the drinking signal to
-the paint gate only as a fresh, short-lived, manual, console-only alternate
-trigger, then immediately test blocked/no-rum and allowed/rum paths.
-Use food-status semantics for that trigger: fresh in the current live session,
-short-lived, cleared by `ptd reset` / `ptd session <label> reset`, and naturally
-gone after logoff or game restart.
+text-read cost. The 2026-05-23 v0.63 pass then proved the drinking signal can
+act as a fresh, short-lived, manual, console-only alternate paint trigger while
+keeping the route display-only. Use food-status semantics for that trigger:
+fresh in the current live session, short-lived, cleared by `ptd reset` /
+`ptd session <label> reset`, and naturally gone after logoff or game restart.
+
+The next practical test is TTL expiry/stale blocking, followed by player-facing
+polish for the Rum trigger route.

@@ -80,6 +80,13 @@ Conquistador status trigger together. The route is still tooltip-only and
 display-only: no inventory, save, item count, toolbar, or status data is
 written.
 
+`v0.63` is now runtime-confirmed for the drinking route. Session
+`ptd_v063_rum_gate` proved that Piastre paint stays blocked after reset with no
+Rum trigger, then becomes allowed after `ptd drunk` observes a visible Rum
+Bottle long-effect tooltip. The successful paint used `source=rum_long_effect`,
+`reason=rum-long-effect-fresh`, stopped after the first live tooltip paint, and
+kept `icon_paints=0` while the Conquistador trigger remained reset/missing.
+
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
 still a backlog item until it is found in exported item data.
@@ -162,11 +169,14 @@ Bridge profile summary:
 - Current watched smoke actions: `ptd piastre` blocked after a reset/no-rum path, then `ptd drunk` on a visible Rum Bottle long-effect tooltip, then `ptd piastre` while the Rum trigger is fresh. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and `ptd classes` when you are actively watching the game. These remain console/dashboard commands only.
 
-Current evidence focus: prove the new v0.63 Rum Bottle gate in two halves:
-blocked/no-rum first, then allowed/rum while the 60-second trigger is fresh.
-Use `ptd effects` only in a separate deliberate Conquistador comparison route,
-because it can visibly stall the UI. End tests with `ptd handoff`, then use
-Workbench Logs > Copy + Prepare Analysis.
+Current evidence focus: v0.63 Rum Bottle gating is locally confirmed for the
+blocked/no-rum path and the allowed/rum Piastre tooltip paint path. The next
+small proof is TTL expiry: let the Rum trigger age beyond 60 seconds, confirm
+`ptd triggers` reports it stale/expired with `expires_in=0`, then confirm
+`ptd piastre` blocks until `ptd drunk` observes Rum again. Use `ptd effects`
+only in a separate deliberate Conquistador comparison route, because it can
+visibly stall the UI. End tests with `ptd handoff`, then use Workbench Logs >
+Copy + Prepare Analysis.
 
 Status surface note: the combat HUD can show a Rum Bottle icon, but that icon
 does not expose enough tooltip text for this scout. For `ptd drunk`, open a
@@ -192,6 +202,20 @@ surface you used.
    Expected: one tooltip paint, no icon paint, no inventory/save mutation, and
    `treasure-hunt disarmed reason=painted`.
 10. Run `ptd cockpit` and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
+
+v0.63 runtime proof from `ptd_v063_rum_gate`:
+
+- The reset/no-rum Piastre attempt blocked with `blocked-trigger-gate`,
+  `display_paints=0`, and `icon_paints=0`.
+- `ptd drunk` observed the visible Rum Bottle long-effect tooltip with
+  `mode=long-effect-focused`, `path_candidates=4`, `text_reads=4`,
+  `reports=2`, and `stopped_early=true`.
+- The Rum trigger armed with `freshness=fresh`, `expires_in=60`,
+  `food_status_runtime_only=true`, `source=rum_long_effect`, and
+  `reason=rum-long-effect-fresh`.
+- The allowed Piastre pass painted the live tooltip only, ended at
+  `display_paints=2`, `icon_paints=0`, and `treasure_hunt=idle`, and kept the
+  Conquistador trigger reset/missing.
 
 Current evidence gate:
 
@@ -300,6 +324,13 @@ Current evidence gate:
   the current live session, cleared by reset/session reset, expired after 60
   seconds, and gone after logoff or game restart. Keep `ptd effects`
   separate/manual, and keep `ptd helm` disabled-after-crash.
+- v0.63 runtime proof: session `ptd_v063_rum_gate` confirmed both halves of the
+  drinking route. The first Piastre attempt after reset blocked with
+  `display_paints=0` and `icon_paints=0`. `ptd drunk` then observed the visible
+  Rum Bottle long-effect tooltip with `path_candidates=4`, `text_reads=4`,
+  `reports=2`, and `stopped_early=true`, armed `rum_long_effect` for the
+  60-second food-status gate, and allowed one display-only Piastre tooltip
+  paint while the Conquistador trigger remained reset/missing.
 
 Published performance evidence to keep with PTD:
 
@@ -316,9 +347,9 @@ Published performance evidence to keep with PTD:
   seconds. Keep it manual/lab-only and narrow it before using it as a normal
   trigger route.
 - The v0.62 build responded by path-filtering before text reads. The v0.63 pass
-  should compare `text_reads`, `path_candidates`, player feel, and any UI pause
-  against the v0.61 baseline while proving blocked/no-rum and allowed/rum
-  behavior.
+  reused that narrow path: `path_candidates=4`, `text_reads=4`, `reports=2`,
+  and `stopped_early=true` while proving blocked/no-rum and allowed/rum
+  behavior. No new broad scan was needed for the successful drinking route.
 
 Troubleshooting observation for long UI routes:
 
