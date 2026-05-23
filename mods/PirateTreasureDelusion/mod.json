@@ -3,14 +3,14 @@
   "id": "PirateTreasureDelusion",
   "displayName": "Pirate Treasure Delusion",
   "author": "Brian",
-  "version": "0.62.1",
-  "workbenchBuild": "v0.62.1-console-only-rum-scout",
+  "version": "0.63.0",
+  "workbenchBuild": "v0.63-food-status-rum-trigger",
   "modType": "ue4ss-lua",
-  "summary": "Removes PTD runtime hotkeys for testing builds while keeping display-only Piastre/Guinea tooltip lore paint and the narrow Rum Bottle scout reachable through explicit ptd console commands and the Workbench dashboard bridge only. No inventory/save/item mutation is implemented.",
+  "summary": "Adds a runtime-only 60-second Rum Bottle long-effect trigger for display-only Piastre/Guinea tooltip lore while keeping console-only controls, no inventory/save/item mutation, disabled icon badge paint, and the disabled-after-crash helmet scout boundary.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
-  "confidence": "runtime-confirmed",
+  "confidence": "candidate",
   "createdUtc": "2026-05-14T00:00:00Z",
   "updatedUtc": "2026-05-22T00:00:00Z",
   "installTargets": [
@@ -76,7 +76,15 @@
       "stopped_early",
       "long-effect-focused",
       "runtime-hotkeys disabled",
-      "hotkeys=removed"
+      "hotkeys=removed",
+      "rum-long-effect-fresh",
+      "rum-trigger-reset",
+      "rum_long_effect_freshness",
+      "food_status_runtime_only=true",
+      "source=rum_long_effect",
+      "reason=rum-long-effect-fresh",
+      "rum_long_effect_allow_paint",
+      "rum_long_effect_trigger_ttl_seconds"
     ],
     "retiredUnsafeScans": [
       "DumpAllActors",
@@ -90,8 +98,8 @@
     "hotkeysRegistered": false
   },
   "variants": {
-    "runtimeTool": "console-only-narrow-rum-long-effect-scout-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
-    "triggerPlan": "console-only narrow-rum-long-effect-scout-v0.62.1 runtime-confirmed; runtime hotkeys removed; rum_long_effect observed with path_candidates=4 text_reads=4 stopped_early=true while paint stayed blocked; next candidate is a short-lived alternate rum trigger with food-status semantics; status-effect-ui-gate-active-with-60-second-freshness; direct-helmet-property-walk-disabled-after-crash",
+    "runtimeTool": "console-only-food-status-rum-trigger-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
+    "triggerPlan": "v0.63 candidate build connects fresh rum_long_effect evidence to the paint gate as a 60-second runtime-only food-status trigger; reset/session-reset clears Rum and Conquistador evidence; status-effect-ui-gate remains active with 60-second freshness; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed",
     "currencyTargets": "Piastre, Guinea",
     "connectedLoreState": "Reads CurrencyLoreMarketState.txt directMessage/message/provider fields for display-only connected-mod tooltip lines.",
     "bridgeCommands": [
@@ -125,7 +133,8 @@
       "ptd session ptd_v060_drunk_scout reset",
       "ptd drunk",
       "ptd alcohol",
-      "ptd drink"
+      "ptd drink",
+      "ptd session ptd_v063_rum_gate reset"
     ],
     "bridgeCommandAccess": {
       "ptd ping": "read-only",
@@ -154,10 +163,10 @@
       "ptd alcohol": "scout",
       "ptd drink": "scout"
     },
-    "nextTest": "v0.63 candidate: make fresh rum_long_effect evidence an alternate short-lived manual trigger source for tooltip paint, using food-status semantics: runtime-only, resettable, and gone after logoff/game restart. Test blocked/no-rum first, then allowed/rum with ptd drunk followed by ptd piastre, while keeping console-only controls, tooltip-only paint, no inventory/save mutation, and ptd effects/ptd helm separate."
+    "nextTest": "v0.63 runtime pass: ptd session ptd_v063_rum_gate reset, hover Piastre with no Rum trigger and run ptd piastre to prove blocked/no-rum, drink/use Rum Bottle, hover Rum Bottle tooltip in Inventory buffs or Character Status effects, run ptd drunk, confirm rum_long_effect freshness=fresh and source=rum_long_effect, then hover Piastre and run ptd piastre for one display-only tooltip paint with icon_paints=0 and no inventory/save mutation."
   },
   "runtimeMarkers": {
-    "version": "v0.62.1-console-only-rum-scout",
+    "version": "v0.63-food-status-rum-trigger",
     "consoleCommand": "ptd",
     "important": [
       "console-interface registered",
@@ -348,7 +357,17 @@
       "text_reads",
       "stopped_early",
       "runtime-hotkeys disabled",
-      "hotkeys=removed"
+      "hotkeys=removed",
+      "v0.63-food-status-rum-trigger",
+      "ptd session ptd_v063_rum_gate reset",
+      "rum-long-effect-fresh",
+      "rum-trigger-reset",
+      "rum_long_effect_freshness",
+      "food_status_runtime_only=true",
+      "source=rum_long_effect",
+      "reason=rum-long-effect-fresh",
+      "rum_long_effect_allow_paint",
+      "rum_long_effect_trigger_ttl_seconds"
     ]
   },
   "files": [
@@ -462,7 +481,7 @@
     {
       "id": "ConsoleEnablerMod",
       "required": false,
-      "notes": "Needed for the visible in-game console. PTD v0.62.1 registers no runtime hotkeys; use the ptd console commands or Workbench dashboard bridge for current smoke paths: ptd ping, ptd cockpit, ptd session, ptd triggers, manual ptd effects, ptd drunk, focused Piastre/Guinea treasure watches that stop after the first successful paint by default, and ptd handoff. Older paint/equipment/panel/classes commands remain lab-only compatibility choices. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
+      "notes": "Needed for the visible in-game console. PTD v0.63 registers no runtime hotkeys; use the ptd console commands or Workbench dashboard bridge for current smoke paths: ptd ping, ptd cockpit, ptd session, ptd triggers, ptd drunk, focused Piastre/Guinea treasure watches that stop after the first successful paint by default, and ptd handoff. Use ptd effects only for the older deliberate Conquistador comparison route. Older paint/equipment/panel/classes commands remain lab-only compatibility choices. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
     }
   ],
   "conflicts": [
@@ -696,10 +715,10 @@
     "The 2026-05-20 lore_retry pass revalidated Whale-to-PTD direct lore with Whale v013 loaded, but it did not run whale ui or whale ui 10; keep Whale v013 UI-count parser proof separate.",
     "The v0.60 drunk/alcohol scout found Rum Bottle text in a long-effect tooltip surface, but did not prove a stable Character Info drunk status row.",
     "The v0.61 Rum Bottle long-effect scout runtime-confirmed Rum Bottle long-effect tooltip evidence and kept paint blocked, but ptd drunk scanned 1149 TextBlocks over about 4.8 seconds; keep it manual/scout-only and narrow the long-effect path before using it as a gameplay trigger gate.",
-    "The v0.62.1 narrow Rum Bottle long-effect scout is runtime-confirmed: ptd drunk observed rum_long_effect with path_candidates=4, text_reads=4, reports=2, stopped_early=true, and kept paint blocked. It is still scout-only until a separate alternate-trigger slice proves safe tooltip paint after drinking.",
     "For v0.62 Rum Bottle testing, the combat HUD Rum Bottle icon is context only; ptd drunk needs a visible mouse tooltip from Inventory status buffs or the Character Status/effects page.",
-    "Runtime hotkeys are intentionally removed from PTD v0.62.1 testing builds; use ptd console commands or the Workbench dashboard bridge only.",
-    "Rum Bottle trigger evidence should behave like a food status effect: runtime-only, cleared by reset/session reset, not restored from logs/dashboard/manifests/saves, and naturally gone after logoff or game restart."
+    "Rum Bottle trigger evidence should behave like a food status effect: runtime-only, cleared by reset/session reset, not restored from logs/dashboard/manifests/saves, and naturally gone after logoff or game restart.",
+    "The v0.63 Rum Bottle trigger is candidate code until the blocked/no-rum and allowed/rum runtime pass proves one tooltip paint, icon_paints=0, and no inventory/save mutation.",
+    "Runtime hotkeys are intentionally removed from PTD v0.63 testing builds; use ptd console commands or the Workbench dashboard bridge only."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",

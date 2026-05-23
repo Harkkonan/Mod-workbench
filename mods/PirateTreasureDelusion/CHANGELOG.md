@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.63-food-status-rum-trigger - 2026-05-22
+
+- Connected the focused Rum Bottle long-effect evidence from `ptd drunk` to the
+  paint gate as an alternate 60-second trigger source.
+- Kept the Rum route food-status-style: runtime-only, resettable by `ptd reset`
+  or `ptd session <label> reset`, expired by TTL, and naturally gone after game
+  restart/logoff because it only lives in Lua runtime state.
+- Updated cockpit, triggers, route, config, safety, startup, and handoff wording
+  to show Rum freshness, `expires_in`, paint-gate source, and
+  `food_status_runtime_only=true`.
+- Preserved the existing safety posture: no runtime hotkeys, no inventory/save
+  mutation, no icon-count paint, `ptd effects` remains manual, and `ptd helm`
+  remains disabled after the v0.57 crash.
+
 ## v0.62.1-console-only-rum-scout - 2026-05-22
 
 - Removed PTD runtime hotkey registration entirely for testing builds.

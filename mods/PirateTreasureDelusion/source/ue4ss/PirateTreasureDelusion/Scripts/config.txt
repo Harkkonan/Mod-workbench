@@ -1,14 +1,13 @@
 # Pirate Treasure Delusion - UI/text scout config
 #
-# v0.62.1 keeps the v0.56 stop-after-first-paint tooltip route, accepts a
-# connected-mod direct lore line from CurrencyLoreMarketState.txt, and disables the
-# v0.57 direct helmet identity scout after `ptd helm` crashed Windrose while
-# walking the live Equipment object. The proven status/effect paint gate remains
-# active but expires after 60 seconds; direct helmet-only work moves back to
-# static/UI evidence until a safer route exists. `ptd drunk` is a manual,
-# scout-only Rum Bottle long-effect check; it path-filters to the long-effect
-# tooltip surface before reading text, stops early once useful evidence is found,
-# and does not refresh the paint gate.
+# v0.63 keeps the v0.56 stop-after-first-paint tooltip route, accepts a
+# connected-mod direct lore line from CurrencyLoreMarketState.txt, and adds a
+# volatile Rum Bottle trigger that behaves like a food status effect. `ptd drunk`
+# path-filters to the long-effect tooltip surface before reading text, stops
+# early once useful evidence is found, and refreshes a runtime-only 60-second
+# paint gate. `ptd reset` and `ptd session <name> reset` clear both Conquistador
+# and Rum trigger evidence. The v0.57 direct helmet identity scout stays disabled
+# after `ptd helm` crashed Windrose while walking the live Equipment object.
 # The row-field scout, buff-widget scout, and ST_CharacterBuff
 # struct probe stay disabled by default after a crash dump proved the struct
 # probe can take down Windrose. The in-game console remains a repeatable evidence
@@ -17,7 +16,7 @@
 # Runtime hotkeys are intentionally removed from testing builds; use console or
 # Workbench commands only.
 # Core display paint remains active for the tooltip and CurrencyLoreTooltipFramework
-# only after the Conquistador trigger is observed. The guarded matching
+# only after a fresh Conquistador or Rum trigger is observed. The guarded matching
 # inventory slot badge remains disabled by default after the v0.51 Piastre crash.
 
 # Write a dedicated PirateTreasureDelusion.log next to main.lua
@@ -35,7 +34,7 @@ LOG_LEVEL=info
 #   ptd currency
 #   ptd triggers
 #   ptd helm        (disabled-after-crash marker only)
-#   ptd drunk       (manual alcohol/drunk status scout; does not allow paint)
+#   ptd drunk       (manual Rum Bottle status scout; arms a short paint trigger)
 #   ptd route
 #   ptd session <short-test-name>
 #   ptd mark <label>
@@ -230,13 +229,17 @@ MAX_DRUNK_STATUS_TEXT_REPORTS=8
 MAX_DRUNK_STATUS_ROWS=4
 MAX_DRUNK_LONG_EFFECT_TEXT_READS=80
 DRUNK_LONG_EFFECT_STOP_AFTER_OBSERVED=true
+RUM_LONG_EFFECT_ALLOW_PAINT=true
+RUM_LONG_EFFECT_TRIGGER_TTL_SECONDS=60
 
 # Trigger target. v0.55 gates tooltip paint on the proven
 # Conquistador/Bulwark Character Info status row by default. The v0.57 direct
 # helmet identity property scout crashed after entering `ptd helm`, so v0.57.1
 # keeps that command disabled unless a future lab build deliberately reenables a
-# safer route. Status/effect observations expire after 60 seconds so stale
-# trigger evidence cannot keep paint allowed forever.
+# safer route. Status/effect and Rum Bottle observations expire after 60 seconds
+# so stale trigger evidence cannot keep paint allowed forever. Rum trigger
+# evidence is runtime-only and is not saved or written back to inventory/game
+# state.
 TRIGGER_TARGET_ID=conquistador_helmet
 TRIGGER_REQUIRE_FOR_PAINT=true
 TRIGGER_OBSERVATION_TTL_SECONDS=60

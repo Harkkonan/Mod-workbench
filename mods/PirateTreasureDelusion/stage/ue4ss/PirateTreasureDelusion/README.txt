@@ -1,7 +1,7 @@
 Pirate Treasure Delusion
 
 Current build:
-v0.62.1-console-only-rum-scout
+v0.63-food-status-rum-trigger
 
 Purpose:
 This is a tiny, separate UE4SS mod for finding whether Windrose exposes
@@ -37,23 +37,25 @@ Every ship is a whale until sunrise.
 Fantasy:
 The pirate does not understand money as accounting. Gold and silver are simply
 treasure. Visible treasure counts can show a lore message without changing the
-real amount, but only after the proven Conquistador's Helmet status route has
-been observed by the shallow Character Info effects scan. That observation
-expires after 60 seconds unless it is deliberately refreshed.
+real amount, but only after a fresh trigger signal. Current accepted triggers
+are the proven Conquistador status/effect route or a Rum Bottle long-effect
+tooltip seen through `ptd drunk`. Both observations expire after 60 seconds
+unless deliberately refreshed.
 
 Drunk/consumable route:
-v0.62 keeps `ptd drunk` / `ptd alcohol` / `ptd drink` as manual scouts only.
+v0.63 keeps `ptd drunk` / `ptd alcohol` / `ptd drink` manual, but connects
+fresh Rum Bottle long-effect evidence to the paint gate.
 After using Rum Bottle, open Inventory status buffs or the Character Status /
 effects page, hover the Rum Bottle effect so its mouse tooltip is visible, and
 run the command to label visible Rum Bottle long-effect tooltip evidence as
 `rum_long_effect`. The combat HUD icon is useful context but does not expose
 enough tooltip text for this scout. This build path-filters to the long-effect
 tooltip surface before reading text, logs `mode`, `path_candidates`,
-`text_reads`, and `stopped_early`, and does not refresh trigger evidence, allow
-paint, or run automatically during normal play.
+`text_reads`, and `stopped_early`, and arms a runtime-only 60-second Rum trigger
+when the tooltip is observed. It does not run automatically during normal play.
 
 Current controls:
-PTD v0.62.1 registers no runtime hotkeys. Use the Windrose/UE console or the
+PTD v0.63 registers no runtime hotkeys. Use the Windrose/UE console or the
 Workbench dashboard command bridge only. Older F-key notes are historical and
 should not be followed for current testing.
 
@@ -66,11 +68,11 @@ Current smoke-test commands:
 ptd ping      - prove the console path is alive and log a command event
 ptd cockpit   - show loaded state, safety, evidence, and next commands
 ptd session X - label this test run; add reset to clear trigger evidence
-ptd reset     - clear volatile trigger evidence; paint blocks until refreshed
-ptd triggers  - show trigger targets, freshness, paint gate, and last status signal
+ptd reset     - clear volatile Conquistador/Rum evidence; paint blocks until refreshed
+ptd triggers  - show trigger targets, Rum/Conquistador freshness, paint gate, and last status signal
 ptd helm      - disabled after the v0.57 crash; logs disabled-after-crash only
 ptd effects   - manual trigger prep; safe shallow Character Info effects scout
-ptd drunk     - narrow Rum Bottle long-effect scout; does not allow paint
+ptd drunk     - narrow Rum Bottle long-effect scout; arms a short Rum trigger
 ptd piastre   - current low-impact Piastre tooltip watch; stops after first paint
 ptd guinea    - matching Guinea control watch; stops after first paint
 ptd handoff   - print compact status and Workbench handoff markers
@@ -87,7 +89,7 @@ ptd safe      - show mutation/safety switches
 ptd stop      - stop the treasure hunt watch
 
 Lab-only or legacy-compatible commands:
-ptd paint     - requires observed Conquistador trigger by default
+ptd paint     - requires fresh Conquistador or Rum trigger by default
 ptd hunt      - broad Piastre/Guinea watch; prefer ptd piastre for current smoke
 ptd equipment - focused equipment marker
 ptd panel     - equipment panel scout
@@ -113,11 +115,19 @@ runtime-only, short-lived, cleared by reset/session reset, and naturally gone
 after logoff or game restart. PTD must not restore that trigger from logs,
 dashboard files, manifests, or save data.
 
+Current implementation:
+v0.63 now implements that requirement. `ptd drunk` can arm `rum_long_effect` as
+an alternate fresh paint gate for 60 seconds, while `ptd reset` and
+`ptd session <label> reset` clear Rum and Conquistador evidence together. This
+is still display-only tooltip paint; it does not edit status effects,
+inventory, saves, toolbar slots, or item counts.
+
 Repro route:
 
 ptd ping
 ptd cockpit
-ptd session ptd_v062_rum_narrow reset
+ptd session ptd_v063_rum_gate reset
+hover Piastre with no Rum trigger and run ptd piastre
 drink/use Rum Bottle in-game
 open Inventory status buffs or Character Status effects, hover the Rum Bottle tooltip
 ptd drunk
@@ -128,16 +138,17 @@ ptd mark rum_long_effect_missing
 ptd cockpit
 ptd handoff
 
-Expected result: `ptd drunk` reports `mode=long-effect-focused`,
-`path_candidates`, `text_reads`, `rum-long-effect-candidate observed=true`, and
-`rum_long_effect observed=true` if the Rum Bottle long-effect tooltip is
-visible. A known good v0.62.1 pass reported `path_candidates=4` and
-`text_reads=4`, far below the v0.61 broad `1149` TextBlock pass.
+Expected result: the first Piastre attempt blocks with zero paints. Then
+`ptd drunk` reports `mode=long-effect-focused`, `path_candidates`,
+`text_reads`, `rum-long-effect-candidate observed=true`, and `rum_long_effect
+observed=true` if the Rum Bottle long-effect tooltip is visible. The paint gate
+should show `source=rum_long_effect`, `reason=rum-long-effect-fresh`,
+`food_status_runtime_only=true`, and a 60-second TTL before the second Piastre
+attempt paints exactly one visible tooltip.
 The combat HUD Rum Bottle icon alone does not count as the tooltip-text surface;
 record Inventory-buff tooltip or Character-Status tooltip as the tested surface.
-Paint remains blocked unless the proven Conquistador trigger route is
-deliberately refreshed separately. `ptd helm` stays disabled-after-crash if run
-separately; it is not part of the trigger gate.
+`ptd helm` stays disabled-after-crash if run separately; it is not part of the
+trigger gate.
 
 Long inventory/equipment screen observation:
 If you stay in inventory/equipment for a long time, then return to normal play,
@@ -165,11 +176,11 @@ Historical v0.20 behavior before v0.62.1 removed runtime hotkeys:
 9. Optionally prints a tiny property-name catalog only if explicitly enabled in
    Scripts\config.txt.
 
-What v0.62.1 includes:
+What v0.63 includes:
 1. No runtime hotkeys are registered. Testing uses `ptd` console commands or
    Workbench dashboard bridge commands only.
-2. `ptd drunk`, `ptd alcohol`, and `ptd drink` still scout visible
-   alcohol/drunk surfaces only when manually run.
+2. `ptd drunk`, `ptd alcohol`, and `ptd drink` still run only when manually
+   called.
 3. The scout now path-filters to the long-effect tooltip surface before reading
    live text, reducing the broad text-read cost seen in v0.61.
 4. The scout still promotes the observed `WBP_LongEffectsPanel_C` /
@@ -178,11 +189,25 @@ What v0.62.1 includes:
 5. It records `rum-long-effect-candidate`, `rum_long_effect`, `mode`,
    `path_candidates`, `text_reads`, `stopped_early`, and existing
    `drunk-status-*` markers for Workbench Copy + Prepare Analysis.
-6. The rum long-effect scout is not wired to the paint gate yet. It logs
-   `gated_for_paint=false` and leaves Conquistador trigger evidence unchanged.
-7. The next design direction is to make `rum_long_effect` an alternate fresh
-   trigger source for tooltip paint, with a short manual console-only route and
-   food-status-style expiry.
+6. Fresh `rum_long_effect` evidence is wired to the paint gate as an alternate
+   trigger source for 60 seconds.
+7. `ptd reset` and `ptd session <label> reset` clear Rum and Conquistador
+   trigger evidence together.
+
+What v0.62.1 included:
+1. No runtime hotkeys are registered. Testing uses `ptd` console commands or
+   Workbench dashboard bridge commands only.
+2. `ptd drunk`, `ptd alcohol`, and `ptd drink` still scout visible
+   alcohol/drunk surfaces only when manually run.
+3. The scout path-filters to the long-effect tooltip surface before reading
+   live text, reducing the broad text-read cost seen in v0.61.
+4. The scout promotes the observed Rum Bottle tooltip text into a
+   `rum_long_effect` candidate.
+5. It records `rum-long-effect-candidate`, `rum_long_effect`, `mode`,
+   `path_candidates`, `text_reads`, `stopped_early`, and existing
+   `drunk-status-*` markers for Workbench Copy + Prepare Analysis.
+6. The rum long-effect scout was not wired to the paint gate yet. It logged
+   `gated_for_paint=false` and left Conquistador trigger evidence unchanged.
 
 What v0.62 included:
 1. `ptd drunk`, `ptd alcohol`, and `ptd drink` still scout visible

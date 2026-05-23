@@ -2,27 +2,25 @@
 
 Date: 2026-05-22
 
-Current goal: promote the proven drinking signal carefully. The
+Current goal: runtime-test the v0.63 drinking trigger carefully. The
 `ptd_v062_rum_narrow` pass proved that Rum Bottle long-effect evidence can be
-detected with far fewer live text reads while paint stays blocked. The useful
-next slice is an alternate trigger-gate design where fresh `rum_long_effect`
-evidence can allow tooltip paint without touching inventory, saves, item data,
-toolbar slots, or automatic gameplay behavior. Treat this like a food status
-effect: it is runtime-only, expires when the game session/logged-in character
-ends, and must never be restored from PTD logs, dashboard files, manifests, or
-save data.
+detected with far fewer live text reads while paint stays blocked. v0.63 now
+lets fresh `rum_long_effect` evidence allow tooltip paint without touching
+inventory, saves, item data, toolbar slots, or automatic gameplay behavior.
+Treat this like a food status effect: it is runtime-only, expires after 60
+seconds or when the game session/logged-in character ends, and must never be
+restored from PTD logs, dashboard files, manifests, or save data.
 
 ## Current State
 
-PTD v0.62.1 is a display-only UE4SS scout. It keeps the v0.56
+PTD v0.63 is a display-only UE4SS candidate build. It keeps the v0.56
 stop-after-first-paint behavior, the v0.55 Conquistador status/effects trigger
 gate, the v0.59 60-second trigger freshness rule, the old slot badge painter
 disabled, and no inventory, save, item data, stack count, price, recipe, or
 toolbar writes. The focused treasure watch stops after the first successful
 tooltip paint by default, and the command surface now presents the current
-narrow Rum Bottle route before older lab scouts. Runtime hotkeys are removed in
-v0.62.1; use only `ptd` console commands or the Workbench dashboard bridge while
-testing.
+Rum Bottle gate route before older lab scouts. Runtime hotkeys remain removed;
+use only `ptd` console commands or the Workbench dashboard bridge while testing.
 
 The v0.56.1 smoke pass confirmed one successful Piastre tooltip paint followed
 by automatic disarm with `reason=painted`. The message disappeared after the
@@ -41,6 +39,9 @@ Bottle long-effect tooltip with `path_candidates=4`, `text_reads=4`,
 `reports=2`, `stopped_early=true`, and `rum_long_effect=observed`. The same
 pass kept `paint_gate=blocked` with `reason=trigger-not-observed`,
 `display_paints=0`, `icon_paints=0`, and console-only `hotkeys=removed`.
+The v0.63 code connects that same `rum_long_effect` evidence to the paint gate
+as a 60-second runtime-only trigger, but it still needs the blocked/no-rum and
+allowed/rum gameplay proof before becoming runtime-confirmed.
 
 ## Key Investigation Rules
 
@@ -91,26 +92,33 @@ then line up that moment with the sampler CSV and PTD log markers.
 
 Next prepared pass:
 
-- Restart Windrose so PTD loads v0.62.1 cleanly.
+- Restart Windrose so PTD loads v0.63 cleanly.
 - Do not run `ptd effects` before or during the Rum Bottle trigger pass; that
   command is useful
   evidence, but it can freeze the UI and would mix the older Conquistador route
   into the drinking scout.
 - Run `ptd ping`, `ptd cockpit`, and
-  `ptd session ptd_v062_rum_narrow reset`.
+  `ptd session ptd_v063_rum_gate reset`.
+- Blocked/no-rum proof: hover Piastre and run `ptd piastre`. Expected:
+  `paint_gate=blocked`, `display_paints=0`, `icon_paints=0`, and no inventory
+  or save mutation.
 - Drink/use Rum Bottle in-game.
 - Open Inventory status buffs or the Character Status / effects page, then
   hover the Rum Bottle effect so its mouse tooltip is visible. The combat HUD
   icon alone is useful context, but it is not enough for this tooltip-text
   scout.
 - Run `ptd drunk`, then `ptd triggers`.
-- If the scout finds Rum Bottle, run `ptd mark rum_long_effect_seen`; otherwise
-  run `ptd mark rum_long_effect_missing`.
+- If the scout finds Rum Bottle, confirm `rum_long_effect freshness=fresh`,
+  `food_status_runtime_only=true`, and `paint_gate source=rum_long_effect`;
+  otherwise run `ptd mark rum_long_effect_missing`.
+- Hover Piastre and run `ptd piastre` while the Rum trigger is fresh. Expected:
+  one display-only tooltip paint, `icon_paints=0`, `no_inventory_writes=true`,
+  and `treasure-hunt disarmed reason=painted`.
 - Run `ptd cockpit` and `ptd handoff`.
-- Confirmed v0.62.1 result: `ptd drunk` reported
+- Compare v0.63 `mode`, `path_candidates`, `text_reads`, player feel, and any
+  UI pause against the confirmed v0.62.1 result:
   `mode=long-effect-focused`, `path_candidates=4`, `text_reads=4`,
-  `stopped_early=true`, and `rum_long_effect=observed`; paint stayed blocked
-  with `display_paints=0`, `icon_paints=0`, and no inventory writes.
+  `stopped_early=true`, and `rum_long_effect=observed`.
 
 Baseline:
 
@@ -121,10 +129,12 @@ Baseline:
 
 Blocked path:
 
-- Remove the Conquistador trigger signal.
-- Run `ptd effects`, `ptd triggers`, and the Piastre or Guinea paint command.
+- Start from `ptd session ptd_v063_rum_gate reset`.
+- Do not run `ptd effects` or `ptd drunk`.
+- Hover Piastre and run `ptd piastre`.
 - Expected result: `blocked-trigger-gate`, `display_paints=0`,
-  `icon_paints=0`, and no meaningful extra CPU/memory pressure.
+  `icon_paints=0`, no inventory/save mutation, and no meaningful extra
+  CPU/memory pressure.
 
 Retired direct helmet identity path:
 
