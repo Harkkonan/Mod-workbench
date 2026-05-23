@@ -163,18 +163,20 @@ record Inventory-buff tooltip or Character-Status tooltip as the tested surface.
 `ptd helm` stays disabled-after-crash if run separately; it is not part of the
 trigger gate.
 
-Next proof:
-Let the Rum trigger age beyond 60 seconds, run `ptd triggers`, and confirm
-`rum_long_effect` is stale/expired with `expires_in=0`. Then hover Piastre and
-run `ptd piastre`; it should block until `ptd drunk` observes the Rum Bottle
-tooltip again.
+Confirmed TTL proof:
+Session `ptd_v064_ttl` confirmed the 60-second expiry boundary. The final timer
+started from a second `ptd drunk` at `09:15:15`. `ptd triggers` then showed Rum
+fresh at `age_seconds=17`, nearly expired at `age_seconds=58`, stale at
+`age_seconds=76` with `expires_in=0`, and a later Piastre attempt blocked with
+`reason=rum-long-effect-stale`, `display_paints=0`, and `icon_paints=0`.
 
-Use session label:
+Verified session label:
 
 ptd session ptd_v064_ttl reset
 
-Do not run `ptd drunk` or `ptd effects` during the 60-second wait, because that
-could refresh trigger evidence and spoil the TTL proof.
+Running `ptd drunk` again refreshes the timer. That is useful for the future
+timed-buff direction, but a TTL proof should measure expiry from the most recent
+Rum observation.
 
 Next design direction:
 v0.65 should make this a PTD-local timed buff. When `ptd drunk` observes Rum

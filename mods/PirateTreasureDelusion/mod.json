@@ -163,8 +163,8 @@
       "ptd alcohol": "scout",
       "ptd drink": "scout"
     },
-    "nextTest": "v0.64 TTL expiry pass: use ptd session ptd_v064_ttl reset, arm rum_long_effect with ptd drunk on a visible Rum Bottle tooltip, confirm fresh/allowed with expires_in near 60, wait past 60 seconds without refreshing Rum evidence, confirm stale/expired with expires_in=0, then hover Piastre and run ptd piastre to prove paint blocks until Rum is observed again. v0.65 should promote this to a PTD-local timed buff and must use the CPU/memory watcher.",
-    "futureTimedBuff": "v0.65 direction: PTD-local Rum Delusion timed buff starts after bounded Rum evidence, allows messages while active, expires cleanly, and starts another timer only after another bounded Rum observation; do not mutate real Windrose status effects yet; module message sets should replace base/sample messages with base as fallback."
+    "nextTest": "v0.65 PTD-local timed buff implementation: promote fresh rum_long_effect into a named local buff with state/source/started_at/expires_at/remaining_seconds/last_refresh_reason, add readable cockpit/triggers/status output and likely ptd buff, keep reset/session-reset clearing it, keep paint display-only, and run CPU/memory capture during the test.",
+    "futureTimedBuff": "v0.65 direction confirmed by v0.64 TTL proof: bounded Rum evidence starts or refreshes a PTD-local Rum Delusion timer; messages are allowed while active and blocked after expiry; do not mutate real Windrose status effects yet; module message sets should replace base/sample messages with base as fallback."
   },
   "runtimeMarkers": {
     "version": "v0.63-food-status-rum-trigger",
@@ -376,8 +376,8 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
-      "sha256": "54FCCEFA9D99766A27535EA33105C01F9160CEB80554940D0D0CE80F5EE9C3EE",
-      "sizeBytes": 26913
+      "sha256": "D0398A878DA00113024733E104AFFF7F8CFBC150A03DBF7359BC20B2876D551D",
+      "sizeBytes": 27104
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
@@ -692,6 +692,11 @@
       "sessionId": "2026-05-23_PirateTreasureDelusion_v0.63_food_status_rum_trigger",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-23_PirateTreasureDelusion_v0.63_food_status_rum_trigger/summary.md",
       "result": "runtime-confirmed-food-status-rum-trigger-blocked-and-allowed-display-only"
+    },
+    {
+      "sessionId": "2026-05-23_PirateTreasureDelusion_v0.64_ttl_proof",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-23_PirateTreasureDelusion_v0.64_ttl_proof/summary.md",
+      "result": "runtime-confirmed-rum-ttl-expiry-stale-blocks-piastre-display-only"
     }
   ],
   "knownRisks": [
@@ -723,8 +728,9 @@
     "The v0.61 Rum Bottle long-effect scout runtime-confirmed Rum Bottle long-effect tooltip evidence and kept paint blocked, but ptd drunk scanned 1149 TextBlocks over about 4.8 seconds; keep it manual/scout-only and narrow the long-effect path before using it as a gameplay trigger gate.",
     "For v0.62 Rum Bottle testing, the combat HUD Rum Bottle icon is context only; ptd drunk needs a visible mouse tooltip from Inventory status buffs or the Character Status/effects page.",
     "Rum Bottle trigger evidence should behave like a food status effect: runtime-only, cleared by reset/session reset, not restored from logs/dashboard/manifests/saves, and naturally gone after logoff or game restart.",
-    "The v0.63 Rum Bottle trigger is runtime-confirmed for reset/no-rum blocking and fresh Rum allowed Piastre tooltip paint; the remaining follow-up is explicit stale-after-60-seconds blocking and logoff/restart proof.",
-    "Runtime hotkeys are intentionally removed from PTD v0.63 testing builds; use ptd console commands or the Workbench dashboard bridge only."
+    "The v0.64 Rum TTL proof confirms stale-after-60-seconds blocking after a fresh Rum observation; logoff/restart behavior is still inferred from runtime-only state and should be observed when practical.",
+    "Runtime hotkeys are intentionally removed from PTD v0.63 testing builds; use ptd console commands or the Workbench dashboard bridge only.",
+    "The v0.65 PTD-local timed buff is not implemented yet; test it with CPU/memory capture before promoting it beyond scout status."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",

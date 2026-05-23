@@ -3,15 +3,15 @@
 Date: 2026-05-22
 Last updated: 2026-05-23
 
-Current goal: prove the v0.64 TTL/expiry behavior before turning the Rum route
-into a fuller PTD-local timed buff. The `ptd_v063_rum_gate` pass proved that
-Piastre paint stays blocked after reset with no Rum trigger, then becomes
-allowed after `ptd drunk` observes a visible Rum Bottle long-effect tooltip.
-v0.64 should prove the other half: once the 60-second Rum evidence expires,
-Piastre paint blocks again until Rum is observed again. Treat this like a food
-status effect: it is runtime-only, expires after 60 seconds or when the game
-session/logged-in character ends, and must never be restored from PTD logs,
-dashboard files, manifests, or save data.
+Current goal: build v0.65 as a PTD-local timed buff after the v0.64 TTL proof.
+The `ptd_v063_rum_gate` pass proved that Piastre paint stays blocked after
+reset with no Rum trigger, then becomes allowed after `ptd drunk` observes a
+visible Rum Bottle long-effect tooltip. The `ptd_v064_ttl` pass proved the
+other half: once the 60-second Rum evidence expires, Piastre paint blocks again
+until Rum is observed again. Treat this like a food status effect: it is
+runtime-only, expires after 60 seconds or when the game session/logged-in
+character ends, and must never be restored from PTD logs, dashboard files,
+manifests, or save data.
 
 ## Current State
 
@@ -49,6 +49,12 @@ blocked/no-rum and allowed/rum gameplay proof: blocked first with
 `display_paints=0` and `icon_paints=0`, then allowed from `source=rum_long_effect`
 with `display_paints=2`, `icon_paints=0`, and Conquistador evidence still
 reset/missing.
+
+The v0.64 TTL pass confirmed the timer boundary. A second `ptd drunk` refreshed
+the Rum timer at `09:15:15`. `ptd triggers` then showed fresh at
+`age_seconds=17`, still fresh at `age_seconds=58` with `expires_in=2`, stale at
+`age_seconds=76` with `expires_in=0`, and a later Piastre attempt blocked with
+`reason=rum-long-effect-stale`, `display_paints=0`, and `icon_paints=0`.
 
 ## Key Investigation Rules
 
@@ -97,26 +103,21 @@ then line up that moment with the sampler CSV and PTD log markers.
 
 ## Test Route
 
-Next prepared pass: v0.64 TTL proof
+Next prepared pass: v0.65 timed-buff implementation
 
-- Restart Windrose or begin from a known clean PTD state.
-- Run `ptd ping`, `ptd cockpit`, and `ptd session ptd_v064_ttl reset`.
-- Drink/use Rum Bottle in-game.
-- Open Inventory status buffs or the Character Status / effects page, hover the
-  Rum Bottle effect tooltip, and run `ptd drunk`.
-- Run `ptd triggers` immediately and confirm `rum_long_effect freshness=fresh`,
-  `expires_in` near `60`, and `paint_gate source=rum_long_effect`.
-- Wait longer than 60 seconds without refreshing Rum evidence. Stay out of
-  `ptd drunk` and `ptd effects` during the wait so the timer cannot be
-  refreshed by accident.
-- Run `ptd triggers` again. Expected: `rum_long_effect` stale/expired,
-  `expires_in=0`, and paint gate blocked or not allowed from Rum.
-- Hover Piastre and run `ptd piastre`. Expected: blocked gate, no display paint,
-  no icon paint, and no inventory/save mutation.
-- Optional: run `ptd drunk` again on the visible Rum tooltip, then verify one
-  fresh Piastre paint still works.
-- Run `ptd cockpit` and `ptd handoff`, then Workbench Logs > Copy + Prepare
-  Analysis.
+- Add a PTD-local buff state for Rum-triggered delusion, not a real Windrose
+  status-effect mutation.
+- Keep `ptd drunk` as the bounded manual observation that starts or refreshes
+  the local timer.
+- Add readable fields to cockpit/triggers/status output: buff name, state,
+  source, started time, expires time, remaining seconds, and last refresh
+  reason.
+- Add a console readout such as `ptd buff` if it fits the command surface.
+- Keep Piastre/Guinea tooltip paint allowed only while the local timed buff is
+  active.
+- Keep `ptd reset` and `ptd session <label> reset` clearing the local buff.
+- Start v0.65 testing with CPU/memory capture because repeated timer/refresh
+  behavior may affect player feel.
 
 Baseline:
 
@@ -196,9 +197,8 @@ keeping the route display-only. Use food-status semantics for that trigger:
 fresh in the current live session, short-lived, cleared by `ptd reset` /
 `ptd session <label> reset`, and naturally gone after logoff or game restart.
 
-The next practical test is v0.64 TTL expiry/stale blocking. If that passes,
-v0.65 should turn the raw `rum_long_effect` evidence into a named PTD-local
-timed buff.
+The v0.64 TTL expiry/stale blocking test passed. v0.65 should turn the raw
+`rum_long_effect` evidence into a named PTD-local timed buff.
 
 ## v0.65 Timed-Buff Direction
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.64-ttl-proof - 2026-05-23
+
+- Runtime-confirmed the Rum trigger expiry path using the installed
+  `v0.63-food-status-rum-trigger` build and session `ptd_v064_ttl`.
+- Confirmed a second `ptd drunk` refreshes the 60-second Rum evidence window:
+  the final timer started at `09:15:15`, showed fresh at `age_seconds=17`, and
+  was still fresh at `age_seconds=58` with `expires_in=2`.
+- Confirmed the same Rum evidence became stale after expiry:
+  `age_seconds=76`, `expires_in=0`, and `paint_gate=blocked` with
+  `reason=rum-long-effect-stale`.
+- Confirmed a Piastre attempt after expiry stayed blocked and display-only:
+  `blocked-trigger-gate`, `reason=rum-long-effect-stale`,
+  `display_paints=0`, `icon_paints=0`, and Conquistador evidence stayed reset /
+  missing.
+- Promoted the next implementation direction to a PTD-local timed buff for
+  v0.65, with CPU/memory capture required during timed-buff testing.
+
 ## v0.63-food-status-rum-trigger - 2026-05-22
 
 - Connected the focused Rum Bottle long-effect evidence from `ptd drunk` to the

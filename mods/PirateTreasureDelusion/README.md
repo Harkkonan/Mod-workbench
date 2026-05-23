@@ -87,6 +87,13 @@ Bottle long-effect tooltip. The successful paint used `source=rum_long_effect`,
 `reason=rum-long-effect-fresh`, stopped after the first live tooltip paint, and
 kept `icon_paints=0` while the Conquistador trigger remained reset/missing.
 
+`v0.64` runtime-confirmed the TTL boundary without changing the Lua build. In
+session `ptd_v064_ttl`, a second `ptd drunk` refreshed the Rum timer, `ptd
+triggers` showed it fresh at `age_seconds=17`, nearly expired at
+`age_seconds=58`, stale at `age_seconds=76` with `expires_in=0`, and a later
+Piastre attempt blocked with `reason=rum-long-effect-stale`,
+`display_paints=0`, and `icon_paints=0`.
+
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
 still a backlog item until it is found in exported item data.
@@ -169,14 +176,12 @@ Bridge profile summary:
 - Current watched smoke actions: `ptd piastre` blocked after a reset/no-rum path, then `ptd drunk` on a visible Rum Bottle long-effect tooltip, then `ptd piastre` while the Rum trigger is fresh. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and `ptd classes` when you are actively watching the game. These remain console/dashboard commands only.
 
-Current evidence focus: v0.63 Rum Bottle gating is locally confirmed for the
-blocked/no-rum path and the allowed/rum Piastre tooltip paint path. The next
-small proof is v0.64 TTL expiry: let the Rum trigger age beyond 60 seconds,
-confirm `ptd triggers` reports it stale/expired with `expires_in=0`, then
-confirm `ptd piastre` blocks until `ptd drunk` observes Rum again. Use `ptd effects`
-only in a separate deliberate Conquistador comparison route, because it can
-visibly stall the UI. End tests with `ptd handoff`, then use Workbench Logs >
-Copy + Prepare Analysis.
+Current evidence focus: v0.63 Rum Bottle gating is locally confirmed for
+blocked/no-rum and allowed/rum Piastre tooltip paint, and v0.64 confirms the
+60-second stale/expired block. The next implementation focus is v0.65: promote
+the Rum route into a named PTD-local timed buff with performance monitoring.
+Use `ptd effects` only in a separate deliberate Conquistador comparison route,
+because it can visibly stall the UI.
 
 Status surface note: the combat HUD can show a Rum Bottle icon, but that icon
 does not expose enough tooltip text for this scout. For `ptd drunk`, open a
@@ -186,7 +191,7 @@ surface you used.
 
 ## Test Flow
 
-Current v0.64 TTL proof:
+Confirmed v0.64 TTL proof:
 
 1. Confirm the current staged build is installed and restart Windrose if needed.
 2. Run `ptd ping`, then `ptd cockpit`.
@@ -207,6 +212,12 @@ Current v0.64 TTL proof:
    hover Piastre and run `ptd piastre` to prove a fresh Rum observation starts a
    new allowed window.
 11. Run `ptd cockpit` and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
+
+Observed result from `ptd_v064_ttl`: the final valid timer started from the
+second `ptd drunk` at `09:15:15`. `ptd triggers` showed fresh Rum at
+`age_seconds=17`, nearly expired at `age_seconds=58` with `expires_in=2`, stale
+at `age_seconds=76` with `expires_in=0`, and the later Piastre attempt blocked
+with `reason=rum-long-effect-stale`, `display_paints=0`, and `icon_paints=0`.
 
 v0.63 runtime proof from `ptd_v063_rum_gate`:
 
@@ -336,6 +347,11 @@ Current evidence gate:
   `reports=2`, and `stopped_early=true`, armed `rum_long_effect` for the
   60-second food-status gate, and allowed one display-only Piastre tooltip
   paint while the Conquistador trigger remained reset/missing.
+- v0.64 runtime proof: session `ptd_v064_ttl` confirmed the expiry boundary.
+  After the second `ptd drunk`, Rum evidence was fresh at `age_seconds=17`,
+  nearly expired at `age_seconds=58`, stale at `age_seconds=76` with
+  `expires_in=0`, and a later Piastre attempt blocked with
+  `reason=rum-long-effect-stale`, `display_paints=0`, and `icon_paints=0`.
 
 Published performance evidence to keep with PTD:
 
