@@ -4,7 +4,7 @@ Date: 2026-05-22
 
 Session label: `ptd_v062_rum_narrow`
 
-Result: prepared and installed; runtime load proof pending.
+Result: runtime-confirmed console-only load and narrow Rum Bottle scout pass.
 
 ## Purpose
 
@@ -28,30 +28,35 @@ player-facing reason and a conflict review.
 
 ## Expected Runtime Proof
 
-- PTD loads as `v0.62.1-console-only-rum-scout`.
+- PTD loaded as `v0.62.1-console-only-rum-scout`.
 - No `RegisterKeyBind` lines are present in the active PTD Lua source.
-- `ptd help`, `ptd cockpit`, `ptd route`, `ptd drunk`, `ptd triggers`, and
-  `ptd handoff` still work from the console/dashboard path.
-- The log includes `runtime-hotkeys disabled` and `hotkeys=removed`.
-- Pressing old PTD F-key shortcuts should do nothing from PTD.
+- `ptd ping`, `ptd cockpit`, `ptd help`, `ptd session`, `ptd drunk`,
+  `ptd triggers`, `ptd mark`, and `ptd handoff` worked from the console path.
+- The log included `runtime-hotkeys disabled` and `hotkeys=removed`.
+- The active input line reported `input=console-only hotkeys=removed`.
 
-## Next Test
+## Runtime Rum Scout Proof
 
-Use the existing v0.62 Rum Bottle route, but console-only:
+The `ptd_v062_rum_narrow` pass ran after a clean
+`ptd session ptd_v062_rum_narrow reset`.
 
-```text
-ptd ping
-ptd cockpit
-ptd session ptd_v062_rum_narrow reset
-drink/use Rum Bottle in-game
-open Inventory status buffs or Character Status effects, hover the Rum Bottle tooltip
-ptd drunk
-ptd triggers
-ptd mark rum_long_effect_seen
-or
-ptd mark rum_long_effect_missing
-ptd cockpit
-ptd handoff
-```
+- `ptd drunk` ran at `21:00:54`.
+- The scout used `mode=long-effect-focused`.
+- It scanned `666` TextBlocks but path-filtered to `path_candidates=4`.
+- It read only `text_reads=4`, matched `reports=2`, and ended with
+  `stopped_early=true`.
+- It observed `rum_long_effect=true` from the long-effect tooltip surface.
+- The observed text was the Rum Bottle long-effect tooltip and flavor text.
+- `ptd mark rum_long_effect_seen` recorded the result.
+- `ptd triggers`, `ptd cockpit`, and `ptd handoff` all preserved
+  `paint_gate=blocked` with `reason=trigger-not-observed`.
+- The pass produced `display_paints=0`, `icon_paints=0`, and no inventory/save
+  mutation evidence.
 
-Do not use PTD hotkeys; they are intentionally absent in this build.
+## Decision
+
+This proves the v0.62.1 path-filtered Rum Bottle scout is much cheaper than the
+v0.61 broad pass. The useful next slice is to make `rum_long_effect` an
+alternate fresh trigger source for tooltip paint, while keeping it manual,
+short-lived, console-only, tooltip-only, and blocked from inventory/save/item
+mutation.

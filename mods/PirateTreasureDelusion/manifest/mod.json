@@ -91,7 +91,7 @@
   },
   "variants": {
     "runtimeTool": "console-only-narrow-rum-long-effect-scout-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
-    "triggerPlan": "console-only narrow-rum-long-effect-scout-v0.62.1; runtime hotkeys removed; broad rum-long-effect scout runtime-confirmed-v0.61; status-effect-ui-gate-active-with-60-second-freshness; direct-helmet-property-walk-disabled-after-crash",
+    "triggerPlan": "console-only narrow-rum-long-effect-scout-v0.62.1 runtime-confirmed; runtime hotkeys removed; rum_long_effect observed with path_candidates=4 text_reads=4 stopped_early=true while paint stayed blocked; next candidate is a short-lived alternate rum trigger; status-effect-ui-gate-active-with-60-second-freshness; direct-helmet-property-walk-disabled-after-crash",
     "currencyTargets": "Piastre, Guinea",
     "connectedLoreState": "Reads CurrencyLoreMarketState.txt directMessage/message/provider fields for display-only connected-mod tooltip lines.",
     "bridgeCommands": [
@@ -154,7 +154,7 @@
       "ptd alcohol": "scout",
       "ptd drink": "scout"
     },
-    "nextTest": "ptd_v062_rum_narrow: use only ptd console/dashboard commands, drink/use Rum Bottle, hover its tooltip in Inventory status buffs or the Character Status/effects page, run ptd drunk, confirm mode=long-effect-focused with low text_reads, confirm rum_long_effect candidate evidence, record which tooltip surface was used, and verify paint remains blocked unless the Conquistador route is deliberately refreshed separately."
+    "nextTest": "v0.63 candidate: make fresh rum_long_effect evidence an alternate short-lived manual trigger source for tooltip paint. Test blocked/no-rum first, then allowed/rum with ptd drunk followed by ptd piastre, while keeping console-only controls, tooltip-only paint, no inventory/save mutation, and ptd effects/ptd helm separate."
   },
   "runtimeMarkers": {
     "version": "v0.62.1-console-only-rum-scout",
@@ -356,8 +356,8 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
-      "sha256": "1F6C6624BAA5474397B0CC3E23E0E4AE91443CFD1221DD32A1B1E8B523C49779",
-      "sizeBytes": 23247
+      "sha256": "043846B584CBF10BEA53719BFE0C8852B71D236742CE0EA1E1A42BF66CEE9453",
+      "sizeBytes": 23608
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
@@ -661,12 +661,12 @@
     {
       "sessionId": "2026-05-22_PirateTreasureDelusion_v0.62_narrow_rum_long_effect_scout",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-22_PirateTreasureDelusion_v0.62_narrow_rum_long_effect_scout/summary.md",
-      "result": "prepared-pending-in-game-test"
+      "result": "superseded-by-v0.62.1-runtime-pass"
     },
     {
       "sessionId": "2026-05-22_PirateTreasureDelusion_v0.62.1_console_only_hotkeys_removed",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-22_PirateTreasureDelusion_v0.62.1_console_only_hotkeys_removed/summary.md",
-      "result": "prepared-installed-pending-runtime-load-proof"
+      "result": "runtime-confirmed-console-only-rum-narrow-pass"
     }
   ],
   "knownRisks": [
@@ -696,7 +696,7 @@
     "The 2026-05-20 lore_retry pass revalidated Whale-to-PTD direct lore with Whale v013 loaded, but it did not run whale ui or whale ui 10; keep Whale v013 UI-count parser proof separate.",
     "The v0.60 drunk/alcohol scout found Rum Bottle text in a long-effect tooltip surface, but did not prove a stable Character Info drunk status row.",
     "The v0.61 Rum Bottle long-effect scout runtime-confirmed Rum Bottle long-effect tooltip evidence and kept paint blocked, but ptd drunk scanned 1149 TextBlocks over about 4.8 seconds; keep it manual/scout-only and narrow the long-effect path before using it as a gameplay trigger gate.",
-    "The v0.62 narrow Rum Bottle long-effect scout is prepared but runtime proof is pending; it should reduce live text reads compared with the v0.61 1149-TextBlock pass, but it must remain manual/scout-only until local testing confirms lower gameplay impact and blocked paint.",
+    "The v0.62.1 narrow Rum Bottle long-effect scout is runtime-confirmed: ptd drunk observed rum_long_effect with path_candidates=4, text_reads=4, reports=2, stopped_early=true, and kept paint blocked. It is still scout-only until a separate alternate-trigger slice proves safe tooltip paint after drinking.",
     "For v0.62 Rum Bottle testing, the combat HUD Rum Bottle icon is context only; ptd drunk needs a visible mouse tooltip from Inventory status buffs or the Character Status/effects page.",
     "Runtime hotkeys are intentionally removed from PTD v0.62.1 testing builds; use ptd console commands or the Workbench dashboard bridge only."
   ],

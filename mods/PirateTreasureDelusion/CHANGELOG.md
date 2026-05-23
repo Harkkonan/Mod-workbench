@@ -9,6 +9,12 @@
   text so F-key notes are historical only.
 - Added a `runtime-hotkeys disabled` startup marker and `hotkeys=removed` loaded
   marker for log analysis.
+- Runtime-confirmed the console-only narrow Rum Bottle route: `ptd drunk`
+  observed `rum_long_effect` with `path_candidates=4`, `text_reads=4`,
+  `reports=2`, and `stopped_early=true`.
+- Confirmed the Rum Bottle scout stayed scout-only in this build:
+  `paint_gate=blocked`, `display_paints=0`, `icon_paints=0`, and no
+  inventory/save mutation evidence.
 
 ## v0.62-narrow-rum-long-effect-scout - 2026-05-22
 

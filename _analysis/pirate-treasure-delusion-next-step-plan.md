@@ -2,10 +2,12 @@
 
 Date: 2026-05-22
 
-Current goal: finish the drinking-trigger investigation without adding gameplay
-impact. The immediate next pass is `ptd_v062_rum_narrow`, which should prove
-that the Rum Bottle long-effect evidence found in v0.61 can be detected with
-far fewer live text reads while paint stays blocked.
+Current goal: promote the proven drinking signal carefully. The
+`ptd_v062_rum_narrow` pass proved that Rum Bottle long-effect evidence can be
+detected with far fewer live text reads while paint stays blocked. The useful
+next slice is an alternate trigger-gate design where fresh `rum_long_effect`
+evidence can allow tooltip paint without touching inventory, saves, item data,
+toolbar slots, or automatic gameplay behavior.
 
 ## Current State
 
@@ -30,6 +32,12 @@ the proven status/effect UI signal. The v0.61 Rum Bottle scout found useful
 long-effect tooltip evidence but scanned `1149` TextBlocks over about `4.8`
 seconds, so v0.62 path-filters before reading text and logs `path_candidates`,
 `text_reads`, and `stopped_early`.
+
+The v0.62.1 runtime pass confirmed the narrow path. `ptd drunk` found the Rum
+Bottle long-effect tooltip with `path_candidates=4`, `text_reads=4`,
+`reports=2`, `stopped_early=true`, and `rum_long_effect=observed`. The same
+pass kept `paint_gate=blocked` with `reason=trigger-not-observed`,
+`display_paints=0`, `icon_paints=0`, and console-only `hotkeys=removed`.
 
 ## Key Investigation Rules
 
@@ -78,7 +86,8 @@ then line up that moment with the sampler CSV and PTD log markers.
 Next prepared pass:
 
 - Restart Windrose so PTD loads v0.62.1 cleanly.
-- Do not run `ptd effects` before or during this pass; that command is useful
+- Do not run `ptd effects` before or during the Rum Bottle trigger pass; that
+  command is useful
   evidence, but it can freeze the UI and would mix the older Conquistador route
   into the drinking scout.
 - Run `ptd ping`, `ptd cockpit`, and
@@ -92,11 +101,10 @@ Next prepared pass:
 - If the scout finds Rum Bottle, run `ptd mark rum_long_effect_seen`; otherwise
   run `ptd mark rum_long_effect_missing`.
 - Run `ptd cockpit` and `ptd handoff`.
-- Expected result: `ptd drunk` reports `mode=long-effect-focused`,
-  `path_candidates`, `text_reads`, and `stopped_early`; `text_reads` should be
-  far below the v0.61 `1149` TextBlock pass; `rum_long_effect` should observe
-  if the long-effect tooltip is visible; paint should stay blocked with
-  `display_paints=0`, `icon_paints=0`, and no inventory writes.
+- Confirmed v0.62.1 result: `ptd drunk` reported
+  `mode=long-effect-focused`, `path_candidates=4`, `text_reads=4`,
+  `stopped_early=true`, and `rum_long_effect=observed`; paint stayed blocked
+  with `display_paints=0`, `icon_paints=0`, and no inventory writes.
 
 Baseline:
 
@@ -166,7 +174,8 @@ one successful paint, automatic disarm, no inventory writes, no slot badge
 paint, and live-UI-only tooltip behavior. v0.57 showed that direct live
 equipment property walking is crash-prone; helmet-only evidence should move to
 static or UI-only routes before any future trigger promotion. The prepared
-v0.62 narrow Rum Bottle pass is a performance and safety boundary test: it
-should prove that drinking evidence can be found without repeating the broad
-v0.61 text-read cost, before any later slice considers connecting the drinking
-signal to the paint gate.
+v0.62.1 narrow Rum Bottle pass was a performance and safety boundary test: it
+proved that drinking evidence can be found without repeating the broad v0.61
+text-read cost. The next implementation should connect the drinking signal to
+the paint gate only as a fresh, short-lived, manual, console-only alternate
+trigger, then immediately test blocked/no-rum and allowed/rum paths.

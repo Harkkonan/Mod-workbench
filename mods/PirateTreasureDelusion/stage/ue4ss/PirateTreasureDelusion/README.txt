@@ -100,9 +100,14 @@ but the Workbench and README should prefer the current smoke path first.
 walk is disabled after a crash. It does not read helmet fields and does not
 change paint gating.
 
-Next prepared route:
-Confirm the v0.62 Rum Bottle scout is narrower than the v0.61 broad pass.
-Run:
+Current runtime proof:
+The v0.62.1 console-only route passed with `ptd_v062_rum_narrow`.
+`ptd drunk` found the Rum Bottle long-effect tooltip with
+`mode=long-effect-focused`, `path_candidates=4`, `text_reads=4`, `reports=2`,
+and `stopped_early=true`. Paint stayed blocked because the Conquistador trigger
+was not refreshed, and no display/icon paint occurred.
+
+Repro route:
 
 ptd ping
 ptd cockpit
@@ -120,7 +125,8 @@ ptd handoff
 Expected result: `ptd drunk` reports `mode=long-effect-focused`,
 `path_candidates`, `text_reads`, `rum-long-effect-candidate observed=true`, and
 `rum_long_effect observed=true` if the Rum Bottle long-effect tooltip is
-visible. `text_reads` should be far below the v0.61 broad `1149` TextBlock pass.
+visible. A known good v0.62.1 pass reported `path_candidates=4` and
+`text_reads=4`, far below the v0.61 broad `1149` TextBlock pass.
 The combat HUD Rum Bottle icon alone does not count as the tooltip-text surface;
 record Inventory-buff tooltip or Character-Status tooltip as the tested surface.
 Paint remains blocked unless the proven Conquistador trigger route is
@@ -166,10 +172,10 @@ What v0.62.1 includes:
 5. It records `rum-long-effect-candidate`, `rum_long_effect`, `mode`,
    `path_candidates`, `text_reads`, `stopped_early`, and existing
    `drunk-status-*` markers for Workbench Copy + Prepare Analysis.
-6. The rum long-effect scout is not wired to the paint gate. It logs
+6. The rum long-effect scout is not wired to the paint gate yet. It logs
    `gated_for_paint=false` and leaves Conquistador trigger evidence unchanged.
-7. The current test route is `ptd_v062_rum_narrow`; use `ptd effects` only as a
-   separate Conquistador comparison route.
+7. The next design direction is to make `rum_long_effect` an alternate fresh
+   trigger source for tooltip paint, with a short manual console-only route.
 
 What v0.62 included:
 1. `ptd drunk`, `ptd alcohol`, and `ptd drink` still scout visible
