@@ -7,6 +7,7 @@ The Lua hook still edits only the live tooltip text. It does not change inventor
 ## Files
 
 - `settings.json` controls the framework and active theme list.
+- `themes/rum_delusion_default.json` is the built-in Rum Delusion timed-buff theme.
 - `themes/drowned_merchant_default.json` is the built-in saltwater market theme.
 - `themes/harbor_ledger.json` is a practical community-theme example.
 - `CurrencyLoreMarketState.txt`, if used, lives beside `main.lua` in the `Scripts` folder.
@@ -29,6 +30,7 @@ Set `"enabled": false` in `settings.json`, or set `ENABLE_CURRENCY_LORE_MESSAGES
 
 ```json
 "activeThemeIds": [
+  "rum_delusion_default",
   "drowned_merchant_default",
   "my_harbor_theme"
 ]
@@ -36,11 +38,16 @@ Set `"enabled": false` in `settings.json`, or set `ENABLE_CURRENCY_LORE_MESSAGES
 
 Theme ids may use letters, numbers, hyphens, and underscores. Do not use slashes or `..`.
 
+PTD v0.66 also sets `CURRENCY_LORE_ACTIVE_THEME_IDS` in `config.txt` so the
+current Rum Delusion test does not depend on a local ignored `settings.json`.
+Clear that config value only when deliberately testing a custom local theme list.
+
 ## Message Pools
 
 Supported pools:
 
 - `generic`
+- `rumDelusion`
 - `piastre`
 - `guinea`
 - `mixed`
@@ -54,6 +61,11 @@ Supported pools:
 - `marketActive`
 - `rareOffering`
 - `marketEndingSoon`
+
+`rumDelusion` messages are preferred while PTD's local Rum Delusion timed buff
+is active. Those messages should use `"priority": "TimedBuff"` and may require
+`"localTimedBuffState": ["Active"]`. Outside the local timed-buff window, normal
+currency, amount-tier, and market messages remain the fallback.
 
 Pools can contain plain strings or message objects. Plain strings are easiest:
 
@@ -74,6 +86,22 @@ Message objects allow weighting, cooldowns, tags, and conditions:
   "currencyTypes": ["Guinea"],
   "cooldownSeconds": 45,
   "tags": ["gold", "merchant"]
+}
+```
+
+Timed-buff message example:
+
+```json
+{
+  "id": "rum_delusion_coin_whisper",
+  "text": "The coin whispers from inside the rum.",
+  "weight": 3,
+  "priority": "TimedBuff",
+  "currencyTypes": ["Piastre", "Guinea"],
+  "conditions": {
+    "localTimedBuffState": ["Active"]
+  },
+  "tags": ["rum_delusion", "talking_money"]
 }
 ```
 
@@ -138,6 +166,10 @@ Supported placeholders:
 - `{timeRemaining}`
 - `{merchant}`
 - `{marketState}`
+- `{buff}`
+- `{buffName}`
+- `{remaining}`
+- `{remainingSeconds}`
 
 Broken or unknown placeholders are removed instead of shown raw.
 

@@ -79,6 +79,21 @@ tune timer/refresh behavior and message-module behavior before adding any risky
 new detector. Keep `ptd effects` manual and keep direct equipment property
 walking retired.
 
+## v0.66 Prepared Performance Requirement
+
+The next prepared pass is `ptd_v066_msg` with performance label
+`ptd_v066_timed_buff_tuning`. It keeps the raw Rum Bottle evidence freshness at
+60 seconds, sets the PTD-local Rum Delusion buff window to 90 seconds, and
+expects active coin tooltip messages to come from the tracked
+`rum_delusion_default` TimedBuff pool. Run the CPU/memory watcher during the
+pass and record player feel again, especially tooltip delay, input freeze,
+stutter, and whether the longer window has any noticeable cost.
+
+If `ptd config` or `ptd handoff` shows a connected-mod direct message from
+Whale or another provider, record that bridge state separately before judging
+the v0.66 TimedBuff message source. Connected lore is valid evidence for its
+own route, but it can make the Rum Delusion message-source proof ambiguous.
+
 ## Publication Form
 
 Keep a cleaned performance summary with PTD's published README, changelog, or
@@ -98,6 +113,9 @@ For the first reviewed pass, the publishable version is:
 - The v0.65 local timed-buff pass found no noticeable player-felt impact and no
   Windows not-responding samples while proving blocked/no-buff, active-buff
   paint, and expired-buff blocking.
+- The v0.66 pass should add a publishable note for the longer 90-second window:
+  whether the player felt any input/tooltip delay, whether Windows reported
+  not-responding samples, and whether memory/thread counts returned to normal.
 
 Keep raw sampler CSVs, copied full logs, local file paths, and machine-specific
 captures out of public packages unless a support case specifically needs a

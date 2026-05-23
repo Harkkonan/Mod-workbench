@@ -3,9 +3,10 @@
 Date: 2026-05-22
 Last updated: 2026-05-23
 
-Current goal: use the v0.65 PTD-local timed-buff proof to choose the next
-behavior slice: tune duration/refresh and message-module behavior before adding
-new detector types.
+Current goal: gameplay-test the prepared v0.66 PTD-local timed-buff message
+tuning slice before adding new detector types. The test should prove a
+90-second Rum Delusion window, active TimedBuff module messages, and expired
+blocking with CPU/memory capture.
 The `ptd_v063_rum_gate` pass proved that Piastre paint stays blocked after
 reset with no Rum trigger, then becomes allowed after `ptd drunk` observes a
 visible Rum Bottle long-effect tooltip. The `ptd_v064_ttl` pass proved the
@@ -17,10 +18,12 @@ manifests, or save data.
 
 ## Current State
 
-PTD v0.65 is the runtime-confirmed display-only UE4SS build for a named local
+PTD v0.66 is the prepared display-only UE4SS build for timed-buff message
+tuning. v0.65 remains the latest runtime-confirmed build for a named local
 timed buff. The v0.64 slice was a proof session using the v0.63 code, not a
-separate runtime implementation. v0.65 turns the proven Rum timer into explicit
-local buff state while keeping the v0.56
+separate runtime implementation. v0.65 turned the proven Rum timer into explicit
+local buff state; v0.66 keeps that state and separates raw Rum evidence
+freshness from the PTD-local buff duration while keeping the v0.56
 stop-after-first-paint behavior, the v0.55 Conquistador status/effects trigger
 gate, the v0.59 60-second trigger freshness rule, the old slot badge painter
 disabled, and no inventory, save, item data, stack count, price, recipe, or
@@ -69,6 +72,13 @@ paired CPU/memory capture found the Windrose process through the active and
 expired windows, recorded no not-responding samples, and Brian reported no
 noticeable performance impact.
 
+The v0.66 prepared slice keeps raw Rum Bottle evidence at 60 seconds, sets the
+PTD-local Rum Delusion buff to 90 seconds, and adds a tracked
+`rum_delusion_default` TimedBuff message theme. It remains pending gameplay
+proof. If a stale Whale or Drowned Merchant direct message is present, record it
+through `ptd config` / `ptd handoff` and clear or ignore that bridge state
+before judging whether the v0.66 TimedBuff pool won the tooltip message.
+
 ## Key Investigation Rules
 
 - Treat Piastre in the toolbelt as the normal player case.
@@ -116,10 +126,10 @@ then line up that moment with the sampler CSV and PTD log markers.
 
 ## Test Route
 
-Completed pass: v0.65 timed-buff gameplay proof
+Next pass: v0.66 timed-buff message tuning
 
-- Verify the new PTD-local buff state for Rum-triggered delusion, not a real
-  Windrose status-effect mutation.
+- Verify the tuned PTD-local buff duration and message source for
+  Rum-triggered delusion, not a real Windrose status-effect mutation.
 - Keep `ptd drunk` as the bounded manual observation that starts or refreshes
   the local timer.
 - Check readable fields in cockpit/triggers/status output: buff name, state,
@@ -128,17 +138,20 @@ Completed pass: v0.65 timed-buff gameplay proof
 - Use `ptd buff` as the compact console readout.
 - Confirm Piastre/Guinea tooltip paint is allowed only while the local timed
   buff is active.
+- Confirm the active-buff tooltip message comes from the TimedBuff
+  `rum_delusion_default` pool unless a connected-mod direct message is
+  deliberately being tested.
 - Confirm `ptd reset` and `ptd session <label> reset` clear the local buff.
-- Start v0.65 testing with CPU/memory capture because repeated timer/refresh
-  behavior may affect player feel.
+- Start v0.66 testing with CPU/memory capture because the longer timer window
+  and repeated refresh behavior may affect player feel.
 
-Next prepared direction: v0.66 timer and message behavior tuning
+Prepared direction: v0.66 timer and message behavior tuning
 
 - Keep the proven `ptd drunk` -> PTD-local `Rum Delusion` -> tooltip-message
   route.
 - Do not add automatic polling or background status/effects scanning.
-- Decide whether 60 seconds remains the default or whether the next test should
-  try a longer player-feel window.
+- Test `RUM_DELUSION_TIMED_BUFF_SECONDS=90` while keeping raw
+  `RUM_LONG_EFFECT_TRIGGER_TTL_SECONDS=60`.
 - Make the active timed-buff message behavior easier to reason about:
   module/theme messages should be the normal source, with base sample messages
   only as fallback.
@@ -146,6 +159,32 @@ Next prepared direction: v0.66 timer and message behavior tuning
   player-facing safety posture.
 - Keep equipment detection as a separate static/UI-only investigation. Do not
   revive the live `R5PlayerEquipment` property walk.
+
+v0.66 command route:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v066_timed_buff_tuning -DurationSeconds 420
+```
+
+Then in-game:
+
+```text
+ptd ping
+ptd cockpit
+ptd session ptd_v066_msg reset
+hover Piastre with no Rum buff and run ptd piastre
+drink/use Rum Bottle
+hover Rum Bottle tooltip in Inventory buffs or Character Status effects
+ptd drunk
+ptd buff
+ptd triggers
+hover Piastre while local_timed_buff is active and run ptd piastre
+wait more than 90 seconds without ptd drunk
+ptd buff
+ptd triggers
+ptd cockpit
+ptd handoff
+```
 
 Baseline:
 

@@ -1,5 +1,5 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.65-local-timed-buff"
+local MOD_VERSION = "v0.66-timed-buff-message-tuning"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -33,7 +33,7 @@ local config = {
     ENABLE_CURRENCY_LORE_MESSAGES = "true",
     CURRENCY_LORE_CONFIG_FILE = "Config/CurrencyLoreTooltip/settings.json",
     CURRENCY_LORE_THEME_DIR = "Config/CurrencyLoreTooltip/themes",
-    CURRENCY_LORE_ACTIVE_THEME_IDS = "",
+    CURRENCY_LORE_ACTIVE_THEME_IDS = "rum_delusion_default,drowned_merchant_default",
     ENABLE_DROWNED_MERCHANT_INTEGRATION = "true",
     CURRENCY_LORE_MARKET_MESSAGE_PRIORITY = "true",
     CURRENCY_LORE_ROTATION_INTERVAL_SECONDS = "10",
@@ -88,6 +88,7 @@ local config = {
     RUM_LONG_EFFECT_TRIGGER_TTL_SECONDS = "60",
     RUM_DELUSION_TIMED_BUFF_ENABLED = "true",
     RUM_DELUSION_TIMED_BUFF_NAME = "Rum Delusion",
+    RUM_DELUSION_TIMED_BUFF_SECONDS = "90",
     TRIGGER_TARGET_ID = "conquistador_helmet",
     TRIGGER_REQUIRE_FOR_PAINT = "true",
     TRIGGER_OBSERVATION_TTL_SECONDS = "60",
@@ -290,7 +291,7 @@ local currency_lore_config = {
         debugLogging = false,
         messageSeparator = " - ",
         themeDirectory = "Config/CurrencyLoreTooltip/themes",
-        activeThemeIds = { "drowned_merchant_default" },
+        activeThemeIds = { "rum_delusion_default", "drowned_merchant_default" },
         fallbackToOriginalTooltip = true,
         allowSecondLine = false,
         showMessagesWhenTooltipHidden = false,
@@ -453,6 +454,9 @@ local function load_config()
     config.RUM_DELUSION_TIMED_BUFF_ENABLED = tostring(config.RUM_DELUSION_TIMED_BUFF_ENABLED or "true"):lower()
     config.RUM_DELUSION_TIMED_BUFF_NAME = trim(config.RUM_DELUSION_TIMED_BUFF_NAME or "Rum Delusion")
     if config.RUM_DELUSION_TIMED_BUFF_NAME == "" then config.RUM_DELUSION_TIMED_BUFF_NAME = "Rum Delusion" end
+    config.RUM_DELUSION_TIMED_BUFF_SECONDS = tonumber(config.RUM_DELUSION_TIMED_BUFF_SECONDS) or tonumber(config.RUM_LONG_EFFECT_TRIGGER_TTL_SECONDS) or 60
+    if config.RUM_DELUSION_TIMED_BUFF_SECONDS < 1 then config.RUM_DELUSION_TIMED_BUFF_SECONDS = 1 end
+    if config.RUM_DELUSION_TIMED_BUFF_SECONDS > 3600 then config.RUM_DELUSION_TIMED_BUFF_SECONDS = 3600 end
     runtime_state.local_timed_buff_name = config.RUM_DELUSION_TIMED_BUFF_NAME
     config.TRIGGER_TARGET_ID = trim(config.TRIGGER_TARGET_ID or "conquistador_helmet")
     if config.TRIGGER_TARGET_ID == "" then config.TRIGGER_TARGET_ID = "conquistador_helmet" end
@@ -913,6 +917,15 @@ local function normalize_market_state(value)
     return "inactive"
 end
 
+local function normalize_local_timed_buff_state(value)
+    local lower = tostring(value or ""):lower():gsub("[%s_-]+", "")
+    if lower == "active" or lower == "running" or lower == "fresh" then return "active" end
+    if lower == "expired" or lower == "stale" then return "expired" end
+    if lower == "missing" or lower == "notrun" or lower == "none" then return "missing" end
+    if lower == "disabled" or lower == "off" then return "disabled" end
+    return lower ~= "" and lower or "missing"
+end
+
 local function amount_number(amount_text)
     local clean = tostring(amount_text or ""):gsub(",", "")
     if clean:match("^%d+$") then return tonumber(clean) end
@@ -956,6 +969,7 @@ end
 
 local function canonical_priority(value, fallback)
     local lower = tostring(value or fallback or ""):lower():gsub("[%s_-]+", "")
+    if lower == "timedbuff" or lower == "localtimedbuff" or lower == "rumdelusion" or lower == "delusion" then return "TimedBuff" end
     if lower == "raremarket" or lower == "rareoffering" then return "RareMarket" end
     if lower == "market" or lower == "drownedmerchant" then return "Market" end
     if lower == "amounttier" or lower == "tier" then return "AmountTier" end
@@ -966,6 +980,7 @@ end
 
 local function priority_for_pool(pool_name)
     local pool = tostring(pool_name or "")
+    if pool == "rumDelusion" or pool == "rum_delusion" or pool == "timedBuff" or pool == "localTimedBuff" then return "TimedBuff" end
     if pool == "rareOffering" then return "RareMarket" end
     if pool == "marketOpeningSoon" or pool == "marketActive" or pool == "marketEndingSoon" then return "Market" end
     if pool == "zero" or pool == "low" or pool == "modest" or pool == "comfortable" or pool == "wealthy" or pool == "absurd" then return "AmountTier" end
@@ -1462,7 +1477,24 @@ end
 local function active_when_matches(active_when, context)
     if type(active_when) ~= "table" then return true end
     local kind = tostring(active_when.type or ""):lower()
-    if kind ~= "" and kind ~= "marketstate" then return true end
+    if kind ~= "" and kind ~= "marketstate" and kind ~= "localtimedbuff" and kind ~= "timedbuff" then return true end
+    if kind == "localtimedbuff" or kind == "timedbuff" then
+        if active_when.state and not list_contains({ normalize_local_timed_buff_state(active_when.state) }, context.localTimedBuffState) then
+            return false
+        end
+        if active_when.name and trim(active_when.name) ~= "" and trim(active_when.name) ~= tostring(context.localTimedBuffName or "") then
+            return false
+        end
+        local remaining = tonumber(context.localTimedBuffRemainingSeconds)
+        local min_remaining = tonumber(active_when.remainingSecondsMin)
+        local max_remaining = tonumber(active_when.remainingSecondsMax)
+        if min_remaining or max_remaining then
+            if remaining == nil then return false end
+            if min_remaining and remaining < min_remaining then return false end
+            if max_remaining and remaining > max_remaining then return false end
+        end
+        return true
+    end
     if active_when.state and not market_state_list_contains({ normalize_market_state(active_when.state) }, context.marketState) then
         return false
     end
@@ -1491,6 +1523,9 @@ local function conditions_match(conditions, context)
         return false
     end
     if not condition_list_matches(context.amountTier, conditions.amountTier or conditions.amountTiers, canonical_amount_tier, false) then
+        return false
+    end
+    if not condition_list_matches(context.localTimedBuffState, conditions.localTimedBuffState or conditions.localTimedBuffStates, normalize_local_timed_buff_state, false) then
         return false
     end
     local ending_less = tonumber(conditions.secondsUntilMarketEndsLessThan)
@@ -1554,6 +1589,10 @@ local function format_lore_message(message, context)
         timeRemaining = tostring(context.timeRemaining or ""),
         merchant = "Drowned Merchant",
         marketState = tostring(context.marketState or "inactive"),
+        buff = tostring(context.localTimedBuffName or ""),
+        buffName = tostring(context.localTimedBuffName or ""),
+        remaining = tostring(context.localTimedBuffRemainingSeconds or ""),
+        remainingSeconds = tostring(context.localTimedBuffRemainingSeconds or ""),
     }
     text = text:gsub("{([%w_]+)}", function(key)
         return replacements[key] ~= nil and replacements[key] or ""
@@ -1566,6 +1605,9 @@ end
 local function select_lore_pool(context)
     local settings = currency_lore_config.settings
     local priority_order = {}
+    if context.localTimedBuffState == "active" then
+        priority_order[#priority_order + 1] = "TimedBuff"
+    end
     if settings.marketMessagePriority and context.marketState == "rareOffering" then
         priority_order[#priority_order + 1] = "RareMarket"
     end
@@ -1646,6 +1688,7 @@ local function currency_lore_tooltip_text(item_name, amount_text, fallback_text)
     end
 
     local market = drowned_merchant_market_state()
+    local buff_state, buff_age, buff_remaining, buff_ttl = local_timed_buff_state()
     local context = {
         currencyType = currency_type_for_item(item_name),
         amountText = tostring(amount_text or fallback_text or ""),
@@ -1659,6 +1702,12 @@ local function currency_lore_tooltip_text(item_name, amount_text, fallback_text)
         directMessage = market.directMessage or "",
         originalTooltipText = tostring(fallback_text or amount_text or ""),
         themeSignature = tostring(currency_lore_config.loadedThemeSignature or ""),
+        localTimedBuffState = buff_state or "missing",
+        localTimedBuffName = tostring(runtime_state.local_timed_buff_name ~= "" and runtime_state.local_timed_buff_name or config.RUM_DELUSION_TIMED_BUFF_NAME or "Rum Delusion"),
+        localTimedBuffSource = tostring(runtime_state.local_timed_buff_source or ""),
+        localTimedBuffAgeSeconds = buff_age,
+        localTimedBuffRemainingSeconds = buff_remaining,
+        localTimedBuffTtlSeconds = buff_ttl,
     }
     runtime_state.currency_lore_market_state = context.marketState
     runtime_state.currency_lore_market_provider = context.marketProvider
@@ -1713,6 +1762,14 @@ local function currency_lore_tooltip_text(item_name, amount_text, fallback_text)
         local selected = next_lore_message(pool_key, pool)
         message = selected or ""
         message_id = type(selected) == "table" and selected.id or ""
+        if type(selected) == "table" and message_priority_group(selected) == "TimedBuff" then
+            log_info("currency-lore timed-buff-message"
+                .. " pool=" .. tostring(pool_key)
+                .. " id=" .. tostring(message_id ~= "" and message_id or "<none>")
+                .. " buff_state=" .. tostring(context.localTimedBuffState)
+                .. " buff_name=" .. trigger_log_token(context.localTimedBuffName)
+                .. " remaining_seconds=" .. tostring(context.localTimedBuffRemainingSeconds ~= nil and context.localTimedBuffRemainingSeconds or "<none>"))
+        end
         currency_lore_state.last_context_key = context_key
         currency_lore_state.last_pool_key = pool_key
         currency_lore_state.last_message = message
@@ -3562,6 +3619,12 @@ function rum_long_effect_ttl_seconds()
     return tonumber(config.RUM_LONG_EFFECT_TRIGGER_TTL_SECONDS) or trigger_ttl_seconds()
 end
 
+function local_timed_buff_ttl_seconds()
+    local value = tonumber(config.RUM_DELUSION_TIMED_BUFF_SECONDS) or rum_long_effect_ttl_seconds()
+    if value < 1 then value = 1 end
+    return math.floor(value)
+end
+
 function rum_long_effect_age_seconds()
     if not runtime_state.rum_long_effect_observed then return nil end
     local seen = tonumber(runtime_state.rum_long_effect_last_seen_epoch or 0) or 0
@@ -3602,7 +3665,7 @@ function rum_long_effect_freshness_line()
 end
 
 function local_timed_buff_state()
-    local ttl = rum_long_effect_ttl_seconds()
+    local ttl = local_timed_buff_ttl_seconds()
     if not bool_enabled(config.RUM_DELUSION_TIMED_BUFF_ENABLED) then
         return "disabled", nil, nil, ttl
     end
@@ -3657,7 +3720,7 @@ function reset_local_timed_buff(reason)
     if log_info then
         log_info("local-timed-buff reset reason=" .. trigger_log_token(reason or "reset")
             .. " name=" .. trigger_log_token(runtime_state.local_timed_buff_name)
-            .. " ttl_seconds=" .. tostring(rum_long_effect_ttl_seconds())
+            .. " ttl_seconds=" .. tostring(local_timed_buff_ttl_seconds())
             .. " food_status_runtime_only=true")
     end
 end
@@ -3673,7 +3736,7 @@ function refresh_local_timed_buff(source, reason)
     end
 
     local now = os.time()
-    local ttl = rum_long_effect_ttl_seconds()
+    local ttl = local_timed_buff_ttl_seconds()
     local expires = now + ttl
     runtime_state.local_timed_buff_name = tostring(config.RUM_DELUSION_TIMED_BUFF_NAME or "Rum Delusion")
     runtime_state.local_timed_buff_source = tostring(source or "rum_long_effect")
@@ -4978,7 +5041,7 @@ local function console_help(output_device)
     console_log(output_device, "ptd triggers  - show trigger targets, freshness, gate state, and last observed status row")
     console_log(output_device, "ptd helm      - disabled after v0.57 crash; logs a disabled marker only")
     console_log(output_device, "ptd effects   - manual trigger prep; shallow Character Info effects scout")
-    console_log(output_device, "ptd drunk     - start/refresh the short Rum Delusion local timed buff when Rum tooltip is visible")
+    console_log(output_device, "ptd drunk     - start/refresh the Rum Delusion local timed buff when Rum tooltip is visible")
     console_log(output_device, "ptd buff      - show the local timed buff state and remaining seconds")
     console_log(output_device, "ptd piastre   - current low-impact Piastre tooltip watch; stops after first paint")
     console_log(output_device, "ptd guinea    - matching Guinea control watch; stops after first paint")
@@ -5015,9 +5078,9 @@ local function console_goal_lines()
         "2. Label the run with ptd session <short-test-name>; use ptd session <short-test-name> reset when a clean gate matters.",
         "3. Use ptd triggers to review the current Conquistador and Rum trigger freshness before testing.",
         "4. Do not run the old direct helmet property scout; ptd helm now records disabled-after-crash only.",
-        "5. For v0.65, first prove blocked/no-buff by hovering Piastre and running ptd piastre after a reset.",
-        "6. Drink/use Rum Bottle, open Inventory buffs or Character Status effects, hover the Rum Bottle tooltip, and run ptd drunk to start a 60-second PTD-local Rum Delusion buff.",
-        "7. Use ptd buff or ptd triggers to confirm local_timed_buff state=active and remaining_seconds before painting.",
+        "5. For v0.66, first prove blocked/no-buff by hovering Piastre and running ptd piastre after a reset.",
+        "6. Drink/use Rum Bottle, open Inventory buffs or Character Status effects, hover the Rum Bottle tooltip, and run ptd drunk to start a PTD-local Rum Delusion buff.",
+        "7. Use ptd buff or ptd triggers to confirm local_timed_buff state=active, ttl_seconds, and remaining_seconds before painting.",
         "8. Hover Piastre and use ptd piastre while the Rum Delusion buff is active; it stops after the first successful paint by default.",
         "9. Open Character Info and use ptd effects only for the already-proven Conquistador comparison route; this can visibly stall the UI, and its observation expires after 60 seconds.",
         "10. Use ptd guinea only as the matching currency control, and ptd hunt only for a deliberate broad Piastre/Guinea lab pass.",
@@ -5026,7 +5089,7 @@ local function console_goal_lines()
         "13. Use ptd research when you need the static UI/equipment/status targets behind the current route.",
         "14. For long inventory/equipment holds, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up separately.",
         "15. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
-        "Decision gate: v0.65 treats Rum Bottle long-effect evidence as a PTD-local timed buff; it is runtime-only, resettable, and expires after 60 seconds.",
+        "Decision gate: v0.66 keeps Rum Bottle evidence manual, tests a 90-second local buff window, and prefers rum_delusion_default messages while the buff is active.",
     }
     if enabled_mods.WR_EveryShipIsAWhale then
         lines[#lines + 1] = "Loaded companion goal: Every ship is a Whale - use its console/dashboard route and look for ARMED, piastre-tracking, REWARD-DETECTED, and grant-success."
@@ -5062,7 +5125,7 @@ local function research_lines()
         "Status targets remain WBP_CharacterStats_ScreenBig_C, WBP_CharacterBuff_C, WBP_CharacterBuffDescription_C, and ST_CharacterBuff",
         "Trigger target: Conquistador's Helmet itemParams /R5BusinessRules/InventoryItems/Equipments/Armor/DA_EID_Armor_Conquistador_Base_Head.DA_EID_Armor_Conquistador_Base_Head",
         "Trigger status evidence: v0.27/v0.29 Character Info rows showed Conquistador, Bulwark, and 15% damage resistance text.",
-        "Drunk/consumable status evidence: v0.65 ptd drunk path-filters to Rum Bottle long-effect tooltip evidence before reading text, then starts or refreshes a volatile 60-second PTD-local timed buff; use Inventory buff or Character Status effect tooltips, not the combat HUD icon alone.",
+        "Drunk/consumable status evidence: v0.66 ptd drunk path-filters to Rum Bottle long-effect tooltip evidence before reading text, then starts or refreshes a volatile PTD-local timed buff; use Inventory buff or Character Status effect tooltips, not the combat HUD icon alone.",
         "Safe next proof: prove blocked/no-buff, active-buff paint, and expired-buff blocking before returning to direct equipment detection; do not use direct equipment property walks.",
     }
 end
@@ -5188,6 +5251,7 @@ local function console_trigger_reset(output_device, reason)
         target = runtime_state.trigger_target_id,
         ttl_seconds = tostring(trigger_ttl_seconds()),
         rum_ttl_seconds = tostring(rum_long_effect_ttl_seconds()),
+        local_timed_buff_ttl_seconds = tostring(local_timed_buff_ttl_seconds()),
         rum_trigger_reset = "true",
         local_timed_buff_reset = "true",
     })
@@ -5272,7 +5336,7 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd mark panel_ok")
     end
     if runtime_state.drunk_status_last_result == "not-run" then
-        append_cockpit_step(lines, step, "for v0.65 timed buff route: after blocked/no-buff proof, drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then ptd drunk")
+        append_cockpit_step(lines, step, "for v0.66 timed buff route: after blocked/no-buff proof, drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then ptd drunk")
     elseif runtime_state.drunk_status_observed then
         append_cockpit_step(lines, step, "ptd buff to review the local timed buff before painting")
     else
@@ -5375,6 +5439,7 @@ local function console_config(output_device)
         .. " rum_trigger_ttl_seconds=" .. tostring(config.RUM_LONG_EFFECT_TRIGGER_TTL_SECONDS)
         .. " local_timed_buff_enabled=" .. tostring(config.RUM_DELUSION_TIMED_BUFF_ENABLED)
         .. " local_timed_buff_name=" .. tostring(config.RUM_DELUSION_TIMED_BUFF_NAME)
+        .. " local_timed_buff_ttl_seconds=" .. tostring(local_timed_buff_ttl_seconds())
         .. " food_status_runtime_only=true")
     console_log(output_device, local_timed_buff_line())
     console_log(output_device, paint_gate_line())
@@ -5435,16 +5500,16 @@ local function console_route(output_device)
         "Recommended PTD evidence route:",
         "1. ptd ping",
         "2. ptd cockpit",
-        "3. Start CPU/memory capture from repo root: powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-PTDPerfCapture.ps1 -Label ptd_v065_timed_buff -DurationSeconds 420",
-        "4. ptd session ptd_v065_buff reset",
+        "3. Start CPU/memory capture from repo root: powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-PTDPerfCapture.ps1 -Label ptd_v066_timed_buff_tuning -DurationSeconds 420",
+        "4. ptd session ptd_v066_msg reset",
         "5. Blocked/no-buff proof: hover Piastre and run ptd piastre; expected blocked gate and zero paints.",
         "6. Drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then run ptd drunk. The combat HUD icon alone is context only.",
-        "7. Use ptd buff and ptd triggers to confirm local_timed_buff state=active and remaining_seconds near 60.",
-        "8. Hover Piastre and run ptd piastre while the Rum Delusion buff is active; expected one tooltip paint and disarm reason=painted.",
-        "9. Wait more than 60 seconds without ptd drunk, then ptd buff and ptd triggers should show expired/blocked.",
+        "7. Use ptd buff and ptd triggers to confirm local_timed_buff state=active, ttl_seconds=90, and remaining_seconds near 90.",
+        "8. Hover Piastre and run ptd piastre while the Rum Delusion buff is active; expected one tooltip paint from the TimedBuff rum_delusion_default pool and disarm reason=painted.",
+        "9. Wait more than 90 seconds without ptd drunk, then ptd buff and ptd triggers should show expired/blocked.",
         "10. ptd cockpit",
         "11. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
-        "Pass target: v0.65 should show blocked/no-buff first, then allowed while local_timed_buff is active, then blocked after expiry.",
+        "Pass target: v0.66 should show blocked/no-buff first, then TimedBuff module message paint while local_timed_buff is active, then blocked after expiry.",
         "Already proven route: fresh Conquistador status trigger, hover Piastre, ptd piastre, one successful tooltip paint, then disarm reason=painted",
         "Reference only: ptd goals/status/config/safe/buff/currency/research/mark/stop",
         "Lab only: ptd paint, ptd hunt, ptd equipment, ptd panel, ptd classes",
@@ -5964,7 +6029,7 @@ log_info("loaded-safety startup_scan=false inventory_mutation=false focused_equi
     .. " drunk_stop_after_observed=" .. tostring(config.DRUNK_LONG_EFFECT_STOP_AFTER_OBSERVED)
     .. " rum_long_effect_allow_paint=" .. tostring(config.RUM_LONG_EFFECT_ALLOW_PAINT)
     .. " rum_long_effect_trigger_ttl_seconds=" .. tostring(config.RUM_LONG_EFFECT_TRIGGER_TTL_SECONDS)
-    .. " local_timed_buff_ttl_seconds=" .. tostring(rum_long_effect_ttl_seconds())
+    .. " local_timed_buff_ttl_seconds=" .. tostring(local_timed_buff_ttl_seconds())
     .. " food_status_runtime_only=true"
     .. " drunk_status_gated_for_paint=local_timed_buff_only"
     .. " trigger_registry=true")

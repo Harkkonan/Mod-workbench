@@ -1,11 +1,13 @@
 # Pirate Treasure Delusion - UI/text scout config
 #
-# v0.65 keeps the v0.56 stop-after-first-paint tooltip route, accepts a
-# connected-mod direct lore line from CurrencyLoreMarketState.txt, and promotes
-# visible Rum Bottle long-effect evidence into a PTD-local timed buff named
-# Rum Delusion. `ptd drunk` path-filters to the long-effect tooltip surface
-# before reading text, stops early once useful evidence is found, and starts or
-# refreshes a runtime-only 60-second local buff. `ptd buff` prints the buff
+# v0.66 keeps the v0.56 stop-after-first-paint tooltip route, accepts a
+# connected-mod direct lore line from CurrencyLoreMarketState.txt, keeps raw Rum
+# Bottle long-effect evidence fresh for 60 seconds, and promotes that evidence
+# into a PTD-local timed buff named Rum Delusion for 90 seconds. While the local
+# buff is active, the tracked rum_delusion_default message theme is preferred
+# over base sample messages. `ptd drunk` path-filters to the long-effect tooltip
+# surface before reading text, stops early once useful evidence is found, and
+# starts or refreshes the runtime-only local buff. `ptd buff` prints the buff
 # state and remaining seconds. `ptd reset` and `ptd session <name> reset` clear
 # Conquistador trigger evidence, Rum evidence, and the local buff. The v0.57
 # direct helmet identity scout stays disabled after `ptd helm` crashed Windrose
@@ -138,8 +140,9 @@ GUINEA_FULL_STACK_TEXT=9999
 ENABLE_CURRENCY_LORE_MESSAGES=true
 CURRENCY_LORE_CONFIG_FILE=Config/CurrencyLoreTooltip/settings.json
 CURRENCY_LORE_THEME_DIR=Config/CurrencyLoreTooltip/themes
-# Leave blank to use activeThemeIds in settings.json.
-CURRENCY_LORE_ACTIVE_THEME_IDS=
+# v0.66 sets this explicitly because settings.json is treated as local config.
+# Leave blank only when deliberately testing a local settings.json theme list.
+CURRENCY_LORE_ACTIVE_THEME_IDS=rum_delusion_default,drowned_merchant_default
 CURRENCY_LORE_ROTATION_INTERVAL_SECONDS=10
 CURRENCY_LORE_PREVENT_IMMEDIATE_REPEATS=true
 CURRENCY_LORE_MAX_MESSAGE_LENGTH=80
@@ -236,6 +239,7 @@ RUM_LONG_EFFECT_ALLOW_PAINT=true
 RUM_LONG_EFFECT_TRIGGER_TTL_SECONDS=60
 RUM_DELUSION_TIMED_BUFF_ENABLED=true
 RUM_DELUSION_TIMED_BUFF_NAME=Rum Delusion
+RUM_DELUSION_TIMED_BUFF_SECONDS=90
 
 # Trigger target. v0.55 gates tooltip paint on the proven
 # Conquistador/Bulwark Character Info status row by default. The v0.57 direct

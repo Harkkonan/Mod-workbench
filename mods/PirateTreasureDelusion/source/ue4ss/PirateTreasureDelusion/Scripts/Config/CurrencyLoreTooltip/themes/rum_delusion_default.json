@@ -1,0 +1,87 @@
+{
+  "themeId": "rum_delusion_default",
+  "displayName": "Rum Delusion Default",
+  "author": "Brian",
+  "version": "1.0.0",
+  "description": "PTD-local Rum Delusion messages used while the runtime-only timed buff is active.",
+  "enabled": true,
+  "priority": 120,
+  "settings": {
+    "maxMessageLength": 80,
+    "allowRepeats": false,
+    "defaultRotationIntervalSeconds": 8,
+    "preserveOriginalAmountText": true
+  },
+  "messagePools": {
+    "rumDelusion": [
+      {
+        "id": "rum_delusion_coin_whisper",
+        "text": "The coin whispers from inside the rum.",
+        "weight": 3,
+        "priority": "TimedBuff",
+        "currencyTypes": ["Piastre", "Guinea"],
+        "conditions": {
+          "localTimedBuffState": ["Active"]
+        },
+        "tags": ["rum_delusion", "talking_money"]
+      },
+      {
+        "id": "rum_delusion_piastre_muttering",
+        "text": "This silver mutters like a deckhand with secrets.",
+        "weight": 3,
+        "priority": "TimedBuff",
+        "currencyTypes": ["Piastre"],
+        "conditions": {
+          "localTimedBuffState": ["Active"]
+        },
+        "tags": ["rum_delusion", "piastre"]
+      },
+      {
+        "id": "rum_delusion_piastre_map",
+        "text": "The Piastre insists it saw the map first.",
+        "weight": 2,
+        "priority": "TimedBuff",
+        "currencyTypes": ["Piastre"],
+        "conditions": {
+          "localTimedBuffState": ["Active"]
+        },
+        "tags": ["rum_delusion", "piastre"]
+      },
+      {
+        "id": "rum_delusion_guinea_gold_laugh",
+        "text": "The Guinea laughs in old imperial gold.",
+        "weight": 3,
+        "priority": "TimedBuff",
+        "currencyTypes": ["Guinea"],
+        "conditions": {
+          "localTimedBuffState": ["Active"]
+        },
+        "tags": ["rum_delusion", "guinea"]
+      },
+      {
+        "id": "rum_delusion_guinea_crown",
+        "text": "This gold swears it once bought a crown.",
+        "weight": 2,
+        "priority": "TimedBuff",
+        "currencyTypes": ["Guinea"],
+        "conditions": {
+          "localTimedBuffState": ["Active"]
+        },
+        "tags": ["rum_delusion", "guinea"]
+      },
+      {
+        "id": "rum_delusion_time_remaining",
+        "text": "{buffName} has {remainingSeconds} seconds left to lie.",
+        "weight": 1,
+        "priority": "TimedBuff",
+        "currencyTypes": ["Piastre", "Guinea"],
+        "conditions": {
+          "localTimedBuffState": ["Active"]
+        },
+        "cooldownSeconds": 20,
+        "tags": ["rum_delusion", "timer"]
+      }
+    ]
+  },
+  "timedMessages": []
+}

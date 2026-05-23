@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.66-timed-buff-message-tuning - 2026-05-23
+
+- Prepared the next Rum Delusion tuning pass without adding automatic scans,
+  runtime hotkeys, inventory mutation, save mutation, real status-effect
+  mutation, or slot badge paint.
+- Added `RUM_DELUSION_TIMED_BUFF_SECONDS=90` so raw Rum Bottle long-effect
+  evidence can keep its proven 60-second freshness window while the PTD-local
+  Rum Delusion buff gets a separate 90-second player-feel window.
+- Added the `rum_delusion_default` CurrencyLoreTooltipFramework theme with
+  `TimedBuff` Piastre/Guinea message objects and local timed-buff conditions.
+- Added currency lore support for `TimedBuff` priority, `rumDelusion` pools,
+  `localTimedBuffState` conditions, and `{buffName}` / `{remainingSeconds}`
+  placeholders.
+- Updated `ptd route`, `ptd goals`, `ptd config`, startup markers, README
+  guidance, and dashboard log-analysis markers for the v0.66 test label
+  `ptd_v066_msg` and performance capture label
+  `ptd_v066_timed_buff_tuning`.
+- Gameplay proof is pending. The expected pass is blocked/no-buff first,
+  active-buff TimedBuff tooltip paint while `local_timed_buff` is active, then
+  expired-buff blocking after more than 90 seconds.
+
 ## v0.65-local-timed-buff - 2026-05-23
 
 - Added a PTD-local `Rum Delusion` timed buff that starts or refreshes for 60
