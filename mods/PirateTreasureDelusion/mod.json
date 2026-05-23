@@ -3,10 +3,10 @@
   "id": "PirateTreasureDelusion",
   "displayName": "Pirate Treasure Delusion",
   "author": "Brian",
-  "version": "0.66.0",
-  "workbenchBuild": "v0.66-timed-buff-message-tuning",
+  "version": "0.66.1",
+  "workbenchBuild": "v0.66.1-timed-buff-message-pool-fix",
   "modType": "ue4ss-lua",
-  "summary": "Prepared PTD v0.66 timed-buff message tuning: raw Rum Bottle evidence remains a 60-second display-only observation, the PTD-local Rum Delusion buff is tuned to 90 seconds, the tracked rum_delusion_default TimedBuff theme is preferred while active, and the route keeps no hotkeys, no inventory/save/status mutation, disabled badge paint, and v0.65 runtime proof as the latest confirmed gameplay evidence.",
+  "summary": "Prepared PTD v0.66.1 timed-buff message-pool fix: v0.66 proved the 90-second local Rum Delusion timer/gate, stop-after-first Piastre paint, and expired-buff block, but the tooltip message fell back to AmountTier; v0.66.1 fixes non-tier pool matching so rum_delusion_default TimedBuff messages can be proven while preserving no hotkeys, no inventory/save/status mutation, disabled badge paint, and display-only tooltip behavior.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
@@ -104,7 +104,11 @@
       "TimedBuff",
       "currency-lore timed-buff-message",
       "RUM_DELUSION_TIMED_BUFF_SECONDS=90",
-      "local_timed_buff_ttl_seconds=90"
+      "local_timed_buff_ttl_seconds=90",
+      "v0.66.1-timed-buff-message-pool-fix",
+      "ptd session ptd_v0661_msg reset",
+      "ptd_v0661_msg_pool",
+      "timed-buff-message-pool-fix"
     ],
     "retiredUnsafeScans": [
       "DumpAllActors",
@@ -118,8 +122,8 @@
     "hotkeysRegistered": false
   },
   "variants": {
-    "runtimeTool": "console-only-v066-timed-buff-message-tuning-plus-food-status-rum-trigger-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
-    "triggerPlan": "v0.66 prepared: ptd drunk promotes fresh rum_long_effect evidence into a PTD-local Rum Delusion timed buff for 90 seconds, while raw Rum evidence remains a 60-second observation; paint is allowed from Rum only while local_timed_buff is active and should prefer rum_delusion_default TimedBuff messages; reset/session-reset clears Rum, Conquistador, and local buff evidence; status-effect-ui gate remains active with 60-second freshness for the older comparison route; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed",
+    "runtimeTool": "console-only-v0661-timed-buff-message-pool-fix-plus-v066-timer-gate-proof-plus-food-status-rum-trigger-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
+    "triggerPlan": "v0.66.1 prepared: v0.66 proved ptd drunk promotes fresh rum_long_effect evidence into a PTD-local Rum Delusion timed buff for 90 seconds and that paint blocks after expiry; v0.66.1 fixes non-tier message-pool matching so active-buff paint should use rum_delusion_default TimedBuff messages; reset/session-reset clears Rum, Conquistador, and local buff evidence; status-effect-ui gate remains active with 60-second freshness for the older comparison route; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed",
     "currencyTargets": "Piastre, Guinea",
     "connectedLoreState": "Reads CurrencyLoreMarketState.txt directMessage/message/provider fields for display-only connected-mod tooltip lines.",
     "bridgeCommands": [
@@ -159,7 +163,8 @@
       "ptd buff",
       "ptd timer",
       "ptd session ptd_v064_ttl reset",
-      "ptd session ptd_v066_msg reset"
+      "ptd session ptd_v066_msg reset",
+      "ptd session ptd_v0661_msg reset"
     ],
     "bridgeCommandAccess": {
       "ptd ping": "read-only",
@@ -190,11 +195,11 @@
       "ptd buff": "read-only",
       "ptd timer": "read-only"
     },
-    "nextTest": "v0.66 behavior tuning: run ptd session ptd_v066_msg reset with performance capture label ptd_v066_timed_buff_tuning, prove blocked/no-buff Piastre, ptd drunk on a visible Rum Bottle tooltip, TimedBuff rum_delusion_default active-buff paint, then expired-buff block after more than 90 seconds.",
-    "futureTimedBuff": "v0.66 tests the first tuned PTD-local Rum Delusion timer and module-message source. After proof, tune refresh behavior and message packs from player feel plus perf capture before expanding safer equipment detection."
+    "nextTest": "v0.66.1 message-pool proof: run ptd session ptd_v0661_msg reset with performance capture label ptd_v0661_msg_pool, prove blocked/no-buff Piastre, ptd drunk on a visible Rum Bottle tooltip, active-buff Piastre paint with currency-lore timed-buff-message from rum_delusion_default, then expired-buff block after more than 90 seconds.",
+    "futureTimedBuff": "v0.66 proved the first 90-second PTD-local Rum Delusion timer/gate route but not the message source. v0.66.1 tests the module-message source fix; after proof, tune refresh behavior and message packs from player feel plus perf capture before expanding safer equipment detection."
   },
   "runtimeMarkers": {
-    "version": "v0.66-timed-buff-message-tuning",
+    "version": "v0.66.1-timed-buff-message-pool-fix",
     "consoleCommand": "ptd",
     "important": [
       "console-interface registered",
@@ -417,7 +422,11 @@
       "currency-lore timed-buff-message",
       "RUM_DELUSION_TIMED_BUFF_SECONDS=90",
       "local_timed_buff_ttl_seconds=90",
-      "ttl_seconds=90"
+      "ttl_seconds=90",
+      "v0.66.1-timed-buff-message-pool-fix",
+      "ptd session ptd_v0661_msg reset",
+      "ptd_v0661_msg_pool",
+      "timed-buff-message-pool-fix"
     ]
   },
   "files": [
@@ -425,22 +434,22 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
-      "sha256": "C24615DA64286D7C681FA1CD38C07229264846EFE3C6CFE61B6F718212A31994",
-      "sizeBytes": 32822
+      "sha256": "615E1D3611CF68B6A56885DF64274CF846F984BA6F02528D493E39BBCE95D44A",
+      "sizeBytes": 33450
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
       "installRole": "ue4ss-lua-main",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "52D73ED591075B169A289D9A57974755B8817A445EC92788832607E6134A4477",
-      "sizeBytes": 294937
+      "sha256": "5F6253503B02A4CE736AFD253B6F1AFDBA74DD134FF6F124BCE9F03B3B70FF2E",
+      "sizeBytes": 295209
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/config.txt",
       "installRole": "ue4ss-config",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "1FD0F4EB54017B43C39116707418D31ACF463794BE55926CC60C30370AA233F4",
-      "sizeBytes": 16038
+      "sha256": "1096B7943B59C56D9FAF06909856DE484DDFEDA216AA9E2992BC52C969C0F132",
+      "sizeBytes": 16109
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/CurrencyLoreTooltipMessages.json",
@@ -453,8 +462,8 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/README.md",
       "installRole": "ue4ss-lore-theme-docs",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip",
-      "sha256": "791DC105014AA5EECCE4C7E30C78136ADE0085D82FC1017C52DA6AB4F8F8F8CA",
-      "sizeBytes": 5043
+      "sha256": "8DA5F951E7F5F6CD76586A4BA79D4D338F02019D074F75B5928C0463900BC9D2",
+      "sizeBytes": 5282
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/settings.json",
@@ -538,7 +547,7 @@
     {
       "id": "ConsoleEnablerMod",
       "required": false,
-      "notes": "Needed for the visible in-game console. PTD v0.66 registers no runtime hotkeys; use the ptd console commands or Workbench dashboard bridge for the current smoke path: ptd ping, ptd cockpit, ptd session ptd_v066_msg reset, blocked Piastre, ptd drunk on a visible Rum Bottle tooltip, ptd buff, ptd triggers, active-buff Piastre/Guinea treasure watch from the rum_delusion_default TimedBuff pool, expired-buff block after more than 90 seconds, and ptd handoff. Use ptd effects only for the older deliberate Conquistador comparison route. Older paint/equipment/panel/classes commands remain lab-only compatibility choices. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
+      "notes": "Needed for the visible in-game console. PTD v0.66.1 registers no runtime hotkeys; use the ptd console commands or Workbench dashboard bridge for the current smoke path: ptd ping, ptd cockpit, ptd session ptd_v0661_msg reset, blocked Piastre, ptd drunk on a visible Rum Bottle tooltip, ptd buff, ptd triggers, active-buff Piastre/Guinea treasure watch with currency-lore timed-buff-message from rum_delusion_default, expired-buff block after more than 90 seconds, and ptd handoff. Use ptd effects only for the older deliberate Conquistador comparison route. Older paint/equipment/panel/classes commands remain lab-only compatibility choices. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
     }
   ],
   "conflicts": [
@@ -767,7 +776,12 @@
     {
       "sessionId": "2026-05-23_PirateTreasureDelusion_v0.66_timed_buff_message_tuning_prepared",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-23_PirateTreasureDelusion_v0.66_timed_buff_message_tuning_prepared/summary.md",
-      "result": "prepared-pending-v0.66-timed-buff-message-tuning-gameplay-proof"
+      "result": "superseded-by-v0.66-timer-gate-review-and-v0.66.1-message-pool-fix"
+    },
+    {
+      "sessionId": "2026-05-23_PirateTreasureDelusion_v0.66_timer_gate_message_source_review",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-23_PirateTreasureDelusion_v0.66_timer_gate_message_source_review/summary.md",
+      "result": "runtime-confirmed-90-second-timer-gate-stop-after-first-expired-block-message-source-fallback-bug-found-v0.66.1-prepared"
     }
   ],
   "knownRisks": [
@@ -803,8 +817,9 @@
     "Runtime hotkeys are intentionally removed from PTD v0.63 testing builds; use ptd console commands or the Workbench dashboard bridge only.",
     "The v0.65 PTD-local Rum Delusion timed buff is runtime-confirmed for blocked/no-buff Piastre, active-buff Piastre paint, expired-buff block, no not-responding samples, and no noticeable player-felt performance impact; longer duration/refresh tuning remains pending.",
     "The v0.65 timed buff is PTD-local runtime state only. It does not create, mutate, save, or restore a real Windrose status effect; logoff/restart behavior remains inferred from runtime-only state until observed directly.",
-    "The v0.66 timed-buff message tuning build is prepared but not yet runtime-proven; do not promote the 90-second local buff or rum_delusion_default TimedBuff message source until ptd_v066_msg passes in game with performance capture.",
-    "If a connected-mod direct message is present in CurrencyLoreMarketState.txt, it can make the v0.66 TimedBuff message-source proof ambiguous; record direct_message state separately before judging rum_delusion_default behavior."
+    "If a connected-mod direct message is present in CurrencyLoreMarketState.txt, it can make the v0.66.1 TimedBuff message-source proof ambiguous; record direct_message state separately before judging rum_delusion_default behavior.",
+    "The v0.66 timer/gate route is runtime-confirmed for blocked/no-buff, Rum Bottle observation, 90-second local buff, one stop-after-first Piastre paint, and expired-buff block, but it did not prove the intended TimedBuff message source.",
+    "The v0.66.1 timed-buff message-pool fix is prepared but not yet runtime-proven; do not promote rum_delusion_default TimedBuff message selection until ptd_v0661_msg passes in game with performance capture."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",

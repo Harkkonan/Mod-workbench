@@ -1,5 +1,5 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.66-timed-buff-message-tuning"
+local MOD_VERSION = "v0.66.1-timed-buff-message-pool-fix"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -1097,9 +1097,18 @@ local function default_currency_types_for_pool(pool_name)
     return {}
 end
 
+local function is_known_amount_tier(tier)
+    return tier == "zero"
+        or tier == "low"
+        or tier == "modest"
+        or tier == "comfortable"
+        or tier == "wealthy"
+        or tier == "absurd"
+end
+
 local function default_amount_tiers_for_pool(pool_name)
     local tier = canonical_amount_tier(pool_name)
-    if tier ~= "unknown" then return { tier } end
+    if is_known_amount_tier(tier) then return { tier } end
     return {}
 end
 
@@ -5078,7 +5087,7 @@ local function console_goal_lines()
         "2. Label the run with ptd session <short-test-name>; use ptd session <short-test-name> reset when a clean gate matters.",
         "3. Use ptd triggers to review the current Conquistador and Rum trigger freshness before testing.",
         "4. Do not run the old direct helmet property scout; ptd helm now records disabled-after-crash only.",
-        "5. For v0.66, first prove blocked/no-buff by hovering Piastre and running ptd piastre after a reset.",
+        "5. For v0.66.1, first prove blocked/no-buff by hovering Piastre and running ptd piastre after a reset.",
         "6. Drink/use Rum Bottle, open Inventory buffs or Character Status effects, hover the Rum Bottle tooltip, and run ptd drunk to start a PTD-local Rum Delusion buff.",
         "7. Use ptd buff or ptd triggers to confirm local_timed_buff state=active, ttl_seconds, and remaining_seconds before painting.",
         "8. Hover Piastre and use ptd piastre while the Rum Delusion buff is active; it stops after the first successful paint by default.",
@@ -5089,7 +5098,7 @@ local function console_goal_lines()
         "13. Use ptd research when you need the static UI/equipment/status targets behind the current route.",
         "14. For long inventory/equipment holds, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up separately.",
         "15. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
-        "Decision gate: v0.66 keeps Rum Bottle evidence manual, tests a 90-second local buff window, and prefers rum_delusion_default messages while the buff is active.",
+        "Decision gate: v0.66.1 keeps Rum Bottle evidence manual, tests the 90-second local buff window, and proves rum_delusion_default messages win while the buff is active.",
     }
     if enabled_mods.WR_EveryShipIsAWhale then
         lines[#lines + 1] = "Loaded companion goal: Every ship is a Whale - use its console/dashboard route and look for ARMED, piastre-tracking, REWARD-DETECTED, and grant-success."
@@ -5125,7 +5134,7 @@ local function research_lines()
         "Status targets remain WBP_CharacterStats_ScreenBig_C, WBP_CharacterBuff_C, WBP_CharacterBuffDescription_C, and ST_CharacterBuff",
         "Trigger target: Conquistador's Helmet itemParams /R5BusinessRules/InventoryItems/Equipments/Armor/DA_EID_Armor_Conquistador_Base_Head.DA_EID_Armor_Conquistador_Base_Head",
         "Trigger status evidence: v0.27/v0.29 Character Info rows showed Conquistador, Bulwark, and 15% damage resistance text.",
-        "Drunk/consumable status evidence: v0.66 ptd drunk path-filters to Rum Bottle long-effect tooltip evidence before reading text, then starts or refreshes a volatile PTD-local timed buff; use Inventory buff or Character Status effect tooltips, not the combat HUD icon alone.",
+        "Drunk/consumable status evidence: v0.66.1 ptd drunk path-filters to Rum Bottle long-effect tooltip evidence before reading text, then starts or refreshes a volatile PTD-local timed buff; use Inventory buff or Character Status effect tooltips, not the combat HUD icon alone.",
         "Safe next proof: prove blocked/no-buff, active-buff paint, and expired-buff blocking before returning to direct equipment detection; do not use direct equipment property walks.",
     }
 end
@@ -5336,7 +5345,7 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd mark panel_ok")
     end
     if runtime_state.drunk_status_last_result == "not-run" then
-        append_cockpit_step(lines, step, "for v0.66 timed buff route: after blocked/no-buff proof, drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then ptd drunk")
+        append_cockpit_step(lines, step, "for v0.66.1 timed buff route: after blocked/no-buff proof, drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then ptd drunk")
     elseif runtime_state.drunk_status_observed then
         append_cockpit_step(lines, step, "ptd buff to review the local timed buff before painting")
     else
@@ -5500,16 +5509,16 @@ local function console_route(output_device)
         "Recommended PTD evidence route:",
         "1. ptd ping",
         "2. ptd cockpit",
-        "3. Start CPU/memory capture from repo root: powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-PTDPerfCapture.ps1 -Label ptd_v066_timed_buff_tuning -DurationSeconds 420",
-        "4. ptd session ptd_v066_msg reset",
+        "3. Start CPU/memory capture from repo root: powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-PTDPerfCapture.ps1 -Label ptd_v0661_msg_pool -DurationSeconds 300",
+        "4. ptd session ptd_v0661_msg reset",
         "5. Blocked/no-buff proof: hover Piastre and run ptd piastre; expected blocked gate and zero paints.",
         "6. Drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then run ptd drunk. The combat HUD icon alone is context only.",
         "7. Use ptd buff and ptd triggers to confirm local_timed_buff state=active, ttl_seconds=90, and remaining_seconds near 90.",
-        "8. Hover Piastre and run ptd piastre while the Rum Delusion buff is active; expected one tooltip paint from the TimedBuff rum_delusion_default pool and disarm reason=painted.",
+        "8. Hover Piastre and run ptd piastre while the Rum Delusion buff is active; expected one tooltip paint from the TimedBuff rum_delusion_default pool, currency-lore timed-buff-message, and disarm reason=painted.",
         "9. Wait more than 90 seconds without ptd drunk, then ptd buff and ptd triggers should show expired/blocked.",
         "10. ptd cockpit",
         "11. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
-        "Pass target: v0.66 should show blocked/no-buff first, then TimedBuff module message paint while local_timed_buff is active, then blocked after expiry.",
+        "Pass target: v0.66.1 should show blocked/no-buff first, then TimedBuff module message paint while local_timed_buff is active, then blocked after expiry.",
         "Already proven route: fresh Conquistador status trigger, hover Piastre, ptd piastre, one successful tooltip paint, then disarm reason=painted",
         "Reference only: ptd goals/status/config/safe/buff/currency/research/mark/stop",
         "Lab only: ptd paint, ptd hunt, ptd equipment, ptd panel, ptd classes",

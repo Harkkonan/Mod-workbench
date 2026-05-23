@@ -2,7 +2,7 @@
 
 Pirate Treasure Delusion is a UE4SS Lua runtime tool for Windrose.
 
-Current workbench build: `v0.66-timed-buff-message-tuning`
+Current workbench build: `v0.66.1-timed-buff-message-pool-fix`
 
 ## Purpose
 
@@ -115,13 +115,23 @@ CPU/memory capture found the Windrose process throughout the active-buff and
 expiry windows, recorded no not-responding samples, and Brian reported no
 noticeable performance impact during the timed-buff test.
 
-`v0.66` prepares the next tuning pass without adding new scans or mutation
+`v0.66` prepared the next tuning pass without adding new scans or mutation
 paths. Raw Rum Bottle long-effect evidence still has its proven 60-second
 freshness window, but `RUM_DELUSION_TIMED_BUFF_SECONDS=90` gives the PTD-local
 Rum Delusion buff a longer player-feel window. A tracked
 `rum_delusion_default` theme adds TimedBuff Piastre/Guinea messages, and the
 currency lore picker prefers that pool while the local buff is active. Base
 sample messages remain fallback only.
+
+`v0.66` runtime-confirmed the timer/gate behavior but not the intended message
+source. Session `ptd_v066_msg` proved blocked/no-buff first, Rum Bottle
+long-effect evidence with `path_candidates=4`, `text_reads=4`, `reports=2`,
+and `stopped_early=true`, a 90-second `Rum Delusion` local buff, one
+stop-after-first Piastre tooltip paint, and expired-buff blocking. The painted
+line came from the fallback amount-tier pool because the `rumDelusion` message
+pool inherited a fake amount tier during normalization. `v0.66.1` fixes that
+pool matching bug; the next proof should show `currency-lore
+timed-buff-message` from `rum_delusion_default` while the local buff is active.
 
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
@@ -142,7 +152,7 @@ until the trigger route is low-impact and explicitly save-safe.
 
 ## Controls
 
-PTD v0.66 registers no runtime hotkeys. Use the in-game console or Workbench
+PTD v0.66.1 registers no runtime hotkeys. Use the in-game console or Workbench
 dashboard bridge commands only while testing. Older builds used F-key scouts;
 those notes are historical and should not be followed for current tests.
 
@@ -206,8 +216,10 @@ Bridge profile summary:
 - Current watched smoke actions: `ptd piastre` blocked after a reset/no-buff path, then `ptd drunk` on a visible Rum Bottle long-effect tooltip, `ptd buff`, then `ptd piastre` while the local timed buff is active and the `rum_delusion_default` TimedBuff pool is expected. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and `ptd classes` when you are actively watching the game. These remain console/dashboard commands only.
 
-Current evidence focus: v0.66 is prepared to tune the named PTD-local timed
-buff duration and message module behavior. v0.65 is locally confirmed as a
+Current evidence focus: v0.66 proved the 90-second local buff gate and
+stop-after-first paint behavior, but exposed a TimedBuff message-source bug.
+v0.66.1 is prepared to prove the `rum_delusion_default` TimedBuff pool now wins
+while the local buff is active. v0.65 is locally confirmed as a
 named PTD-local timed buff with performance monitoring. v0.63 Rum Bottle gating is locally confirmed
 for blocked/no-rum and allowed/rum Piastre tooltip paint, v0.64 confirms the
 60-second stale/expired block, and v0.65 confirms the named local buff with no
@@ -223,13 +235,13 @@ surface you used.
 
 ## Test Flow
 
-Prepared v0.66 timed-buff message tuning pass:
+Prepared v0.66.1 timed-buff message pool proof:
 
 1. Confirm the current staged build is installed and restart Windrose if needed.
 2. Start CPU/memory capture from the repo root:
-   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v066_timed_buff_tuning -DurationSeconds 420`.
+   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v0661_msg_pool -DurationSeconds 300`.
 3. Run `ptd ping`, then `ptd cockpit`.
-4. Run `ptd session ptd_v066_msg reset`.
+4. Run `ptd session ptd_v0661_msg reset`.
 5. Hover Piastre and run `ptd piastre` before any Rum observation. Expected:
    blocked gate, zero display paints, zero icon paints.
 6. Use Rum Bottle in-game.
@@ -241,8 +253,8 @@ Prepared v0.66 timed-buff message tuning pass:
    source/reason for the local buff.
 9. Hover Piastre and run `ptd piastre` while the local timed buff is active.
    Expected: live tooltip text only from the `rum_delusion_default` TimedBuff
-   pool, stop after first successful paint, zero icon paints, and no
-   inventory/save mutation.
+   pool, `currency-lore timed-buff-message` in the log, stop after first
+   successful paint, zero icon paints, and no inventory/save mutation.
 10. Wait longer than 90 seconds without running `ptd drunk`, `ptd effects`, or
    any command that could refresh trigger evidence.
 11. Run `ptd buff`, then `ptd triggers` again. Expected: local timed buff
@@ -257,7 +269,16 @@ Prepared v0.66 timed-buff message tuning pass:
 
 If `ptd config` or `ptd handoff` shows `direct_message=yes` from Whale or
 another connected mod, record that bridge state and clear or ignore it before
-judging whether the v0.66 `rum_delusion_default` TimedBuff pool is winning.
+judging whether the v0.66.1 `rum_delusion_default` TimedBuff pool is winning.
+
+Observed result from `ptd_v066_msg`: the timer/gate route passed, but the
+message-source proof did not. The active-buff Piastre attempt painted once and
+stopped after painting with `display_paints=1` and `icon_paints=0`; after
+expiry, `ptd buff` / `ptd triggers` showed expired local buff state and the gate
+blocked with `reason=rum-delusion-buff-expired`. The handoff still reported
+`pool=AmountTier:rum_delusion_default:1.0.0|drowned_merchant_default:1.0.0` and
+`id=drowned_merchant_default_wealthy_3`, so v0.66.1 fixes pool matching before
+retesting TimedBuff messages.
 
 Runtime-confirmed v0.65 local timed-buff proof: use the same shape with
 `ptd_v065_buff`, the `ptd_v065_timed_buff` performance label, and a 60-second

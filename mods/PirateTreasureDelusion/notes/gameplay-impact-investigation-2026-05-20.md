@@ -94,6 +94,28 @@ Whale or another provider, record that bridge state separately before judging
 the v0.66 TimedBuff message source. Connected lore is valid evidence for its
 own route, but it can make the Rum Delusion message-source proof ambiguous.
 
+## v0.66 Reviewed Result And v0.66.1 Follow-Up
+
+Session `ptd_v066_msg` runtime-confirmed the 90-second timer/gate route. The
+no-buff Piastre attempt blocked first. `ptd drunk` then observed the Rum Bottle
+long-effect tooltip with `path_candidates=4`, `text_reads=4`, `reports=2`, and
+`stopped_early=true`, refreshing the local `Rum Delusion` buff for 90 seconds.
+While active, Piastre tooltip paint succeeded once, stopped after painting, and
+kept `icon_paints=0`. After expiry, the gate blocked again with
+`reason=rum-delusion-buff-expired`.
+
+The pass did not prove the intended `rum_delusion_default` TimedBuff message
+source. The handoff showed the last lore pool as AmountTier fallback
+(`drowned_merchant_default_wealthy_3`). Code review found the cause: non-tier
+message pools such as `rumDelusion` inherited a fake amount-tier filter during
+normalization, so their messages could not match real amount tiers such as
+`wealthy`.
+
+v0.66.1 fixes the pool matcher and should be tested with performance label
+`ptd_v0661_msg_pool` and session label `ptd_v0661_msg`. The expected proof is
+the same low-impact route plus a `currency-lore timed-buff-message` marker from
+`rum_delusion_default` while the local buff is active.
+
 ## Publication Form
 
 Keep a cleaned performance summary with PTD's published README, changelog, or

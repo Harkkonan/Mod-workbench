@@ -38,7 +38,7 @@ Set `"enabled": false` in `settings.json`, or set `ENABLE_CURRENCY_LORE_MESSAGES
 
 Theme ids may use letters, numbers, hyphens, and underscores. Do not use slashes or `..`.
 
-PTD v0.66 also sets `CURRENCY_LORE_ACTIVE_THEME_IDS` in `config.txt` so the
+PTD v0.66.1 also sets `CURRENCY_LORE_ACTIVE_THEME_IDS` in `config.txt` so the
 current Rum Delusion test does not depend on a local ignored `settings.json`.
 Clear that config value only when deliberately testing a custom local theme list.
 
@@ -66,6 +66,10 @@ Supported pools:
 is active. Those messages should use `"priority": "TimedBuff"` and may require
 `"localTimedBuffState": ["Active"]`. Outside the local timed-buff window, normal
 currency, amount-tier, and market messages remain the fallback.
+
+v0.66.1 also keeps non-tier pools such as `rumDelusion` from inheriting default
+amount-tier filters. If a TimedBuff message has no explicit `amountTiers`, it
+can match any amount tier while its other currency and buff conditions match.
 
 Pools can contain plain strings or message objects. Plain strings are easiest:
 

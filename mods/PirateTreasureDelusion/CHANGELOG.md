@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.66.1-timed-buff-message-pool-fix - 2026-05-23
+
+- Runtime-reviewed session `ptd_v066_msg`: the 90-second local timed buff,
+  blocked/no-buff path, one stop-after-first Piastre tooltip paint, and
+  expired-buff block all worked.
+- Found that the active tooltip message still came from the fallback AmountTier
+  pool because non-tier pools such as `rumDelusion` inherited a fake
+  amount-tier filter during message normalization.
+- Fixed default amount-tier inference so only known tier pool names (`zero`,
+  `low`, `modest`, `comfortable`, `wealthy`, and `absurd`) add default
+  `amountTiers`.
+- Updated the next smoke route to `ptd_v0661_msg` with perf label
+  `ptd_v0661_msg_pool`; expected proof is a `currency-lore
+  timed-buff-message` marker from `rum_delusion_default`.
+
 ## v0.66-timed-buff-message-tuning - 2026-05-23
 
 - Prepared the next Rum Delusion tuning pass without adding automatic scans,

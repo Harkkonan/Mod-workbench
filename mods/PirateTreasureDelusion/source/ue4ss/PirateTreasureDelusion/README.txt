@@ -1,7 +1,7 @@
 Pirate Treasure Delusion
 
 Current build:
-v0.66-timed-buff-message-tuning
+v0.66.1-timed-buff-message-pool-fix
 
 Purpose:
 This is a tiny, separate UE4SS mod for finding whether Windrose exposes
@@ -41,11 +41,11 @@ real amount, but only after a fresh trigger signal. Current accepted triggers
 are the proven Conquistador status/effect route or PTD's local Rum Delusion
 timed buff. The buff starts or refreshes only when `ptd drunk` sees a visible
 Rum Bottle long-effect tooltip. The raw Rum evidence remains fresh for 60
-seconds, while the PTD-local Rum Delusion buff lasts 90 seconds in v0.66 unless
+seconds, while the PTD-local Rum Delusion buff lasts 90 seconds in v0.66.1 unless
 deliberately refreshed.
 
 Drunk/consumable route:
-v0.66 keeps `ptd drunk` / `ptd alcohol` / `ptd drink` manual, but connects
+v0.66.1 keeps `ptd drunk` / `ptd alcohol` / `ptd drink` manual, but connects
 fresh Rum Bottle long-effect evidence to a PTD-local timed buff named Rum
 Delusion.
 After using Rum Bottle, open Inventory status buffs or the Character Status /
@@ -57,11 +57,13 @@ tooltip surface before reading text, logs `mode`, `path_candidates`,
 `text_reads`, and `stopped_early`, and starts or refreshes a runtime-only
 90-second local buff when the tooltip is observed. While that local buff is
 active, the `rum_delusion_default` TimedBuff message pool is preferred over
-base sample messages. It does not run automatically during normal play, and it
+base sample messages. v0.66.1 fixes the pool matcher so non-tier pools such as
+`rumDelusion` do not inherit fake amount-tier filters. It does not run
+automatically during normal play, and it
 does not create or mutate a real Windrose status effect.
 
 Current controls:
-PTD v0.66 registers no runtime hotkeys. Use the Windrose/UE console or the
+PTD v0.66.1 registers no runtime hotkeys. Use the Windrose/UE console or the
 Workbench dashboard command bridge only. Older F-key notes are historical and
 should not be followed for current testing.
 
@@ -123,7 +125,7 @@ after logoff or game restart. PTD must not restore that trigger from logs,
 dashboard files, manifests, or save data.
 
 Current implementation:
-v0.66 keeps the PTD-local timed buff model and tunes the player-facing message
+v0.66.1 keeps the PTD-local timed buff model and tunes the player-facing message
 window. `ptd drunk` can start or refresh the `local_timed_buff` for 90 seconds
 when it sees the Rum Bottle long-effect tooltip. The underlying Rum tooltip
 evidence still has its own 60-second freshness window, so the local buff is the
@@ -205,16 +207,16 @@ Running `ptd drunk` again refreshes the timer. That is useful for the future
 timed-buff direction, but a TTL proof should measure expiry from the most recent
 Rum observation.
 
-Prepared v0.66 test route:
+Prepared v0.66.1 test route:
 Start the CPU/memory watcher from the repo root before the gameplay pass:
 
-powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v066_timed_buff_tuning -DurationSeconds 420
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v0661_msg_pool -DurationSeconds 300
 
 Then run:
 
 ptd ping
 ptd cockpit
-ptd session ptd_v066_msg reset
+ptd session ptd_v0661_msg reset
 hover Piastre with no Rum buff and run ptd piastre
 drink/use Rum Bottle in-game
 open Inventory status buffs or Character Status effects, hover the Rum Bottle tooltip
@@ -232,15 +234,22 @@ Expected result: the first Piastre attempt blocks with zero paints. `ptd drunk`
 prints `local_timed_buff state=active`, `ttl_seconds=90`, `remaining_seconds`
 near 90, `source=rum_long_effect`, and `food_status_runtime_only=true`. The
 active-buff Piastre attempt paints the live tooltip, logs a TimedBuff
-`rum_delusion_default` message selection, and stops after the first successful
-paint. After more than 90 seconds, `ptd buff` / `ptd triggers` should show the
+`rum_delusion_default` message selection with `currency-lore
+timed-buff-message`, and stops after the first successful paint. After more
+than 90 seconds, `ptd buff` / `ptd triggers` should show the
 local buff expired and Rum-based paint should block until `ptd drunk` observes a
 visible Rum Bottle tooltip again.
 
 If a connected-mod `CurrencyLoreMarketState.txt` direct message is still
 present from Whale or another provider, record it in `ptd config` / `ptd
 handoff` and clear or ignore that bridge state before judging whether the
-`rum_delusion_default` TimedBuff pool won the v0.66 route.
+`rum_delusion_default` TimedBuff pool won the v0.66.1 route.
+
+Observed v0.66 result: session `ptd_v066_msg` proved the 90-second local timer,
+blocked/no-buff path, one stop-after-first Piastre tooltip paint, and
+expired-buff block. It did not prove the intended message source because the
+painted message came from the fallback AmountTier pool. v0.66.1 fixes that
+message-pool matching bug before retesting.
 
 Runtime-confirmed v0.65 test route:
 
@@ -295,7 +304,7 @@ Historical v0.20 behavior before v0.62.1 removed runtime hotkeys:
 9. Optionally prints a tiny property-name catalog only if explicitly enabled in
    Scripts\config.txt.
 
-What v0.66 includes:
+What v0.66.1 includes:
 1. No runtime hotkeys are registered. Testing uses `ptd` console commands or
    Workbench dashboard bridge commands only.
 2. The raw Rum Bottle long-effect evidence stays on its proven 60-second
@@ -306,9 +315,11 @@ What v0.66 includes:
 4. Currency lore now recognizes `TimedBuff` priority, the `rumDelusion` pool,
    `localTimedBuffState` conditions, and `{buffName}` / `{remainingSeconds}`
    placeholders.
-5. `ptd route`, `ptd goals`, `ptd config`, startup safety markers, and handoff
-   output report the 90-second local buff window for the v0.66 test.
-6. The test route is still manual, bounded, display-only, and
+5. Non-tier message pools such as `rumDelusion` no longer inherit fake
+   amount-tier filters during normalization.
+6. `ptd route`, `ptd goals`, `ptd config`, startup safety markers, and handoff
+   output report the 90-second local buff window for the v0.66.1 test.
+7. The test route is still manual, bounded, display-only, and
    stop-after-first-paint. It does not add automatic scans, hotkeys, inventory
    mutation, status-effect mutation, save writes, item-count writes, or badge
    painting.
