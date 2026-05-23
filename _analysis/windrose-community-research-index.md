@@ -1,6 +1,6 @@
 # Windrose Community Research Index
 
-Last updated: 2026-05-21
+Last updated: 2026-05-23
 
 Purpose: keep public/community research useful without letting outside claims replace local proof.
 
@@ -9,6 +9,7 @@ Primary source notes:
 - `_analysis/windrose-discord-modding-research-2026-05-18.md`
 - `_analysis/windrose-public-modding-research-update-2026-05-20.md`
 - `_analysis/windrose-public-item-id-source-sweep-2026-05-21.md`
+- `_analysis/windrose-pinned-ue-modding-resources-review-2026-05-23.md`
 
 ## Source Trust
 

@@ -121,6 +121,10 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
   - Portfolio-wide public source sweep for GitHub item/property identification leads, public DB/wiki leads, WindrosePlus catalog data, WIM/Rimmy item database corroboration, Drowned/AlphaGoat/boarding/pickup validation lanes, and source-policy decisions.
   - Use this when a future chat needs to know how the WindrosePlus discovery expanded from TradeNetwork into a broader public game-property research workflow.
 
+- `_analysis/windrose-pinned-ue-modding-resources-review-2026-05-23.md`
+  - Review of Discord-pinned general UE modding resources from `Buckminsterfullerene02/UE-Modding-Tools` and `Dmgvol/UE_Modding`.
+  - Use this for local-only resource folder location, `.usmap` choice, UE5.6 `retoc` proof lanes, FModel Zen export cautions, UHT/header discovery, CDO/template-object leads, and hotkey cleanup guidance.
+
 - `_analysis/windrose-ethical-modding-policy.md`
   - Local policy for consent, private testing, save safety, and respecting game-owned assets or other mod authors' work.
   - Use this before deciding whether a tool, mod, or asset workflow belongs in the normal pipeline.

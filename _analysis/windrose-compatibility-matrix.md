@@ -1,6 +1,6 @@
 # Windrose Compatibility Matrix
 
-Last updated: 2026-05-19
+Last updated: 2026-05-23
 
 Purpose: keep Windrose engine, package format, toolchain, install target, dependency, and conflict facts in one place so manifests and release checklists do not scatter toolchain assumptions.
 
@@ -26,6 +26,7 @@ Use this document before recommending Unreal Engine installs, UnrealPak, retoc, 
 | Standard UE4SS install target | `R5/Binaries/Win64/ue4ss/Mods/<ModName>/Scripts/main.lua` | local-confirmed | 2026-05-18 | Dashboard accepts canonical shortened manifest paths and maps to this runtime folder. |
 | UE `4.27` requirement | Not supported by current local evidence | unverified | 2026-05-19 | An empty local `UE_4.27` folder is not a usable toolchain. |
 | UE `5.7.x` tools | Unverified for Windrose `5.6.x` | unverified | 2026-05-19 | Requires a package-load test before recommendation. |
+| Current local `.usmap` candidates | `R5-5.6.1-0+UE5-0196ef29.usmap`, `R5-5.6.1-0+UE5-06474186.usmap` | local-confirmed | 2026-05-23 | Prefer the newer `06474186` mapping for the next targeted FModel/UAssetGUI pass; keep the older mapping for comparison if exports regress. |
 
 ## Tool Compatibility Matrix
 
@@ -35,6 +36,7 @@ Use this document before recommending Unreal Engine installs, UnrealPak, retoc, 
 | FModel | Browse and export asset references for private research. | Active research route. | local-confirmed | Keep raw exports local-only; track distilled paths and conclusions only. |
 | `repak` | Repack original plain `.pak` sources. | Candidate route. | community-claim | Use only when source container is plain `.pak`; record package-load proof before release. |
 | `retoc` | Repack original IoStore `.utoc/.ucas` sources. | Candidate route. | community-claim | Use for IoStore-sourced package groups; ship `.pak/.utoc/.ucas` together. |
+| `retoc` UE5.6 single-asset proof | Narrow `to-legacy` / UAssetGUI / `to-zen` lab proof for one Windrose DataAsset or recipe. | Recommended next lab route. | community-claim | Use `--version UE5_6`, a narrow `--filter`, the current local `.usmap`, and a package-load session before release claims. |
 | UnrealPak from UE `5.6.x` | Candidate Unreal tool route for matching-engine package work. | Unproven in this repo. | unverified | Do not mark release-ready until a load test succeeds. |
 | UnrealPak from UE `5.7.x` | Newer Unreal tool route. | Unverified mismatch risk. | unverified | Do not recommend for Windrose `5.6.x` packages without package-load proof. |
 | Unreal Engine `4.27` tools | Older Unreal route mentioned in some claims. | Not supported by current evidence. | unverified | Do not require or recommend for Windrose unless a future test proves the need. |
