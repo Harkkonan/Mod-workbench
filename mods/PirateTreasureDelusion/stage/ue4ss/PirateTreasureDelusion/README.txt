@@ -107,6 +107,12 @@ The v0.62.1 console-only route passed with `ptd_v062_rum_narrow`.
 and `stopped_early=true`. Paint stayed blocked because the Conquistador trigger
 was not refreshed, and no display/icon paint occurred.
 
+Design requirement:
+The Rum Bottle trigger should behave like a food status effect. It is
+runtime-only, short-lived, cleared by reset/session reset, and naturally gone
+after logoff or game restart. PTD must not restore that trigger from logs,
+dashboard files, manifests, or save data.
+
 Repro route:
 
 ptd ping
@@ -175,7 +181,8 @@ What v0.62.1 includes:
 6. The rum long-effect scout is not wired to the paint gate yet. It logs
    `gated_for_paint=false` and leaves Conquistador trigger evidence unchanged.
 7. The next design direction is to make `rum_long_effect` an alternate fresh
-   trigger source for tooltip paint, with a short manual console-only route.
+   trigger source for tooltip paint, with a short manual console-only route and
+   food-status-style expiry.
 
 What v0.62 included:
 1. `ptd drunk`, `ptd alcohol`, and `ptd drink` still scout visible

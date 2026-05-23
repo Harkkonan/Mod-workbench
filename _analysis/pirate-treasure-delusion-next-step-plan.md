@@ -7,7 +7,10 @@ Current goal: promote the proven drinking signal carefully. The
 detected with far fewer live text reads while paint stays blocked. The useful
 next slice is an alternate trigger-gate design where fresh `rum_long_effect`
 evidence can allow tooltip paint without touching inventory, saves, item data,
-toolbar slots, or automatic gameplay behavior.
+toolbar slots, or automatic gameplay behavior. Treat this like a food status
+effect: it is runtime-only, expires when the game session/logged-in character
+ends, and must never be restored from PTD logs, dashboard files, manifests, or
+save data.
 
 ## Current State
 
@@ -49,6 +52,9 @@ pass kept `paint_gate=blocked` with `reason=trigger-not-observed`,
 - Prefer hover tooltip paint over any inventory-slot or toolbar-slot paint.
 - Use the CPU/memory watcher during gameplay-impact tests so Codex can compare
   your "this felt laggy" notes against process samples and UE4SS/PTD markers.
+- Rum Bottle trigger evidence must be volatile like food-buff state: no
+  persistent PTD trigger file, no save write, no reload restoration, and no
+  automatic carryover after logoff/game restart.
 
 ## CPU And Memory Watcher
 
@@ -179,3 +185,6 @@ proved that drinking evidence can be found without repeating the broad v0.61
 text-read cost. The next implementation should connect the drinking signal to
 the paint gate only as a fresh, short-lived, manual, console-only alternate
 trigger, then immediately test blocked/no-rum and allowed/rum paths.
+Use food-status semantics for that trigger: fresh in the current live session,
+short-lived, cleared by `ptd reset` / `ptd session <label> reset`, and naturally
+gone after logoff or game restart.

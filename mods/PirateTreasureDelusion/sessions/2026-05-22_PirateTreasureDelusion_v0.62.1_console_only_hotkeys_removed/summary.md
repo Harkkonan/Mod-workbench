@@ -60,3 +60,8 @@ v0.61 broad pass. The useful next slice is to make `rum_long_effect` an
 alternate fresh trigger source for tooltip paint, while keeping it manual,
 short-lived, console-only, tooltip-only, and blocked from inventory/save/item
 mutation.
+
+Brian's design requirement for that slice: treat the Rum Bottle trigger like a
+food status effect. It should be runtime-only, expire when the logged-in game
+session ends, clear on reset/session reset, and never be restored from PTD logs,
+dashboard files, manifests, or save data.
