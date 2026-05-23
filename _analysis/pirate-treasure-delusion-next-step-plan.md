@@ -3,7 +3,7 @@
 Date: 2026-05-22
 Last updated: 2026-05-23
 
-Current goal: build v0.65 as a PTD-local timed buff after the v0.64 TTL proof.
+Current goal: gameplay-test v0.65 as a PTD-local timed buff after the v0.64 TTL proof.
 The `ptd_v063_rum_gate` pass proved that Piastre paint stays blocked after
 reset with no Rum trigger, then becomes allowed after `ptd drunk` observes a
 visible Rum Bottle long-effect tooltip. The `ptd_v064_ttl` pass proved the
@@ -15,9 +15,10 @@ manifests, or save data.
 
 ## Current State
 
-PTD v0.63 is the installed display-only UE4SS runtime-confirmed drinking-trigger
-build. The v0.64 slice is a proof session using that code, not a new runtime
-implementation unless the TTL test exposes a bug. It keeps the v0.56
+PTD v0.65 is the prepared display-only UE4SS build for a named local timed
+buff. The v0.64 slice was a proof session using the v0.63 code, not a separate
+runtime implementation. v0.65 turns the proven Rum timer into explicit local
+buff state while keeping the v0.56
 stop-after-first-paint behavior, the v0.55 Conquistador status/effects trigger
 gate, the v0.59 60-second trigger freshness rule, the old slot badge painter
 disabled, and no inventory, save, item data, stack count, price, recipe, or
@@ -103,19 +104,19 @@ then line up that moment with the sampler CSV and PTD log markers.
 
 ## Test Route
 
-Next prepared pass: v0.65 timed-buff implementation
+Next prepared pass: v0.65 timed-buff gameplay proof
 
-- Add a PTD-local buff state for Rum-triggered delusion, not a real Windrose
-  status-effect mutation.
+- Verify the new PTD-local buff state for Rum-triggered delusion, not a real
+  Windrose status-effect mutation.
 - Keep `ptd drunk` as the bounded manual observation that starts or refreshes
   the local timer.
-- Add readable fields to cockpit/triggers/status output: buff name, state,
-  source, started time, expires time, remaining seconds, and last refresh
-  reason.
-- Add a console readout such as `ptd buff` if it fits the command surface.
-- Keep Piastre/Guinea tooltip paint allowed only while the local timed buff is
-  active.
-- Keep `ptd reset` and `ptd session <label> reset` clearing the local buff.
+- Check readable fields in cockpit/triggers/status output: buff name, state,
+  source, started time, expires time, remaining seconds, refresh count, and last
+  refresh reason.
+- Use `ptd buff` as the compact console readout.
+- Confirm Piastre/Guinea tooltip paint is allowed only while the local timed
+  buff is active.
+- Confirm `ptd reset` and `ptd session <label> reset` clear the local buff.
 - Start v0.65 testing with CPU/memory capture because repeated timer/refresh
   behavior may affect player feel.
 
@@ -128,7 +129,7 @@ Baseline:
 
 Blocked path:
 
-- Start from `ptd session ptd_v063_rum_gate reset`.
+- Start from `ptd session ptd_v065_buff reset`.
 - Do not run `ptd effects` or `ptd drunk`.
 - Hover Piastre and run `ptd piastre`.
 - Expected result: `blocked-trigger-gate`, `display_paints=0`,
@@ -197,7 +198,7 @@ keeping the route display-only. Use food-status semantics for that trigger:
 fresh in the current live session, short-lived, cleared by `ptd reset` /
 `ptd session <label> reset`, and naturally gone after logoff or game restart.
 
-The v0.64 TTL expiry/stale blocking test passed. v0.65 should turn the raw
+The v0.64 TTL expiry/stale blocking test passed. v0.65 now turns the raw
 `rum_long_effect` evidence into a named PTD-local timed buff.
 
 ## v0.65 Timed-Buff Direction
@@ -213,9 +214,10 @@ Brian's current preferred model:
 - Timer duration and refresh method can change after gameplay-feel testing.
 
 Keep this PTD-local at first. Do not create or mutate a real Windrose status
-effect yet. The PTD-local buff should have clear fields such as `name`,
-`source`, `started_at`, `expires_at`, `remaining_seconds`, `state`, and
-`last_refresh_reason`, and a console readout such as `ptd buff`.
+effect yet. The PTD-local buff now reports clear fields such as `name`,
+`source`, `started_at`, `expires_at`, `remaining_seconds`, `state`,
+`refresh_count`, and `last_refresh_reason` through `ptd buff`, `ptd triggers`,
+`ptd cockpit`, `ptd status`, `ptd config`, `ptd safe`, and `ptd handoff`.
 
 Performance requirement for v0.65:
 

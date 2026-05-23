@@ -2,7 +2,7 @@
 
 Pirate Treasure Delusion is a UE4SS Lua runtime tool for Windrose.
 
-Current workbench build: `v0.63-food-status-rum-trigger`
+Current workbench build: `v0.65-local-timed-buff`
 
 ## Purpose
 
@@ -94,6 +94,16 @@ triggers` showed it fresh at `age_seconds=17`, nearly expired at
 Piastre attempt blocked with `reason=rum-long-effect-stale`,
 `display_paints=0`, and `icon_paints=0`.
 
+`v0.65` turns that raw Rum evidence into an explicit PTD-local timed buff named
+`Rum Delusion`. `ptd drunk` starts or refreshes the local buff for 60 seconds
+when the visible Rum Bottle long-effect tooltip is observed. `ptd buff`,
+`ptd triggers`, `ptd cockpit`, `ptd status`, `ptd config`, `ptd safe`, and
+`ptd handoff` report buff name, state, source, start time, expiry time,
+remaining seconds, TTL, refresh count, and refresh reason. Coin tooltip messages
+are allowed from Rum only while the local buff is active; after expiry, Rum-based
+paint blocks until a bounded Rum observation starts a new local timer. PTD does
+not create or mutate a real Windrose status effect.
+
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
 still a backlog item until it is found in exported item data.
@@ -113,7 +123,7 @@ until the trigger route is low-impact and explicitly save-safe.
 
 ## Controls
 
-PTD v0.63 registers no runtime hotkeys. Use the in-game console or Workbench
+PTD v0.65 registers no runtime hotkeys. Use the in-game console or Workbench
 dashboard bridge commands only while testing. Older builds used F-key scouts;
 those notes are historical and should not be followed for current tests.
 
@@ -125,12 +135,13 @@ Current smoke-test commands:
 
 - `ptd ping`: prove the console path is alive and log a stable command event.
 - `ptd cockpit`: show loaded state, safety posture, evidence already captured, and the next best commands.
-- `ptd session <short-test-name>`: label the current test run in log markers; add `reset` to clear volatile trigger evidence.
-- `ptd reset`: clear volatile Conquistador and Rum trigger evidence; paint stays blocked until a fresh observation.
-- `ptd triggers`: show the trigger registry, Rum/Conquistador freshness, paint gate state, and last observed trigger signal.
+- `ptd session <short-test-name>`: label the current test run in log markers; add `reset` to clear volatile trigger and local buff evidence.
+- `ptd reset`: clear volatile Conquistador trigger evidence, Rum evidence, and the PTD-local timed buff; paint stays blocked until a fresh observation.
+- `ptd triggers`: show the trigger registry, Rum/Conquistador freshness, local buff state, paint gate state, and last observed trigger signal.
 - `ptd helm`: disabled after the v0.57 crash; logs a `disabled-after-crash` marker only.
 - `ptd effects`: manual trigger prep; safe shallow Character Info effects scout. Use once when trigger evidence needs refreshing.
-- `ptd drunk`: narrow Rum Bottle long-effect scout after using a drink; arms a 60-second Rum trigger when the tooltip is visible.
+- `ptd drunk`: narrow Rum Bottle long-effect scout after using a drink; starts or refreshes the 60-second Rum Delusion local timed buff when the tooltip is visible.
+- `ptd buff`: show the Rum Delusion local timed buff state and remaining seconds.
 - `ptd piastre`: current low-impact Piastre tooltip watch. It should stop after the first successful tooltip paint.
 - `ptd guinea`: matching Guinea control watch. It should also stop after the first successful tooltip paint.
 - `ptd handoff`: print compact status and Workbench handoff markers after a test.
@@ -149,7 +160,7 @@ Reference and evidence helpers:
 
 Lab-only or legacy-compatible commands:
 
-- `ptd paint`: a single hover paint attempt that requires a fresh Conquistador or Rum trigger by default.
+- `ptd paint`: a single hover paint attempt that requires a fresh Conquistador trigger or active Rum Delusion local buff by default.
 - `ptd hunt`: broad Piastre/Guinea watch. Prefer `ptd piastre` for the current smoke test.
 - `ptd equipment`: focused equipment marker.
 - `ptd panel`: equipment panel scout.
@@ -160,7 +171,7 @@ The PTD command bridge can execute allowlisted commands once a Workbench bridge
 profile queues them. The current in-game PTD bridge allowlist accepts `ping`,
 `status`, `cockpit`, `goals`, `research`, `currency`, `triggers`, `reset`, `helm`,
 `helmet`, `hunt`, `piastre`, `guinea`, `stop`, `paint`, `equipment`, `panel`,
-`effects`, `drunk`, `alcohol`, `drink`, `classes`, `route`, `session`, `mark`, `handoff`, `config`, and
+`effects`, `drunk`, `alcohol`, `drink`, `buff`, `timer`, `classes`, `route`, `session`, `mark`, `handoff`, `config`, and
 `safe`. The shared Workbench dashboard command list keeps the current safe
 status/effect and tooltip route first; the old v0.57 direct helmet command is
 kept only as a disabled crash-evidence marker.
@@ -173,13 +184,13 @@ Bridge profile summary:
 - Ack file: `Scripts/dashboard-command-ack.txt`
 - Access tiers: `read-only` for status/session/mark/handoff/config/safe, `scout` for bounded reports and gated display-only tooltip paint, and no `server-risk` commands.
 - Mobile-safe commands: status/cockpit/goals/research/currency/route/session/mark/handoff/config/safe plus bounded read-only scout reports.
-- Current watched smoke actions: `ptd piastre` blocked after a reset/no-rum path, then `ptd drunk` on a visible Rum Bottle long-effect tooltip, then `ptd piastre` while the Rum trigger is fresh. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
+- Current watched smoke actions: `ptd piastre` blocked after a reset/no-buff path, then `ptd drunk` on a visible Rum Bottle long-effect tooltip, `ptd buff`, then `ptd piastre` while the local timed buff is active. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and `ptd classes` when you are actively watching the game. These remain console/dashboard commands only.
 
-Current evidence focus: v0.63 Rum Bottle gating is locally confirmed for
-blocked/no-rum and allowed/rum Piastre tooltip paint, and v0.64 confirms the
-60-second stale/expired block. The next implementation focus is v0.65: promote
-the Rum route into a named PTD-local timed buff with performance monitoring.
+Current evidence focus: v0.65 is prepared for gameplay proof as a named
+PTD-local timed buff with performance monitoring. v0.63 Rum Bottle gating is
+locally confirmed for blocked/no-rum and allowed/rum Piastre tooltip paint, and
+v0.64 confirms the 60-second stale/expired block.
 Use `ptd effects` only in a separate deliberate Conquistador comparison route,
 because it can visibly stall the UI.
 
@@ -191,27 +202,36 @@ surface you used.
 
 ## Test Flow
 
-Confirmed v0.64 TTL proof:
+Prepared v0.65 local timed-buff proof:
 
 1. Confirm the current staged build is installed and restart Windrose if needed.
-2. Run `ptd ping`, then `ptd cockpit`.
-3. Run `ptd session ptd_v064_ttl reset`.
-4. Use Rum Bottle in-game.
-5. Open Inventory status buffs or the Character Status / effects page, hover
+2. Start CPU/memory capture from the repo root:
+   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v065_timed_buff -DurationSeconds 420`.
+3. Run `ptd ping`, then `ptd cockpit`.
+4. Run `ptd session ptd_v065_buff reset`.
+5. Hover Piastre and run `ptd piastre` before any Rum observation. Expected:
+   blocked gate, zero display paints, zero icon paints.
+6. Use Rum Bottle in-game.
+7. Open Inventory status buffs or the Character Status / effects page, hover
    the Rum Bottle effect so its mouse tooltip is visible, and run `ptd drunk`.
-6. Run `ptd triggers` immediately and confirm `rum_long_effect freshness=fresh`,
-   `expires_in` near `60`, `food_status_runtime_only=true`, and paint gate
-   source/reason for Rum.
-7. Wait longer than 60 seconds without running `ptd drunk`, `ptd effects`, or
+8. Run `ptd buff`, then `ptd triggers`, and confirm `local_timed_buff
+   state=active`, `remaining_seconds` near `60`, `source=rum_long_effect`,
+   `food_status_runtime_only=true`, and paint gate source/reason for the local
+   buff.
+9. Hover Piastre and run `ptd piastre` while the local timed buff is active.
+   Expected: live tooltip text only, stop after first successful paint, zero
+   icon paints, and no inventory/save mutation.
+10. Wait longer than 60 seconds without running `ptd drunk`, `ptd effects`, or
    any command that could refresh trigger evidence.
-8. Run `ptd triggers` again. Expected: Rum evidence stale/expired,
-   `expires_in=0`, and paint gate blocked or not allowed from Rum.
-9. Hover Piastre and run `ptd piastre`. Expected: blocked gate,
+11. Run `ptd buff`, then `ptd triggers` again. Expected: local timed buff
+   expired, `remaining_seconds=0`, and paint gate blocked or not allowed from
+   Rum.
+12. Hover Piastre and run `ptd piastre`. Expected: blocked gate,
    `display_paints=0`, `icon_paints=0`, and no inventory/save mutation.
-10. Optional: hover the visible Rum Bottle tooltip again, run `ptd drunk`, then
+13. Optional: hover the visible Rum Bottle tooltip again, run `ptd drunk`, then
    hover Piastre and run `ptd piastre` to prove a fresh Rum observation starts a
    new allowed window.
-11. Run `ptd cockpit` and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
+14. Run `ptd cockpit` and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
 
 Observed result from `ptd_v064_ttl`: the final valid timer started from the
 second `ptd drunk` at `09:15:15`. `ptd triggers` showed fresh Rum at
@@ -379,9 +399,9 @@ Published performance evidence to keep with PTD:
 Timed-buff direction:
 
 - v0.64 proves the existing 60-second TTL blocks after expiry.
-- v0.65 should promote the Rum route into a named PTD-local timed buff, not a
+- v0.65 promotes the Rum route into a named PTD-local timed buff, not a
   real Windrose status-effect mutation.
-- The first buff model should start a local timer after `ptd drunk` observes Rum
+- The first buff model starts a local timer after `ptd drunk` observes Rum
   evidence, allow coin messages only while that timer is active, expire cleanly,
   and start a new timer only after another bounded Rum observation.
 - The timer length and refresh method are gameplay-feel variables to tune after

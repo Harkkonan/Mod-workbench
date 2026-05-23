@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.65-local-timed-buff - 2026-05-23
+
+- Added a PTD-local `Rum Delusion` timed buff that starts or refreshes for 60
+  seconds when `ptd drunk` observes the visible Rum Bottle long-effect tooltip.
+- Added `ptd buff` plus cockpit/triggers/status/config/safe/handoff output for
+  buff name, state, source, start time, expiry time, remaining seconds, TTL,
+  refresh count, and refresh reason.
+- Changed Rum-based paint gating to require the local timed buff to be active.
+  Expired buff state blocks Rum-based coin messages until a bounded Rum
+  observation starts a new local timer.
+- Kept the route display-only and runtime-only: no real Windrose status effect,
+  inventory, save, toolbar, item count, price, recipe, or currency value is
+  created or mutated.
+- Updated the Workbench command bridge/dropdown and Copy + Prepare Analysis
+  markers for `ptd buff`, `local_timed_buff`, `console-local-timed-buff`,
+  `rum-delusion-buff-active`, and `rum-delusion-buff-expired`.
+- Prepared the v0.65 test route with required CPU/memory capture label
+  `ptd_v065_timed_buff`.
+
 ## v0.64-ttl-proof - 2026-05-23
 
 - Runtime-confirmed the Rum trigger expiry path using the installed

@@ -3,10 +3,10 @@
   "id": "PirateTreasureDelusion",
   "displayName": "Pirate Treasure Delusion",
   "author": "Brian",
-  "version": "0.63.0",
-  "workbenchBuild": "v0.63-food-status-rum-trigger",
+  "version": "0.65.0",
+  "workbenchBuild": "v0.65-local-timed-buff",
   "modType": "ue4ss-lua",
-  "summary": "Runtime-confirmed 60-second Rum Bottle long-effect trigger for display-only Piastre/Guinea tooltip lore while keeping console-only controls, no inventory/save/item mutation, disabled icon badge paint, and the disabled-after-crash helmet scout boundary.",
+  "summary": "Prepared PTD-local Rum Delusion timed buff: manual Rum Bottle tooltip evidence starts or refreshes a 60-second runtime-only local buff that gates display-only Piastre/Guinea tooltip lore, with ptd buff/readout markers, no hotkeys, no inventory/save/status mutation, disabled icon badge paint, and disabled-after-crash helmet scout retained.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
@@ -84,7 +84,19 @@
       "source=rum_long_effect",
       "reason=rum-long-effect-fresh",
       "rum_long_effect_allow_paint",
-      "rum_long_effect_trigger_ttl_seconds"
+      "rum_long_effect_trigger_ttl_seconds",
+      "v0.65-local-timed-buff",
+      "ptd buff",
+      "local_timed_buff",
+      "local-timed-buff",
+      "console-local-timed-buff",
+      "rum-delusion-buff-active",
+      "rum-delusion-buff-expired",
+      "local_timed_buff_enabled",
+      "local_timed_buff_ttl_seconds",
+      "remaining_seconds",
+      "reason=rum-delusion-buff-active",
+      "reason=rum-delusion-buff-expired"
     ],
     "retiredUnsafeScans": [
       "DumpAllActors",
@@ -98,8 +110,8 @@
     "hotkeysRegistered": false
   },
   "variants": {
-    "runtimeTool": "console-only-food-status-rum-trigger-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
-    "triggerPlan": "v0.63 runtime pass confirmed fresh rum_long_effect evidence as a 60-second runtime-only food-status paint trigger; reset/session-reset clears Rum and Conquistador evidence; status-effect-ui-gate remains active with 60-second freshness; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed",
+    "runtimeTool": "console-only-local-timed-buff-plus-food-status-rum-trigger-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
+    "triggerPlan": "v0.65 prepared: ptd drunk promotes fresh rum_long_effect evidence into a PTD-local Rum Delusion timed buff for 60 seconds; paint is allowed from Rum only while local_timed_buff is active; reset/session-reset clears Rum, Conquistador, and local buff evidence; status-effect-ui gate remains active with 60-second freshness; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed",
     "currencyTargets": "Piastre, Guinea",
     "connectedLoreState": "Reads CurrencyLoreMarketState.txt directMessage/message/provider fields for display-only connected-mod tooltip lines.",
     "bridgeCommands": [
@@ -134,7 +146,11 @@
       "ptd drunk",
       "ptd alcohol",
       "ptd drink",
-      "ptd session ptd_v063_rum_gate reset"
+      "ptd session ptd_v063_rum_gate reset",
+      "ptd session ptd_v065_buff reset",
+      "ptd buff",
+      "ptd timer",
+      "ptd session ptd_v064_ttl reset"
     ],
     "bridgeCommandAccess": {
       "ptd ping": "read-only",
@@ -161,13 +177,15 @@
       "ptd classes": "scout",
       "ptd drunk": "scout",
       "ptd alcohol": "scout",
-      "ptd drink": "scout"
+      "ptd drink": "scout",
+      "ptd buff": "read-only",
+      "ptd timer": "read-only"
     },
-    "nextTest": "v0.65 PTD-local timed buff implementation: promote fresh rum_long_effect into a named local buff with state/source/started_at/expires_at/remaining_seconds/last_refresh_reason, add readable cockpit/triggers/status output and likely ptd buff, keep reset/session-reset clearing it, keep paint display-only, and run CPU/memory capture during the test.",
-    "futureTimedBuff": "v0.65 direction confirmed by v0.64 TTL proof: bounded Rum evidence starts or refreshes a PTD-local Rum Delusion timer; messages are allowed while active and blocked after expiry; do not mutate real Windrose status effects yet; module message sets should replace base/sample messages with base as fallback."
+    "nextTest": "v0.65 gameplay proof with CPU/memory capture: ptd session ptd_v065_buff reset, blocked/no-buff Piastre, ptd drunk on visible Rum Bottle tooltip, ptd buff, ptd triggers, active-buff Piastre paint, wait past 60 seconds, ptd buff/triggers expired, blocked Piastre, ptd handoff, Copy + Prepare Analysis.",
+    "futureTimedBuff": "v0.65 implements the PTD-local Rum Delusion timer. Next evidence should tune duration/refresh behavior from player feel and perf capture before expanding module-specific message packs or safer equipment detection."
   },
   "runtimeMarkers": {
-    "version": "v0.63-food-status-rum-trigger",
+    "version": "v0.65-local-timed-buff",
     "consoleCommand": "ptd",
     "important": [
       "console-interface registered",
@@ -368,7 +386,20 @@
       "source=rum_long_effect",
       "reason=rum-long-effect-fresh",
       "rum_long_effect_allow_paint",
-      "rum_long_effect_trigger_ttl_seconds"
+      "rum_long_effect_trigger_ttl_seconds",
+      "v0.65-local-timed-buff",
+      "ptd session ptd_v065_buff reset",
+      "ptd buff",
+      "local_timed_buff",
+      "local-timed-buff",
+      "console-local-timed-buff",
+      "rum-delusion-buff-active",
+      "rum-delusion-buff-expired",
+      "reason=rum-delusion-buff-active",
+      "reason=rum-delusion-buff-expired",
+      "local_timed_buff_enabled",
+      "local_timed_buff_ttl_seconds",
+      "remaining_seconds"
     ]
   },
   "files": [
@@ -376,22 +407,22 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
-      "sha256": "D0398A878DA00113024733E104AFFF7F8CFBC150A03DBF7359BC20B2876D551D",
-      "sizeBytes": 27104
+      "sha256": "D49D3DC20C6F1DB28BBA3C99CB07BFF9AE90C00C6ACA6CE63C01DD3560B2BCFE",
+      "sizeBytes": 28635
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
       "installRole": "ue4ss-lua-main",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "F80BA0645291B84E4A8ECAF14885A712D4A95EB690946A1C6DF5600134E1C779",
-      "sizeBytes": 279324
+      "sha256": "69061E13C95AC5113FA07AE6176DD69DC725A674463423041491B102C6F297E0",
+      "sizeBytes": 290453
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/config.txt",
       "installRole": "ue4ss-config",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "F7BA7CDEE88725D3F5BA1DE274A4101243D8B5E22B30440DF55602C7BA0BAFC0",
-      "sizeBytes": 15321
+      "sha256": "6DFC0D57E406E507FE51C278933427E7C0C2AEC84CC9CA241C44F4487D941678",
+      "sizeBytes": 15686
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/CurrencyLoreTooltipMessages.json",
@@ -482,7 +513,7 @@
     {
       "id": "ConsoleEnablerMod",
       "required": false,
-      "notes": "Needed for the visible in-game console. PTD v0.63 registers no runtime hotkeys; use the ptd console commands or Workbench dashboard bridge for current smoke paths: ptd ping, ptd cockpit, ptd session, ptd triggers, ptd drunk, focused Piastre/Guinea treasure watches that stop after the first successful paint by default, and ptd handoff. Use ptd effects only for the older deliberate Conquistador comparison route. Older paint/equipment/panel/classes commands remain lab-only compatibility choices. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
+      "notes": "Needed for the visible in-game console. PTD v0.65 registers no runtime hotkeys; use the ptd console commands or Workbench dashboard bridge for current smoke paths: ptd ping, ptd cockpit, ptd session ptd_v065_buff reset, blocked Piastre, ptd drunk on a visible Rum Bottle tooltip, ptd buff, ptd triggers, active-buff Piastre/Guinea treasure watches that stop after the first successful paint by default, expired-buff block, and ptd handoff. Use ptd effects only for the older deliberate Conquistador comparison route. Older paint/equipment/panel/classes commands remain lab-only compatibility choices. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
     }
   ],
   "conflicts": [
@@ -697,6 +728,11 @@
       "sessionId": "2026-05-23_PirateTreasureDelusion_v0.64_ttl_proof",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-23_PirateTreasureDelusion_v0.64_ttl_proof/summary.md",
       "result": "runtime-confirmed-rum-ttl-expiry-stale-blocks-piastre-display-only"
+    },
+    {
+      "sessionId": "2026-05-23_PirateTreasureDelusion_v0.65_local_timed_buff_prepared",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-23_PirateTreasureDelusion_v0.65_local_timed_buff_prepared/summary.md",
+      "result": "prepared-pending-gameplay-proof"
     }
   ],
   "knownRisks": [
@@ -730,7 +766,8 @@
     "Rum Bottle trigger evidence should behave like a food status effect: runtime-only, cleared by reset/session reset, not restored from logs/dashboard/manifests/saves, and naturally gone after logoff or game restart.",
     "The v0.64 Rum TTL proof confirms stale-after-60-seconds blocking after a fresh Rum observation; logoff/restart behavior is still inferred from runtime-only state and should be observed when practical.",
     "Runtime hotkeys are intentionally removed from PTD v0.63 testing builds; use ptd console commands or the Workbench dashboard bridge only.",
-    "The v0.65 PTD-local timed buff is not implemented yet; test it with CPU/memory capture before promoting it beyond scout status."
+    "The v0.65 PTD-local Rum Delusion timed buff is prepared but still needs gameplay proof with CPU/memory capture before promotion beyond scout status.",
+    "The v0.65 timed buff is PTD-local runtime state only. It does not create, mutate, save, or restore a real Windrose status effect; logoff/restart behavior remains inferred from runtime-only state until observed directly."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",

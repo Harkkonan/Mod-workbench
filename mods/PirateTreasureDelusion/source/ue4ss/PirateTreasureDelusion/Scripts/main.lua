@@ -1,5 +1,5 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.63-food-status-rum-trigger"
+local MOD_VERSION = "v0.65-local-timed-buff"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -86,6 +86,8 @@ local config = {
     DRUNK_LONG_EFFECT_STOP_AFTER_OBSERVED = "true",
     RUM_LONG_EFFECT_ALLOW_PAINT = "true",
     RUM_LONG_EFFECT_TRIGGER_TTL_SECONDS = "60",
+    RUM_DELUSION_TIMED_BUFF_ENABLED = "true",
+    RUM_DELUSION_TIMED_BUFF_NAME = "Rum Delusion",
     TRIGGER_TARGET_ID = "conquistador_helmet",
     TRIGGER_REQUIRE_FOR_PAINT = "true",
     TRIGGER_OBSERVATION_TTL_SECONDS = "60",
@@ -186,6 +188,14 @@ local runtime_state = {
     rum_long_effect_last_seen = "",
     rum_long_effect_last_seen_epoch = 0,
     rum_long_effect_reports = 0,
+    local_timed_buff_name = "Rum Delusion",
+    local_timed_buff_source = "not-run",
+    local_timed_buff_started_at = "",
+    local_timed_buff_started_epoch = 0,
+    local_timed_buff_expires_at = "",
+    local_timed_buff_expires_epoch = 0,
+    local_timed_buff_last_refresh_reason = "not-run",
+    local_timed_buff_refresh_count = 0,
     trigger_target_id = "conquistador_helmet",
     trigger_observed = false,
     trigger_source = "not-run",
@@ -440,6 +450,10 @@ local function load_config()
     config.RUM_LONG_EFFECT_TRIGGER_TTL_SECONDS = tonumber(config.RUM_LONG_EFFECT_TRIGGER_TTL_SECONDS) or 60
     if config.RUM_LONG_EFFECT_TRIGGER_TTL_SECONDS < 1 then config.RUM_LONG_EFFECT_TRIGGER_TTL_SECONDS = 1 end
     if config.RUM_LONG_EFFECT_TRIGGER_TTL_SECONDS > 3600 then config.RUM_LONG_EFFECT_TRIGGER_TTL_SECONDS = 3600 end
+    config.RUM_DELUSION_TIMED_BUFF_ENABLED = tostring(config.RUM_DELUSION_TIMED_BUFF_ENABLED or "true"):lower()
+    config.RUM_DELUSION_TIMED_BUFF_NAME = trim(config.RUM_DELUSION_TIMED_BUFF_NAME or "Rum Delusion")
+    if config.RUM_DELUSION_TIMED_BUFF_NAME == "" then config.RUM_DELUSION_TIMED_BUFF_NAME = "Rum Delusion" end
+    runtime_state.local_timed_buff_name = config.RUM_DELUSION_TIMED_BUFF_NAME
     config.TRIGGER_TARGET_ID = trim(config.TRIGGER_TARGET_ID or "conquistador_helmet")
     if config.TRIGGER_TARGET_ID == "" then config.TRIGGER_TARGET_ID = "conquistador_helmet" end
     config.TRIGGER_REQUIRE_FOR_PAINT = tostring(config.TRIGGER_REQUIRE_FOR_PAINT or "false"):lower()
@@ -3587,6 +3601,102 @@ function rum_long_effect_freshness_line()
         .. " ttl_seconds=" .. tostring(ttl)
 end
 
+function local_timed_buff_state()
+    local ttl = rum_long_effect_ttl_seconds()
+    if not bool_enabled(config.RUM_DELUSION_TIMED_BUFF_ENABLED) then
+        return "disabled", nil, nil, ttl
+    end
+    if not bool_enabled(config.RUM_LONG_EFFECT_ALLOW_PAINT) then
+        return "disabled", nil, nil, ttl
+    end
+
+    local started = tonumber(runtime_state.local_timed_buff_started_epoch or 0) or 0
+    local expires = tonumber(runtime_state.local_timed_buff_expires_epoch or 0) or 0
+    if started <= 0 or expires <= 0 then
+        return "missing", nil, nil, ttl
+    end
+
+    local now = os.time()
+    local age = now - started
+    if age < 0 then age = 0 end
+    local remaining = expires - now
+    if remaining <= 0 then
+        return "expired", math.floor(age), 0, ttl
+    end
+
+    return "active", math.floor(age), math.floor(remaining), ttl
+end
+
+function local_timed_buff_line()
+    local state, age, remaining, ttl = local_timed_buff_state()
+    local buff_name = runtime_state.local_timed_buff_name ~= ""
+        and runtime_state.local_timed_buff_name
+        or tostring(config.RUM_DELUSION_TIMED_BUFF_NAME or "Rum Delusion")
+    return "local_timed_buff name=" .. trigger_log_token(buff_name)
+        .. " state=" .. tostring(state)
+        .. " source=" .. trigger_log_token(runtime_state.local_timed_buff_source ~= "" and runtime_state.local_timed_buff_source or "<none>")
+        .. " started_at=" .. tostring(runtime_state.local_timed_buff_started_at ~= "" and runtime_state.local_timed_buff_started_at or "<none>")
+        .. " expires_at=" .. tostring(runtime_state.local_timed_buff_expires_at ~= "" and runtime_state.local_timed_buff_expires_at or "<none>")
+        .. " age_seconds=" .. tostring(age ~= nil and age or "<none>")
+        .. " remaining_seconds=" .. tostring(remaining ~= nil and remaining or "<none>")
+        .. " ttl_seconds=" .. tostring(ttl)
+        .. " refresh_count=" .. tostring(runtime_state.local_timed_buff_refresh_count or 0)
+        .. " last_refresh_reason=" .. trigger_log_token(runtime_state.local_timed_buff_last_refresh_reason ~= "" and runtime_state.local_timed_buff_last_refresh_reason or "<none>")
+        .. " food_status_runtime_only=true"
+end
+
+function reset_local_timed_buff(reason)
+    runtime_state.local_timed_buff_name = tostring(config.RUM_DELUSION_TIMED_BUFF_NAME or "Rum Delusion")
+    runtime_state.local_timed_buff_source = "reset"
+    runtime_state.local_timed_buff_started_at = ""
+    runtime_state.local_timed_buff_started_epoch = 0
+    runtime_state.local_timed_buff_expires_at = ""
+    runtime_state.local_timed_buff_expires_epoch = 0
+    runtime_state.local_timed_buff_last_refresh_reason = tostring(reason or "reset")
+    runtime_state.local_timed_buff_refresh_count = 0
+    if log_info then
+        log_info("local-timed-buff reset reason=" .. trigger_log_token(reason or "reset")
+            .. " name=" .. trigger_log_token(runtime_state.local_timed_buff_name)
+            .. " ttl_seconds=" .. tostring(rum_long_effect_ttl_seconds())
+            .. " food_status_runtime_only=true")
+    end
+end
+
+function refresh_local_timed_buff(source, reason)
+    if not bool_enabled(config.RUM_DELUSION_TIMED_BUFF_ENABLED) then
+        log_info("local-timed-buff skipped reason=disabled source=" .. trigger_log_token(source or "<none>"))
+        return false
+    end
+    if not bool_enabled(config.RUM_LONG_EFFECT_ALLOW_PAINT) then
+        log_info("local-timed-buff skipped reason=rum-paint-disabled source=" .. trigger_log_token(source or "<none>"))
+        return false
+    end
+
+    local now = os.time()
+    local ttl = rum_long_effect_ttl_seconds()
+    local expires = now + ttl
+    runtime_state.local_timed_buff_name = tostring(config.RUM_DELUSION_TIMED_BUFF_NAME or "Rum Delusion")
+    runtime_state.local_timed_buff_source = tostring(source or "rum_long_effect")
+    runtime_state.local_timed_buff_started_at = os.date("%H:%M:%S", now)
+    runtime_state.local_timed_buff_started_epoch = now
+    runtime_state.local_timed_buff_expires_at = os.date("%H:%M:%S", expires)
+    runtime_state.local_timed_buff_expires_epoch = expires
+    runtime_state.local_timed_buff_last_refresh_reason = tostring(reason or "rum-long-effect-observed")
+    runtime_state.local_timed_buff_refresh_count = (tonumber(runtime_state.local_timed_buff_refresh_count or 0) or 0) + 1
+
+    log_info("local-timed-buff refreshed"
+        .. " name=" .. trigger_log_token(runtime_state.local_timed_buff_name)
+        .. " source=" .. trigger_log_token(runtime_state.local_timed_buff_source)
+        .. " started_at=" .. trigger_log_token(runtime_state.local_timed_buff_started_at)
+        .. " expires_at=" .. trigger_log_token(runtime_state.local_timed_buff_expires_at)
+        .. " remaining_seconds=" .. tostring(ttl)
+        .. " ttl_seconds=" .. tostring(ttl)
+        .. " refresh_count=" .. tostring(runtime_state.local_timed_buff_refresh_count)
+        .. " reason=" .. trigger_log_token(runtime_state.local_timed_buff_last_refresh_reason)
+        .. " food_status_runtime_only=true")
+    return true
+end
+
 function reset_rum_long_effect_observation(reason)
     runtime_state.drunk_status_observed = false
     runtime_state.drunk_status_source = "reset"
@@ -3608,6 +3718,7 @@ function reset_rum_long_effect_observation(reason)
     runtime_state.rum_long_effect_last_seen = ""
     runtime_state.rum_long_effect_last_seen_epoch = 0
     runtime_state.rum_long_effect_reports = 0
+    reset_local_timed_buff(reason or "reset")
     if log_info then
         log_info("rum-trigger-reset reason=" .. trigger_log_token(reason or "reset")
             .. " ttl_seconds=" .. tostring(rum_long_effect_ttl_seconds())
@@ -3684,23 +3795,33 @@ function paint_gate_state()
         end
     end
 
-    if bool_enabled(config.RUM_LONG_EFFECT_ALLOW_PAINT) and runtime_state.rum_long_effect_observed then
-        local freshness = rum_long_effect_freshness_state()
-        if freshness == "fresh" then
+    if bool_enabled(config.RUM_LONG_EFFECT_ALLOW_PAINT) and bool_enabled(config.RUM_DELUSION_TIMED_BUFF_ENABLED) then
+        local buff_state = local_timed_buff_state()
+        if buff_state == "active" then
             runtime_state.last_paint_gate = "allowed"
-            runtime_state.last_paint_gate_reason = "rum-long-effect-fresh"
-            runtime_state.last_paint_gate_source = "rum_long_effect"
-            return true, "allowed", "rum-long-effect-fresh", "rum_long_effect"
+            runtime_state.last_paint_gate_reason = "rum-delusion-buff-active"
+            runtime_state.last_paint_gate_source = "local_timed_buff"
+            return true, "allowed", "rum-delusion-buff-active", "local_timed_buff"
         end
     end
 
     local reason = "trigger-not-observed"
     if runtime_state.trigger_observed and trigger_freshness_state() ~= "fresh" then
         reason = "trigger-stale"
+    elseif bool_enabled(config.RUM_DELUSION_TIMED_BUFF_ENABLED)
+        and local_timed_buff_state() == "expired" then
+        reason = "rum-delusion-buff-expired"
     elseif bool_enabled(config.RUM_LONG_EFFECT_ALLOW_PAINT)
         and runtime_state.rum_long_effect_observed
         and rum_long_effect_freshness_state() ~= "fresh" then
         reason = "rum-long-effect-stale"
+    elseif bool_enabled(config.RUM_LONG_EFFECT_ALLOW_PAINT)
+        and runtime_state.rum_long_effect_observed
+        and local_timed_buff_state() ~= "active" then
+        reason = "rum-delusion-buff-not-active"
+    elseif bool_enabled(config.RUM_LONG_EFFECT_ALLOW_PAINT)
+        and not bool_enabled(config.RUM_DELUSION_TIMED_BUFF_ENABLED) then
+        reason = "rum-delusion-buff-disabled"
     elseif not bool_enabled(config.RUM_LONG_EFFECT_ALLOW_PAINT) then
         reason = "trigger-not-observed-rum-disabled"
     end
@@ -3714,6 +3835,7 @@ end
 function paint_gate_line()
     local allowed, state, reason, source = paint_gate_state()
     local rum_freshness = rum_long_effect_freshness_state()
+    local buff_state = local_timed_buff_state()
     return "paint_gate required=" .. tostring(bool_enabled(config.TRIGGER_REQUIRE_FOR_PAINT))
         .. " state=" .. tostring(state)
         .. " allowed=" .. (allowed and "true" or "false")
@@ -3721,6 +3843,7 @@ function paint_gate_line()
         .. " source=" .. tostring(source or runtime_state.last_paint_gate_source or "<none>")
         .. " target=" .. tostring(runtime_state.trigger_target_id ~= "" and runtime_state.trigger_target_id or config.TRIGGER_TARGET_ID)
         .. " rum_long_effect=" .. tostring(rum_freshness)
+        .. " local_timed_buff=" .. tostring(buff_state)
 end
 
 function block_paint_for_trigger_gate(action, target_filter)
@@ -3820,7 +3943,7 @@ function drunk_status_line()
         .. " last_scan=" .. tostring(runtime_state.drunk_status_last_scan ~= "" and runtime_state.drunk_status_last_scan or "<none>")
         .. " last_seen=" .. tostring(runtime_state.drunk_status_last_seen ~= "" and runtime_state.drunk_status_last_seen or "<none>")
         .. " result=" .. tostring(runtime_state.drunk_status_last_result ~= "" and runtime_state.drunk_status_last_result or "<none>")
-        .. " gated_for_paint=rum_long_effect_only"
+        .. " gated_for_paint=local_timed_buff_only"
 end
 
 function rum_long_effect_line()
@@ -3917,7 +4040,8 @@ function observe_rum_long_effect_candidate(candidate)
         log_info("drunk-status-candidate source=long-effect-tooltip observed=true"
             .. " status=" .. trigger_log_token(runtime_state.drunk_status_name)
             .. " description=" .. trigger_log_token(runtime_state.drunk_status_description)
-            .. " gated_for_paint=rum_long_effect_only")
+            .. " gated_for_paint=local_timed_buff_only")
+        refresh_local_timed_buff("rum_long_effect", "ptd-drunk-rum-long-effect-observed")
         return true
     end
 
@@ -4316,10 +4440,12 @@ function scan_drunk_status_ui()
     local observed = row_observed or rum_observed
     local paint_allowed, gate_state, gate_reason, gate_source = paint_gate_state()
     local _, _, rum_expires_in, rum_ttl = rum_long_effect_freshness_state()
+    local buff_state, _, buff_remaining, buff_ttl = local_timed_buff_state()
     runtime_state.last_result = "drunk_reports=" .. tostring(total_reports)
         .. " rows=" .. tostring(#row_order)
         .. " candidate=" .. (observed and "observed" or "not-found")
         .. " rum_long_effect=" .. (rum_observed and "observed" or "not-found")
+        .. " local_timed_buff=" .. tostring(buff_state)
         .. " paint_gate=" .. tostring(gate_state)
         .. " gate_reason=" .. tostring(gate_reason)
         .. " gate_source=" .. tostring(gate_source)
@@ -4330,13 +4456,22 @@ function scan_drunk_status_ui()
     runtime_state.last_scan_time = os.date("%H:%M:%S")
     print_drunk_status_rows(rows, row_order)
     print(string.format("%s %s", LOG_PREFIX, rum_long_effect_line()))
-    if rum_observed and bool_enabled(config.RUM_LONG_EFFECT_ALLOW_PAINT) then
+    print(string.format("%s %s", LOG_PREFIX, local_timed_buff_line()))
+    if rum_observed and buff_state == "active" then
         print(string.format(
-            "%s drunk-status-scout rum trigger armed; food_status_runtime_only=true expires_in=%s ttl_seconds=%s paint_gate=%s",
+            "%s drunk-status-scout local timed buff active; food_status_runtime_only=true remaining_seconds=%s ttl_seconds=%s paint_gate=%s",
+            LOG_PREFIX,
+            tostring(buff_remaining ~= nil and buff_remaining or "<none>"),
+            tostring(buff_ttl),
+            tostring(gate_state)
+        ))
+    elseif rum_observed and bool_enabled(config.RUM_LONG_EFFECT_ALLOW_PAINT) then
+        print(string.format(
+            "%s drunk-status-scout rum evidence observed but local timed buff was not active; rum_expires_in=%s rum_ttl_seconds=%s buff_state=%s",
             LOG_PREFIX,
             tostring(rum_expires_in ~= nil and rum_expires_in or "<none>"),
             tostring(rum_ttl),
-            tostring(gate_state)
+            tostring(buff_state)
         ))
     elseif rum_observed then
         print(string.format("%s drunk-status-scout rum evidence observed but paint gate disabled by config", LOG_PREFIX))
@@ -4347,6 +4482,8 @@ function scan_drunk_status_ui()
         .. " rows=" .. tostring(#row_order)
         .. " candidate=" .. (observed and "observed" or "not-found")
         .. " rum_long_effect=" .. (rum_observed and "observed" or "not-found")
+        .. " local_timed_buff=" .. tostring(buff_state)
+        .. " local_timed_buff_remaining_seconds=" .. tostring(buff_remaining ~= nil and buff_remaining or "<none>")
         .. " paint_gate=" .. tostring(gate_state)
         .. " gate_reason=" .. tostring(gate_reason)
         .. " gate_source=" .. tostring(gate_source)
@@ -4357,12 +4494,13 @@ function scan_drunk_status_ui()
         .. " stopped_early=" .. tostring(runtime_state.drunk_status_stopped_early)
         .. " food_status_runtime_only=true")
     print(string.format(
-        "%s ==== drunk status ui scout end reports=%d rows=%d candidate=%s rum_long_effect=%s paint_gate=%s gate_source=%s mode=%s path_candidates=%d text_reads=%d stopped_early=%s ====",
+        "%s ==== drunk status ui scout end reports=%d rows=%d candidate=%s rum_long_effect=%s local_timed_buff=%s paint_gate=%s gate_source=%s mode=%s path_candidates=%d text_reads=%d stopped_early=%s ====",
         LOG_PREFIX,
         total_reports,
         #row_order,
         observed and "observed" or "not-found",
         rum_observed and "observed" or "not-found",
+        tostring(buff_state),
         tostring(gate_state),
         tostring(gate_source),
         scan_mode,
@@ -4530,7 +4668,7 @@ local function status_lines()
             .. " last_command_id=" .. tostring(runtime_state.last_command_id ~= "" and runtime_state.last_command_id or "<none>")
             .. " last_command=" .. tostring(runtime_state.last_command ~= "" and runtime_state.last_command or "<none>")
             .. " last_mark=" .. tostring(runtime_state.last_mark ~= "" and runtime_state.last_mark or "<none>"),
-        "input=console-only hotkeys=removed commands=ptd help/status/cockpit/goals/route/effects/drunk/piastre/guinea/handoff",
+        "input=console-only hotkeys=removed commands=ptd help/status/cockpit/goals/route/effects/drunk/buff/piastre/guinea/handoff",
         "last_action=" .. tostring(runtime_state.last_action)
             .. " last_result=" .. tostring(runtime_state.last_result)
             .. " at=" .. tostring(runtime_state.last_scan_time ~= "" and runtime_state.last_scan_time or "<none>"),
@@ -4556,6 +4694,7 @@ local function status_lines()
         helmet_identity_line(),
         drunk_status_line(),
         rum_long_effect_line(),
+        local_timed_buff_line(),
         paint_gate_line(),
         "dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status)
             .. " last_id=" .. tostring(runtime_state.last_dashboard_command_id ~= "" and runtime_state.last_dashboard_command_id or "<none>")
@@ -4774,7 +4913,7 @@ local function console_treasure_hunt(output_device, target)
         runtime_state.treasure_hunt_target = hunt_target
         runtime_state.treasure_hunt_last = "blocked-trigger-gate"
         block_paint_for_trigger_gate("treasure-hunt", hunt_target)
-        console_log(output_device, "treasure hunt blocked: no fresh trigger; run ptd reset for a clean gate, ptd drunk after Rum Bottle, or deliberately refresh the older Conquistador route with ptd effects")
+        console_log(output_device, "treasure hunt blocked: no fresh trigger; run ptd reset for a clean gate, ptd drunk after Rum Bottle to start the local timed buff, or deliberately refresh the older Conquistador route with ptd effects")
         console_event("treasure-hunt", {
             result = "blocked-trigger-gate",
             target = hunt_target,
@@ -4783,6 +4922,7 @@ local function console_treasure_hunt(output_device, target)
             source = gate_source,
             trigger_observed = runtime_state.trigger_observed and "true" or "false",
             rum_long_effect_observed = runtime_state.rum_long_effect_observed and "true" or "false",
+            local_timed_buff_state = local_timed_buff_state(),
         })
         return
     end
@@ -4833,12 +4973,13 @@ local function console_help(output_device)
     console_log(output_device, "Current smoke path:")
     console_log(output_device, "ptd ping      - prove the console command path is alive")
     console_log(output_device, "ptd cockpit   - show loaded state, safety, evidence, and next commands")
-    console_log(output_device, "ptd session X - label this test session; add reset to clear trigger evidence")
-    console_log(output_device, "ptd reset     - clear volatile Conquistador/Rum trigger evidence; paint blocks until a fresh signal")
+    console_log(output_device, "ptd session X - label this test session; add reset to clear trigger/buff evidence")
+    console_log(output_device, "ptd reset     - clear volatile Conquistador, Rum, and local buff evidence; paint blocks until a fresh signal")
     console_log(output_device, "ptd triggers  - show trigger targets, freshness, gate state, and last observed status row")
     console_log(output_device, "ptd helm      - disabled after v0.57 crash; logs a disabled marker only")
     console_log(output_device, "ptd effects   - manual trigger prep; shallow Character Info effects scout")
-    console_log(output_device, "ptd drunk     - arm a short Rum Bottle food-status trigger when its tooltip is visible")
+    console_log(output_device, "ptd drunk     - start/refresh the short Rum Delusion local timed buff when Rum tooltip is visible")
+    console_log(output_device, "ptd buff      - show the local timed buff state and remaining seconds")
     console_log(output_device, "ptd piastre   - current low-impact Piastre tooltip watch; stops after first paint")
     console_log(output_device, "ptd guinea    - matching Guinea control watch; stops after first paint")
     console_log(output_device, "ptd handoff   - print status plus Workbench handoff markers")
@@ -4855,7 +4996,7 @@ local function console_help(output_device)
     console_log(output_device, "ptd stop      - stop the treasure hunt watch")
     console_log(output_device, "Aliases still accepted: ptd now, ptd next, ptd awesome, ptd alcohol, ptd drink, ptd currencies, ptd coins, ptd wallet, ptd targets, ptd evidence")
     console_log(output_device, "Lab-only/manual scouts:")
-    console_log(output_device, "ptd paint     - single hover paint attempt; requires fresh Conquistador or Rum trigger by default")
+    console_log(output_device, "ptd paint     - single hover paint attempt; requires fresh Conquistador trigger or active Rum buff by default")
     console_log(output_device, "ptd hunt      - broad Piastre/Guinea watch; prefer ptd piastre for current smoke")
     console_log(output_device, "ptd equipment - focused equipment marker")
     console_log(output_device, "ptd panel     - equipment panel scout")
@@ -4874,17 +5015,18 @@ local function console_goal_lines()
         "2. Label the run with ptd session <short-test-name>; use ptd session <short-test-name> reset when a clean gate matters.",
         "3. Use ptd triggers to review the current Conquistador and Rum trigger freshness before testing.",
         "4. Do not run the old direct helmet property scout; ptd helm now records disabled-after-crash only.",
-        "5. For v0.63, first prove blocked/no-rum by hovering Piastre and running ptd piastre after a reset.",
-        "6. Drink/use Rum Bottle, open Inventory buffs or Character Status effects, hover the Rum Bottle tooltip, and run ptd drunk to arm a 60-second food-status trigger.",
-        "7. Hover Piastre and use ptd piastre while the Rum trigger is fresh; it stops after the first successful paint by default.",
-        "8. Open Character Info and use ptd effects only for the already-proven Conquistador comparison route; this can visibly stall the UI, and its observation expires after 60 seconds.",
-        "9. Use ptd guinea only as the matching currency control, and ptd hunt only for a deliberate broad Piastre/Guinea lab pass.",
-        "10. Keep longer watch behavior as lab-only by changing TREASURE_HUNT_STOP_AFTER_PAINT=false deliberately.",
-        "11. Use ptd currency when you need the save-facing item path and safety map behind the display-only route.",
-        "12. Use ptd research when you need the static UI/equipment/status targets behind the current route.",
-        "13. For long inventory/equipment holds, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up separately.",
-        "14. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
-        "Decision gate: v0.63 treats Rum Bottle long-effect evidence as volatile food-status-style trigger evidence; it is runtime-only, resettable, and expires after 60 seconds.",
+        "5. For v0.65, first prove blocked/no-buff by hovering Piastre and running ptd piastre after a reset.",
+        "6. Drink/use Rum Bottle, open Inventory buffs or Character Status effects, hover the Rum Bottle tooltip, and run ptd drunk to start a 60-second PTD-local Rum Delusion buff.",
+        "7. Use ptd buff or ptd triggers to confirm local_timed_buff state=active and remaining_seconds before painting.",
+        "8. Hover Piastre and use ptd piastre while the Rum Delusion buff is active; it stops after the first successful paint by default.",
+        "9. Open Character Info and use ptd effects only for the already-proven Conquistador comparison route; this can visibly stall the UI, and its observation expires after 60 seconds.",
+        "10. Use ptd guinea only as the matching currency control, and ptd hunt only for a deliberate broad Piastre/Guinea lab pass.",
+        "11. Keep longer watch behavior as lab-only by changing TREASURE_HUNT_STOP_AFTER_PAINT=false deliberately.",
+        "12. Use ptd currency when you need the save-facing item path and safety map behind the display-only route.",
+        "13. Use ptd research when you need the static UI/equipment/status targets behind the current route.",
+        "14. For long inventory/equipment holds, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up separately.",
+        "15. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
+        "Decision gate: v0.65 treats Rum Bottle long-effect evidence as a PTD-local timed buff; it is runtime-only, resettable, and expires after 60 seconds.",
     }
     if enabled_mods.WR_EveryShipIsAWhale then
         lines[#lines + 1] = "Loaded companion goal: Every ship is a Whale - use its console/dashboard route and look for ARMED, piastre-tracking, REWARD-DETECTED, and grant-success."
@@ -4920,8 +5062,8 @@ local function research_lines()
         "Status targets remain WBP_CharacterStats_ScreenBig_C, WBP_CharacterBuff_C, WBP_CharacterBuffDescription_C, and ST_CharacterBuff",
         "Trigger target: Conquistador's Helmet itemParams /R5BusinessRules/InventoryItems/Equipments/Armor/DA_EID_Armor_Conquistador_Base_Head.DA_EID_Armor_Conquistador_Base_Head",
         "Trigger status evidence: v0.27/v0.29 Character Info rows showed Conquistador, Bulwark, and 15% damage resistance text.",
-        "Drunk/consumable status evidence: v0.63 ptd drunk path-filters to Rum Bottle long-effect tooltip evidence before reading text, then arms a volatile 60-second food-status trigger; use Inventory buff or Character Status effect tooltips, not the combat HUD icon alone.",
-        "Safe next proof: prove blocked/no-rum and allowed/rum tooltip paint before returning to direct equipment detection; do not use direct equipment property walks.",
+        "Drunk/consumable status evidence: v0.65 ptd drunk path-filters to Rum Bottle long-effect tooltip evidence before reading text, then starts or refreshes a volatile 60-second PTD-local timed buff; use Inventory buff or Character Status effect tooltips, not the combat HUD icon alone.",
+        "Safe next proof: prove blocked/no-buff, active-buff paint, and expired-buff blocking before returning to direct equipment detection; do not use direct equipment property walks.",
     }
 end
 
@@ -4977,6 +5119,7 @@ function trigger_lines()
         "Drunk consumable scout: " .. drunk_status_line(),
         "Rum long-effect scout: " .. rum_long_effect_line(),
         "Rum freshness: " .. rum_long_effect_freshness_line(),
+        "PTD local timed buff: " .. local_timed_buff_line(),
         "Gating: " .. paint_gate_line(),
     }
     for _, item in ipairs(trigger_targets) do
@@ -4992,6 +5135,7 @@ end
 function console_triggers(output_device)
     local freshness, age, expires_in = trigger_freshness_state()
     local rum_freshness, rum_age, rum_expires_in = rum_long_effect_freshness_state()
+    local buff_state, buff_age, buff_remaining = local_timed_buff_state()
     for _, line in ipairs(trigger_lines()) do
         console_log(output_device, line)
         log_info("console-triggers " .. line)
@@ -5009,6 +5153,26 @@ function console_triggers(output_device)
         rum_long_effect_freshness = rum_freshness,
         rum_long_effect_age_seconds = tostring(rum_age ~= nil and rum_age or ""),
         rum_long_effect_expires_in = tostring(rum_expires_in ~= nil and rum_expires_in or ""),
+        local_timed_buff_state = buff_state,
+        local_timed_buff_age_seconds = tostring(buff_age ~= nil and buff_age or ""),
+        local_timed_buff_remaining_seconds = tostring(buff_remaining ~= nil and buff_remaining or ""),
+    })
+end
+
+local function console_buff(output_device)
+    local state, age, remaining, ttl = local_timed_buff_state()
+    local line = local_timed_buff_line()
+    console_log(output_device, line)
+    console_log(output_device, "buff rule: ptd drunk starts or refreshes this local runtime-only timer; reset/session reset clears it; expiry blocks Rum-based coin messages")
+    log_info("console-local-timed-buff " .. line)
+    console_event("buff", {
+        result = "printed",
+        state = state,
+        age_seconds = tostring(age ~= nil and age or ""),
+        remaining_seconds = tostring(remaining ~= nil and remaining or ""),
+        ttl_seconds = tostring(ttl),
+        source = runtime_state.local_timed_buff_source,
+        refresh_count = tostring(runtime_state.local_timed_buff_refresh_count or 0),
     })
 end
 
@@ -5016,15 +5180,16 @@ local function console_trigger_reset(output_device, reason)
     reset_trigger_observation(reason or "console-reset")
     runtime_state.last_action = "trigger-reset"
     runtime_state.last_result = "trigger_reset target=" .. tostring(runtime_state.trigger_target_id)
-        .. " rum_trigger_reset=true"
+        .. " rum_trigger_reset=true local_timed_buff_reset=true"
     runtime_state.last_scan_time = os.date("%H:%M:%S")
-    console_log(output_device, "volatile Conquistador and Rum trigger evidence reset; paint is blocked until a fresh observation")
+    console_log(output_device, "volatile Conquistador trigger, Rum evidence, and PTD local timed buff reset; paint is blocked until a fresh observation")
     console_event("trigger-reset", {
         result = "cleared",
         target = runtime_state.trigger_target_id,
         ttl_seconds = tostring(trigger_ttl_seconds()),
         rum_ttl_seconds = tostring(rum_long_effect_ttl_seconds()),
         rum_trigger_reset = "true",
+        local_timed_buff_reset = "true",
     })
     console_triggers(output_device)
 end
@@ -5068,6 +5233,7 @@ local function cockpit_lines()
         "Helmet identity: " .. helmet_identity_line(),
         "Drunk status: " .. drunk_status_line(),
         "Rum long effect: " .. rum_long_effect_line(),
+        "PTD local timed buff: " .. local_timed_buff_line(),
         "Paint gate: " .. paint_gate_line(),
         "Research route: WBP_Tooltip_Item_C txt_ItemName -> txt_Amount; run ptd research for static targets.",
         "Dashboard bridge: " .. tostring(runtime_state.dashboard_bridge_status)
@@ -5106,9 +5272,9 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd mark panel_ok")
     end
     if runtime_state.drunk_status_last_result == "not-run" then
-        append_cockpit_step(lines, step, "for v0.63 rum route: after blocked/no-rum proof, drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then ptd drunk")
+        append_cockpit_step(lines, step, "for v0.65 timed buff route: after blocked/no-buff proof, drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then ptd drunk")
     elseif runtime_state.drunk_status_observed then
-        append_cockpit_step(lines, step, "ptd mark rum_long_effect_seen")
+        append_cockpit_step(lines, step, "ptd buff to review the local timed buff before painting")
     else
         append_cockpit_step(lines, step, "ptd mark rum_long_effect_missing")
     end
@@ -5122,7 +5288,7 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd mark trigger_ok")
     end
     if tonumber(runtime_state.last_target_matches or 0) <= 0 and tonumber(runtime_state.last_display_paints or 0) <= 0 then
-        append_cockpit_step(lines, step, "paint check: after a fresh Conquistador or Rum trigger, hover Piastre, then ptd piastre")
+        append_cockpit_step(lines, step, "paint check: after a fresh Conquistador trigger or active Rum Delusion buff, hover Piastre, then ptd piastre")
         if not runtime_state.treasure_hunt_armed then
             append_cockpit_step(lines, step, "keep longer hunts lab-only with TREASURE_HUNT_STOP_AFTER_PAINT=false")
         end
@@ -5139,6 +5305,7 @@ end
 local function console_cockpit(output_device)
     local freshness, age, expires_in = trigger_freshness_state()
     local rum_freshness, rum_age, rum_expires_in = rum_long_effect_freshness_state()
+    local buff_state, buff_age, buff_remaining = local_timed_buff_state()
     for _, line in ipairs(cockpit_lines()) do
         console_log(output_device, line)
         log_info("console-cockpit " .. line)
@@ -5159,6 +5326,9 @@ local function console_cockpit(output_device)
         rum_long_effect_freshness = rum_freshness,
         rum_long_effect_age_seconds = tostring(rum_age ~= nil and rum_age or ""),
         rum_long_effect_expires_in = tostring(rum_expires_in ~= nil and rum_expires_in or ""),
+        local_timed_buff_state = buff_state,
+        local_timed_buff_age_seconds = tostring(buff_age ~= nil and buff_age or ""),
+        local_timed_buff_remaining_seconds = tostring(buff_remaining ~= nil and buff_remaining or ""),
         tooltip_matches = runtime_state.last_target_matches,
     })
 end
@@ -5203,7 +5373,10 @@ local function console_config(output_device)
         .. " rum_long_effect_name_filter=" .. tostring(config.RUM_LONG_EFFECT_NAME_FILTER)
         .. " rum_long_effect_allow_paint=" .. tostring(config.RUM_LONG_EFFECT_ALLOW_PAINT)
         .. " rum_trigger_ttl_seconds=" .. tostring(config.RUM_LONG_EFFECT_TRIGGER_TTL_SECONDS)
+        .. " local_timed_buff_enabled=" .. tostring(config.RUM_DELUSION_TIMED_BUFF_ENABLED)
+        .. " local_timed_buff_name=" .. tostring(config.RUM_DELUSION_TIMED_BUFF_NAME)
         .. " food_status_runtime_only=true")
+    console_log(output_device, local_timed_buff_line())
     console_log(output_device, paint_gate_line())
     console_log(output_device, "console_command=" .. tostring(config.CONSOLE_COMMAND)
         .. " hotkeys=removed dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status))
@@ -5214,6 +5387,7 @@ end
 
 local function console_safe(output_device)
     local rum_freshness = rum_long_effect_freshness_state()
+    local buff_state, _, buff_remaining = local_timed_buff_state()
     console_log(output_device, "startup_scan=false inventory_mutation=false save_mutation=false")
     console_log(output_device, "display_paint=" .. tostring(config.ENABLE_DISPLAY_PAINT)
         .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT)
@@ -5233,6 +5407,7 @@ local function console_safe(output_device)
         .. " rum_long_effect_observed=" .. tostring(runtime_state.rum_long_effect_observed)
         .. " mode=" .. tostring(config.DRUNK_STATUS_SCAN_MODE)
         .. " " .. rum_long_effect_freshness_line()
+        .. " " .. local_timed_buff_line()
         .. " food_status_runtime_only=true")
     console_event("safe", {
         startup_scan = "false",
@@ -5247,6 +5422,8 @@ local function console_safe(output_device)
         drunk_status_observed = runtime_state.drunk_status_observed and "true" or "false",
         rum_long_effect_observed = runtime_state.rum_long_effect_observed and "true" or "false",
         rum_long_effect_freshness = rum_freshness,
+        local_timed_buff_state = buff_state,
+        local_timed_buff_remaining_seconds = tostring(buff_remaining ~= nil and buff_remaining or ""),
         effects_row_fields = config.ENABLE_STATUS_ROW_FIELD_SCOUT,
         effects_buff_widgets = config.ENABLE_STATUS_BUFF_WIDGET_SCOUT,
         effects_struct_probe = config.ENABLE_STATUS_STRUCT_PROBE,
@@ -5258,16 +5435,18 @@ local function console_route(output_device)
         "Recommended PTD evidence route:",
         "1. ptd ping",
         "2. ptd cockpit",
-        "3. ptd session ptd_v063_rum_gate reset",
-        "4. Blocked/no-rum proof: hover Piastre and run ptd piastre; expected blocked gate and zero paints.",
-        "5. Drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then run ptd drunk. The combat HUD icon alone is context only.",
-        "6. Use ptd triggers to confirm rum_long_effect freshness=fresh and paint_gate source=rum_long_effect.",
-        "7. Hover Piastre and run ptd piastre while the Rum trigger is fresh; expected one tooltip paint and disarm reason=painted.",
-        "8. ptd cockpit",
-        "9. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
-        "Pass target: v0.63 should show blocked/no-rum first, then allowed/rum with food_status_runtime_only=true and a 60-second Rum trigger TTL.",
+        "3. Start CPU/memory capture from repo root: powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-PTDPerfCapture.ps1 -Label ptd_v065_timed_buff -DurationSeconds 420",
+        "4. ptd session ptd_v065_buff reset",
+        "5. Blocked/no-buff proof: hover Piastre and run ptd piastre; expected blocked gate and zero paints.",
+        "6. Drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then run ptd drunk. The combat HUD icon alone is context only.",
+        "7. Use ptd buff and ptd triggers to confirm local_timed_buff state=active and remaining_seconds near 60.",
+        "8. Hover Piastre and run ptd piastre while the Rum Delusion buff is active; expected one tooltip paint and disarm reason=painted.",
+        "9. Wait more than 60 seconds without ptd drunk, then ptd buff and ptd triggers should show expired/blocked.",
+        "10. ptd cockpit",
+        "11. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
+        "Pass target: v0.65 should show blocked/no-buff first, then allowed while local_timed_buff is active, then blocked after expiry.",
         "Already proven route: fresh Conquistador status trigger, hover Piastre, ptd piastre, one successful tooltip paint, then disarm reason=painted",
-        "Reference only: ptd goals/status/config/safe/currency/research/mark/stop",
+        "Reference only: ptd goals/status/config/safe/buff/currency/research/mark/stop",
         "Lab only: ptd paint, ptd hunt, ptd equipment, ptd panel, ptd classes",
         "If inventory/equipment stayed open a long time, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up as environment evidence",
     }
@@ -5299,13 +5478,14 @@ local function console_handoff(output_device)
     log_info("console-helmet " .. helmet_identity_line())
     log_info("console-drunk " .. drunk_status_line())
     log_info("console-rum-long-effect " .. rum_long_effect_line())
+    log_info("console-local-timed-buff " .. local_timed_buff_line())
     log_info("console-handoff session=" .. console_token(runtime_state.session_label)
         .. " last_command_id=" .. console_token(runtime_state.last_command_id)
         .. " last_action=" .. console_token(runtime_state.last_action)
         .. " last_result=" .. console_token(runtime_state.last_result)
         .. " paint_gate=" .. console_token(runtime_state.last_paint_gate)
         .. " last_mark=" .. console_token(runtime_state.last_mark))
-    log_info("console-handoff focus=ptd_console route status equipment panel effects drunk triggers paint errors crashes")
+    log_info("console-handoff focus=ptd_console route status buff equipment panel effects drunk triggers paint errors crashes")
     console_event("handoff", { result = "ready" })
 end
 
@@ -5362,6 +5542,8 @@ local function handle_console_command(full_command, params, output_device)
         run_console_action(output_device, "helmet-identity", scan_helmet_identity)
     elseif command == "drunk" or command == "alcohol" or command == "drink" or command == "booze" then
         run_console_action(output_device, "drunk-status", scan_drunk_status_ui)
+    elseif command == "buff" or command == "timer" or command == "timed" then
+        console_buff(output_device)
     elseif command == "route" or command == "plan" then
         console_route(output_device)
     elseif command == "session" then
@@ -5370,11 +5552,15 @@ local function handle_console_command(full_command, params, output_device)
         console_log(output_device, "session=" .. tostring(runtime_state.session_label))
         if reset_requested then
             reset_trigger_observation("session-reset")
-            console_log(output_device, "volatile Conquistador and Rum trigger evidence reset for session=" .. tostring(runtime_state.session_label))
+            console_log(output_device, "volatile Conquistador trigger, Rum evidence, and PTD local timed buff reset for session=" .. tostring(runtime_state.session_label))
         else
-            console_log(output_device, "trigger evidence unchanged; use ptd reset or ptd session <name> reset for a clean gate")
+            console_log(output_device, "trigger evidence and local timed buff unchanged; use ptd reset or ptd session <name> reset for a clean gate")
         end
-        console_event("session", { label = runtime_state.session_label, trigger_reset = reset_requested and "true" or "false" })
+        console_event("session", {
+            label = runtime_state.session_label,
+            trigger_reset = reset_requested and "true" or "false",
+            local_timed_buff_reset = reset_requested and "true" or "false",
+        })
     elseif command == "mark" then
         local label = console_join_params(params, arg_start)
         runtime_state.last_mark = label ~= "" and label or "mark"
@@ -5450,6 +5636,9 @@ local dashboard_allowed_commands = {
     alcohol = true,
     drink = true,
     booze = true,
+    buff = true,
+    timer = true,
+    timed = true,
     hunt = true,
     piastre = true,
     piastres = true,
@@ -5716,7 +5905,7 @@ local function start_dashboard_bridge()
     log_info("dashboard-bridge watching command_file=" .. runtime_state.dashboard_command_file
         .. " ack_file=" .. runtime_state.dashboard_ack_file
         .. " poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS)
-        .. " allowed=help,ping,cockpit,goals,research,currency,triggers,reset,helm,helmet,drunk,alcohol,drink,hunt,piastre,guinea,stop,paint,equipment,panel,effects,classes,route,session,mark,handoff,status,config,safe")
+        .. " allowed=help,ping,cockpit,goals,research,currency,triggers,reset,helm,helmet,drunk,alcohol,drink,buff,timer,hunt,piastre,guinea,stop,paint,equipment,panel,effects,classes,route,session,mark,handoff,status,config,safe")
     schedule_dashboard_bridge_poll(config.DASHBOARD_COMMAND_POLL_MS)
 end
 
@@ -5768,13 +5957,16 @@ log_info("loaded-safety startup_scan=false inventory_mutation=false focused_equi
     .. " trigger_observation_ttl_seconds=" .. tostring(config.TRIGGER_OBSERVATION_TTL_SECONDS)
     .. " drunk_status_scout=manual-only"
     .. " rum_long_effect_scout=true"
+    .. " local_timed_buff_enabled=" .. tostring(config.RUM_DELUSION_TIMED_BUFF_ENABLED)
+    .. " local_timed_buff_name=" .. trigger_log_token(config.RUM_DELUSION_TIMED_BUFF_NAME)
     .. " drunk_status_scan_mode=" .. tostring(config.DRUNK_STATUS_SCAN_MODE)
     .. " max_drunk_long_effect_text_reads=" .. tostring(config.MAX_DRUNK_LONG_EFFECT_TEXT_READS)
     .. " drunk_stop_after_observed=" .. tostring(config.DRUNK_LONG_EFFECT_STOP_AFTER_OBSERVED)
     .. " rum_long_effect_allow_paint=" .. tostring(config.RUM_LONG_EFFECT_ALLOW_PAINT)
     .. " rum_long_effect_trigger_ttl_seconds=" .. tostring(config.RUM_LONG_EFFECT_TRIGGER_TTL_SECONDS)
+    .. " local_timed_buff_ttl_seconds=" .. tostring(rum_long_effect_ttl_seconds())
     .. " food_status_runtime_only=true"
-    .. " drunk_status_gated_for_paint=rum_long_effect_only"
+    .. " drunk_status_gated_for_paint=local_timed_buff_only"
     .. " trigger_registry=true")
 log_info("loaded-ui equipment_panel_widget_tree=true status_effect_ui=true"
     .. " status_row_field_scout=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT)
