@@ -6,7 +6,7 @@
   "version": "0.65.0",
   "workbenchBuild": "v0.65-local-timed-buff",
   "modType": "ue4ss-lua",
-  "summary": "Prepared PTD-local Rum Delusion timed buff: manual Rum Bottle tooltip evidence starts or refreshes a 60-second runtime-only local buff that gates display-only Piastre/Guinea tooltip lore, with ptd buff/readout markers, no hotkeys, no inventory/save/status mutation, disabled icon badge paint, and disabled-after-crash helmet scout retained.",
+  "summary": "Runtime-confirmed PTD-local Rum Delusion timed buff: manual Rum Bottle tooltip evidence starts or refreshes a 60-second runtime-only local buff that gates display-only Piastre/Guinea tooltip lore, with active and expired blocks proven, no hotkeys, no inventory/save/status mutation, disabled icon badge paint, and no noticeable player-felt performance impact in v0.65 testing.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
@@ -111,7 +111,7 @@
   },
   "variants": {
     "runtimeTool": "console-only-local-timed-buff-plus-food-status-rum-trigger-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
-    "triggerPlan": "v0.65 prepared: ptd drunk promotes fresh rum_long_effect evidence into a PTD-local Rum Delusion timed buff for 60 seconds; paint is allowed from Rum only while local_timed_buff is active; reset/session-reset clears Rum, Conquistador, and local buff evidence; status-effect-ui gate remains active with 60-second freshness; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed",
+    "triggerPlan": "v0.65 runtime-confirmed: ptd drunk promotes fresh rum_long_effect evidence into a PTD-local Rum Delusion timed buff for 60 seconds; paint is allowed from Rum only while local_timed_buff is active and blocks after expiry; reset/session-reset clears Rum, Conquistador, and local buff evidence; status-effect-ui gate remains active with 60-second freshness for the older comparison route; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed",
     "currencyTargets": "Piastre, Guinea",
     "connectedLoreState": "Reads CurrencyLoreMarketState.txt directMessage/message/provider fields for display-only connected-mod tooltip lines.",
     "bridgeCommands": [
@@ -181,8 +181,8 @@
       "ptd buff": "read-only",
       "ptd timer": "read-only"
     },
-    "nextTest": "v0.65 gameplay proof with CPU/memory capture: ptd session ptd_v065_buff reset, blocked/no-buff Piastre, ptd drunk on visible Rum Bottle tooltip, ptd buff, ptd triggers, active-buff Piastre paint, wait past 60 seconds, ptd buff/triggers expired, blocked Piastre, ptd handoff, Copy + Prepare Analysis.",
-    "futureTimedBuff": "v0.65 implements the PTD-local Rum Delusion timer. Next evidence should tune duration/refresh behavior from player feel and perf capture before expanding module-specific message packs or safer equipment detection."
+    "nextTest": "v0.66 behavior tuning: keep the proven Rum Delusion route, tune duration/refresh behavior and module-message selection, preserve stop-after-first-paint and expired-buff block, run CPU/memory capture during any longer active window, and keep equipment detection separate/static/UI-only until proven low-impact.",
+    "futureTimedBuff": "v0.65 confirmed the PTD-local Rum Delusion timer. Next evidence should tune duration, refresh behavior, and module-specific message packs from player feel plus perf capture before expanding safer equipment detection."
   },
   "runtimeMarkers": {
     "version": "v0.65-local-timed-buff",
@@ -407,8 +407,8 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
-      "sha256": "D49D3DC20C6F1DB28BBA3C99CB07BFF9AE90C00C6ACA6CE63C01DD3560B2BCFE",
-      "sizeBytes": 28635
+      "sha256": "A55B641A1BE307CC0B75023BE0EF9B5106A64F6DD80ACE6CF22CED4273D6AAD7",
+      "sizeBytes": 30435
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
@@ -732,7 +732,12 @@
     {
       "sessionId": "2026-05-23_PirateTreasureDelusion_v0.65_local_timed_buff_prepared",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-23_PirateTreasureDelusion_v0.65_local_timed_buff_prepared/summary.md",
-      "result": "prepared-pending-gameplay-proof"
+      "result": "superseded-by-v0.65-runtime-proof"
+    },
+    {
+      "sessionId": "2026-05-23_PirateTreasureDelusion_v0.65_local_timed_buff",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-23_PirateTreasureDelusion_v0.65_local_timed_buff/summary.md",
+      "result": "runtime-confirmed-local-timed-buff-active-paint-expired-block-no-noticeable-performance-impact"
     }
   ],
   "knownRisks": [
@@ -766,7 +771,7 @@
     "Rum Bottle trigger evidence should behave like a food status effect: runtime-only, cleared by reset/session reset, not restored from logs/dashboard/manifests/saves, and naturally gone after logoff or game restart.",
     "The v0.64 Rum TTL proof confirms stale-after-60-seconds blocking after a fresh Rum observation; logoff/restart behavior is still inferred from runtime-only state and should be observed when practical.",
     "Runtime hotkeys are intentionally removed from PTD v0.63 testing builds; use ptd console commands or the Workbench dashboard bridge only.",
-    "The v0.65 PTD-local Rum Delusion timed buff is prepared but still needs gameplay proof with CPU/memory capture before promotion beyond scout status.",
+    "The v0.65 PTD-local Rum Delusion timed buff is runtime-confirmed for blocked/no-buff Piastre, active-buff Piastre paint, expired-buff block, no not-responding samples, and no noticeable player-felt performance impact; longer duration/refresh tuning remains pending.",
     "The v0.65 timed buff is PTD-local runtime state only. It does not create, mutate, save, or restore a real Windrose status effect; logoff/restart behavior remains inferred from runtime-only state until observed directly."
   ],
   "uninstall": {

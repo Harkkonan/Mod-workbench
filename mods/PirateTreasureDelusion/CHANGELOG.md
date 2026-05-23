@@ -18,6 +18,16 @@
   `rum-delusion-buff-active`, and `rum-delusion-buff-expired`.
 - Prepared the v0.65 test route with required CPU/memory capture label
   `ptd_v065_timed_buff`.
+- Runtime-confirmed session `ptd_v065_buff`: reset/no-buff Piastre blocked,
+  `ptd drunk` observed Rum Bottle long-effect evidence with
+  `path_candidates=7`, `text_reads=7`, `reports=2`, and `stopped_early=true`,
+  the local `Rum Delusion` buff armed for 60 seconds, active-buff Piastre paint
+  completed with `display_paints=2` and `icon_paints=0`, and expired-buff
+  Piastre blocked with `reason=rum-delusion-buff-expired`.
+- Recorded the paired performance result: the CPU/memory watcher captured the
+  Windrose process through the active-buff and expiry windows, Windows reported
+  no not-responding samples, memory did not grow, and Brian reported no
+  noticeable performance impact during the timed-buff test.
 
 ## v0.64-ttl-proof - 2026-05-23
 

@@ -3,7 +3,9 @@
 Date: 2026-05-22
 Last updated: 2026-05-23
 
-Current goal: gameplay-test v0.65 as a PTD-local timed buff after the v0.64 TTL proof.
+Current goal: use the v0.65 PTD-local timed-buff proof to choose the next
+behavior slice: tune duration/refresh and message-module behavior before adding
+new detector types.
 The `ptd_v063_rum_gate` pass proved that Piastre paint stays blocked after
 reset with no Rum trigger, then becomes allowed after `ptd drunk` observes a
 visible Rum Bottle long-effect tooltip. The `ptd_v064_ttl` pass proved the
@@ -15,10 +17,10 @@ manifests, or save data.
 
 ## Current State
 
-PTD v0.65 is the prepared display-only UE4SS build for a named local timed
-buff. The v0.64 slice was a proof session using the v0.63 code, not a separate
-runtime implementation. v0.65 turns the proven Rum timer into explicit local
-buff state while keeping the v0.56
+PTD v0.65 is the runtime-confirmed display-only UE4SS build for a named local
+timed buff. The v0.64 slice was a proof session using the v0.63 code, not a
+separate runtime implementation. v0.65 turns the proven Rum timer into explicit
+local buff state while keeping the v0.56
 stop-after-first-paint behavior, the v0.55 Conquistador status/effects trigger
 gate, the v0.59 60-second trigger freshness rule, the old slot badge painter
 disabled, and no inventory, save, item data, stack count, price, recipe, or
@@ -56,6 +58,16 @@ the Rum timer at `09:15:15`. `ptd triggers` then showed fresh at
 `age_seconds=17`, still fresh at `age_seconds=58` with `expires_in=2`, stale at
 `age_seconds=76` with `expires_in=0`, and a later Piastre attempt blocked with
 `reason=rum-long-effect-stale`, `display_paints=0`, and `icon_paints=0`.
+
+The v0.65 `ptd_v065_buff` pass confirmed the named local timed buff. Reset/no
+Rum Piastre blocked, `ptd drunk` observed Rum Bottle long-effect tooltip
+evidence with `path_candidates=7`, `text_reads=7`, `reports=2`, and
+`stopped_early=true`, the local `Rum Delusion` buff armed for 60 seconds,
+active Piastre paint succeeded once with `display_paints=2` and `icon_paints=0`,
+and expired-buff Piastre blocked with `reason=rum-delusion-buff-expired`. The
+paired CPU/memory capture found the Windrose process through the active and
+expired windows, recorded no not-responding samples, and Brian reported no
+noticeable performance impact.
 
 ## Key Investigation Rules
 
@@ -104,7 +116,7 @@ then line up that moment with the sampler CSV and PTD log markers.
 
 ## Test Route
 
-Next prepared pass: v0.65 timed-buff gameplay proof
+Completed pass: v0.65 timed-buff gameplay proof
 
 - Verify the new PTD-local buff state for Rum-triggered delusion, not a real
   Windrose status-effect mutation.
@@ -119,6 +131,21 @@ Next prepared pass: v0.65 timed-buff gameplay proof
 - Confirm `ptd reset` and `ptd session <label> reset` clear the local buff.
 - Start v0.65 testing with CPU/memory capture because repeated timer/refresh
   behavior may affect player feel.
+
+Next prepared direction: v0.66 timer and message behavior tuning
+
+- Keep the proven `ptd drunk` -> PTD-local `Rum Delusion` -> tooltip-message
+  route.
+- Do not add automatic polling or background status/effects scanning.
+- Decide whether 60 seconds remains the default or whether the next test should
+  try a longer player-feel window.
+- Make the active timed-buff message behavior easier to reason about:
+  module/theme messages should be the normal source, with base sample messages
+  only as fallback.
+- Preserve stop-after-first-paint and expired-buff blocking as the default
+  player-facing safety posture.
+- Keep equipment detection as a separate static/UI-only investigation. Do not
+  revive the live `R5PlayerEquipment` property walk.
 
 Baseline:
 
@@ -199,7 +226,9 @@ fresh in the current live session, short-lived, cleared by `ptd reset` /
 `ptd session <label> reset`, and naturally gone after logoff or game restart.
 
 The v0.64 TTL expiry/stale blocking test passed. v0.65 now turns the raw
-`rum_long_effect` evidence into a named PTD-local timed buff.
+`rum_long_effect` evidence into a named PTD-local timed buff, and the
+`ptd_v065_buff` pass confirms that route with no noticeable player-felt
+performance impact.
 
 ## v0.65 Timed-Buff Direction
 
@@ -219,13 +248,14 @@ effect yet. The PTD-local buff now reports clear fields such as `name`,
 `refresh_count`, and `last_refresh_reason` through `ptd buff`, `ptd triggers`,
 `ptd cockpit`, `ptd status`, `ptd config`, `ptd safe`, and `ptd handoff`.
 
-Performance requirement for v0.65:
+Performance requirement for v0.66 and later tuning:
 
-- Run the CPU/memory watcher during v0.65 timed-buff tests.
+- Run the CPU/memory watcher during any longer timed-buff or refresh-behavior
+  test.
 - Use a specific label, for example:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v065_timed_buff -DurationSeconds 420
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v066_timed_buff_tuning -DurationSeconds 420
 ```
 
 - Compare player feel against PTD markers: timer start, timer expiry, tooltip

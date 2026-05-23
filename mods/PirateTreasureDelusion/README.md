@@ -104,6 +104,17 @@ are allowed from Rum only while the local buff is active; after expiry, Rum-base
 paint blocks until a bounded Rum observation starts a new local timer. PTD does
 not create or mutate a real Windrose status effect.
 
+`v0.65` is now runtime-confirmed for the local timed-buff route. Session
+`ptd_v065_buff` proved blocked/no-buff Piastre first, then `ptd drunk` observed
+the Rum Bottle long-effect tooltip with `path_candidates=7`, `text_reads=7`,
+`reports=2`, and `stopped_early=true`. The local buff became active with
+`remaining_seconds=60`, allowed one live Piastre tooltip paint with
+`display_paints=2` and `icon_paints=0`, then expired and blocked a later
+Piastre attempt with `reason=rum-delusion-buff-expired`. The matching
+CPU/memory capture found the Windrose process throughout the active-buff and
+expiry windows, recorded no not-responding samples, and Brian reported no
+noticeable performance impact during the timed-buff test.
+
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
 still a backlog item until it is found in exported item data.
@@ -187,10 +198,11 @@ Bridge profile summary:
 - Current watched smoke actions: `ptd piastre` blocked after a reset/no-buff path, then `ptd drunk` on a visible Rum Bottle long-effect tooltip, `ptd buff`, then `ptd piastre` while the local timed buff is active. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and `ptd classes` when you are actively watching the game. These remain console/dashboard commands only.
 
-Current evidence focus: v0.65 is prepared for gameplay proof as a named
-PTD-local timed buff with performance monitoring. v0.63 Rum Bottle gating is
-locally confirmed for blocked/no-rum and allowed/rum Piastre tooltip paint, and
-v0.64 confirms the 60-second stale/expired block.
+Current evidence focus: v0.65 is locally confirmed as a named PTD-local timed
+buff with performance monitoring. v0.63 Rum Bottle gating is locally confirmed
+for blocked/no-rum and allowed/rum Piastre tooltip paint, v0.64 confirms the
+60-second stale/expired block, and v0.65 confirms the named local buff with no
+noticeable player-felt performance impact in the captured test.
 Use `ptd effects` only in a separate deliberate Conquistador comparison route,
 because it can visibly stall the UI.
 
@@ -202,7 +214,7 @@ surface you used.
 
 ## Test Flow
 
-Prepared v0.65 local timed-buff proof:
+Runtime-confirmed v0.65 local timed-buff proof:
 
 1. Confirm the current staged build is installed and restart Windrose if needed.
 2. Start CPU/memory capture from the repo root:
@@ -238,6 +250,17 @@ second `ptd drunk` at `09:15:15`. `ptd triggers` showed fresh Rum at
 `age_seconds=17`, nearly expired at `age_seconds=58` with `expires_in=2`, stale
 at `age_seconds=76` with `expires_in=0`, and the later Piastre attempt blocked
 with `reason=rum-long-effect-stale`, `display_paints=0`, and `icon_paints=0`.
+
+Observed result from `ptd_v065_buff`: the first Piastre attempt after reset
+blocked with no Rum buff, then `ptd drunk` observed the Rum Bottle long-effect
+tooltip and started `local_timed_buff name=Rum_Delusion` for 60 seconds. While
+active, Piastre tooltip paint succeeded once with `display_paints=2`,
+`icon_paints=0`, and stopped after painting. After expiry, `ptd buff` showed
+`state=expired`, `remaining_seconds=0`, and a later Piastre attempt blocked with
+`reason=rum-delusion-buff-expired`. The paired perf capture recorded no Windows
+not-responding samples, no memory growth, no distinct CPU spike during the
+`ptd drunk` or Piastre paint windows, and Brian reported no noticeable
+performance impact.
 
 v0.63 runtime proof from `ptd_v063_rum_gate`:
 
@@ -391,9 +414,9 @@ Published performance evidence to keep with PTD:
   reused that narrow path: `path_candidates=4`, `text_reads=4`, `reports=2`,
   and `stopped_early=true` while proving blocked/no-rum and allowed/rum
   behavior. No new broad scan was needed for the successful drinking route.
-- v0.65 timed-buff testing must use the CPU/memory watcher because it may add
-  repeated timer/refresh behavior. Start it from the repo root with a label such
-  as `ptd_v065_timed_buff`, then compare player feel against PTD timer,
+- v0.65 timed-buff testing used the CPU/memory watcher and found no noticeable
+  player-felt impact. Future longer timer/refresh tests should keep using the
+  watcher with a specific label, then compare player feel against PTD timer,
   refresh, expiry, and paint markers.
 
 Timed-buff direction:

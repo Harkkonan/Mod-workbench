@@ -129,7 +129,22 @@ reset` and `ptd session <label> reset` clear Rum, Conquistador, and local buff
 evidence together. This is still display-only tooltip paint; it does not edit
 real status effects, inventory, saves, toolbar slots, or item counts.
 
-Current v0.63/v0.64 runtime proof:
+Current v0.65 runtime proof:
+Session `ptd_v065_buff` confirmed the PTD-local timed-buff path. The first
+Piastre attempt before Rum evidence blocked with `reason=trigger-not-observed`,
+`display_paint skipped`, and `icon-count-paint skipped`. Then `ptd drunk`
+observed the Rum Bottle long-effect tooltip with `path_candidates=7`,
+`text_reads=7`, `reports=2`, and `stopped_early=true`, refreshing
+`local_timed_buff` from `10:12:29` to `10:13:29`. While active, `ptd triggers`
+reported `reason=rum-delusion-buff-active`, and `ptd piastre` painted the live
+tooltip with `display_paints=2`, `icon_paints=0`, then disarmed after paint.
+After expiry, `ptd buff` showed `state=expired`, and Piastre blocked with
+`reason=rum-delusion-buff-expired`. The perf capture found the Windrose process
+through the active and expired windows, recorded no not-responding samples, no
+memory growth, stable thread counts, and Brian reported no noticeable
+performance impact during the v0.65 timed-buff test.
+
+Supporting v0.63/v0.64 runtime proof:
 Session `ptd_v063_rum_gate` confirmed the drinking route. After
 `ptd session ptd_v063_rum_gate reset`, hovering Piastre and running
 `ptd piastre` blocked with `blocked-trigger-gate`, `display_paints=0`, and
@@ -185,7 +200,7 @@ Running `ptd drunk` again refreshes the timer. That is useful for the future
 timed-buff direction, but a TTL proof should measure expiry from the most recent
 Rum observation.
 
-Current v0.65 test route:
+Repeatable v0.65 test route:
 Start the CPU/memory watcher from the repo root before the gameplay pass:
 
 powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v065_timed_buff -DurationSeconds 420
@@ -215,6 +230,13 @@ Piastre attempt paints the live tooltip and stops after the first successful
 paint. After more than 60 seconds, `ptd buff` / `ptd triggers` should show the
 local buff expired and Rum-based paint should block until `ptd drunk` observes a
 visible Rum Bottle tooltip again.
+
+Observed result: session `ptd_v065_buff` matched this route. The no-buff Piastre
+attempt blocked, Rum Bottle tooltip evidence started the 60-second
+`local_timed_buff`, active-buff Piastre painted the visible tooltip only, and
+expired-buff Piastre blocked. CPU/memory capture showed no not-responding
+samples and no memory growth, and the player-feel note was: "No noticeable
+performance impact felt during v0.65 timed-buff test."
 
 Long inventory/equipment screen observation:
 If you stay in inventory/equipment for a long time, then return to normal play,
@@ -263,6 +285,9 @@ What v0.65 includes:
    `ptd safe`, and `ptd handoff` report the local timed buff fields:
    name, state, source, started_at, expires_at, remaining_seconds, ttl_seconds,
    refresh_count, and last_refresh_reason.
+9. Session `ptd_v065_buff` runtime-confirmed the no-buff block, active-buff
+   display-only Piastre paint, expired-buff block, no not-responding samples,
+   and no noticeable player-felt performance impact.
 
 What v0.62.1 included:
 1. No runtime hotkeys are registered. Testing uses `ptd` console commands or
@@ -432,7 +457,9 @@ What v0.59 includes:
     watch behavior stays available only as deliberate lab config.
 52. `ptd effects` remains manual test prep. The v0.55 toolbelt performance pass
     showed it can visibly freeze the UI for about two seconds, so it should not
-    become a normal gameplay-time trigger refresh.
+    become a normal gameplay-time trigger refresh. The v0.65 local timed-buff
+    route avoided that broad status scan during normal paint and had no
+    noticeable player-felt performance impact in the timed-buff proof.
 53. v0.56.1 is command-surface cleanup only: command handlers stay available,
     while `ptd help`, `ptd route`, cockpit next steps, README docs, and the
     Workbench dropdown point at the current low-impact smoke path first.

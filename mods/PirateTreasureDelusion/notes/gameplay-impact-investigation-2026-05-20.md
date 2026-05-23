@@ -54,6 +54,31 @@ Do not make the status/effects scan an automatic or normal gameplay-time trigger
 refresh. Future trigger work should prefer direct equipment identity or a custom
 item/status route that does not require freezing the UI during play.
 
+## v0.65 Timed-Buff Result
+
+Session `ptd_v065_buff` tested the named PTD-local `Rum Delusion` timed buff
+with a matching CPU/memory capture. The first Piastre attempt after reset
+blocked with no Rum buff. `ptd drunk` then observed the visible Rum Bottle
+long-effect tooltip and started the local 60-second buff. While active, Piastre
+tooltip paint succeeded once and stopped after painting. After expiry, a later
+Piastre attempt blocked with `reason=rum-delusion-buff-expired`.
+
+Performance summary:
+
+- The capture found `Windrose-Win64-Shipping` for all `254` samples from
+  `10:12:05` to `10:19:03`.
+- Windows reported `0` not-responding samples.
+- The `ptd drunk` and active Piastre paint windows stayed close to the nearby
+  baseline game CPU range.
+- Working set did not grow during the pass.
+- Brian's player-feel note: no noticeable performance impact was felt during
+  the v0.65 timed-buff test.
+
+Design consequence: continue the Rum Delusion route. The next PTD work should
+tune timer/refresh behavior and message-module behavior before adding any risky
+new detector. Keep `ptd effects` manual and keep direct equipment property
+walking retired.
+
 ## Publication Form
 
 Keep a cleaned performance summary with PTD's published README, changelog, or
@@ -70,6 +95,9 @@ For the first reviewed pass, the publishable version is:
 - The status/effects scout caused a noticeable UI freeze of about two seconds,
   so that command remains manual/test-only and should not be used as a normal
   gameplay-time trigger refresh.
+- The v0.65 local timed-buff pass found no noticeable player-felt impact and no
+  Windows not-responding samples while proving blocked/no-buff, active-buff
+  paint, and expired-buff blocking.
 
 Keep raw sampler CSVs, copied full logs, local file paths, and machine-specific
 captures out of public packages unless a support case specifically needs a
