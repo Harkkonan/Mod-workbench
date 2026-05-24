@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.74-visible-paint-narrowing - 2026-05-24
+
+- Prepared the next reliability tuning slice after the runtime-confirmed v0.73
+  broad-paint diagnostic.
+- Kept the v0.70 Rum surface guard, v0.72 delayed hover cue,
+  `false_treasure_directions` TimedBuff messages, console-only testing, and
+  display-only/no-inventory-write safety posture.
+- Narrowed active coin tooltip paint from `MAX_TOOLTIP_ROOTS=3`,
+  `MAX_DISPLAY_PAINTS=3`, and `DISPLAY_PAINT_RETRY_MS=0,75,150,300,600` to
+  `MAX_TOOLTIP_ROOTS=2`, `MAX_DISPLAY_PAINTS=2`, and
+  `DISPLAY_PAINT_RETRY_MS=0,150,300,600`.
+- Updated the recommended session to `ptd_v074_tune` and perf label to
+  `ptd_v074_paint_tuning`.
+- Added screenshot evidence instructions for visible tooltip proof: raw images
+  stay local-only, while the tracked evidence should record the screenshot
+  label, tested surface, visible/not-visible result, and matching
+  `ptd mark screenshot_*` marker.
+- Gameplay proof is pending. Expected pass: blocked/no-buff Piastre stays
+  blocked, ordinary Rum Bottle item tooltip stays negative, active Rum Bottle
+  long-effect/status tooltip starts the local Rum Delusion window, delayed
+  Piastre paint is visible on toolbelt and inventory surfaces with
+  `display_paints=1..2`, `icon_paints=0`, no inventory/save/status mutation,
+  and no noticeable clunk.
+
 ## v0.73-broad-paint-diagnostic - 2026-05-24
 
 - Prepared a focused reliability diagnostic for the logged-but-not-visible

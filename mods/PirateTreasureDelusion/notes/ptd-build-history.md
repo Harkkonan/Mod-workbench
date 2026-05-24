@@ -22,6 +22,7 @@ For the exact long-form record, use `mods/PirateTreasureDelusion/CHANGELOG.md`, 
 | v0.68-v0.70 | 120-second feel window, false-treasure direction messages, and Rum surface guard were proven. | Ordinary Rum Bottle item tooltip stays negative; active long-effect/status tooltip starts the local window. |
 | v0.71-v0.72 | Logs reported successful paint, but Brian did not consistently see visible tooltip changes. Delayed cue moved hover timing back inside Windrose focus. | This is a visible reliability problem, not proof that tooltip paint cannot work. |
 | v0.73 | Broad-paint diagnostic restored visible delayed Piastre paint with `roots=3`, `display_paints=3`, and no noticeable lag. | Tune down from v0.73 to the smallest reliable visible-paint coverage. |
+| v0.74 | Prepared the first narrowing pass: `MAX_TOOLTIP_ROOTS=2`, `MAX_DISPLAY_PAINTS=2`, and `DISPLAY_PAINT_RETRY_MS=0,150,300,600`, with screenshot evidence labels. | Prove toolbelt and inventory Piastre separately before adding more flavor, connections, or triggers. |
 
 ## Current Story Thread
 
@@ -33,3 +34,4 @@ The story idea remains "The Conquistador's Curse": after the right trigger, mone
 - Regression ledger: `mods/PirateTreasureDelusion/notes/known-working-paths.md`
 - Detailed change history: `mods/PirateTreasureDelusion/CHANGELOG.md`
 - Latest runtime proof: `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.73_broad_paint_diagnostic/summary.md`
+- Current prepared proof: `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.74_visible_paint_narrowing_prepared/summary.md`

@@ -10,12 +10,15 @@ The active current-truth file is
 `mods/PirateTreasureDelusion/CURRENT-STATE.md`, and the regression ledger is
 `mods/PirateTreasureDelusion/notes/known-working-paths.md`.
 
-Current goal: tune down from the runtime-confirmed PTD v0.73 broad-paint
-diagnostic toward the smallest reliable visible-paint limits. v0.73 kept the
-v0.70 Rum surface guard and v0.72 delayed hover cue, then proved visible
-delayed Piastre paint with `target=3`, `roots=3`, `display_paints=3`, and
-`icon_paints=0`. The route still does not add automatic polling, real treasure,
-map markers, rewards, inventory writes, save writes, or status-effect mutation.
+Current goal: prove PTD v0.74 visible-paint narrowing against the
+runtime-confirmed v0.73 broad-paint baseline. v0.73 kept the v0.70 Rum surface
+guard and v0.72 delayed hover cue, then proved visible delayed Piastre paint
+with `target=3`, `roots=3`, `display_paints=3`, and `icon_paints=0`. v0.74
+narrows that route to `MAX_TOOLTIP_ROOTS=2`, `MAX_DISPLAY_PAINTS=2`, and
+`DISPLAY_PAINT_RETRY_MS=0,150,300,600` while adding useful screenshot markers
+for visible/not-visible evidence. The route still does not add automatic
+polling, real treasure, map markers, rewards, inventory writes, save writes, or
+status-effect mutation.
 Brian's design direction is that the coins should give absurd dig directions
 and keep encouraging the player to go one pace farther and deeper than a dog can
 dig.
@@ -30,11 +33,12 @@ manifests, or save data.
 
 ## Current State
 
-PTD v0.73 is the current display-only UE4SS diagnostic build. It keeps the
+PTD v0.74 is the current display-only UE4SS tuning build. It keeps the
 runtime-confirmed v0.70 Rum surface guard, v0.72 delayed hover cue, 120-second
 PTD-local Rum Delusion window, and `false_treasure_directions` message route,
-then temporarily broadens active tooltip coverage so visible paint can be
-compared against the v0.67 low-clunk cap. Earlier v0.66.1 evidence remains the
+then narrows from the v0.73 broad-paint proof toward a smaller visible,
+low-clunk paint limit. v0.73 remains the baseline proof that the broader route
+can produce visible tooltip paint. Earlier v0.66.1 evidence remains the
 message-pool proof, not the current route headline. The
 v0.64 slice was a proof session using the v0.63 code, not a separate runtime
 implementation. v0.65 turned the proven Rum timer into explicit local buff

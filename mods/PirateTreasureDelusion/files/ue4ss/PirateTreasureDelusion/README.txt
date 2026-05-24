@@ -1,7 +1,7 @@
 Pirate Treasure Delusion
 
 Current build:
-v0.73-broad-paint-diagnostic
+v0.74-visible-paint-narrowing
 
 Purpose:
 This is a tiny, separate UE4SS mod for finding whether Windrose exposes
@@ -41,11 +41,11 @@ real amount, but only after a fresh trigger signal. Current accepted triggers
 are the proven Conquistador status/effect route or PTD's local Rum Delusion
 timed buff. The buff starts or refreshes only when `ptd drunk` sees a visible
 Rum Bottle long-effect tooltip. The raw Rum evidence remains fresh for 60
-seconds, while the PTD-local Rum Delusion buff lasts 120 seconds in v0.73 unless
+seconds, while the PTD-local Rum Delusion buff lasts 120 seconds in v0.74 unless
 deliberately refreshed.
 
 Drunk/consumable route:
-v0.73 keeps `ptd drunk` / `ptd alcohol` / `ptd drink` manual, but connects
+v0.74 keeps `ptd drunk` / `ptd alcohol` / `ptd drink` manual, but connects
 fresh Rum Bottle long-effect evidence to a PTD-local timed buff named Rum
 Delusion.
 After using Rum Bottle, open Inventory status buffs or the Character Status /
@@ -66,17 +66,16 @@ such as `rumDelusion` do not inherit fake amount-tier filters. It does not run
 automatically during normal play, and it does not create or mutate a real
 Windrose status effect.
 
-Visibility diagnostic:
-v0.73 keeps the v0.72 delayed in-game hover cue, but temporarily broadens the
-paint pass to test whether the v0.67 one-root/one-paint cap caused
-logged-but-not-visible paints. It may scan up to three target tooltip roots,
-paint up to three amount widgets, and repaint those widgets at 0, 75, 150, 300,
-and 600ms. This is a bounded diagnostic comparison, not the final release
-default. It still does not touch inventory slots, item counts, saves, real
+Visibility tuning:
+v0.74 keeps the v0.72 delayed in-game hover cue and narrows from the
+runtime-confirmed v0.73 broad-paint diagnostic. It may scan up to two target
+tooltip roots, paint up to two amount widgets, and repaint those widgets at 0,
+150, 300, and 600ms. The goal is to keep v0.73's visible reliability with less
+paint work. It still does not touch inventory slots, item counts, saves, real
 status effects, rewards, or map markers.
 
 Current controls:
-PTD v0.73 registers no runtime hotkeys. Use the Windrose/UE console or the
+PTD v0.74 registers no runtime hotkeys. Use the Windrose/UE console or the
 Workbench dashboard command bridge only. Older F-key notes are historical and
 should not be followed for current testing.
 
@@ -140,15 +139,14 @@ after logoff or game restart. PTD must not restore that trigger from logs,
 dashboard files, manifests, or save data.
 
 Current implementation:
-v0.73 keeps the v0.70 Rum surface guard, the v0.72 delayed hover cue, the funny
+v0.74 keeps the v0.70 Rum surface guard, the v0.72 delayed hover cue, the funny
 `false_treasure_directions` message module, and the v0.69 proof baseline. `ptd
 drunk` can start or refresh the `local_timed_buff` for 120 seconds only when it
 sees the active Rum Bottle long-effect/status tooltip. The ordinary Rum Bottle
 inventory item tooltip and the combat HUD icon should not start the local buff.
-This diagnostic temporarily broadens the active coin paint pass to up to three
-target tooltip roots, up to three amount widgets, and 0/75/150/300/600ms
-repaints so we can compare against the older reliable route and the v0.67
-one-root/one-paint low-clunk cap.
+This tuning pass narrows the runtime-confirmed v0.73 active coin paint route to
+up to two target tooltip roots, up to two amount widgets, and 0/150/300/600ms
+repaints so we can find the smallest reliable visible paint coverage.
 The underlying Rum tooltip
 evidence still has its own 60-second freshness window, so the local buff is the
 only thing that carries the delusion forward after the original visible effect
@@ -325,13 +323,13 @@ paint selected the `rum_delusion_default` TimedBuff message
 the Windrose process for all 177 samples, Windows reported 0 not-responding
 samples, memory did not grow, and Brian reported no noticeable lag.
 
-Prepared v0.73 broad-paint diagnostic route:
+Prepared v0.74 visible-paint narrowing route:
 
-powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v073_broad_paint -DurationSeconds 300
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v074_paint_tuning -DurationSeconds 300
 
 ptd ping
 ptd cockpit
-ptd session ptd_v073_broad reset
+ptd session ptd_v074_tune reset
 hover Piastre with no Rum buff and run ptd piastre
 hover the ordinary Rum Bottle inventory item tooltip and run ptd drunk
 ptd buff
@@ -343,9 +341,18 @@ ptd buff
 ptd triggers
 run ptd cue piastre 5, close the console, hover Piastre, and keep Windrose focused
 optional shorthand: ptd piastre 5
+if the painted tooltip is visible, take a screenshot while it is open
+after the hover test, run ptd mark screenshot_toolbelt_visible, ptd mark screenshot_inventory_visible, or ptd mark screenshot_visible_missed
 record whether the message was visible plus feel/readability
 ptd cockpit
 ptd handoff
+
+Screenshot evidence:
+Use the screenshot only to prove what was visible to the player. Raw images stay
+local-only, normally in the Steam screenshot folder or a local Workbench session
+screenshots folder, and should not be committed with the mod. The useful
+tracked evidence is the screenshot label, tested surface, visible/not-visible
+result, and matching `ptd mark screenshot_*` log marker.
 
 Expected result: the first Piastre attempt blocks. The ordinary Rum Bottle item
 tooltip negative check should leave `rum_long_effect=not-found`,
@@ -353,9 +360,9 @@ tooltip negative check should leave `rum_long_effect=not-found`,
 used, `ptd drunk` should accept only the active effect tooltip and print
 `local_timed_buff state=active`, `ttl_seconds=120`, `source=rum_long_effect`,
 `required_surface=long-effect-tooltip`, and `food_status_runtime_only=true`.
-Each active-buff Piastre command may paint up to three live tooltip amount widgets, logs a
+Each active-buff Piastre command may paint up to two live tooltip amount widgets, logs a
 TimedBuff `false_treasure_directions` message, logs `delayed-paint armed` and
-`delayed-paint firing` for the cue path, runs repaints at 0, 75, 150, 300, and
+`delayed-paint firing` for the cue path, runs repaints at 0, 150, 300, and
 600ms, keeps `icon_paints=0`, and stops after the first successful paint tick.
 The module gives fake treasure directions only; it does not spawn treasure,
 reveal map markers, grant rewards, or write save data.

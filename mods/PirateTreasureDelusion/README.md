@@ -2,7 +2,7 @@
 
 Pirate Treasure Delusion is a UE4SS Lua runtime tool for Windrose.
 
-Current workbench build: `v0.73-broad-paint-diagnostic`
+Current workbench build: `v0.74-visible-paint-narrowing`
 
 ## Purpose
 
@@ -12,10 +12,10 @@ Current truth lives in `CURRENT-STATE.md`. Known working paths live in
 `notes/known-working-paths.md`, and the older build story lives in
 `notes/ptd-build-history.md`.
 
-Current route: v0.73 proved the broad-paint diagnostic can restore visible
-Piastre paint with `target=3`, `roots=3`, `display_paints=3`, and
-`icon_paints=0`. The next work should tune down from that diagnostic toward the
-smallest reliable visible-paint limits while keeping the v0.70 Rum surface
+Current route: v0.74 narrows from the runtime-confirmed v0.73 broad-paint
+diagnostic. It tests whether visible Piastre paint remains reliable with
+`MAX_TOOLTIP_ROOTS=2`, `MAX_DISPLAY_PAINTS=2`, and
+`DISPLAY_PAINT_RETRY_MS=0,150,300,600` while keeping the v0.70 Rum surface
 guard, the v0.72 delayed hover cue, no runtime hotkeys, and display-only
 behavior.
 
@@ -26,14 +26,14 @@ reward, item consumption, save change, or inventory mutation.
 
 ## Current State
 
-- Current build: `v0.73-broad-paint-diagnostic`
+- Current build: `v0.74-visible-paint-narrowing`
 - Release state: `scout`
 - Evidence confidence: `linked`
 - Human confirmation required: yes, for visible tooltip paint, readability,
   humor, and player feel.
 - Latest proof: `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.73_broad_paint_diagnostic/summary.md`
-- Current task: keep the v0.73 visible reliability gain and tune toward the
-  smallest non-clunky root/display-paint/repaint limits.
+- Current task: prove whether two roots/two display paints keep the v0.73
+  visible reliability gain without noticeable clunk.
 
 Do not treat the current visible-paint issue as if PTD never painted Piastre or
 Guinea. Earlier builds repeatedly proved display-only tooltip paint. Read
@@ -63,7 +63,7 @@ Guinea. Earlier builds repeatedly proved display-only tooltip paint. Read
 
 ## Controls
 
-PTD v0.73 registers no runtime hotkeys. Use the in-game console or Workbench
+PTD v0.74 registers no runtime hotkeys. Use the in-game console or Workbench
 dashboard bridge commands only while testing. Older builds used F-key scouts;
 those notes are historical and should not be followed for current tests.
 
@@ -126,11 +126,12 @@ Bridge profile summary:
 - Ack file: `Scripts/dashboard-command-ack.txt`
 - Access tiers: `read-only` for status/session/mark/handoff/config/safe, `scout` for bounded reports and gated display-only tooltip paint, and no `server-risk` commands.
 - Mobile-safe commands: status/cockpit/goals/research/currency/route/session/mark/handoff/config/safe plus bounded read-only scout reports.
-- Current watched smoke actions: `ptd session ptd_v073_broad reset`, `ptd piastre` blocked after a reset/no-buff path, optional ordinary Rum Bottle inventory item tooltip negative check with `ptd drunk`, then `ptd drunk` on the active Rum Bottle long-effect/status tooltip, `ptd buff`, and `ptd cue piastre 5` while the local timed buff is active. After arming the cue, close the console and hover Piastre before the countdown fires. Expected v0.73 markers are `delayed-paint armed`, `delayed-paint firing`, `required_surface=long-effect-tooltip`, `inventory_item_tooltip_allowed=false`, `local_timed_buff_ttl_seconds=120`, the `false_treasure_directions` TimedBuff pool, `display_paints=1..3`, `display-repaint` at `0`, `75`, `150`, `300`, and `600ms`, `display_paint_retry_ms=0,75,150,300,600`, `max_roots=3`, and `ui scout ... stopped_early=true`. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
+- Current watched smoke actions: `ptd session ptd_v074_tune reset`, `ptd piastre` blocked after a reset/no-buff path, optional ordinary Rum Bottle inventory item tooltip negative check with `ptd drunk`, then `ptd drunk` on the active Rum Bottle long-effect/status tooltip, `ptd buff`, and `ptd cue piastre 5` while the local timed buff is active. After arming the cue, close the console and hover Piastre before the countdown fires. Expected v0.74 markers are `delayed-paint armed`, `delayed-paint firing`, `required_surface=long-effect-tooltip`, `inventory_item_tooltip_allowed=false`, `local_timed_buff_ttl_seconds=120`, the `false_treasure_directions` TimedBuff pool, `display_paints=1..2`, `display-repaint` at `0`, `150`, `300`, and `600ms`, `display_paint_retry_ms=0,150,300,600`, `max_roots=2`, and `ui scout ... stopped_early=true`. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and `ptd classes` when you are actively watching the game. These remain console/dashboard commands only.
 
-Current evidence focus: v0.73 confirmed the cap-regression theory is worth
-following. v0.72 moved hover timing fully inside Windrose focus without
+Current evidence focus: v0.74 tests the first narrowing step after v0.73
+confirmed the cap-regression theory is worth following. v0.72 moved hover
+timing fully inside Windrose focus without
 expanding the v0.70 Rum surface guard, but Brian still saw unreliable visible
 paint: toolbelt Piastre could display, inventory Piastre often did not, and logs
 reported successful paint even when the tooltip did not visibly change. The
@@ -139,6 +140,10 @@ roots/paints/repaints restores the older reliability without bringing back
 noticeable clunk. The `ptd_v073_broad` pass restored visible paint in the tested
 route with `display_paints=3`, `icon_paints=0`, and Brian reported no
 noticeable lag, with only a possible tiny watched-for stutter during painting.
+v0.74 lowers that diagnostic to `MAX_TOOLTIP_ROOTS=2`,
+`MAX_DISPLAY_PAINTS=2`, and `DISPLAY_PAINT_RETRY_MS=0,150,300,600`; if the
+message remains visible on both toolbelt and inventory Piastre, two roots/two
+paints become the next candidate default.
 The v0.71/v0.72 passes showed useful diagnostic evidence: the log reported
 successful tooltip `SetText` and repaint markers, but the visible tooltip did
 not reliably change.
@@ -149,10 +154,11 @@ long-effect/status tooltip did start the 120-second PTD-local Rum Delusion
 buff, and repeated active Piastre tooltip paints from
 `false_treasure_directions` were visibly observed with `display_paints=1`,
 `icon_paints=0`, one `150ms` repaint, and no real treasure or
-inventory/save/status mutation. v0.73 keeps the delayed in-game cue so Windrose
-keeps mouse focus while the tooltip is open, but temporarily restores broader
+inventory/save/status mutation. v0.73 kept the delayed in-game cue so Windrose
+kept mouse focus while the tooltip was open, but temporarily restored broader
 coverage: `MAX_TOOLTIP_ROOTS=3`, `MAX_DISPLAY_PAINTS=3`, and
-`DISPLAY_PAINT_RETRY_MS=0,75,150,300,600`. v0.67 proved lower-clunk
+`DISPLAY_PAINT_RETRY_MS=0,75,150,300,600`. v0.74 is the current narrower
+candidate. v0.67 proved lower-clunk
 tooltip paint while
 preserving the v0.66.1 `rum_delusion_default` TimedBuff message source. The
 v0.66.1 pass worked but felt laggy/clunky; v0.67 reduced tooltip-root and
@@ -176,13 +182,13 @@ not by reading the real in-game food timer.
 
 ## Test Flow
 
-Runtime-confirmed v0.73 broad-paint diagnostic route:
+Prepared v0.74 visible-paint narrowing route:
 
-1. Confirm the staged v0.73 build is installed and restart Windrose if needed.
+1. Confirm the staged v0.74 build is installed and restart Windrose if needed.
 2. Start CPU/memory capture from the repo root:
-   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v073_broad_paint -DurationSeconds 300`.
+   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v074_paint_tuning -DurationSeconds 300`.
 3. Run `ptd ping`, then `ptd cockpit`.
-4. Run `ptd session ptd_v073_broad reset`.
+4. Run `ptd session ptd_v074_tune reset`.
 5. Hover Piastre before any Rum observation and run `ptd piastre`. Expected:
    blocked gate, zero display paints, zero icon paints.
 6. Optional negative check: hover the ordinary Rum Bottle inventory item tooltip
@@ -198,17 +204,29 @@ Runtime-confirmed v0.73 broad-paint diagnostic route:
     keep Windrose focused until the delayed cue fires. Expected:
     `delayed-paint armed`, `delayed-paint firing`,
     `currency-lore timed-buff-message` from `false_treasure_directions`,
-    `display_paints=1..3`, `display-repaint` at `0`, `75`, `150`, `300`, and
-    `600ms`, `ui scout ... stopped_early=true`, `max_roots=3`,
+    `display_paints=1..2`, `display-repaint` at `0`, `150`, `300`, and
+    `600ms`, `ui scout ... stopped_early=true`, `max_roots=2`,
     `icon_paints=0`, and
     disarm after paint.
 11. Shorthand alternative: `ptd piastre 5` arms the same delayed Piastre cue.
-12. If the delayed paint is logged but not visible, run
-    `ptd mark broad_visibility_missed`.
-13. Record feel and readability immediately: tooltip delay, input freeze,
+12. If the painted tooltip is visible, take a screenshot while it is open.
+    Raw screenshots stay local-only; the tracked summary should record only
+    the screenshot label, tested surface, and visible/not-visible conclusion.
+13. After the hover test, run `ptd mark screenshot_toolbelt_visible`,
+    `ptd mark screenshot_inventory_visible`, or
+    `ptd mark screenshot_visible_missed` as appropriate.
+14. Record feel and readability immediately: tooltip delay, input freeze,
     stutter, no noticeable change, easier to see, still too fast, too silly,
     not silly enough, or nicely deranged.
-14. Run `ptd cockpit` and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
+15. Repeat the active-buff delayed Piastre check separately for toolbelt Piastre
+    and inventory Piastre when practical.
+16. Run `ptd cockpit` and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
+
+Reference v0.73 broad-paint diagnostic route:
+
+Use `ptd session ptd_v073_broad reset` only when deliberately comparing against
+the already-confirmed diagnostic baseline of three roots, three display paints,
+and `0/75/150/300/600ms` repaints. That route is proof, not the next default.
 
 Runtime-confirmed v0.70 Rum surface guard and message tuning retest route:
 

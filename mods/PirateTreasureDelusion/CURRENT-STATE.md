@@ -5,8 +5,8 @@ Evidence label: local-confirmed for linked session summaries; project-contributo
 
 ## Current Truth
 
-- Current build: `v0.73-broad-paint-diagnostic`
-- Current route: tune down from the runtime-confirmed v0.73 broad-paint diagnostic toward the smallest reliable visible-paint limits.
+- Current build: `v0.74-visible-paint-narrowing`
+- Current route: test whether the v0.73 visible reliability gain holds after narrowing to two tooltip roots, two display paints, and `0/150/300/600ms` repaints.
 - Release state: `scout`
 - Evidence confidence: `linked`
 - Human confirmation required: yes
@@ -20,6 +20,7 @@ PTD is a display-only UE4SS Lua scout. It changes live Piastre and Guinea toolti
 - v0.70 visibly confirmed active Piastre false-treasure tooltip paint in game with one target tooltip root, one display paint, one `150ms` repaint, and `icon_paints=0`.
 - v0.72 moved the hover timing back inside Windrose focus, but the visible inventory-tooltip paint remained unreliable even when logs reported successful `SetText`/repaint markers.
 - v0.73 runtime-confirmed the broad-paint diagnostic: delayed Piastre paint worked with `target=3`, `roots=3`, `display_paints=3`, and `icon_paints=0`, with no noticeable lag reported by Brian aside from a possible tiny watched-for stutter.
+- v0.74 is prepared to narrow that proof to `MAX_TOOLTIP_ROOTS=2`, `MAX_DISPLAY_PAINTS=2`, and `DISPLAY_PAINT_RETRY_MS=0,150,300,600`.
 
 ## Current Problem
 
@@ -31,16 +32,20 @@ Do not respond to this by inventing a new trigger, reviving direct equipment wal
 
 Recommended next route:
 
-1. Confirm the installed/staged build is `v0.73-broad-paint-diagnostic` or the next explicit tuning build derived from it.
-2. Start from `ptd session ptd_v073_broad reset` or the next named tuning session.
+1. Confirm the installed/staged build is `v0.74-visible-paint-narrowing`.
+2. Start from `ptd session ptd_v074_tune reset`.
 3. Confirm blocked/no-buff Piastre still blocks.
 4. Confirm ordinary Rum Bottle inventory item tooltip does not start Rum Delusion.
 5. Use active Rum Bottle long-effect/status tooltip plus `ptd drunk` to start the PTD-local 120-second Rum Delusion window.
 6. Use `ptd cue piastre 5`, close the console, and hover Piastre while Windrose keeps focus.
-7. Compare toolbelt and inventory Piastre separately while narrowing roots, display paints, and repaint timings.
-8. Record Brian's visual confirmation, player-feel note, and humor/readability note before promoting behavior.
+7. Compare toolbelt and inventory Piastre separately.
+8. If a painted tooltip is visible, take a screenshot while it is open, then run a matching `ptd mark screenshot_*` marker after the hover test.
+9. Record Brian's visual confirmation, player-feel note, screenshot label/surface, and humor/readability note before promoting behavior.
 
 Expected invariant markers: `required_surface=long-effect-tooltip`, `inventory_item_tooltip_allowed=false`, `local_timed_buff_ttl_seconds=120`, `false_treasure_directions`, `icon_paints=0`, no inventory/save/status mutation, and no real treasure/reward/map marker.
+
+Raw screenshots are local-only evidence. Track only the screenshot label, tested
+surface, and visible/not-visible conclusion in summaries or notes.
 
 ## Known Working Path First
 
