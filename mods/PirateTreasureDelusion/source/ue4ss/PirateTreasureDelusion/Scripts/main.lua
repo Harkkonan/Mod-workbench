@@ -1,5 +1,5 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.72-delayed-hover-cue"
+local MOD_VERSION = "v0.73-broad-paint-diagnostic"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -44,13 +44,13 @@ local config = {
     DISPLAY_PAINT_CLASSES = "TextBlock",
     DISPLAY_PAINT_NAME_FILTER = "txt_amount",
     DISPLAY_PAINT_PATH_FILTER = "wbp_tooltip_item,txt_amount",
-    MAX_DISPLAY_PAINTS = "1",
-    DISPLAY_PAINT_RETRY_MS = "150,500,1000",
+    MAX_DISPLAY_PAINTS = "3",
+    DISPLAY_PAINT_RETRY_MS = "0,75,150,300,600",
     DELAYED_PAINT_SECONDS = "5",
     DELAYED_PAINT_MIN_SECONDS = "1",
     DELAYED_PAINT_MAX_SECONDS = "15",
     STOP_UI_SCAN_AFTER_TARGET_ROOTS = "true",
-    MAX_TOOLTIP_ROOTS = "1",
+    MAX_TOOLTIP_ROOTS = "3",
     ENABLE_ICON_COUNT_PAINT = "false",
     ICON_COUNT_PAINT_CLASSES = "TextBlock",
     ICON_COUNT_NAME_FILTER = "itemamount,txt_itemamount,amount,count,quantity,stack,txt_amount,txt_count,text_amount,text_count",
@@ -5277,12 +5277,12 @@ local function console_goal_lines()
         "2. Label the run with ptd session <short-test-name>; use ptd session <short-test-name> reset when a clean gate matters.",
         "3. Use ptd triggers to review the current Conquistador and Rum trigger freshness before testing.",
         "4. Do not run the old direct helmet property scout; ptd helm now records disabled-after-crash only.",
-        "5. For v0.72, first prove blocked/no-buff by hovering Piastre and running ptd piastre after a reset.",
+        "5. For v0.73, first prove blocked/no-buff by hovering Piastre and running ptd piastre after a reset.",
         "6. Optional surface guard check: hover the ordinary Rum Bottle inventory item tooltip and run ptd drunk; it should not start the local buff.",
         "7. Drink/use Rum Bottle, open Inventory status buffs or Character Status effects, hover the active Rum Bottle effect tooltip, and run ptd drunk to start a PTD-local Rum Delusion buff.",
         "8. Use ptd buff or ptd triggers to confirm local_timed_buff state=active, ttl_seconds, and remaining_seconds before painting.",
         "9. While Rum Delusion is active, run ptd cue piastre 5, close the console, hover Piastre, and keep Windrose focused until the delayed cue fires.",
-        "10. For v0.72, use ptd piastre 5 as shorthand if the direct ptd piastre path is hidden by the console overlay; do not use hotkeys.",
+        "10. For v0.73, use ptd piastre 5 as shorthand if the direct ptd piastre path is hidden by the console overlay; do not use hotkeys.",
         "11. Open Character Info and use ptd effects only for the already-proven Conquistador comparison route; this can visibly stall the UI, and its observation expires after 60 seconds.",
         "12. Use ptd guinea only as the matching currency control, and ptd hunt only for a deliberate broad Piastre/Guinea lab pass.",
         "13. Keep longer watch behavior as lab-only by changing TREASURE_HUNT_STOP_AFTER_PAINT=false deliberately.",
@@ -5290,7 +5290,7 @@ local function console_goal_lines()
         "15. Use ptd research when you need the static UI/equipment/status targets behind the current route.",
         "16. For long inventory/equipment holds, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up separately.",
         "17. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
-        "Decision gate: v0.72 keeps the v0.70 surface guard and tests whether an in-game delayed hover cue solves the logged-but-not-visible tooltip paint problem.",
+        "Decision gate: v0.73 keeps the v0.70 surface guard and tests whether broader tooltip coverage restores visible paint reliability without bringing back noticeable clunk.",
     }
     if enabled_mods.WR_EveryShipIsAWhale then
         lines[#lines + 1] = "Loaded companion goal: Every ship is a Whale - use its console/dashboard route and look for ARMED, piastre-tracking, REWARD-DETECTED, and grant-success."
@@ -5329,7 +5329,7 @@ local function research_lines()
         "Drunk/consumable status evidence: v0.70 keeps the path-filtered Rum Bottle long-effect tooltip evidence route, then starts or refreshes a volatile 120-second PTD-local timed buff; use the active Rum Bottle tooltip in Inventory status buffs or Character Status effects, not the ordinary inventory item tooltip or combat HUD icon alone.",
         "Surface guard: ptd drunk accepts WBP_LongEffectsPanel/WBP_LongEffectEntity plus WBP_Tooltip_Item paths; the visible Rum item tooltip in inventory is useful context but should not start the local buff by itself.",
         "Message module evidence: false_treasure_directions is display-only humor; it gives fake dig directions and does not spawn, mark, reveal, or reward treasure.",
-        "Safe next proof: prove v0.72 delayed hover cue against the v0.70 Rum surface guard before returning to direct equipment detection; do not use direct equipment property walks.",
+        "Safe next proof: prove v0.73 broad-paint diagnostic against the v0.70 Rum surface guard before returning to direct equipment detection; do not use direct equipment property walks.",
     }
 end
 
@@ -5543,7 +5543,7 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd mark panel_ok")
     end
     if runtime_state.drunk_status_last_result == "not-run" then
-        append_cockpit_step(lines, step, "for v0.72: use the proven Rum status tooltip route, then ptd cue piastre 5, close console, and hover Piastre before it fires")
+        append_cockpit_step(lines, step, "for v0.73: use the proven Rum status tooltip route, then ptd cue piastre 5, close console, and hover Piastre before it fires")
     elseif runtime_state.drunk_status_observed then
         append_cockpit_step(lines, step, "ptd buff to review the local timed buff before painting")
     else
@@ -5559,7 +5559,7 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd mark trigger_ok")
     end
     if tonumber(runtime_state.last_target_matches or 0) <= 0 and tonumber(runtime_state.last_display_paints or 0) <= 0 then
-        append_cockpit_step(lines, step, "paint check: after an active Rum Delusion buff, use ptd cue piastre 5 so Windrose stays focused while you hover Piastre")
+        append_cockpit_step(lines, step, "paint check: after an active Rum Delusion buff, use ptd cue piastre 5 so Windrose stays focused while you hover Piastre; v0.73 may paint up to three tooltip roots")
         if not runtime_state.treasure_hunt_armed then
             append_cockpit_step(lines, step, "keep longer hunts lab-only with TREASURE_HUNT_STOP_AFTER_PAINT=false")
         end
@@ -5673,7 +5673,7 @@ local function console_safe(output_device)
     console_log(output_device, "display_paint=" .. tostring(config.ENABLE_DISPLAY_PAINT)
         .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT)
         .. " bounded_scouts=true"
-        .. " low_clunk_roots=" .. tostring(config.MAX_TOOLTIP_ROOTS)
+        .. " diagnostic_roots=" .. tostring(config.MAX_TOOLTIP_ROOTS)
         .. " repaint_ms=" .. tostring(config.DISPLAY_PAINT_RETRY_MS)
         .. " delayed_paint_seconds=" .. tostring(config.DELAYED_PAINT_SECONDS)
         .. " file_log=" .. tostring(config.ENABLE_FILE_LOG))
@@ -5720,20 +5720,20 @@ local function console_route(output_device)
         "Recommended PTD evidence route:",
         "1. ptd ping",
         "2. ptd cockpit",
-        "3. Start CPU/memory capture from repo root: powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-PTDPerfCapture.ps1 -Label ptd_v072_delayed_hover -DurationSeconds 300",
-        "4. ptd session ptd_v072_cue reset",
+        "3. Start CPU/memory capture from repo root: powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-PTDPerfCapture.ps1 -Label ptd_v073_broad_paint -DurationSeconds 300",
+        "4. ptd session ptd_v073_broad reset",
         "5. Blocked/no-buff proof: hover Piastre and run ptd piastre; expected blocked gate and zero paints.",
         "6. Surface guard proof: hover the ordinary Rum Bottle inventory item tooltip and run ptd drunk; expected rum_long_effect=not-found, inventory_item_tooltip_allowed=false, local_timed_buff missing/expired, and paint still blocked.",
         "7. Drink/use Rum Bottle, open Inventory status buffs or Character Status effects, hover the active Rum Bottle effect tooltip, then run ptd drunk. The combat HUD icon and ordinary item tooltip are context only.",
         "8. Use ptd buff and ptd triggers to confirm local_timed_buff state=active, ttl_seconds=120, and remaining_seconds near 120.",
         "9. Run ptd cue piastre 5, immediately close the console, hover Piastre, and keep Windrose focused until the delayed cue fires.",
-        "10. Expected markers: delayed-paint armed, delayed-paint firing, TimedBuff false_treasure_directions message, display_paints=1, display-repaint at 150/500/1000ms, ui scout stopped_early=true, and disarm reason=painted.",
+        "10. Expected markers: delayed-paint armed, delayed-paint firing, TimedBuff false_treasure_directions message, display_paints=1..3, display-repaint at 0/75/150/300/600ms, max_roots=3, ui scout stopped_early=true, and disarm reason=painted.",
         "11. If you prefer shorthand, use ptd piastre 5 for the same delayed Piastre cue.",
         "12. Record feel immediately: tooltip delay, input freeze, stutter, no noticeable change, and whether the delayed cue made the message visible.",
-        "13. If the paint is logged but still not visible, mark it with ptd mark delayed_visibility_missed before handoff.",
+        "13. If the paint is logged but still not visible, mark it with ptd mark broad_visibility_missed before handoff.",
         "14. ptd cockpit",
         "15. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
-        "Pass target: v0.72 should preserve the v0.70 surface guard while moving hover timing fully inside Windrose focus without hotkeys.",
+        "Pass target: v0.73 should preserve the v0.70 surface guard while temporarily broadening paint coverage enough to test whether the v0.67 low-clunk cap caused logged-but-not-visible paints.",
         "Already proven route: fresh Conquistador status trigger, hover Piastre, ptd piastre, one successful tooltip paint, then disarm reason=painted",
         "Reference only: ptd goals/status/config/safe/buff/currency/research/mark/stop",
         "Lab only: ptd paint, ptd hunt, ptd equipment, ptd panel, ptd classes",
@@ -6272,7 +6272,7 @@ log_info("loaded " .. MOD_VERSION
     .. " treasure_hunt_interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS)
     .. " delayed_hover_cue=true"
     .. " delayed_paint_seconds=" .. tostring(config.DELAYED_PAINT_SECONDS)
-    .. " low_clunk_tooltip_paint=true")
+    .. " broad_paint_diagnostic=true")
 log_info("loaded-safety startup_scan=false inventory_mutation=false focused_equipment=true"
     .. " head_trigger_candidate=true"
     .. " helmet_identity_scout=" .. tostring(config.ENABLE_HELMET_IDENTITY_SCOUT)
@@ -6305,6 +6305,7 @@ log_info("loaded-ui equipment_panel_widget_tree=true status_effect_ui=true"
     .. " display_paint_retry_ms=" .. tostring(config.DISPLAY_PAINT_RETRY_MS)
     .. " visibility_repaint_tuning=true"
     .. " delayed_hover_cue=true"
+    .. " broad_paint_diagnostic=true"
     .. " delayed_paint_seconds=" .. tostring(config.DELAYED_PAINT_SECONDS)
     .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT)
     .. " CurrencyLoreTooltipFramework=true currency_lore=" .. tostring(runtime_state.currency_lore_status)

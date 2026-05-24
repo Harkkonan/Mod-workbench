@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.73-broad-paint-diagnostic - 2026-05-24
+
+- Prepared a focused reliability diagnostic for the logged-but-not-visible
+  tooltip problem without adding hotkeys, automatic polling, new trigger types,
+  inventory mutation, save mutation, real status-effect mutation, slot badge
+  paint, real treasure, map markers, or rewards.
+- Kept the v0.70 Rum surface guard and v0.72 delayed hover cue, but
+  temporarily broadened active coin paint coverage to compare against the older
+  reliable route: `MAX_TOOLTIP_ROOTS=3`, `MAX_DISPLAY_PAINTS=3`, and
+  `DISPLAY_PAINT_RETRY_MS=0,75,150,300,600`.
+- Updated the recommended session to `ptd_v073_broad` and perf label to
+  `ptd_v073_broad_paint`.
+- Decision target: if visible inventory/toolbelt paint becomes reliable again
+  without noticeable clunk, the v0.67 one-root/one-paint cap was likely too
+  narrow; if it still logs paint but remains invisible, the next slice should
+  inspect tooltip identity/readback rather than add more timing retries.
+
 ## v0.72-delayed-hover-cue - 2026-05-24
 
 - Prepared a delayed in-game hover cue for the runtime-confirmed Rum Delusion
