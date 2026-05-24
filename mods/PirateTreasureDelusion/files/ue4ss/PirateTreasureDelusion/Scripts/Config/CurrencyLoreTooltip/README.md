@@ -7,7 +7,7 @@ The Lua hook still edits only the live tooltip text. It does not change inventor
 ## Files
 
 - `settings.json` controls the framework and active theme list.
-- `themes/false_treasure_directions.json` is the built-in funny treasure-directions module.
+- `themes/false_treasure_directions.json` is the built-in funny treasure-directions module, labeled "Life of a Drunken saylur! Rum cycle."
 - `themes/rum_delusion_default.json` is the base Rum Delusion timed-buff theme.
 - `themes/drowned_merchant_default.json` is the built-in saltwater market theme.
 - `themes/harbor_ledger.json` is a practical community-theme example.

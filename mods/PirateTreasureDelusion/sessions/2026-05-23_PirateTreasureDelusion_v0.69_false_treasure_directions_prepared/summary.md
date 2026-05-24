@@ -15,7 +15,7 @@ digging deeper than a dog can dig, while PTD stays display-only.
 - Build: `v0.69-false-treasure-directions`.
 - Session label: `ptd_v069_treasure`.
 - Performance label: `ptd_v069_treasure_msgs`.
-- New theme: `false_treasure_directions` version `1.0.0`.
+- New theme: `false_treasure_directions` version `1.0.0`, labeled "Life of a Drunken saylur! Rum cycle."
 - The theme has higher priority than `rum_delusion_default` while the
   PTD-local Rum Delusion timed buff is active.
 - The low-clunk paint route remains unchanged: one target tooltip root, one

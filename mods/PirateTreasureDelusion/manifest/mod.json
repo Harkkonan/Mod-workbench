@@ -6,7 +6,7 @@
   "version": "0.69",
   "workbenchBuild": "v0.69-false-treasure-directions",
   "modType": "ue4ss-lua",
-  "summary": "Prepared PTD v0.69 false treasure directions: adds the false_treasure_directions CurrencyLoreTooltip theme so Rum Delusion can make Piastre/Guinea tooltips give funny fake dig directions, while preserving the v0.67/v0.68 low-clunk route, 120-second runtime-only local buff, no hotkeys, no automatic polling, no real treasure, no map markers, no rewards, no inventory/save/status mutation, disabled badge paint, and manual console/dashboard commands only.",
+  "summary": "Prepared PTD v0.69 false treasure directions: adds the false_treasure_directions CurrencyLoreTooltip theme labeled Life of a Drunken saylur! Rum cycle. so Rum Delusion can make Piastre/Guinea tooltips give funny fake dig directions, while preserving the v0.67/v0.68 low-clunk route, 120-second runtime-only local buff, no hotkeys, no automatic polling, no real treasure, no map markers, no rewards, no inventory/save/status mutation, disabled badge paint, and manual console/dashboard commands only.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
@@ -141,7 +141,8 @@
       "ptd_v069_treasure_msgs",
       "false treasure directions",
       "fake dig directions",
-      "no real treasure rewards"
+      "no real treasure rewards",
+      "module label: Life of a Drunken saylur! Rum cycle."
     ],
     "retiredUnsafeScans": [
       "DumpAllActors",
@@ -494,7 +495,8 @@
       "ptd_v069_treasure_msgs",
       "false treasure directions",
       "fake dig directions",
-      "no real treasure rewards"
+      "no real treasure rewards",
+      "module label: Life of a Drunken saylur! Rum cycle."
     ]
   },
   "files": [
@@ -530,8 +532,8 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/README.md",
       "installRole": "ue4ss-lore-theme-docs",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip",
-      "sha256": "7EFD1555CD14DD0538177A18C0E6FCDB3B4BDD147EE350CBD88B56F2BDB6D93A",
-      "sizeBytes": 5946
+      "sha256": "0BA10EF5C7B62E2D7934780F432F36FDFD7A1152680948FAEAB0E21A69F91AE6",
+      "sizeBytes": 5993
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/settings.json",
@@ -551,8 +553,8 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/themes/false_treasure_directions.json",
       "installRole": "ue4ss-lore-theme-false-treasure-directions",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/themes",
-      "sha256": "C717DCF2E8A8D9D78F338C1316E4B0EAC17C72BC8338E25E03CF6D7B93B40A06",
-      "sizeBytes": 6465
+      "sha256": "C6FE63E0F267AAD07084F1B17587812FAFBEDFBE25FFED8949BF95853BCC8779",
+      "sizeBytes": 6476
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/themes/drowned_merchant_default.json",

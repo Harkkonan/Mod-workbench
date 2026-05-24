@@ -9,6 +9,8 @@
 - Added `false_treasure_directions` theme pack with active Rum Delusion
   TimedBuff messages that give absurd dig directions and keep encouraging the
   player one pace farther and deeper.
+- Labeled the module "Life of a Drunken saylur! Rum cycle." while keeping the
+  internal `false_treasure_directions` ID stable for logs, config, and tests.
 - Gave the module a higher theme priority than the base
   `rum_delusion_default` pack so the v0.69 test can prove the new module wins
   TimedBuff message selection.

@@ -162,8 +162,9 @@ compare feel against the v0.67 baseline and verify that a second `ptd piastre`
 command around one minute into the same buff still paints once, stays
 display-only, and keeps the one-root/one-paint/one-repaint behavior.
 
-`v0.69` adds the first funny treasure-directions message module. While Rum
-Delusion is active, `false_treasure_directions` can make Piastre or Guinea
+`v0.69` adds the first funny treasure-directions message module, labeled
+"Life of a Drunken saylur! Rum cycle." While Rum Delusion is active,
+`false_treasure_directions` can make Piastre or Guinea
 tooltips give fake dig directions like going one pace farther or digging deeper
 than sensible treasure would require. This is still only live tooltip text:
 PTD does not spawn treasure, reveal map markers, create dig spots, grant
