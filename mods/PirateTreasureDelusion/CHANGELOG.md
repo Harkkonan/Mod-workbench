@@ -13,10 +13,27 @@
 - Fixed the Lua helper scope by forward-declaring `collect_text_values` before
   the v0.75 tooltip-root helpers and assigning the implementation into that
   scope.
-- Kept the same v0.75 route, session label `ptd_v075_surface`, perf label
-  `ptd_v075_surface_guard`, two-root/two-paint limits, Rum surface guard,
-  console-only testing, no icon-count paint, and display-only/no-inventory-write
-  safety posture.
+- Kept the same v0.75 route, recommended session label `ptd_v075_surface`,
+  perf label `ptd_v075_surface_guard`, two-root/two-paint limits, Rum surface
+  guard, console-only testing, no icon-count paint, and
+  display-only/no-inventory-write safety posture.
+- Runtime-confirmed mixed proof in session `ptd_v075_surface_guard`: the
+  helper-scope error was gone, blocked/no-Rum Piastre stayed blocked, ordinary
+  Rum Bottle inventory tooltip stayed negative, active Rum long-effect/status
+  tooltip started the PTD-local buff, and delayed Piastre paint reached
+  `display-paint complete` with `icon_paints=0`.
+- Toolbelt and inventory Piastre both eventually had screenshot-visible markers
+  after repeated delayed cues, but first-attempt visibility remained unreliable
+  on both surfaces. Treat this as useful mixed proof, not a final default.
+- Stale-root counters appeared through `skipped_already_painted_roots`, but the
+  detailed `root_id` / `surface_hint` lines were not visible in the normal log
+  level. The next slice should promote compact root evidence to normal
+  log/cockpit/handoff output.
+- Performance capture `ptd_v075_surface_guard` covered the main cue window with
+  `196` samples, `0` not-responding samples, and no hard hang. Brian reported
+  brief obvious stutter around the delayed cue window, and the log showed
+  repeated `689` to `816` TextBlock scans with some `stopped_early=false`
+  passes. Next work should reduce scan cost before adding triggers or flavor.
 
 ## v0.75-stale-root-surface-guard - 2026-05-24
 

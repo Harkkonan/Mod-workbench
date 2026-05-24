@@ -10,23 +10,18 @@ The active current-truth file is
 `mods/PirateTreasureDelusion/CURRENT-STATE.md`, and the regression ledger is
 `mods/PirateTreasureDelusion/notes/known-working-paths.md`.
 
-Current goal: test PTD v0.75.1 to isolate inventory-surface visibility after
-the v0.75 helper-scope hotfix. v0.73 kept the v0.70 Rum surface guard and v0.72 delayed hover cue,
-then proved visible delayed Piastre paint with `target=3`, `roots=3`,
-`display_paints=3`, and `icon_paints=0`. v0.74 narrowed that route to
-`MAX_TOOLTIP_ROOTS=2`, `MAX_DISPLAY_PAINTS=2`, and
-`DISPLAY_PAINT_RETRY_MS=0,150,300,600`: toolbelt Piastre was visibly painted
-and marked `screenshot_toolbelt_visible`, while inventory Piastre still logged
-successful paint but was not visibly confirmed and was marked
-`screenshot_visible_missed`. v0.75 keeps those paint limits, logs
-`root_id`/`surface_hint`, skips already-painted stale tooltip roots, and adds a
-`no-fresh-tooltip-root` result so the next pass can separate stale/offscreen
-root selection from fresh inventory-root visibility. The first v0.75 pass proved
-the setup and Rum guard, but delayed paint ticks failed with nil
-`collect_text_values` before surface tracing could run. v0.75.1 fixes that
-scope error and reruns the same route. The route still does not add automatic polling,
-real treasure, map markers, rewards, inventory writes, save writes, or
-status-effect mutation.
+Current goal: prepare PTD v0.76 low-clunk visible-root trace and scan-budget
+tuning after the v0.75.1 mixed proof. v0.75.1 fixed the v0.75 helper-scope
+error and confirmed the stale-root guard route can eventually show paint on
+both toolbelt and inventory Piastre after repeated cues. The proof remains
+mixed because first-attempt visibility stayed unreliable, detailed
+`root_id`/`surface_hint` lines were not visible at normal log level, and UI
+scans still reached roughly `689` to `816` TextBlocks with some
+`stopped_early=false` passes. The next route should make compact root evidence
+visible in normal log/cockpit/handoff output, prevent confusing repeated
+delayed cues, and reduce scan cost. It should not add automatic polling, real
+treasure, map markers, rewards, inventory writes, save writes, status-effect
+mutation, helmet detection, hotkeys, or new flavor modules.
 Brian's design direction is that the coins should give absurd dig directions
 and keep encouraging the player to go one pace farther and deeper than a dog can
 dig.
@@ -41,14 +36,13 @@ manifests, or save data.
 
 ## Current State
 
-PTD v0.75.1 is the current prepared display-only UE4SS tuning build. It fixes
-the v0.75 helper-scope error and keeps the
-runtime-confirmed v0.70 Rum surface guard, v0.72 delayed hover cue, 120-second
-PTD-local Rum Delusion window, and `false_treasure_directions` message route,
-keeps the v0.74 two-root/two-paint low-clunk limit, and adds stale tooltip-root
-tracing/skip logic for the inventory Piastre visibility problem. v0.74 is
-stable and visible on toolbelt Piastre, but not yet visibly reliable on
-inventory Piastre. v0.73 remains the baseline proof
+PTD v0.75.1 is the current installed display-only UE4SS tuning build. It fixed
+the v0.75 helper-scope error and kept the runtime-confirmed v0.70 Rum surface
+guard, v0.72 delayed hover cue, 120-second PTD-local Rum Delusion window,
+`false_treasure_directions` message route, v0.74 two-root/two-paint limit, and
+stale tooltip-root skip logic. Runtime proof is mixed: both surfaces can be
+made visible after repeated cues, but visibility is not first-try reliable and
+scan cost is still too high. v0.73 remains the baseline proof
 that the broader route can produce visible tooltip paint. Earlier v0.66.1 evidence remains the
 message-pool proof, not the current route headline. The
 v0.64 slice was a proof session using the v0.63 code, not a separate runtime

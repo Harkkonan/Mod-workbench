@@ -12,12 +12,12 @@ Current truth lives in `CURRENT-STATE.md`. Known working paths live in
 `notes/known-working-paths.md`, and the older build story lives in
 `notes/ptd-build-history.md`.
 
-Current route: v0.75.1 fixes the v0.75 helper-scope regression, then reruns the
-same inventory-surface visibility route. It keeps the runtime-confirmed v0.74
-two-root/two-paint toolbelt control, logs `root_id`/`surface_hint`, skips
-already-painted stale tooltip roots, and reports `no-fresh-tooltip-root` when
-every usable candidate was stale. It still keeps the v0.70 Rum surface guard,
-the v0.72 delayed hover cue, no runtime hotkeys, and display-only behavior.
+Current route: v0.75.1 runtime-confirmed the helper-scope hotfix and proved the
+stale-root guard route can eventually show paint on both toolbelt and inventory
+Piastre after repeated cues. It is still a mixed proof because first-attempt
+visibility stayed unreliable and some passes scanned hundreds of TextBlocks.
+The next work is v0.76 low-clunk visible-root trace and scan-budget tuning, not
+new triggers, hotkeys, inventory mutation, or flavor expansion.
 
 The active story idea remains The Conquistador's Curse: money starts talking to
 the player through absurd false treasure directions. This is tooltip flavor
@@ -31,12 +31,11 @@ reward, item consumption, save change, or inventory mutation.
 - Evidence confidence: `linked`
 - Human confirmation required: yes, for visible tooltip paint, readability,
   humor, and player feel.
-- Latest proof: `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.74_visible_paint_narrowing/summary.md`
-- Current prepared slice: `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.75.1_stale_root_surface_guard_hotfix_prepared/summary.md`
-- Current task: rerun the v0.75 surface route after the helper-scope hotfix,
-  keeping the v0.74 toolbelt success as the control and identifying whether
-  inventory Piastre is hitting stale/offscreen tooltip roots or a fresh visible
-  inventory root.
+- Latest proof: `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.75.1_stale_root_surface_guard_hotfix_runtime/summary.md`
+- Prepared hotfix record: `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.75.1_stale_root_surface_guard_hotfix_prepared/summary.md`
+- Current task: build v0.76 to make root selection visible in normal
+  log/cockpit/handoff output, prevent confusing repeated delayed cues, and
+  reduce scan cost while preserving the v0.70 Rum guard and display-only safety.
 
 Do not treat the current visible-paint issue as if PTD never painted Piastre or
 Guinea. Earlier builds repeatedly proved display-only tooltip paint. Read
@@ -133,14 +132,17 @@ Bridge profile summary:
 - Ack file: `Scripts/dashboard-command-ack.txt`
 - Access tiers: `read-only` for status/session/mark/handoff/config/safe, `scout` for bounded reports and gated display-only tooltip paint, and no `server-risk` commands.
 - Mobile-safe commands: status/cockpit/goals/research/currency/route/session/mark/handoff/config/safe plus bounded read-only scout reports.
-- Current watched smoke actions: `ptd session ptd_v075_surface reset`, `ptd piastre` blocked after a reset/no-buff path, optional ordinary Rum Bottle inventory item tooltip negative check with `ptd drunk`, then `ptd drunk` on the active Rum Bottle long-effect/status tooltip, `ptd buff`, toolbelt `ptd cue piastre 5` as the visible control, and inventory `ptd cue piastre 5` as the target surface. After arming each cue, close the console and hover the intended Piastre surface before the countdown fires. Expected v0.75.1 markers are `target-tooltip-root`, `root_id`, `surface_hint`, optional `target-tooltip-root-skip reason=already-painted`, optional `display-paint skipped reason=no-fresh-tooltip-root`, `delayed-paint armed`, `delayed-paint firing`, `required_surface=long-effect-tooltip`, `inventory_item_tooltip_allowed=false`, `local_timed_buff_ttl_seconds=120`, the `false_treasure_directions` TimedBuff pool, `display_paints=1..2`, `display-repaint` at `0`, `150`, `300`, and `600ms`, `display_paint_retry_ms=0,150,300,600`, `max_roots=2`, and `ui scout ... stopped_early=true`. The v0.75 proof was blocked by a Lua helper-scope error before these surface markers could run. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
+- Current watched smoke actions should wait for the v0.76 route. v0.75.1 already proved the helper-scope hotfix and mixed surface behavior: blocked/no-Rum Piastre stayed blocked, ordinary Rum Bottle inventory tooltip stayed negative, active Rum long-effect/status tooltip started the local buff, and delayed Piastre cues eventually produced visible toolbelt and inventory markers after repeats. The next smoke path should keep those same guards while adding normal-log root evidence, preventing overlapping delayed cues, and reducing scan cost. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and `ptd classes` when you are actively watching the game. These remain console/dashboard commands only.
 
-Current evidence focus: v0.75.1 reruns the v0.75 inventory-surface visibility
-route after fixing the helper-scope error that blocked surface tracing. v0.74
-proved the two-root/two-paint toolbelt control but not inventory visibility.
-The new markers are `root_id`, `surface_hint`, `target-tooltip-root-skip
-reason=already-painted`, and `no-fresh-tooltip-root`.
+Current evidence focus: v0.75.1 runtime-confirmed the hotfix and stale-root
+guard as a mixed proof. Blocked/no-Rum and ordinary Rum inventory tooltip
+guards held, active Rum long-effect/status tooltip started the local buff, and
+both toolbelt and inventory Piastre eventually had screenshot-visible markers
+after repeated cues. The unresolved issue is first-attempt reliability and scan
+cost: normal logs showed stale-root counts but not detailed `root_id` /
+`surface_hint` lines, and the scout still scanned about `689` to `816`
+TextBlocks with some `stopped_early=false` passes.
 v0.74 tested the first narrowing step after v0.73
 confirmed the cap-regression theory is worth following. v0.72 moved hover
 timing fully inside Windrose focus without
@@ -174,8 +176,9 @@ buff, and repeated active Piastre tooltip paints from
 inventory/save/status mutation. v0.73 kept the delayed in-game cue so Windrose
 kept mouse focus while the tooltip was open, but temporarily restored broader
 coverage: `MAX_TOOLTIP_ROOTS=3`, `MAX_DISPLAY_PAINTS=3`, and
-`DISPLAY_PAINT_RETRY_MS=0,75,150,300,600`. v0.75.1 is the current narrower
-inventory-surface diagnostic hotfix. v0.67 proved lower-clunk
+`DISPLAY_PAINT_RETRY_MS=0,75,150,300,600`. v0.75.1 is the current mixed
+inventory-surface diagnostic proof; v0.76 should tune root evidence and scan
+budget before more gameplay expansion. v0.67 proved lower-clunk
 tooltip paint while
 preserving the v0.66.1 `rum_delusion_default` TimedBuff message source. The
 v0.66.1 pass worked but felt laggy/clunky; v0.67 reduced tooltip-root and

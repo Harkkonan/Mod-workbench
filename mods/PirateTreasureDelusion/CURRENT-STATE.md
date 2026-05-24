@@ -6,7 +6,7 @@ Evidence label: local-confirmed for linked session summaries; project-contributo
 ## Current Truth
 
 - Current build: `v0.75.1-stale-root-surface-guard-hotfix`
-- Current route: rerun the inventory-surface visibility proof after the v0.75 helper-scope hotfix, keeping v0.74's visible toolbelt control and logging/skipping stale already-painted tooltip roots before the inventory Piastre pass.
+- Current route: prepare v0.76 low-clunk visible-root trace and scan-budget tuning after the v0.75.1 mixed surface proof. Keep the v0.70 Rum surface guard, delayed hover cue, display-only tooltip paint, no hotkeys, and no inventory/save/status mutation.
 - Release state: `scout`
 - Evidence confidence: `linked`
 - Human confirmation required: yes
@@ -26,11 +26,12 @@ PTD is a display-only UE4SS Lua scout. It changes live Piastre and Guinea toolti
 - v0.73 runtime-confirmed the broad-paint diagnostic: delayed Piastre paint worked with `target=3`, `roots=3`, `display_paints=3`, and `icon_paints=0`, with no noticeable lag reported by Brian aside from a possible tiny watched-for stutter.
 - v0.74 runtime-confirmed the narrowed two-root/two-paint route as stable and display-only. Blocked/no-Rum Piastre stayed blocked, ordinary Rum Bottle inventory tooltip stayed negative, active Rum Bottle long-effect/status tooltip started the PTD-local Rum Delusion buff, toolbelt Piastre visibly painted with `screenshot_toolbelt_visible`, and inventory Piastre logged `target=2`, `roots=2`, `display_paints=2`, `icon_paints=0` but Brian did not see the inventory tooltip change and marked `screenshot_visible_missed`.
 - v0.74 performance evidence found `173` process samples, `0` not-responding samples, stable thread count, no memory growth pattern during the paint windows, and Brian reported no noticeable lag, freeze, delay, or clunk.
-- v0.75.1 hotfixes the v0.75 test blocker where the delayed paint loop could call `collect_text_values` before the helper was in local scope, causing `attempt to call a nil value` on every paint tick. It keeps the v0.75 route: v0.74 paint limits, `root_id`/`surface_hint` trace markers, and stale-root skips for already-painted tooltip roots.
+- v0.75.1 hotfixed the v0.75 test blocker where the delayed paint loop could call `collect_text_values` before the helper was in local scope. Runtime session `ptd_v075_surface_guard` confirmed the nil-call error was gone, blocked/no-Rum stayed blocked, ordinary Rum inventory tooltip stayed negative, active Rum long-effect/status tooltip started the local buff, both toolbelt and inventory Piastre eventually had screenshot-visible markers after repeated cues, and `icon_paints=0` with no inventory/save/status mutation held.
+- v0.75.1 remains a mixed proof: first-attempt visibility was unreliable on both surfaces, repeated cues were needed, normal logs showed stale-root counts but not detailed `root_id`/`surface_hint` lines, and the UI scout still scanned roughly `689` to `816` TextBlocks with some `stopped_early=false` passes. The paired perf capture had `196` samples, `0` not-responding samples, no hard hang, and Brian reported brief obvious stutter around the delayed cue window.
 
 ## Current Problem
 
-The current problem is no longer "we do not know how to paint coin tooltips." Earlier PTD versions painted Guinea and Piastre repeatedly. The current problem is surface-specific reliability: v0.74 was visible on toolbelt Piastre, but inventory Piastre can still log successful `SetText` calls without visible player confirmation.
+The current problem is no longer "we do not know how to paint coin tooltips." Earlier PTD versions painted Guinea and Piastre repeatedly, and v0.75.1 can eventually paint both toolbelt and inventory Piastre. The current problem is first-attempt visible reliability and scan cost: PTD can log successful paint while Brian does not always see it, and the current scout can still scan hundreds of TextBlocks before it decides what to paint.
 
 Do not respond to this by inventing a new trigger, reviving direct equipment walking, adding hotkeys, or touching inventory data. Use the known-working paths first, then tune the smallest visible paint coverage that preserves the v0.70 Rum surface guard and display-only safety.
 
@@ -38,11 +39,12 @@ Do not respond to this by inventing a new trigger, reviving direct equipment wal
 
 Recommended next route:
 
-1. Treat v0.74 as a mixed proof, not a failure and not a final default.
-2. Keep the proven safety invariants: no hotkeys, no icon-count paint, no inventory/save/status mutation, no automatic polling, and no direct helmet property walk.
-3. Use the v0.74 toolbelt pass as the visible two-root/two-paint control.
-4. Run v0.75.1 with `ptd session ptd_v075_surface reset`, then compare toolbelt Piastre and inventory Piastre while watching for `target-tooltip-root`, `target-tooltip-root-skip reason=already-painted`, `root_id`, `surface_hint`, and `no-fresh-tooltip-root`.
-5. Keep screenshots local-only and record only labels, surfaces, and visible/not-visible conclusions in tracked summaries.
+1. Treat v0.75.1 as a mixed proof: hotfix and safety passed, both surfaces can become visible, but first-attempt reliability and scan cost are not good enough.
+2. Build v0.76 as a low-clunk visible-root trace and scan-budget slice before adding triggers or flavor.
+3. Promote compact root evidence to normal log/cockpit/handoff output so `root_id`, `surface_hint`, stale-skip count, fresh-root count, and scan cost are visible without debug logging.
+4. Prevent overlapping delayed cues from confusing the evidence.
+5. Reduce scan cost so successful passes stop earlier and do not regularly scan `700` to `800` TextBlocks.
+6. Keep screenshots local-only and record only labels, surfaces, and visible/not-visible conclusions in tracked summaries.
 
 Expected invariant markers: `required_surface=long-effect-tooltip`, `inventory_item_tooltip_allowed=false`, `local_timed_buff_ttl_seconds=120`, `false_treasure_directions`, `icon_paints=0`, `stale_root_surface_guard=true`, `skip_already_painted_tooltip_roots=true`, no inventory/save/status mutation, and no real treasure/reward/map marker.
 
@@ -54,6 +56,7 @@ surface, and visible/not-visible conclusion in summaries or notes.
 Before changing tooltip paint, trigger gates, Rum timing, message pools, or PTD command flow, read:
 
 - `mods/PirateTreasureDelusion/notes/known-working-paths.md`
+- `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.75.1_stale_root_surface_guard_hotfix_runtime/summary.md`
 - `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.74_visible_paint_narrowing/summary.md`
 - `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.73_broad_paint_diagnostic/summary.md`
 - `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.70_rum_surface_guard/summary.md`

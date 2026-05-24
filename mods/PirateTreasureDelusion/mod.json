@@ -6,13 +6,13 @@
   "version": "0.75.1",
   "workbenchBuild": "v0.75.1-stale-root-surface-guard-hotfix",
   "modType": "ue4ss-lua",
-  "summary": "PTD v0.75.1 hotfixes the v0.75 helper-scope regression that made delayed paint ticks fail before target-tooltip-root tracing could run. It keeps the narrow inventory-surface visibility diagnostic route: v0.70 Rum surface guard, v0.72 delayed hover cue, v0.74 two-root/two-paint limits, false_treasure_directions TimedBuff messages, console-only testing, and display-only/no-inventory-write safety posture.",
+  "summary": "PTD v0.75.1 runtime-confirmed the helper-scope hotfix and stale-root guard as a mixed proof: blocked/no-Rum and ordinary Rum item-tooltip guards held, active Rum long-effect/status tooltip started the local buff, and both toolbelt and inventory Piastre eventually became visible after repeated delayed cues. First-attempt visibility and scan cost remain unresolved, so the next route is v0.76 low-clunk visible-root trace and scan-budget tuning.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
   "confidence": "linked",
   "createdUtc": "2026-05-14T00:00:00Z",
-  "updatedUtc": "2026-05-24T23:05:00Z",
+  "updatedUtc": "2026-05-24T23:45:00Z",
   "installTargets": [
     "client",
     "ue4ss-runtime"
@@ -228,7 +228,7 @@
   },
   "variants": {
     "runtimeTool": "console-only-v0751-stale-root-surface-guard-hotfix-plus-v075-stale-root-surface-guard-plus-v074-visible-paint-narrowing-plus-v073-broad-paint-diagnostic-plus-v072-delayed-hover-cue-plus-v070-rum-surface-guard-plus-v069-false-treasure-directions-plus-v068-timed-buff-feel-window-plus-v067-low-clunk-tooltip-paint-baseline-plus-v0661-timed-buff-message-pool-fix-plus-food-status-rum-trigger-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-currency-lore-tooltip-framework-display-only",
-    "triggerPlan": "v0.75.1 route: preserve the v0.75 stale-root surface guard after the helper-scope hotfix, along with the v0.70 Rum surface guard, v0.72 delayed hover cue, v0.74 two-root/two-paint limits, and runtime-only 120-second Rum Delusion timed buff. Use toolbelt Piastre as the visible control, then test inventory Piastre while logging root_id/surface_hint and skipping already-painted stale tooltip roots. Keep ordinary Rum Bottle inventory item tooltip negative, active Rum Bottle long-effect/status tooltip as the only Rum Delusion starter, reset/session-reset clearing Rum/Conquistador/local-buff/delayed-cue evidence, direct-helmet-property-walk disabled-after-crash, and runtime hotkeys removed.",
+    "triggerPlan": "v0.76 next route after v0.75.1 mixed proof: preserve the v0.70 Rum surface guard, v0.72 delayed hover cue, v0.74/v0.75.1 two-root/two-paint safety posture, runtime-only 120-second Rum Delusion timed buff, console-only testing, and no inventory/save/status mutation. Improve first-attempt visible reliability by making compact root_id/surface_hint/stale-skip/fresh-root evidence visible in normal log/cockpit/handoff output, preventing overlapping delayed cues, and reducing scan cost before adding new triggers, flavor, or equipment detection.",
     "currencyTargets": "Piastre, Guinea",
     "connectedLoreState": "Reads CurrencyLoreMarketState.txt directMessage/message/provider fields for display-only connected-mod tooltip lines.",
     "bridgeCommands": [
@@ -319,8 +319,8 @@
       "ptd delay": "scout",
       "ptd delayed": "scout"
     },
-    "nextTest": "Next PTD route: rerun v0.75.1 inventory-surface visibility after the helper-scope hotfix. Use the toolbelt Piastre route as the visible control, then test inventory Piastre while distinguishing stale/offscreen tooltip roots, duplicate tooltip roots, focus timing, and fresh visible root selection. Expected markers include target-tooltip-root root_id/surface_hint, target-tooltip-root-skip reason=already-painted, and no-fresh-tooltip-root. Preserve the Rum surface guard, local-only screenshot labels, console-only testing, icon_paints=0, no hotkeys, and no inventory/save/status mutation.",
-    "futureTimedBuff": "v0.75.1 still uses the runtime-only 120-second Rum Delusion window that starts from the active Rum status/long-effect tooltip surface, not item ownership or an ordinary item tooltip. The current work isolates inventory-surface visibility before expanding safer equipment detection or additional flavor modules."
+    "nextTest": "Next PTD route: build v0.76 low-clunk visible-root trace and scan-budget tuning. v0.75.1 proved the helper-scope hotfix and eventual visible toolbelt/inventory Piastre after repeated cues, but first-attempt visibility stayed unreliable and scan passes still reached about 689 to 816 TextBlocks. Preserve the Rum surface guard, local-only screenshot labels, console-only testing, icon_paints=0, no hotkeys, and no inventory/save/status mutation.",
+    "futureTimedBuff": "PTD still uses the runtime-only 120-second Rum Delusion window that starts from the active Rum status/long-effect tooltip surface, not item ownership or an ordinary item tooltip. The current work tunes visible tooltip reliability and scan cost before expanding safer equipment detection or additional flavor modules."
   },
   "runtimeMarkers": {
     "version": "v0.75.1-stale-root-surface-guard-hotfix",
@@ -764,7 +764,7 @@
     {
       "id": "ConsoleEnablerMod",
       "required": false,
-      "notes": "Needed for the visible in-game console. PTD v0.74 registers no runtime hotkeys; use the ptd console commands or Workbench dashboard bridge for status/reference commands. The current prepared smoke path is ptd ping, ptd cockpit, ptd session ptd_v074_tune reset, blocked Piastre, ordinary Rum Bottle inventory item tooltip negative check with ptd drunk, active Rum Bottle long-effect/status tooltip with ptd drunk, ptd buff/triggers with ttl_seconds=120, active-buff delayed Piastre cue with ptd cue piastre 5 or ptd piastre 5, delayed-paint armed/firing, currency-lore timed-buff-message from false_treasure_directions, MAX_TOOLTIP_ROOTS=2, MAX_DISPLAY_PAINTS=2, display_paints=1..2, display-repaint at 0/150/300/600ms, screenshot marker labels, and ptd handoff. v0.73 remains the broad diagnostic comparison route. Use ptd effects only for the older deliberate Conquistador comparison route. Older paint/equipment/panel/classes commands remain lab-only compatibility choices. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
+      "notes": "Needed for the visible in-game console. PTD v0.75.1 registers no runtime hotkeys; use the ptd console commands or Workbench dashboard bridge for status/reference commands. The latest runtime proof used blocked Piastre, ordinary Rum Bottle inventory item tooltip negative check, active Rum Bottle long-effect/status tooltip with ptd drunk, ptd buff/triggers, delayed Piastre cues, screenshot marker labels, and ptd handoff. v0.75.1 fixed the helper-scope error and eventually produced visible toolbelt and inventory Piastre after repeated cues, but first-attempt reliability and scan cost remain unresolved. v0.76 should improve root evidence and scan budget before new triggers or flavor. Use ptd effects only for the older deliberate Conquistador comparison route. Older paint/equipment/panel/classes commands remain lab-only compatibility choices. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
     }
   ],
   "conflicts": [
@@ -1059,6 +1059,11 @@
       "sessionId": "2026-05-24_PirateTreasureDelusion_v0.74_visible_paint_narrowing",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.74_visible_paint_narrowing/summary.md",
       "result": "runtime-confirmed-mixed-toolbelt-visible-inventory-visible-missed-no-noticeable-lag"
+    },
+    {
+      "sessionId": "2026-05-24_PirateTreasureDelusion_v0.75.1_stale_root_surface_guard_hotfix_runtime",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.75.1_stale_root_surface_guard_hotfix_runtime/summary.md",
+      "result": "runtime-confirmed-mixed-hotfix-visible-after-repeats-scan-cost-stutter"
     }
   ],
   "knownRisks": [
@@ -1109,7 +1114,7 @@
     "v0.74 is gameplay-proven as a mixed result: two tooltip roots/two display paints worked visibly on toolbelt Piastre, but inventory Piastre still logged successful paint without visible confirmation. Compare inventory behavior against the v0.73 three-root/three-paint diagnostic before adding new triggers or broader timing work.",
     "Screenshot evidence for v0.74 is local-only. Track screenshot labels, tested surfaces, visible/not-visible conclusions, and ptd mark screenshot_* log markers in summaries; do not commit raw screenshots.",
     "v0.74 proved two roots/two display paints can be stable and visible on toolbelt Piastre, but inventory Piastre can still log successful paint without visible confirmation. Treat the next issue as inventory-surface visibility, not a trigger failure or reason to revive unsafe paths.",
-    "v0.75.1 is prepared pending gameplay proof after fixing the v0.75 helper-scope regression. It should only be judged on inventory-surface visibility: fresh versus stale/offscreen tooltip roots, visible toolbelt control, visible/missed inventory Piastre, and no inventory/save/status mutation.",
+    "v0.75.1 is runtime-confirmed as mixed proof after fixing the v0.75 helper-scope regression. It proved eventual visible toolbelt and inventory Piastre after repeated cues while preserving display-only safety, but first-attempt visibility remains unreliable and scan passes still reached about 689 to 816 TextBlocks with brief player-felt stutter. v0.76 should improve root evidence and scan budget before adding triggers, flavor, hotkeys, or equipment detection.",
     "The stale-root guard skips tooltip roots whose amount text already contains a PTD-appended message. If inventory still misses after fresh roots are logged, the next issue is fresh-root visibility/focus rather than triggers, Rum detection, performance, or basic paint ability."
   ],
   "uninstall": {
@@ -1157,6 +1162,11 @@
       "sessionId": "2026-05-24_PirateTreasureDelusion_v0.75.1_stale_root_surface_guard_hotfix_prepared",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.75.1_stale_root_surface_guard_hotfix_prepared/summary.md",
       "result": "prepared-pending-v0.75.1-inventory-surface-visibility-proof"
+    },
+    {
+      "sessionId": "2026-05-24_PirateTreasureDelusion_v0.75.1_stale_root_surface_guard_hotfix_runtime",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.75.1_stale_root_surface_guard_hotfix_runtime/summary.md",
+      "result": "runtime-confirmed-mixed-hotfix-visible-after-repeats-scan-cost-stutter"
     }
   ]
 }
