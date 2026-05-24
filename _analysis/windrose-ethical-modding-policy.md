@@ -2,8 +2,15 @@
 
 Created: 2026-05-14
 Imported into this workspace: 2026-05-15
+Last updated: 2026-05-23
 
 This policy is for Windrose mod research, tooling, pak experiments, runtime scouts, and Workbench features.
+
+## Ethical North Star
+
+The cleanest ethical position is: learn the letter, respect the purpose, document your reasoning, and don't use ambiguity as camouflage for harm.
+
+For this project, that means Brian and the Workbench should keep asking what the game rules, platform rules, community norms, and other players' expectations are trying to protect, not only what a tool technically allows. If a modding route depends on a loophole, unclear permission, hidden multiplayer effect, unsafe save mutation, or another author's work in a way that would be hard to explain plainly, it does not belong in the normal pipeline.
 
 ## Core Boundary
 

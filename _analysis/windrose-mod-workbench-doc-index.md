@@ -131,6 +131,7 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
 
 - `_analysis/windrose-ethical-modding-policy.md`
   - Local policy for consent, private testing, save safety, and respecting game-owned assets or other mod authors' work.
+  - Starts with the project ethical north star: learn the letter, respect the purpose, document reasoning, and do not use ambiguity as camouflage for harm.
   - Use this before deciding whether a tool, mod, or asset workflow belongs in the normal pipeline.
 
 - `_analysis/windrose-save-cloud-safety-notes.md`

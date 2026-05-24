@@ -277,7 +277,7 @@ For updates:
 - increment workbench build if files changed
 - copy updated source files to `stage/` so the dashboard installs the correct version
 - update `sha256` and `sizeBytes` in `mod.json` for every changed file
-- sync `manifest/mod.json` with the root `mod.json` so both match
+- keep `manifest/mod.json` as the canonical editable manifest; if a tracked root `mod.json` package mirror exists for this mod, sync that mirror from the canonical manifest so both match
 - keep old release archives
 - add changelog entry
 - rebuild the dist zip with the updated `mod.json`, `README.md`, `CHANGELOG.md`, and `stage/` contents

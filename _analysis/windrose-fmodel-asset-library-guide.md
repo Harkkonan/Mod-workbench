@@ -1,6 +1,7 @@
 # Windrose FModel Asset Library Guide
 
 Created: 2026-05-15
+Last updated: 2026-05-23
 
 ## Purpose
 
@@ -48,7 +49,7 @@ Do not use FModel exports to redistribute proprietary game assets unless the gam
 3. Attach local references to a research topic when an asset matters.
 4. Pair static FModel findings with UE4SS logs or in-game tests.
 5. Copy only conclusions, paths, and small notes into durable mod docs.
-6. Keep extracted assets, bulk JSON exports, cooked files, and screenshots local-only unless a specific file is intentionally curated.
+6. Keep extracted assets, bulk JSON exports, cooked files, and screenshots local-only unless a specific file is intentionally curated, cleared by Source Policy review, and allowed by the game's modding terms or other explicit permission.
 
 For broader questions, use the dashboard's Asset `Research Request` panel. It creates a local dossier from a natural-language request plus optional search terms, combining asset matches, saved searches, existing notes, local references, recent log evidence, and candidate relationship seeds.
 

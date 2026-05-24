@@ -161,7 +161,7 @@ If a mod uses multiple pak groups, each group must be listed in `mod.json`.
 
 ## Pak And IoStore Provenance Rules
 
-Community Discord research from 2026-05-18 confirmed a practical packaging rule:
+Community Discord research from 2026-05-18 recorded a practical packaging claim:
 
 - If the original asset came from plain `.pak` content, repack it as `.pak` with `repak`.
 - If the original asset came from IoStore content, repack it with `retoc` and preserve the `.pak`, `.utoc`, and `.ucas` sidecar group.
@@ -173,6 +173,7 @@ Rule of thumb:
 
 - Original `.pak` source -> `pak-override`, `repak`, `.pak` output.
 - Original `.utoc/.ucas` source -> `pak-iostore`, `retoc`, `.pak/.utoc/.ucas` output.
+- Treat the `repak` / `retoc` split as community guidance until a local package-load test or official tool source proves the exact package route for the current Windrose build.
 
 Engine-version rule:
 
@@ -197,6 +198,7 @@ Use the evidence labels defined in `_analysis/windrose-agent-research-and-standa
 Rules:
 
 - Treat ChatGPT answers, Discord messages, forum posts, and remembered facts as leads until they are checked and labeled.
+- When platform rules, game intent, server-authority boundaries, permissions, or safety impact are ambiguous, choose the conservative interpretation, document the reasoning, and do not treat ambiguity as permission to publish, automate, or affect other players.
 - Treat invited contributor feedback as `project-contributor-input`, not as a public web/community claim. Record contributor role, date, scope, and permission before turning it into durable requirements.
 - Do not publish or commit raw private artwork, personal notes, photos, or source files from contributors unless Brian explicitly approves that artifact for the repo.
 - Do not use `project-contributor-input` as proof that a mod works, a package loads, or a runtime scan is safe unless paired with `local-confirmed` test evidence.
@@ -790,6 +792,8 @@ See `_analysis/windrose-save-cloud-safety-notes.md`.
 
 ## Runtime Robustness Rules
 
+Runtime robustness means a mod is bounded, observable, reversible where practical, and honest about what has not been proven yet. The edit-safety, crash-protection, performance, and test-evidence sections below are the checkable parts of that rule.
+
 ## Workbench And Codex Edit Safety Rules
 
 Use this loop for Workbench, dashboard, and UE4SS runtime edits:
@@ -986,7 +990,7 @@ Current Windrose-specific runtime rules:
 - UE4SS installs under `R5/Binaries/Win64` and active scripts live under `ue4ss/Mods/<ModName>/Scripts/main.lua`.
 - Local settings checked on 2026-05-23 use `[EngineVersionOverride]` with `MajorVersion = 5` and `MinorVersion = 6`. Keep this with the UE 5.6 compatibility baseline; do not turn it into a UE 4.27 requirement.
 - Check `ue4ss/UE4SS.log` for runtime load proof, console registration, and file-log markers before trusting an installed runtime mod.
-- Use F10 as the confirmed direct Windrose UE4SS console key. F9 can remain a mod/test hotkey only when a mod's README, config, and conflict review explicitly allow it. F12 stays reserved for Steam screenshots.
+- Use F10 as the community-reported direct Windrose UE4SS console key unless local proof records a different route. F9 can remain a mod/test hotkey only when a mod's README, config, and conflict review explicitly allow it. F12 stays reserved for Steam screenshots.
 - Prefer a guarded player lookup order of `BP_R5Character_C`, then `PlayerController:GetPawn()`, then `UEHelpers.GetPlayer`. Do not reject a valid player object only because a later location read failed.
 - Prefer `K2_GetActorLocation()` for actor world location, with guarded `RootComponent.RelativeLocation` as a fallback. Validate vector fields numerically before using them.
 - Do not use `GetActorTransform()` as a player-location fallback unless a later local session proves it safe.

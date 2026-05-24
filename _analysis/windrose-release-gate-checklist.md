@@ -12,6 +12,7 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - README lists every in-game control, console/dashboard command, release-approved hotkey, scout route, or toggle, including the exact search/scan target and useful result markers.
 - README lists every console or dashboard bridge command, including the console prefix, dashboard profile, command risk level, and whether each command is mobile-safe.
 - README includes a plain-language `How It Works` or `Reviewer Notes` section for release-shaped mods, explaining the main behavior, main files to inspect, safety boundaries, and proof evidence.
+- README or release notes include a short ethics/scope statement for save-risk, multiplayer, runtime-mutation, imported-source, or permission-sensitive mods, so the package can be understood without reading private project history.
 - Release channel is set: `stable`, `scout`, or `lab`.
 - Research, compatibility, and source claims use evidence labels from `_analysis/windrose-agent-research-and-standards-workflow-2026-05-19.md`.
 - Imported or reviewed packages declare `sourceTrust.status` as Nexus, CurseForge, manually reviewed, untrusted, unknown, or Workbench-authored.
@@ -43,9 +44,9 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 - Packaging tool path and version are recorded.
 - UE 4.27 is not assumed; current local evidence showed UE 5.6.1 metadata.
 - UE 5.7 tools are treated as unverified for Windrose 5.6.x unless a package-load session proves compatibility.
-- Original plain `.pak` sources were packed with `repak`; original IoStore `.utoc/.ucas` sources were packed with `retoc`.
+- Packaging route is evidence-labeled. The current community route is plain `.pak` sources with `repak` and IoStore `.utoc/.ucas` sources with `retoc`, but release claims still need package-load proof for the current Windrose build.
 - UE4SS Lua mods use `Mods/<ModName>/Scripts/main.lua`.
-- UE4SS Lua packages record the required Windrose UE4SS setup when relevant: `UE4SS.log` load proof, `[EngineVersionOverride]` `MajorVersion=5` / `MinorVersion=6`, and F10 as the confirmed direct console key.
+- UE4SS Lua packages record the required Windrose UE4SS setup when relevant: `UE4SS.log` load proof, `[EngineVersionOverride]` `MajorVersion=5` / `MinorVersion=6`, and F10 as the community-reported direct console key unless local proof records a different route.
 - UE4SS loader assumptions are labeled: current Workbench global `mods.txt` / global `enabled.txt` behavior is locally observed, while per-mod root `enabled.txt` remains a candidate until local loader proof exists.
 - Generated archives live in `dist/`; hand-edited work stays in `source/`.
 - Release notes draft names the mod ID, version, release channel, confidence, files, provenance, evidence, known risks, and uninstall strategy.
@@ -55,6 +56,8 @@ Use this before sharing a Windrose mod, runtime tool, or Workbench-generated pac
 ## Safety
 
 - Ethical policy reviewed.
+- Ethical north star reviewed: learn the letter, respect the purpose, document reasoning, and do not use ambiguity as camouflage for harm.
+- If platform rules, game intent, server-authority boundaries, permissions, or safety impact are ambiguous, the release chooses the conservative interpretation and records the reason.
 - Save impact is documented.
 - Inventory, stack, storage, container, custom item, decoration, build-entry, and world-storage mods are marked as save-risk until proven otherwise.
 - Steam Cloud state is documented for any save/inventory test.

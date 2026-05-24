@@ -51,7 +51,7 @@ check `_analysis/windrose-mod-release-readiness-audit.md`,
 - `mods/`: active mod workspaces only.
 - `_analysis/`: durable standards, target catalogs, and distilled research.
 
-Current migrated active mods:
+Current migrated mod folders:
 
 - `mods/ConsoleEnablerMod/` (Workbench utility for the visible in-game console)
 - `mods/AlphaGoatProject/`
@@ -135,10 +135,10 @@ Check what changed:
 git status
 ```
 
-Stage safe tracked changes:
+Stage only the files that belong to the completed task:
 
 ```powershell
-git add .
+git add path\to\changed-file.md path\to\another-owned-file.lua
 ```
 
 Commit a snapshot:
@@ -148,3 +148,4 @@ git commit -m "Describe the change"
 ```
 
 Do not commit generated packages, extracted game assets, private saves, logs, dumps, installers, or local settings.
+Do not use `git add .` unless the whole changed set has already been reviewed and every dirty file belongs to the same intended checkpoint.

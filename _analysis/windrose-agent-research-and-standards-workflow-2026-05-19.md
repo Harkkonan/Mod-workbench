@@ -1,6 +1,6 @@
 # Windrose Agent Research And Standards Workflow
 
-Last updated: 2026-05-19
+Last updated: 2026-05-23
 
 Purpose: make research and standards review repeatable for Codex chats, future assistants, and human collaborators without creating background bots or scraping workflows.
 
@@ -76,6 +76,7 @@ Do not turn every tiny command into ceremony. Use the hat when it changes the qu
 - Treat raw Discord uploads, shortened links, masked links, unexplained download buttons, and rehosted mod files as untrusted until manually reviewed.
 - Keep third-party author files, extracted game assets, save data, raw logs, private account paths, and generated package binaries out of tracked docs.
 - Do not help bypass anti-cheat, public-server restrictions, platform protections, or another author's permissions.
+- When terms, permissions, server boundaries, or safety impact are ambiguous, choose the conservative interpretation, document the reasoning, and do not use ambiguity as a path to affect other players or publish risky work.
 - Do not write durable web counts or active-project counts unless they are dated and labeled `volatile-web-count`.
 
 ## Compatibility Review Fields

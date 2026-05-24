@@ -15,10 +15,11 @@ Before editing, read these files in order:
 7. `_analysis/windrose-agent-research-and-standards-workflow-2026-05-19.md`
 8. `_analysis/windrose-compatibility-matrix.md`
 9. `_analysis/windrose-mod-manifest-schema.md`
-10. `_analysis/windrose-release-gate-checklist.md`
-11. `_analysis/windrose-ethical-modding-policy.md`
-12. `_analysis/windrose-save-cloud-safety-notes.md`
-13. `_analysis/windrose-fmodel-asset-library-guide.md`
+10. `_analysis/windrose-mod-release-workflow.md`
+11. `_analysis/windrose-release-gate-checklist.md`
+12. `_analysis/windrose-ethical-modding-policy.md`
+13. `_analysis/windrose-save-cloud-safety-notes.md`
+14. `_analysis/windrose-fmodel-asset-library-guide.md`
 
 For a specific mod, also read its `README.md`, `CHANGELOG.md`, `manifest/mod.json`, latest `notes/` entry, and latest `sessions/` summary before changing it.
 
@@ -49,6 +50,8 @@ For a specific mod, also read its `README.md`, `CHANGELOG.md`, `manifest/mod.jso
 
 - Treat every mod as unpublishable until release-readiness evidence says otherwise.
 - Do not claim a mod works until a test session proves the intended behavior, not just package presence.
+- Use the ethical north star from `_analysis/windrose-ethical-modding-policy.md`: learn the letter, respect the purpose, document reasoning, and do not use ambiguity as camouflage for harm.
+- When platform rules, game intent, server authority, permissions, or safety boundaries are ambiguous, choose the conservative interpretation and record why.
 - Keep save, inventory, economy, progression, spawning, ownership, and server-authority work lab-only until backed by backups and explicit proof.
 - For pak or IoStore work, record package provenance before packaging or publishing.
 - For release-shaped mods, keep the work transparent: add README `How It Works` or `Reviewer Notes` sections and use concise code comments for non-obvious or risky Lua/pak behavior.

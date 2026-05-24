@@ -1,6 +1,7 @@
 # Windrose Save And Steam Cloud Safety Notes
 
 Created: 2026-05-16
+Last updated: 2026-05-23
 
 Purpose: record current community lessons about Windrose save safety, Steam Cloud sync, inventory editing, and mod testing risk.
 
@@ -52,6 +53,6 @@ Only use save or inventory mutation when the actual mod goal cannot be reached b
 
 ## Sources
 
-- Official Windrose FAQ: save recovery, Steam Cloud sync, `SaveProfiles`, `RocksDB`, `RocksDB_v2`, and backup guidance.
-- Nexus Windrose Character Editor: Steam Cloud warning, auto-backups, round-trip self-check, and inventory/bag preservation lessons.
-- Nexus forum and Reddit community reports: co-op/loading/corruption reports and recovery patterns.
+- `official-source`, checked 2026-05-23: Windrose FAQ, https://playwindrose.com/faq/ - save recovery, Steam Cloud sync, `SaveProfiles`, `RocksDB`, `RocksDB_v2`, and backup guidance.
+- `community-claim`, checked 2026-05-23: Nexus Windrose Character Editor, https://www.nexusmods.com/windrose/mods/251 - Steam Cloud warning, editor safety notes, auto-backups, and inventory/bag preservation lessons.
+- `community-claim`, checked 2026-05-23: Nexus/forum/Reddit reports - co-op/loading/corruption reports and recovery patterns; useful as cautionary leads, not proof of one cause.

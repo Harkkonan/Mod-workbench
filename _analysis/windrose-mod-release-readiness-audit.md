@@ -3,16 +3,17 @@
 Created: 2026-05-16
 Last updated: 2026-05-23
 
-Purpose: make each current `mods/` folder's release state visible without reading the whole journal.
+Purpose: make each current or preserved `mods/` folder's release state visible without reading the whole journal.
 
 Legend:
 
 - `stable`: proven behavior, documented, removable, and suitable for intended audience.
 - `scout`: read-only or diagnostic; not advertised as a gameplay-changing public release.
 - `lab`: private/local test; may be unproven, mutating, crash-prone, or pending evidence.
-- `historical`: preserved from earlier work, not release-shaped under the current standard.
+- `historical`: audit lifecycle state for preserved earlier work, not a manifest `releaseChannel` value.
+- Confidence cells normally use `candidate`, `linked`, `runtime-confirmed`, or `mod-proven`; preserved folders may use lifecycle markers such as `retired` or `superseded`.
 
-| Mod folder | Canonical manifest | README | Changelog | Release channel | Confidence | Latest result | Publishable | Notes |
+| Mod folder | Canonical manifest | README | Changelog | Audit state | Evidence confidence / lifecycle | Latest result | Publishable | Notes |
 |---|---:|---:|---:|---|---|---|---|---|
 | `ConsoleEnablerMod` | yes | yes | yes | scout | linked | v001 Workbench utility packaged, pending restart proof | no | Shared UE4SS utility for direct visible-console typing with `Tilde` and `F10`. Does not replace the dashboard command bridge. Requires `shared/UEHelpers`; keeps `F12` reserved for Steam screenshots. |
 | `AlphaGoatProject` | yes | yes | yes | lab | candidate | v0.4.2 first strength PAK preflight blocked before package build | no | Current intended route is pak/IoStore target research. First proof is narrowed to `GoatF_Health` and `GoatF_MaxHealth`, but `isInstallable=false` and `packageReady=false` remain intentional because no current Workbench-installable package exists and FModel JSON is evidence only. The old v003 UE4SS runtime remains local lab evidence only, with startup apply off by default. Root `mod.json` mirrors `manifest/mod.json`; keep the manifest copy canonical. |
@@ -27,7 +28,7 @@ Legend:
 
 ## Review Notes
 
-- The current clean workspace has eight active gameplay/lab mod folders plus one shared utility folder under `mods/`.
+- The current clean workspace tracks active, lab, scout, and preserved historical mod folders plus one shared utility folder under `mods/`.
 - No listed mod should be considered public/stable from this audit alone.
 - `manifest/mod.json` is the canonical editable manifest. Root `mod.json` copies are package mirrors and should be synced or removed before packaging if they drift.
 - `dist/` folders are intentionally generated-output space. `dist/.gitkeep` placeholders may be tracked so the expected folder shape survives checkout; actual packages remain local-only generated output.
