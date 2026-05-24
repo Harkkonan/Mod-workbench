@@ -3,14 +3,14 @@
 Date: 2026-05-22
 Last updated: 2026-05-23
 
-Current goal: test PTD v0.70 Rum surface guard and message tuning after v0.69
-runtime-confirmed the `false_treasure_directions` module, v0.67
-runtime-confirmed lower-clunk tooltip paint, and v0.68 prepared the longer
-120-second Rum Delusion feel window. The v0.70 slice does not add a new trigger,
-automatic polling, real treasure, map markers, rewards, inventory writes, save
-writes, or status-effect mutation. It clarifies that `ptd drunk` should start
-Rum Delusion only from the active Rum Bottle long-effect/status tooltip, not
-from the ordinary Rum Bottle inventory item tooltip or the combat HUD icon.
+Current goal: integrate PTD v0.70 runtime proof and choose the next player-feel
+slice after v0.70 confirmed the Rum surface guard. The ordinary Rum Bottle
+inventory item tooltip did not start Rum Delusion, while the active Rum Bottle
+long-effect/status tooltip did start the 120-second PTD-local buff. Active
+Piastre paints from `false_treasure_directions` were visibly confirmed in-game
+after one first-attempt visibility miss. The route still does not add a new
+detector, automatic polling, real treasure, map markers, rewards, inventory
+writes, save writes, or status-effect mutation.
 Brian's design direction is that the coins should give absurd dig directions
 and keep encouraging the player to go one pace farther and deeper than a dog can
 dig.
@@ -134,16 +134,14 @@ Piastre paint from `false_treasure_directions`, wait about one minute without
 mid-window line. A late-window Piastre command is optional for the "dig deeper"
 flavor. Record performance feel and whether the jokes are readable/funny.
 
-v0.70 keeps the v0.69 message route and adds a surface-guard proof. The code
-already path-filters Rum evidence to long-effect/status tooltip paths such as
-`WBP_LongEffectsPanel` / `WBP_LongEffectEntity` plus `WBP_Tooltip_Item`; this
-slice makes that boundary visible in logs and instructions. The proof target is
-session `ptd_v070_surface` with performance label `ptd_v070_surface_guard`:
-blocked/no-buff first, optional ordinary Rum Bottle inventory item tooltip
-negative check that should not start the local buff, then active Rum Bottle
-effect tooltip `ptd drunk`, active Piastre paint from `false_treasure_directions`,
-and the same one-root/one-paint/one-repaint behavior. PTD does not read the
-game's real food-buff timer; `remaining_seconds` is the PTD-local timer.
+v0.70 runtime-confirmed the v0.69 message route plus the surface guard. The
+code path-filters Rum evidence to long-effect/status tooltip paths such as
+`WBP_LongEffectsPanel` / `WBP_LongEffectEntity` plus `WBP_Tooltip_Item`.
+Session `ptd_v070_surface` showed blocked/no-buff first, an ordinary Rum Bottle
+inventory item tooltip negative check, active Rum Bottle effect tooltip
+`ptd drunk`, and active Piastre paints from `false_treasure_directions` with
+the same one-root/one-paint/one-repaint behavior. PTD does not read the game's
+real food-buff timer; `remaining_seconds` is the PTD-local timer.
 
 ## Key Investigation Rules
 

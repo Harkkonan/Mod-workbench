@@ -21,11 +21,14 @@
 - Expanded `false_treasure_directions` to version `1.1.0` with more opening,
   mid-window, and late-window fake treasure directions while keeping the module
   display-only.
-- Gameplay proof is pending. The expected pass is blocked/no-buff first, an
-  optional ordinary Rum Bottle inventory item tooltip negative check that does
-  not start the local buff, then active effect tooltip `ptd drunk`, active-buff
-  Piastre paint from `false_treasure_directions`, and no real treasure, map
-  marker, reward, inventory, save, or status-effect mutation.
+- Runtime-confirmed the v0.70 route: the ordinary Rum Bottle inventory item
+  tooltip did not start the local buff, the active Rum Bottle long-effect/status
+  tooltip started the 120-second PTD-local Rum Delusion buff, and repeated
+  active Piastre paints visibly showed `false_treasure_directions` messages
+  while keeping one target tooltip root, one display paint, one `150ms` repaint,
+  `icon_paints=0`, and no real treasure, map marker, reward, inventory, save,
+  or status-effect mutation. The first active paint was logged but not visually
+  noticed, so future work should improve player-facing timing/readability.
 
 ## v0.69-false-treasure-directions - 2026-05-23
 

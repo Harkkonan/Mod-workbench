@@ -1,8 +1,8 @@
 # Pirate Treasure Delusion v0.70 Rum Surface Guard Prepared
 
 Date: 2026-05-24
-Status: prepared, pending gameplay proof.
-Evidence labels: `local-confirmed` for repo/source/stage preparation and Workbench install checks once installed; gameplay proof pending until in-game session `ptd_v070_surface`.
+Status: superseded by runtime proof session `2026-05-24_PirateTreasureDelusion_v0.70_rum_surface_guard`.
+Evidence labels: `local-confirmed` for repo/source/stage preparation and Workbench install checks; runtime proof is recorded in the follow-up session summary.
 
 ## Goal
 
@@ -60,6 +60,9 @@ ptd handoff
 ```
 
 Use Workbench Logs > Copy + Prepare Analysis after `ptd handoff`.
+
+Runtime proof now exists in
+`mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.70_rum_surface_guard/summary.md`.
 
 ## Expected Result
 

@@ -281,10 +281,12 @@ For the first reviewed pass, the publishable version is:
   root, one display paint, one 150ms repaint, no Windows not-responding samples,
   no memory growth, and no real treasure, reward, inventory, save, or status
   mutation.
-- The v0.70 prepared pass keeps those performance boundaries and adds a
-  publishable explanation that Rum Delusion starts from the active Rum
+- The v0.70 pass keeps those performance boundaries and runtime-confirmed the
+  publishable surface rule: Rum Delusion starts from the active Rum
   long-effect/status tooltip, not from the ordinary Rum Bottle inventory item
-  tooltip.
+  tooltip. Repeated active Piastre paints were visibly observed; the first
+  active paint can still be easy to miss, so future work should tune
+  player-facing timing and readability before expanding trigger types.
 
 Keep raw sampler CSVs, copied full logs, local file paths, and machine-specific
 captures out of public packages unless a support case specifically needs a

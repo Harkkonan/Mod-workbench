@@ -170,12 +170,14 @@ than sensible treasure would require. This is still only live tooltip text:
 PTD does not spawn treasure, reveal map markers, create dig spots, grant
 rewards, or write saves.
 
-`v0.70` keeps that proven message module and clarifies the Rum surface guard.
-`ptd drunk` should start or refresh Rum Delusion only when the active Rum Bottle
-long-effect/status tooltip is visible through Inventory status buffs or the
-Character Status / effects page. The ordinary Rum Bottle inventory item tooltip
-and the combat HUD icon are useful context, but they should not start the local
-buff by themselves. PTD does not read the game's real food-buff timer;
+`v0.70` runtime-confirmed that surface guard. `ptd drunk` starts or refreshes
+Rum Delusion only when the active Rum Bottle long-effect/status tooltip is
+visible through Inventory status buffs or the Character Status / effects page.
+The ordinary Rum Bottle inventory item tooltip and the combat HUD icon are
+useful context, but they do not start the local buff by themselves. Active
+Piastre paints from `false_treasure_directions` were visibly confirmed in-game,
+with one target tooltip root, one display paint, one `150ms` repaint, and
+`icon_paints=0`. PTD does not read the game's real food-buff timer;
 `remaining_seconds` is PTD's local runtime timer.
 
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
@@ -261,14 +263,15 @@ Bridge profile summary:
 - Current watched smoke actions: `ptd session ptd_v070_surface reset`, `ptd piastre` blocked after a reset/no-buff path, optional ordinary Rum Bottle inventory item tooltip negative check with `ptd drunk`, then `ptd drunk` on the active Rum Bottle long-effect/status tooltip, `ptd buff`, and `ptd piastre` while the local timed buff is active. Wait about one minute without `ptd drunk`, run `ptd buff` / `ptd triggers`, and run `ptd piastre` again while the same buff is still active. Optional: near the last 30 seconds, run one more Piastre command to sample a late dig-deeper line. Expected v0.70 markers are `required_surface=long-effect-tooltip`, `inventory_item_tooltip_allowed=false`, `local_timed_buff_ttl_seconds=120`, the `false_treasure_directions` TimedBuff pool, `display_paints=1`, one `display-repaint` at `150ms`, and `ui scout ... stopped_early=true`. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and `ptd classes` when you are actively watching the game. These remain console/dashboard commands only.
 
-Current evidence focus: v0.70 should prove the Rum surface guard while
-preserving the v0.69 false-treasure message module and the v0.67/v0.68
-lower-clunk tooltip paint route. The successful `ptd_v069_msg` pass proved
-blocked/no-buff Piastre first, Rum Bottle long-effect tooltip evidence, a
-120-second PTD-local Rum Delusion buff, and one active Piastre tooltip paint
-from `false_treasure_directions` with
-`display_paints=1`, `icon_paints=0`, one `150ms` repaint, and no not-responding
-samples in the paired capture. v0.67 proved lower-clunk tooltip paint while
+Current evidence focus: v0.70 proved the Rum surface guard while preserving the
+v0.69 false-treasure message module and the v0.67/v0.68 lower-clunk tooltip
+paint route. The successful `ptd_v070_surface` pass proved blocked/no-buff
+Piastre first, ordinary Rum Bottle inventory item tooltip did not start the
+local buff, active Rum Bottle long-effect/status tooltip did start the
+120-second PTD-local Rum Delusion buff, and repeated active Piastre tooltip
+paints from `false_treasure_directions` were visibly observed with
+`display_paints=1`, `icon_paints=0`, one `150ms` repaint, and no real treasure
+or inventory/save/status mutation. v0.67 proved lower-clunk tooltip paint while
 preserving the v0.66.1 `rum_delusion_default` TimedBuff message source. The
 v0.66.1 pass worked but felt laggy/clunky; v0.67 reduced tooltip-root and
 repaint work and Brian reported no noticeable lag. v0.65 is locally confirmed as
@@ -291,7 +294,7 @@ not by reading the real in-game food timer.
 
 ## Test Flow
 
-Prepared v0.70 Rum surface guard and message tuning:
+Runtime-confirmed v0.70 Rum surface guard and message tuning retest route:
 
 1. Confirm the staged v0.70 build is installed and restart Windrose if needed.
 2. Start CPU/memory capture from the repo root:
