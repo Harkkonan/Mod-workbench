@@ -1,5 +1,5 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.68-timed-buff-feel-tuning"
+local MOD_VERSION = "v0.69-false-treasure-directions"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -33,7 +33,7 @@ local config = {
     ENABLE_CURRENCY_LORE_MESSAGES = "true",
     CURRENCY_LORE_CONFIG_FILE = "Config/CurrencyLoreTooltip/settings.json",
     CURRENCY_LORE_THEME_DIR = "Config/CurrencyLoreTooltip/themes",
-    CURRENCY_LORE_ACTIVE_THEME_IDS = "rum_delusion_default,drowned_merchant_default",
+    CURRENCY_LORE_ACTIVE_THEME_IDS = "false_treasure_directions,rum_delusion_default,drowned_merchant_default",
     ENABLE_DROWNED_MERCHANT_INTEGRATION = "true",
     CURRENCY_LORE_MARKET_MESSAGE_PRIORITY = "true",
     CURRENCY_LORE_ROTATION_INTERVAL_SECONDS = "10",
@@ -295,7 +295,7 @@ local currency_lore_config = {
         debugLogging = false,
         messageSeparator = " - ",
         themeDirectory = "Config/CurrencyLoreTooltip/themes",
-        activeThemeIds = { "rum_delusion_default", "drowned_merchant_default" },
+        activeThemeIds = { "false_treasure_directions", "rum_delusion_default", "drowned_merchant_default" },
         fallbackToOriginalTooltip = true,
         allowSecondLine = false,
         showMessagesWhenTooltipHidden = false,
@@ -5125,11 +5125,11 @@ local function console_goal_lines()
         "2. Label the run with ptd session <short-test-name>; use ptd session <short-test-name> reset when a clean gate matters.",
         "3. Use ptd triggers to review the current Conquistador and Rum trigger freshness before testing.",
         "4. Do not run the old direct helmet property scout; ptd helm now records disabled-after-crash only.",
-        "5. For v0.68, first prove blocked/no-buff by hovering Piastre and running ptd piastre after a reset.",
+        "5. For v0.69, first prove blocked/no-buff by hovering Piastre and running ptd piastre after a reset.",
         "6. Drink/use Rum Bottle, open Inventory buffs or Character Status effects, hover the Rum Bottle tooltip, and run ptd drunk to start a PTD-local Rum Delusion buff.",
         "7. Use ptd buff or ptd triggers to confirm local_timed_buff state=active, ttl_seconds, and remaining_seconds before painting.",
         "8. Hover Piastre and use ptd piastre while the Rum Delusion buff is active; it stops after the first successful paint and uses low-clunk tooltip-root/repaint limits by default.",
-        "9. For v0.68, wait about 60 seconds without ptd drunk, then use ptd buff/triggers and run ptd piastre again to prove the longer player-feel window still allows a second low-clunk command.",
+        "9. For v0.69, run ptd piastre early, near one minute, and near the last 30 seconds to sample opening/mid/late false treasure directions without adding automatic repaint loops.",
         "10. Open Character Info and use ptd effects only for the already-proven Conquistador comparison route; this can visibly stall the UI, and its observation expires after 60 seconds.",
         "11. Use ptd guinea only as the matching currency control, and ptd hunt only for a deliberate broad Piastre/Guinea lab pass.",
         "12. Keep longer watch behavior as lab-only by changing TREASURE_HUNT_STOP_AFTER_PAINT=false deliberately.",
@@ -5137,7 +5137,7 @@ local function console_goal_lines()
         "14. Use ptd research when you need the static UI/equipment/status targets behind the current route.",
         "15. For long inventory/equipment holds, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up separately.",
         "16. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
-        "Decision gate: v0.68 keeps the v0.67 low-clunk paint route and tests whether a 120-second Rum Delusion window plus richer timed messages feels good before new trigger types.",
+        "Decision gate: v0.69 keeps the v0.67 low-clunk paint route and tests whether the false treasure directions module is funny and readable before new trigger types.",
     }
     if enabled_mods.WR_EveryShipIsAWhale then
         lines[#lines + 1] = "Loaded companion goal: Every ship is a Whale - use its console/dashboard route and look for ARMED, piastre-tracking, REWARD-DETECTED, and grant-success."
@@ -5173,8 +5173,9 @@ local function research_lines()
         "Status targets remain WBP_CharacterStats_ScreenBig_C, WBP_CharacterBuff_C, WBP_CharacterBuffDescription_C, and ST_CharacterBuff",
         "Trigger target: Conquistador's Helmet itemParams /R5BusinessRules/InventoryItems/Equipments/Armor/DA_EID_Armor_Conquistador_Base_Head.DA_EID_Armor_Conquistador_Base_Head",
         "Trigger status evidence: v0.27/v0.29 Character Info rows showed Conquistador, Bulwark, and 15% damage resistance text.",
-        "Drunk/consumable status evidence: v0.68 keeps the path-filtered Rum Bottle long-effect tooltip evidence route, then starts or refreshes a volatile 120-second PTD-local timed buff; use Inventory buff or Character Status effect tooltips, not the combat HUD icon alone.",
-        "Safe next proof: compare v0.68 player-feel/message-window tuning against the v0.67 low-clunk baseline before returning to direct equipment detection; do not use direct equipment property walks.",
+        "Drunk/consumable status evidence: v0.69 keeps the path-filtered Rum Bottle long-effect tooltip evidence route, then starts or refreshes a volatile 120-second PTD-local timed buff; use Inventory buff or Character Status effect tooltips, not the combat HUD icon alone.",
+        "Message module evidence: false_treasure_directions is display-only humor; it gives fake dig directions and does not spawn, mark, reveal, or reward treasure.",
+        "Safe next proof: compare v0.69 false treasure directions against the v0.67/v0.68 low-clunk baseline before returning to direct equipment detection; do not use direct equipment property walks.",
     }
 end
 
@@ -5386,7 +5387,7 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd mark panel_ok")
     end
     if runtime_state.drunk_status_last_result == "not-run" then
-        append_cockpit_step(lines, step, "for v0.68 feel route: after blocked/no-buff proof, drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then ptd drunk")
+        append_cockpit_step(lines, step, "for v0.69 treasure directions: after blocked/no-buff proof, drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then ptd drunk")
     elseif runtime_state.drunk_status_observed then
         append_cockpit_step(lines, step, "ptd buff to review the local timed buff before painting")
     else
@@ -5559,18 +5560,19 @@ local function console_route(output_device)
         "Recommended PTD evidence route:",
         "1. ptd ping",
         "2. ptd cockpit",
-        "3. Start CPU/memory capture from repo root: powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-PTDPerfCapture.ps1 -Label ptd_v068_feel_window -DurationSeconds 360",
-        "4. ptd session ptd_v068_feel reset",
+        "3. Start CPU/memory capture from repo root: powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-PTDPerfCapture.ps1 -Label ptd_v069_treasure_msgs -DurationSeconds 360",
+        "4. ptd session ptd_v069_treasure reset",
         "5. Blocked/no-buff proof: hover Piastre and run ptd piastre; expected blocked gate and zero paints.",
         "6. Drink/use Rum Bottle, hover its tooltip in Inventory buffs or Character Status effects, then run ptd drunk. The combat HUD icon alone is context only.",
         "7. Use ptd buff and ptd triggers to confirm local_timed_buff state=active, ttl_seconds=120, and remaining_seconds near 120.",
-        "8. Hover Piastre and run ptd piastre while the Rum Delusion buff is active; expected TimedBuff rum_delusion_default message, display_paints=1, one display-repaint at 150ms, ui scout stopped_early=true, and disarm reason=painted.",
+        "8. Hover Piastre and run ptd piastre while the Rum Delusion buff is active; expected TimedBuff false_treasure_directions message, display_paints=1, one display-repaint at 150ms, ui scout stopped_early=true, and disarm reason=painted.",
         "9. Wait about 60 seconds without ptd drunk, then run ptd buff and ptd triggers; expected local_timed_buff still active with around 60 seconds left.",
-        "10. Hover Piastre again and run ptd piastre; expected another one-root, one-paint, one-repaint command while the same local buff is still active.",
-        "11. Record feel immediately: tooltip delay, input freeze, stutter, or no noticeable change.",
-        "12. ptd cockpit",
-        "13. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
-        "Pass target: v0.68 should preserve the v0.67 low-clunk route while testing a 120-second player-feel window and richer Rum Delusion messages.",
+        "10. Hover Piastre again and run ptd piastre; expected another one-root, one-paint, one-repaint command and a mid-window treasure direction.",
+        "11. Optional late flavor check: near the last 30 seconds, hover Piastre and run ptd piastre once more for a late-window dig-deeper line.",
+        "12. Record feel immediately: tooltip delay, input freeze, stutter, or no noticeable change; also note whether the directions are funny/readable.",
+        "13. ptd cockpit",
+        "14. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
+        "Pass target: v0.69 should preserve the v0.67 low-clunk route while proving the false_treasure_directions module wins TimedBuff message selection.",
         "Already proven route: fresh Conquistador status trigger, hover Piastre, ptd piastre, one successful tooltip paint, then disarm reason=painted",
         "Reference only: ptd goals/status/config/safe/buff/currency/research/mark/stop",
         "Lab only: ptd paint, ptd hunt, ptd equipment, ptd panel, ptd classes",

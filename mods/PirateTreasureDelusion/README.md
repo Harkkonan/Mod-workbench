@@ -2,7 +2,7 @@
 
 Pirate Treasure Delusion is a UE4SS Lua runtime tool for Windrose.
 
-Current workbench build: `v0.68-timed-buff-feel-tuning`
+Current workbench build: `v0.69-false-treasure-directions`
 
 ## Purpose
 
@@ -162,6 +162,13 @@ compare feel against the v0.67 baseline and verify that a second `ptd piastre`
 command around one minute into the same buff still paints once, stays
 display-only, and keeps the one-root/one-paint/one-repaint behavior.
 
+`v0.69` adds the first funny treasure-directions message module. While Rum
+Delusion is active, `false_treasure_directions` can make Piastre or Guinea
+tooltips give fake dig directions like going one pace farther or digging deeper
+than sensible treasure would require. This is still only live tooltip text:
+PTD does not spawn treasure, reveal map markers, create dig spots, grant
+rewards, or write saves.
+
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
 still a backlog item until it is found in exported item data.
@@ -181,7 +188,7 @@ until the trigger route is low-impact and explicitly save-safe.
 
 ## Controls
 
-PTD v0.68 registers no runtime hotkeys. Use the in-game console or Workbench
+PTD v0.69 registers no runtime hotkeys. Use the in-game console or Workbench
 dashboard bridge commands only while testing. Older builds used F-key scouts;
 those notes are historical and should not be followed for current tests.
 
@@ -242,10 +249,12 @@ Bridge profile summary:
 - Ack file: `Scripts/dashboard-command-ack.txt`
 - Access tiers: `read-only` for status/session/mark/handoff/config/safe, `scout` for bounded reports and gated display-only tooltip paint, and no `server-risk` commands.
 - Mobile-safe commands: status/cockpit/goals/research/currency/route/session/mark/handoff/config/safe plus bounded read-only scout reports.
-- Current watched smoke actions: `ptd session ptd_v068_feel reset`, `ptd piastre` blocked after a reset/no-buff path, then `ptd drunk` on a visible Rum Bottle long-effect tooltip, `ptd buff`, then `ptd piastre` while the local timed buff is active. Wait about one minute without `ptd drunk`, run `ptd buff` / `ptd triggers`, and run `ptd piastre` again while the same buff is still active. Expected v0.68 markers are `local_timed_buff_ttl_seconds=120`, the `rum_delusion_default` TimedBuff pool, `display_paints=1`, one `display-repaint` at `150ms`, and `ui scout ... stopped_early=true`. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
+- Current watched smoke actions: `ptd session ptd_v069_treasure reset`, `ptd piastre` blocked after a reset/no-buff path, then `ptd drunk` on a visible Rum Bottle long-effect tooltip, `ptd buff`, then `ptd piastre` while the local timed buff is active. Wait about one minute without `ptd drunk`, run `ptd buff` / `ptd triggers`, and run `ptd piastre` again while the same buff is still active. Optional: near the last 30 seconds, run one more Piastre command to sample a late dig-deeper line. Expected v0.69 markers are `local_timed_buff_ttl_seconds=120`, the `false_treasure_directions` TimedBuff pool, `display_paints=1`, one `display-repaint` at `150ms`, and `ui scout ... stopped_early=true`. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and `ptd classes` when you are actively watching the game. These remain console/dashboard commands only.
 
-Current evidence focus: v0.68 prepares timed-buff/player-feel tuning while
+Current evidence focus: v0.69 prepares a funny false-treasure message module
+while preserving the v0.67/v0.68 lower-clunk tooltip paint route. v0.68 prepared
+timed-buff/player-feel tuning while
 preserving the v0.67 lower-clunk tooltip paint route. v0.67 proved lower-clunk
 tooltip paint while preserving
 the v0.66.1 `rum_delusion_default` TimedBuff message source. The v0.66.1 pass
@@ -266,6 +275,37 @@ Inventory status buffs or the Character Status / effects page. Record which
 surface you used.
 
 ## Test Flow
+
+Prepared v0.69 false treasure directions:
+
+1. Confirm the staged v0.69 build is installed and restart Windrose if needed.
+2. Start CPU/memory capture from the repo root:
+   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v069_treasure_msgs -DurationSeconds 360`.
+3. Run `ptd ping`, then `ptd cockpit`.
+4. Run `ptd session ptd_v069_treasure reset`.
+5. Hover Piastre before any Rum observation and run `ptd piastre`. Expected:
+   blocked gate, zero display paints, zero icon paints.
+6. Use Rum Bottle in-game.
+7. Open Inventory status buffs or the Character Status / effects page, hover
+   the Rum Bottle effect tooltip, and run `ptd drunk`.
+8. Run `ptd buff`, then `ptd triggers`, and confirm the local buff is active
+   with `ttl_seconds=120`.
+9. Hover Piastre and run `ptd piastre` while the local timed buff is active.
+   Expected: `currency-lore timed-buff-message` from
+   `false_treasure_directions`, `display_paints=1`, one `display-repaint` at
+   `150ms`, `ui scout ... stopped_early=true`, `max_roots=1`,
+   `icon_paints=0`, and disarm after paint.
+10. Wait about 60 seconds without running `ptd drunk`.
+11. Run `ptd buff`, then `ptd triggers`. Expected: the same local buff is still
+    active with roughly one minute remaining.
+12. Hover Piastre again and run `ptd piastre`. Expected: another single
+    low-clunk tooltip paint and a mid-window treasure-direction line.
+13. Optional: near the last 30 seconds, hover Piastre and run `ptd piastre`
+    once more to sample a late-window dig-deeper line.
+14. Record feel and humor/readability immediately: tooltip delay, input freeze,
+    stutter, no noticeable change, too silly, not silly enough, or nicely
+    deranged.
+15. Run `ptd cockpit` and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
 
 Prepared v0.68 timed-buff feel tuning:
 

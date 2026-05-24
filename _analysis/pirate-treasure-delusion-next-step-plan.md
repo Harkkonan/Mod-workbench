@@ -3,13 +3,14 @@
 Date: 2026-05-22
 Last updated: 2026-05-23
 
-Current goal: test PTD v0.68 timed-buff feel tuning after v0.67
-runtime-confirmed lower-clunk tooltip paint. The v0.66.1 pass proved the
-PTD-local timed-buff message-pool fix, and v0.67 kept that same message route
-while reducing active tooltip-root and repaint work. Brian reported no
-noticeable lag during the v0.67 pass, so v0.68 keeps those low-clunk defaults
-and tunes only the player-feel window and message pack before adding new
-detector types.
+Current goal: test PTD v0.69 false treasure directions after v0.67
+runtime-confirmed lower-clunk tooltip paint and v0.68 prepared the longer
+120-second Rum Delusion feel window. The v0.69 slice adds a funny
+`false_treasure_directions` message module only; it does not add a new trigger,
+automatic polling, real treasure, map markers, rewards, inventory writes, save
+writes, or status-effect mutation. Brian's design direction is that the coins
+should give absurd dig directions and keep encouraging the player to go one
+pace farther and deeper than a dog can dig.
 The `ptd_v063_rum_gate` pass proved that Piastre paint stays blocked after
 reset with no Rum trigger, then becomes allowed after `ptd drunk` observes a
 visible Rum Bottle long-effect tooltip. The `ptd_v064_ttl` pass proved the
@@ -120,6 +121,16 @@ Piastre paint once, wait about one minute without `ptd drunk`, then confirm the
 same local buff is still active and paint Piastre once more with the same
 low-clunk markers.
 
+v0.69 builds directly on that prepared route. It adds
+`false_treasure_directions` with higher priority than `rum_delusion_default` so
+the active Rum Delusion window can show fake treasure directions instead of the
+base Rum messages. The proof target is session `ptd_v069_treasure` with
+performance label `ptd_v069_treasure_msgs`: blocked/no-buff first, active
+Piastre paint from `false_treasure_directions`, wait about one minute without
+`ptd drunk`, then paint Piastre again from the same active buff to sample a
+mid-window line. A late-window Piastre command is optional for the "dig deeper"
+flavor. Record performance feel and whether the jokes are readable/funny.
+
 ## Key Investigation Rules
 
 - Treat Piastre in the toolbelt as the normal player case.
@@ -166,6 +177,52 @@ pegs, say the approximate clock time or describe when it happened. Codex can
 then line up that moment with the sampler CSV and PTD log markers.
 
 ## Test Route
+
+Prepared pass: v0.69 false treasure directions
+
+- Keep the v0.67/v0.68 low-clunk route as the normal paint path.
+- Do not add automatic polling, background status/effects scanning, direct
+  equipment walking, real treasure, map markers, rewards, or new detector types
+  in this slice.
+- Use the 120-second local `Rum Delusion` window and prove
+  `false_treasure_directions` wins TimedBuff message selection.
+- Use manual `ptd piastre` commands to sample opening, mid-window, and optional
+  late-window messages without adding automatic repaint loops.
+- Use CPU/memory capture and a player-feel plus humor/readability note.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v069_treasure_msgs -DurationSeconds 360
+```
+
+Then in-game:
+
+```text
+ptd ping
+ptd cockpit
+ptd session ptd_v069_treasure reset
+hover Piastre with no Rum buff and run ptd piastre
+drink/use Rum Bottle
+hover Rum Bottle tooltip in Inventory buffs or Character Status effects
+ptd drunk
+ptd buff
+ptd triggers
+hover Piastre while local_timed_buff is active and run ptd piastre
+wait about 60 seconds without ptd drunk
+ptd buff
+ptd triggers
+hover Piastre again while the same local_timed_buff is active and run ptd piastre
+optional: near the last 30 seconds, run one more ptd piastre
+ptd cockpit
+ptd handoff
+```
+
+Expected result: first Piastre blocks with zero paints. `ptd drunk` starts a
+runtime-only local buff with `ttl_seconds=120`. Each active Piastre command
+paints one live tooltip amount widget, logs `currency-lore timed-buff-message`
+from `false_treasure_directions`, keeps `icon_paints=0`, runs one `150ms`
+repaint, and disarms after the first successful paint. The module gives fake
+directions only; it should not spawn, mark, reveal, reward, save, move, or edit
+treasure.
 
 Prepared pass: v0.68 timed-buff feel tuning
 

@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.69-false-treasure-directions - 2026-05-23
+
+- Prepared the funny false-treasure message module without adding new trigger
+  types, automatic polling, real treasure spawns, map markers, rewards,
+  inventory mutation, save mutation, real status-effect mutation, slot badge
+  paint, or runtime hotkeys.
+- Added `false_treasure_directions` theme pack with active Rum Delusion
+  TimedBuff messages that give absurd dig directions and keep encouraging the
+  player one pace farther and deeper.
+- Gave the module a higher theme priority than the base
+  `rum_delusion_default` pack so the v0.69 test can prove the new module wins
+  TimedBuff message selection.
+- Kept the v0.67/v0.68 low-clunk tooltip defaults:
+  `STOP_UI_SCAN_AFTER_TARGET_ROOTS=true`, `MAX_TOOLTIP_ROOTS=1`,
+  `MAX_DISPLAY_PAINTS=1`, and `DISPLAY_PAINT_RETRY_MS=150`.
+- Updated `ptd goals`, `ptd route`, README guidance, installed notes,
+  Workbench Copy + Prepare Analysis markers, and dashboard dropdown command for
+  session `ptd_v069_treasure` and performance label `ptd_v069_treasure_msgs`.
+- Gameplay proof is pending. The expected pass is blocked/no-buff first, then
+  active-buff Piastre paint from `false_treasure_directions`, then optional
+  mid-window and late-window Piastre commands from the same 120-second local
+  buff to judge humor/readability and keep the one-root/one-paint/one-repaint
+  behavior.
+
 ## v0.68-timed-buff-feel-tuning - 2026-05-23
 
 - Prepared the next PTD player-feel slice without adding new trigger types,

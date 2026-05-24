@@ -7,7 +7,8 @@ The Lua hook still edits only the live tooltip text. It does not change inventor
 ## Files
 
 - `settings.json` controls the framework and active theme list.
-- `themes/rum_delusion_default.json` is the built-in Rum Delusion timed-buff theme.
+- `themes/false_treasure_directions.json` is the built-in funny treasure-directions module.
+- `themes/rum_delusion_default.json` is the base Rum Delusion timed-buff theme.
 - `themes/drowned_merchant_default.json` is the built-in saltwater market theme.
 - `themes/harbor_ledger.json` is a practical community-theme example.
 - `CurrencyLoreMarketState.txt`, if used, lives beside `main.lua` in the `Scripts` folder.
@@ -30,6 +31,7 @@ Set `"enabled": false` in `settings.json`, or set `ENABLE_CURRENCY_LORE_MESSAGES
 
 ```json
 "activeThemeIds": [
+  "false_treasure_directions",
   "rum_delusion_default",
   "drowned_merchant_default",
   "my_harbor_theme"
@@ -38,9 +40,14 @@ Set `"enabled": false` in `settings.json`, or set `ENABLE_CURRENCY_LORE_MESSAGES
 
 Theme ids may use letters, numbers, hyphens, and underscores. Do not use slashes or `..`.
 
-PTD v0.68 also sets `CURRENCY_LORE_ACTIVE_THEME_IDS` in `config.txt` so the
+PTD v0.69 also sets `CURRENCY_LORE_ACTIVE_THEME_IDS` in `config.txt` so the
 current Rum Delusion test does not depend on a local ignored `settings.json`.
 Clear that config value only when deliberately testing a custom local theme list.
+
+`false_treasure_directions` has a higher theme priority than the base Rum
+Delusion pack so the v0.69 test can prove the new module wins message
+selection. Its lines are fake directions only; they do not create treasure,
+map markers, dig spots, rewards, or save data.
 
 ## Message Pools
 
