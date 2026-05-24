@@ -3,14 +3,17 @@
 Date: 2026-05-22
 Last updated: 2026-05-23
 
-Current goal: test PTD v0.69 false treasure directions after v0.67
-runtime-confirmed lower-clunk tooltip paint and v0.68 prepared the longer
-120-second Rum Delusion feel window. The v0.69 slice adds a funny
-`false_treasure_directions` message module only; it does not add a new trigger,
+Current goal: test PTD v0.70 Rum surface guard and message tuning after v0.69
+runtime-confirmed the `false_treasure_directions` module, v0.67
+runtime-confirmed lower-clunk tooltip paint, and v0.68 prepared the longer
+120-second Rum Delusion feel window. The v0.70 slice does not add a new trigger,
 automatic polling, real treasure, map markers, rewards, inventory writes, save
-writes, or status-effect mutation. Brian's design direction is that the coins
-should give absurd dig directions and keep encouraging the player to go one
-pace farther and deeper than a dog can dig.
+writes, or status-effect mutation. It clarifies that `ptd drunk` should start
+Rum Delusion only from the active Rum Bottle long-effect/status tooltip, not
+from the ordinary Rum Bottle inventory item tooltip or the combat HUD icon.
+Brian's design direction is that the coins should give absurd dig directions
+and keep encouraging the player to go one pace farther and deeper than a dog can
+dig.
 The `ptd_v063_rum_gate` pass proved that Piastre paint stays blocked after
 reset with no Rum trigger, then becomes allowed after `ptd drunk` observes a
 visible Rum Bottle long-effect tooltip. The `ptd_v064_ttl` pass proved the
@@ -131,6 +134,17 @@ Piastre paint from `false_treasure_directions`, wait about one minute without
 mid-window line. A late-window Piastre command is optional for the "dig deeper"
 flavor. Record performance feel and whether the jokes are readable/funny.
 
+v0.70 keeps the v0.69 message route and adds a surface-guard proof. The code
+already path-filters Rum evidence to long-effect/status tooltip paths such as
+`WBP_LongEffectsPanel` / `WBP_LongEffectEntity` plus `WBP_Tooltip_Item`; this
+slice makes that boundary visible in logs and instructions. The proof target is
+session `ptd_v070_surface` with performance label `ptd_v070_surface_guard`:
+blocked/no-buff first, optional ordinary Rum Bottle inventory item tooltip
+negative check that should not start the local buff, then active Rum Bottle
+effect tooltip `ptd drunk`, active Piastre paint from `false_treasure_directions`,
+and the same one-root/one-paint/one-repaint behavior. PTD does not read the
+game's real food-buff timer; `remaining_seconds` is the PTD-local timer.
+
 ## Key Investigation Rules
 
 - Treat Piastre in the toolbelt as the normal player case.
@@ -178,20 +192,24 @@ then line up that moment with the sampler CSV and PTD log markers.
 
 ## Test Route
 
-Prepared pass: v0.69 false treasure directions
+Prepared pass: v0.70 Rum surface guard and message tuning
 
 - Keep the v0.67/v0.68 low-clunk route as the normal paint path.
 - Do not add automatic polling, background status/effects scanning, direct
   equipment walking, real treasure, map markers, rewards, or new detector types
   in this slice.
-- Use the 120-second local `Rum Delusion` window and prove
-  `false_treasure_directions` wins TimedBuff message selection.
+- Use the 120-second local `Rum Delusion` window and keep
+  `false_treasure_directions` as the TimedBuff message source.
+- Prove the ordinary Rum Bottle inventory item tooltip does not start the local
+  buff by itself.
+- Prove the active Rum Bottle effect tooltip in Inventory status buffs or the
+  Character Status / effects page can start or refresh the local buff.
 - Use manual `ptd piastre` commands to sample opening, mid-window, and optional
   late-window messages without adding automatic repaint loops.
 - Use CPU/memory capture and a player-feel plus humor/readability note.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v069_treasure_msgs -DurationSeconds 360
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v070_surface_guard -DurationSeconds 360
 ```
 
 Then in-game:
@@ -199,10 +217,13 @@ Then in-game:
 ```text
 ptd ping
 ptd cockpit
-ptd session ptd_v069_treasure reset
+ptd session ptd_v070_surface reset
 hover Piastre with no Rum buff and run ptd piastre
+hover ordinary Rum Bottle inventory item tooltip and run ptd drunk
+ptd buff
+ptd triggers
 drink/use Rum Bottle
-hover Rum Bottle tooltip in Inventory buffs or Character Status effects
+hover active Rum Bottle effect tooltip in Inventory buffs or Character Status effects
 ptd drunk
 ptd buff
 ptd triggers
@@ -216,13 +237,23 @@ ptd cockpit
 ptd handoff
 ```
 
-Expected result: first Piastre blocks with zero paints. `ptd drunk` starts a
-runtime-only local buff with `ttl_seconds=120`. Each active Piastre command
-paints one live tooltip amount widget, logs `currency-lore timed-buff-message`
-from `false_treasure_directions`, keeps `icon_paints=0`, runs one `150ms`
-repaint, and disarms after the first successful paint. The module gives fake
-directions only; it should not spawn, mark, reveal, reward, save, move, or edit
-treasure.
+Expected result: first Piastre blocks with zero paints. The ordinary inventory
+item tooltip check leaves `rum_long_effect=not-found`,
+`inventory_item_tooltip_allowed=false`, and no active local buff. The active
+effect tooltip `ptd drunk` starts a runtime-only local buff with
+`ttl_seconds=120`, `required_surface=long-effect-tooltip`, and
+`source=rum_long_effect`. Each active Piastre command paints one live tooltip
+amount widget, logs `currency-lore timed-buff-message` from
+`false_treasure_directions`, keeps `icon_paints=0`, runs one `150ms` repaint,
+and disarms after the first successful paint. The module gives fake directions
+only; it should not spawn, mark, reveal, reward, save, move, or edit treasure.
+
+Prepared pass: v0.69 false treasure directions
+
+- Runtime-confirmed by session `ptd_v069_msg`.
+- Kept the v0.67/v0.68 low-clunk route as the normal paint path.
+- Proved `false_treasure_directions` won TimedBuff message selection while the
+  PTD-local Rum Delusion buff was active.
 
 Prepared pass: v0.68 timed-buff feel tuning
 

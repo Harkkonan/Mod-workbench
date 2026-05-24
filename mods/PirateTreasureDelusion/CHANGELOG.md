@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.70-rum-surface-guard - 2026-05-24
+
+- Prepared a small Rum surface guard pass without adding new detector types,
+  automatic polling, inventory mutation, save mutation, real status-effect
+  mutation, slot badge paint, or runtime hotkeys.
+- Kept the runtime-confirmed v0.69 `false_treasure_directions` module and the
+  v0.67/v0.68 low-clunk tooltip defaults: one target tooltip root, one display
+  paint, and one `150ms` repaint.
+- Clarified that `ptd drunk` should start or refresh the PTD-local `Rum
+  Delusion` buff only from the active Rum Bottle long-effect/status tooltip in
+  Inventory status buffs or the Character Status / effects page.
+- Added explicit log/cockpit/handoff markers:
+  `required_surface=long-effect-tooltip` and
+  `inventory_item_tooltip_allowed=false`.
+- Updated `ptd help`, `ptd goals`, `ptd research`, `ptd route`, README guidance,
+  installed notes, Workbench Copy + Prepare Analysis markers, and dashboard
+  dropdown command for session `ptd_v070_surface` and performance label
+  `ptd_v070_surface_guard`.
+- Expanded `false_treasure_directions` to version `1.1.0` with more opening,
+  mid-window, and late-window fake treasure directions while keeping the module
+  display-only.
+- Gameplay proof is pending. The expected pass is blocked/no-buff first, an
+  optional ordinary Rum Bottle inventory item tooltip negative check that does
+  not start the local buff, then active effect tooltip `ptd drunk`, active-buff
+  Piastre paint from `false_treasure_directions`, and no real treasure, map
+  marker, reward, inventory, save, or status-effect mutation.
+
 ## v0.69-false-treasure-directions - 2026-05-23
 
 - Prepared the funny false-treasure message module without adding new trigger

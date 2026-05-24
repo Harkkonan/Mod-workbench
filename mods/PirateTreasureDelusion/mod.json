@@ -3,14 +3,14 @@
   "id": "PirateTreasureDelusion",
   "displayName": "Pirate Treasure Delusion",
   "author": "Brian",
-  "version": "0.69",
-  "workbenchBuild": "v0.69-false-treasure-directions",
+  "version": "0.70",
+  "workbenchBuild": "v0.70-rum-surface-guard",
   "modType": "ue4ss-lua",
-  "summary": "Runtime-confirmed PTD v0.69 false treasure directions: the false_treasure_directions CurrencyLoreTooltip theme labeled Life of a Drunken saylur! Rum cycle. can win TimedBuff message selection during the 120-second runtime-only Rum Delusion window, while preserving the v0.67/v0.68 low-clunk route, no hotkeys, no automatic polling, no real treasure, no map markers, no rewards, no inventory/save/status mutation, disabled badge paint, and manual console/dashboard commands only.",
+  "summary": "Prepared PTD v0.70 Rum surface guard: ptd drunk should start the 120-second runtime-only Rum Delusion local buff only from the active Rum Bottle long-effect/status tooltip, not from the ordinary Rum Bottle inventory item tooltip or combat HUD icon, while preserving the runtime-confirmed v0.69 false_treasure_directions message module, v0.67/v0.68 low-clunk tooltip route, no hotkeys, no automatic polling, no real treasure, no map markers, no rewards, no inventory/save/status mutation, disabled badge paint, and manual console/dashboard commands only.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
-  "confidence": "runtime-confirmed",
+  "confidence": "linked",
   "createdUtc": "2026-05-14T00:00:00Z",
   "updatedUtc": "2026-05-24T00:00:00Z",
   "installTargets": [
@@ -142,7 +142,16 @@
       "false treasure directions",
       "fake dig directions",
       "no real treasure rewards",
-      "module label: Life of a Drunken saylur! Rum cycle."
+      "module label: Life of a Drunken saylur! Rum cycle.",
+      "v0.70-rum-surface-guard",
+      "ptd session ptd_v070_surface reset",
+      "ptd_v070_surface",
+      "ptd_v070_surface_guard",
+      "rum surface guard",
+      "required_surface=long-effect-tooltip",
+      "inventory_item_tooltip_allowed=false",
+      "false_treasure_directions:1.1.0",
+      "active Rum Bottle long-effect/status tooltip"
     ],
     "retiredUnsafeScans": [
       "DumpAllActors",
@@ -156,13 +165,14 @@
     "hotkeysRegistered": false
   },
   "variants": {
-    "runtimeTool": "console-only-v069-false-treasure-directions-plus-v068-timed-buff-feel-window-plus-v067-low-clunk-tooltip-paint-plus-v0661-timed-buff-message-pool-fix-plus-food-status-rum-trigger-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
-    "triggerPlan": "v0.69 runtime-confirmed: ptd drunk promotes fresh rum_long_effect evidence into a 120-second PTD-local Rum Delusion timed buff; active-buff Piastre paint kept the v0.67/v0.68 low-clunk path with one target tooltip root, one display paint, and one 150ms repaint; false_treasure_directions 1.0.0 won TimedBuff message selection; reset/session-reset clears Rum, Conquistador, and local buff evidence; status-effect-ui gate remains active with 60-second freshness for the older comparison route; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed.",
+    "runtimeTool": "console-only-v070-rum-surface-guard-plus-v069-false-treasure-directions-plus-v068-timed-buff-feel-window-plus-v067-low-clunk-tooltip-paint-plus-v0661-timed-buff-message-pool-fix-plus-food-status-rum-trigger-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
+    "triggerPlan": "v0.70 prepared pending gameplay proof: ptd drunk should start or refresh the 120-second PTD-local Rum Delusion timed buff only from the active Rum Bottle long-effect/status tooltip surface; ordinary Rum Bottle inventory item tooltip and combat HUD icon are context only. v0.69 runtime-confirmed false_treasure_directions display-only messages with one target tooltip root, one display paint, one 150ms repaint, icon_paints=0, and no inventory/save/status mutation. Reset/session-reset clears Rum, Conquistador, and local buff evidence; status-effect-ui gate remains active with 60-second freshness for the older comparison route; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed.",
     "currencyTargets": "Piastre, Guinea",
     "connectedLoreState": "Reads CurrencyLoreMarketState.txt directMessage/message/provider fields for display-only connected-mod tooltip lines.",
     "bridgeCommands": [
       "ptd ping",
       "ptd cockpit",
+      "ptd session ptd_v070_surface reset",
       "ptd session ptd_v069_treasure reset",
       "ptd session ptd_v068_feel reset",
       "ptd session ptd_v062_rum_narrow reset",
@@ -232,11 +242,11 @@
       "ptd buff": "read-only",
       "ptd timer": "read-only"
     },
-    "nextTest": "Next PTD route: tune false_treasure_directions message variety/readability and optionally retest with the intended perf label ptd_v069_treasure_msgs plus mid-window and late-window Piastre samples. Keep MAX_TOOLTIP_ROOTS=1, MAX_DISPLAY_PAINTS=1, and one 150ms repaint as the normal route; do not add new detector types until message/player-feel tuning is settled.",
-    "futureTimedBuff": "v0.69 proved a funny false-treasure message pack works inside the 120-second runtime-only Rum Delusion window. Tune message packs and player feel before expanding safer equipment detection."
+    "nextTest": "Next PTD route: install and test v0.70 with performance label ptd_v070_surface_guard and session ptd_v070_surface. Prove blocked/no-buff first; prove ordinary Rum Bottle inventory item tooltip plus ptd drunk does not start Rum Delusion; then use/drink Rum Bottle, hover the active effect tooltip in Inventory status buffs or Character Status effects, run ptd drunk, and prove Piastre paints once from false_treasure_directions with required_surface=long-effect-tooltip, inventory_item_tooltip_allowed=false, MAX_TOOLTIP_ROOTS=1, MAX_DISPLAY_PAINTS=1, and one 150ms repaint.",
+    "futureTimedBuff": "v0.70 keeps the 120-second runtime-only Rum Delusion window and clarifies that it starts from the active Rum status/long-effect tooltip surface, not from item ownership or an ordinary item tooltip. Tune message packs/player feel before expanding safer equipment detection."
   },
   "runtimeMarkers": {
-    "version": "v0.69-false-treasure-directions",
+    "version": "v0.70-rum-surface-guard",
     "consoleCommand": "ptd",
     "important": [
       "console-interface registered",
@@ -496,7 +506,13 @@
       "false treasure directions",
       "fake dig directions",
       "no real treasure rewards",
-      "module label: Life of a Drunken saylur! Rum cycle."
+      "module label: Life of a Drunken saylur! Rum cycle.",
+      "v0.70-rum-surface-guard",
+      "ptd_v070_surface",
+      "ptd_v070_surface_guard",
+      "required_surface=long-effect-tooltip",
+      "inventory_item_tooltip_allowed=false",
+      "false_treasure_directions:1.1.0"
     ]
   },
   "files": [
@@ -504,22 +520,22 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
-      "sha256": "056EED17A05C84FCBA5DE908938A8D46E17AEEA23CBF38E822E60D0073AAB896",
-      "sizeBytes": 40826
+      "sha256": "4793BE04AE2B9D65990A7F1F36457257F992EA3583C1E38E9B04445243462722",
+      "sizeBytes": 42386
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
       "installRole": "ue4ss-lua-main",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "273F22DBF9508959DF131EA5FD7246FAF039A12468422F4F9ABBEB952E1CE5A2",
-      "sizeBytes": 299306
+      "sha256": "5BA56209613BDBD2E2562D5F68D011549B8605090520F765F5021DB4E86C8E3F",
+      "sizeBytes": 300898
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/config.txt",
       "installRole": "ue4ss-config",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "44D4D93926F7D560BAEEF12944081DF6BFB3434949ED120C21F293175F0D47B5",
-      "sizeBytes": 16393
+      "sha256": "4CFED2FED080FFB2D7DFA94860A6DB44892A38D114C3CD6648CD0A1FD9A1E9DB",
+      "sizeBytes": 16600
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/CurrencyLoreTooltipMessages.json",
@@ -553,8 +569,8 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/themes/false_treasure_directions.json",
       "installRole": "ue4ss-lore-theme-false-treasure-directions",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/themes",
-      "sha256": "C6FE63E0F267AAD07084F1B17587812FAFBEDFBE25FFED8949BF95853BCC8779",
-      "sizeBytes": 6476
+      "sha256": "A1EC24065C1366CC6E4F42B4E7F31FAC9EC3A97D3400A0CA8CEDD5DD51F77824",
+      "sizeBytes": 11282
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/Config/CurrencyLoreTooltip/themes/drowned_merchant_default.json",
@@ -889,6 +905,11 @@
       "sessionId": "2026-05-23_PirateTreasureDelusion_v0.69_false_treasure_directions",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-23_PirateTreasureDelusion_v0.69_false_treasure_directions/summary.md",
       "result": "runtime-confirmed-false-treasure-directions-display-only-low-clunk"
+    },
+    {
+      "sessionId": "2026-05-24_PirateTreasureDelusion_v0.70_rum_surface_guard_prepared",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.70_rum_surface_guard_prepared/summary.md",
+      "result": "prepared-pending-rum-surface-guard-gameplay-proof"
     }
   ],
   "knownRisks": [

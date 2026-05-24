@@ -222,6 +222,34 @@ humor inside the runtime-only Rum Delusion window. Tune message variety and
 readability before returning to direct equipment detection or any new trigger
 type.
 
+## v0.70 Rum Surface Guard Preparation
+
+v0.70 keeps the v0.69 message-module route and adds a safety/readability proof
+around which Rum tooltip is allowed to start the PTD-local buff. The active
+effect tooltip can be reached from Inventory status buffs or the Character
+Status / effects page. The ordinary Rum Bottle inventory item tooltip can also
+be visible, but it should not start Rum Delusion by itself.
+
+The route remains manual and display-only. `ptd drunk` path-filters to the
+active long-effect/status tooltip surface, logs
+`required_surface=long-effect-tooltip` and
+`inventory_item_tooltip_allowed=false`, and starts or refreshes the 120-second
+local timer only when that active effect tooltip is observed. PTD does not read
+the real game food-buff timer; `remaining_seconds` is PTD's local runtime timer.
+
+Next performance pass:
+
+- Session label: `ptd_v070_surface`.
+- Performance label: `ptd_v070_surface_guard`.
+- Expected negative check: ordinary Rum Bottle inventory item tooltip plus
+  `ptd drunk` leaves the local buff missing/expired and paint blocked.
+- Expected positive check: active Rum Bottle effect tooltip plus `ptd drunk`
+  starts Rum Delusion, then Piastre paints once from
+  `false_treasure_directions` with the v0.67 low-clunk one-root/one-paint/one
+  `150ms` repaint route.
+- Record player feel and humor/readability, especially whether the negative
+  item-tooltip check feels easy to understand in the cockpit/route wording.
+
 ## Publication Form
 
 Keep a cleaned performance summary with PTD's published README, changelog, or
@@ -253,6 +281,10 @@ For the first reviewed pass, the publishable version is:
   root, one display paint, one 150ms repaint, no Windows not-responding samples,
   no memory growth, and no real treasure, reward, inventory, save, or status
   mutation.
+- The v0.70 prepared pass keeps those performance boundaries and adds a
+  publishable explanation that Rum Delusion starts from the active Rum
+  long-effect/status tooltip, not from the ordinary Rum Bottle inventory item
+  tooltip.
 
 Keep raw sampler CSVs, copied full logs, local file paths, and machine-specific
 captures out of public packages unless a support case specifically needs a

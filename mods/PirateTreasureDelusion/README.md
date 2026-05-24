@@ -2,7 +2,7 @@
 
 Pirate Treasure Delusion is a UE4SS Lua runtime tool for Windrose.
 
-Current workbench build: `v0.69-false-treasure-directions`
+Current workbench build: `v0.70-rum-surface-guard`
 
 ## Purpose
 
@@ -170,6 +170,14 @@ than sensible treasure would require. This is still only live tooltip text:
 PTD does not spawn treasure, reveal map markers, create dig spots, grant
 rewards, or write saves.
 
+`v0.70` keeps that proven message module and clarifies the Rum surface guard.
+`ptd drunk` should start or refresh Rum Delusion only when the active Rum Bottle
+long-effect/status tooltip is visible through Inventory status buffs or the
+Character Status / effects page. The ordinary Rum Bottle inventory item tooltip
+and the combat HUD icon are useful context, but they should not start the local
+buff by themselves. PTD does not read the game's real food-buff timer;
+`remaining_seconds` is PTD's local runtime timer.
+
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
 still a backlog item until it is found in exported item data.
@@ -189,7 +197,7 @@ until the trigger route is low-impact and explicitly save-safe.
 
 ## Controls
 
-PTD v0.69 registers no runtime hotkeys. Use the in-game console or Workbench
+PTD v0.70 registers no runtime hotkeys. Use the in-game console or Workbench
 dashboard bridge commands only while testing. Older builds used F-key scouts;
 those notes are historical and should not be followed for current tests.
 
@@ -206,7 +214,7 @@ Current smoke-test commands:
 - `ptd triggers`: show the trigger registry, Rum/Conquistador freshness, local buff state, paint gate state, and last observed trigger signal.
 - `ptd helm`: disabled after the v0.57 crash; logs a `disabled-after-crash` marker only.
 - `ptd effects`: manual trigger prep; safe shallow Character Info effects scout. Use once when trigger evidence needs refreshing.
-- `ptd drunk`: narrow Rum Bottle long-effect scout after using a drink; starts or refreshes the 120-second Rum Delusion local timed buff when the tooltip is visible.
+- `ptd drunk`: active Rum Bottle long-effect/status tooltip scout after using a drink; starts or refreshes the 120-second Rum Delusion local timed buff only when that effect tooltip is visible.
 - `ptd buff`: show the Rum Delusion local timed buff state and remaining seconds.
 - `ptd piastre`: current low-impact Piastre tooltip watch. It should stop after the first successful tooltip paint.
 - `ptd guinea`: matching Guinea control watch. It should also stop after the first successful tooltip paint.
@@ -250,14 +258,15 @@ Bridge profile summary:
 - Ack file: `Scripts/dashboard-command-ack.txt`
 - Access tiers: `read-only` for status/session/mark/handoff/config/safe, `scout` for bounded reports and gated display-only tooltip paint, and no `server-risk` commands.
 - Mobile-safe commands: status/cockpit/goals/research/currency/route/session/mark/handoff/config/safe plus bounded read-only scout reports.
-- Current watched smoke actions: `ptd session ptd_v069_treasure reset`, `ptd piastre` blocked after a reset/no-buff path, then `ptd drunk` on a visible Rum Bottle long-effect tooltip, `ptd buff`, then `ptd piastre` while the local timed buff is active. Wait about one minute without `ptd drunk`, run `ptd buff` / `ptd triggers`, and run `ptd piastre` again while the same buff is still active. Optional: near the last 30 seconds, run one more Piastre command to sample a late dig-deeper line. Expected v0.69 markers are `local_timed_buff_ttl_seconds=120`, the `false_treasure_directions` TimedBuff pool, `display_paints=1`, one `display-repaint` at `150ms`, and `ui scout ... stopped_early=true`. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
+- Current watched smoke actions: `ptd session ptd_v070_surface reset`, `ptd piastre` blocked after a reset/no-buff path, optional ordinary Rum Bottle inventory item tooltip negative check with `ptd drunk`, then `ptd drunk` on the active Rum Bottle long-effect/status tooltip, `ptd buff`, and `ptd piastre` while the local timed buff is active. Wait about one minute without `ptd drunk`, run `ptd buff` / `ptd triggers`, and run `ptd piastre` again while the same buff is still active. Optional: near the last 30 seconds, run one more Piastre command to sample a late dig-deeper line. Expected v0.70 markers are `required_surface=long-effect-tooltip`, `inventory_item_tooltip_allowed=false`, `local_timed_buff_ttl_seconds=120`, the `false_treasure_directions` TimedBuff pool, `display_paints=1`, one `display-repaint` at `150ms`, and `ui scout ... stopped_early=true`. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and `ptd classes` when you are actively watching the game. These remain console/dashboard commands only.
 
-Current evidence focus: v0.69 runtime-confirmed the funny false-treasure message
-module while preserving the v0.67/v0.68 lower-clunk tooltip paint route. The
-successful `ptd_v069_msg` pass proved blocked/no-buff Piastre first, Rum Bottle
-long-effect tooltip evidence, a 120-second PTD-local Rum Delusion buff, and one
-active Piastre tooltip paint from `false_treasure_directions` with
+Current evidence focus: v0.70 should prove the Rum surface guard while
+preserving the v0.69 false-treasure message module and the v0.67/v0.68
+lower-clunk tooltip paint route. The successful `ptd_v069_msg` pass proved
+blocked/no-buff Piastre first, Rum Bottle long-effect tooltip evidence, a
+120-second PTD-local Rum Delusion buff, and one active Piastre tooltip paint
+from `false_treasure_directions` with
 `display_paints=1`, `icon_paints=0`, one `150ms` repaint, and no not-responding
 samples in the paired capture. v0.67 proved lower-clunk tooltip paint while
 preserving the v0.66.1 `rum_delusion_default` TimedBuff message source. The
@@ -272,43 +281,50 @@ Use `ptd effects` only in a separate deliberate Conquistador comparison route,
 because it can visibly stall the UI.
 
 Status surface note: the combat HUD can show a Rum Bottle icon, but that icon
-does not expose enough tooltip text for this scout. For `ptd drunk`, open a
-surface where you can mouse over the Rum Bottle effect and see its tooltip:
-Inventory status buffs or the Character Status / effects page. Record which
-surface you used.
+does not expose enough tooltip text for this scout. The ordinary Rum Bottle
+inventory item tooltip can also show a tooltip, but it is not the active
+food/status effect surface and should not start Rum Delusion by itself. For
+`ptd drunk`, open a surface where you can mouse over the active Rum Bottle
+effect and see its tooltip: Inventory status buffs or the Character Status /
+effects page. Record which surface you used. PTD path-filters by UI surface,
+not by reading the real in-game food timer.
 
 ## Test Flow
 
-Runtime-confirmed v0.69 false treasure directions retest:
+Prepared v0.70 Rum surface guard and message tuning:
 
-1. Confirm the staged v0.69 build is installed and restart Windrose if needed.
+1. Confirm the staged v0.70 build is installed and restart Windrose if needed.
 2. Start CPU/memory capture from the repo root:
-   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v069_treasure_msgs -DurationSeconds 360`.
+   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v070_surface_guard -DurationSeconds 360`.
 3. Run `ptd ping`, then `ptd cockpit`.
-4. Run `ptd session ptd_v069_treasure reset`.
+4. Run `ptd session ptd_v070_surface reset`.
 5. Hover Piastre before any Rum observation and run `ptd piastre`. Expected:
    blocked gate, zero display paints, zero icon paints.
-6. Use Rum Bottle in-game.
-7. Open Inventory status buffs or the Character Status / effects page, hover
+6. Optional negative check: hover the ordinary Rum Bottle inventory item tooltip
+   and run `ptd drunk`. Expected: no local buff starts, `rum_long_effect` stays
+   missing/not-found, and the log says
+   `inventory_item_tooltip_allowed=false`.
+7. Use Rum Bottle in-game.
+8. Open Inventory status buffs or the Character Status / effects page, hover
    the Rum Bottle effect tooltip, and run `ptd drunk`.
-8. Run `ptd buff`, then `ptd triggers`, and confirm the local buff is active
+9. Run `ptd buff`, then `ptd triggers`, and confirm the local buff is active
    with `ttl_seconds=120`.
-9. Hover Piastre and run `ptd piastre` while the local timed buff is active.
+10. Hover Piastre and run `ptd piastre` while the local timed buff is active.
    Expected: `currency-lore timed-buff-message` from
    `false_treasure_directions`, `display_paints=1`, one `display-repaint` at
    `150ms`, `ui scout ... stopped_early=true`, `max_roots=1`,
    `icon_paints=0`, and disarm after paint.
-10. Wait about 60 seconds without running `ptd drunk`.
-11. Run `ptd buff`, then `ptd triggers`. Expected: the same local buff is still
+11. Wait about 60 seconds without running `ptd drunk`.
+12. Run `ptd buff`, then `ptd triggers`. Expected: the same local buff is still
     active with roughly one minute remaining.
-12. Hover Piastre again and run `ptd piastre`. Expected: another single
+13. Hover Piastre again and run `ptd piastre`. Expected: another single
     low-clunk tooltip paint and a mid-window treasure-direction line.
-13. Optional: near the last 30 seconds, hover Piastre and run `ptd piastre`
+14. Optional: near the last 30 seconds, hover Piastre and run `ptd piastre`
     once more to sample a late-window dig-deeper line.
-14. Record feel and humor/readability immediately: tooltip delay, input freeze,
+15. Record feel and humor/readability immediately: tooltip delay, input freeze,
     stutter, no noticeable change, too silly, not silly enough, or nicely
     deranged.
-15. Run `ptd cockpit` and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
+16. Run `ptd cockpit` and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
 
 Prepared v0.68 timed-buff feel tuning:
 

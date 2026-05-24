@@ -2,7 +2,7 @@
   "themeId": "false_treasure_directions",
   "displayName": "Life of a Drunken saylur! Rum cycle.",
   "author": "Brian",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Funny Rum Delusion treasure directions. These are tooltip jokes only; PTD does not spawn, mark, reveal, or reward treasure.",
   "enabled": true,
   "priority": 130,
@@ -19,41 +19,64 @@
         "text": "The coin marks a place one pace past confidence.",
         "weight": 3,
         "priority": "TimedBuff",
-        "currencyTypes": ["Piastre", "Guinea"],
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
         "conditions": {
-          "localTimedBuffState": ["Active"]
+          "localTimedBuffState": [
+            "Active"
+          ]
         },
         "activeWhen": {
           "type": "localTimedBuff",
           "state": "Active",
           "remainingSecondsMin": 91
         },
-        "tags": ["false_treasure", "opening", "directions"]
+        "tags": [
+          "false_treasure",
+          "opening",
+          "directions"
+        ]
       },
       {
         "id": "false_treasure_distrust_the_rock",
         "text": "Dig behind the rock you distrust most.",
         "weight": 3,
         "priority": "TimedBuff",
-        "currencyTypes": ["Piastre", "Guinea"],
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
         "conditions": {
-          "localTimedBuffState": ["Active"]
+          "localTimedBuffState": [
+            "Active"
+          ]
         },
         "activeWhen": {
           "type": "localTimedBuff",
           "state": "Active",
           "remainingSecondsMin": 91
         },
-        "tags": ["false_treasure", "opening", "directions"]
+        "tags": [
+          "false_treasure",
+          "opening",
+          "directions"
+        ]
       },
       {
         "id": "false_treasure_convenient_hole",
         "text": "One pace farther. Treasure hates a convenient hole.",
         "weight": 4,
         "priority": "TimedBuff",
-        "currencyTypes": ["Piastre", "Guinea"],
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
         "conditions": {
-          "localTimedBuffState": ["Active"]
+          "localTimedBuffState": [
+            "Active"
+          ]
         },
         "activeWhen": {
           "type": "localTimedBuff",
@@ -61,16 +84,25 @@
           "remainingSecondsMin": 31,
           "remainingSecondsMax": 90
         },
-        "tags": ["false_treasure", "mid_window", "dig_deeper"]
+        "tags": [
+          "false_treasure",
+          "mid_window",
+          "dig_deeper"
+        ]
       },
       {
         "id": "false_treasure_dog_depth",
         "text": "Dog depth is where lazy coins nap. Keep digging.",
         "weight": 4,
         "priority": "TimedBuff",
-        "currencyTypes": ["Piastre", "Guinea"],
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
         "conditions": {
-          "localTimedBuffState": ["Active"]
+          "localTimedBuffState": [
+            "Active"
+          ]
         },
         "activeWhen": {
           "type": "localTimedBuff",
@@ -78,16 +110,25 @@
           "remainingSecondsMin": 31,
           "remainingSecondsMax": 90
         },
-        "tags": ["false_treasure", "mid_window", "dig_deeper"]
+        "tags": [
+          "false_treasure",
+          "mid_window",
+          "dig_deeper"
+        ]
       },
       {
         "id": "false_treasure_apologize_to_shovel",
         "text": "The map says down, then down again, then apologize to the shovel.",
         "weight": 3,
         "priority": "TimedBuff",
-        "currencyTypes": ["Piastre", "Guinea"],
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
         "conditions": {
-          "localTimedBuffState": ["Active"]
+          "localTimedBuffState": [
+            "Active"
+          ]
         },
         "activeWhen": {
           "type": "localTimedBuff",
@@ -95,16 +136,25 @@
           "remainingSecondsMin": 31,
           "remainingSecondsMax": 90
         },
-        "tags": ["false_treasure", "mid_window", "dig_deeper"]
+        "tags": [
+          "false_treasure",
+          "mid_window",
+          "dig_deeper"
+        ]
       },
       {
         "id": "false_treasure_nearly_wrong_enough",
         "text": "When the dirt gets smug, you are nearly wrong enough.",
         "weight": 3,
         "priority": "TimedBuff",
-        "currencyTypes": ["Piastre", "Guinea"],
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
         "conditions": {
-          "localTimedBuffState": ["Active"]
+          "localTimedBuffState": [
+            "Active"
+          ]
         },
         "activeWhen": {
           "type": "localTimedBuff",
@@ -112,88 +162,297 @@
           "remainingSecondsMin": 31,
           "remainingSecondsMax": 90
         },
-        "tags": ["false_treasure", "mid_window", "directions"]
+        "tags": [
+          "false_treasure",
+          "mid_window",
+          "directions"
+        ]
       },
       {
         "id": "false_treasure_next_x",
         "text": "The coin insists the real X is under the next X.",
         "weight": 2,
         "priority": "TimedBuff",
-        "currencyTypes": ["Piastre", "Guinea"],
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
         "conditions": {
-          "localTimedBuffState": ["Active"]
+          "localTimedBuffState": [
+            "Active"
+          ]
         },
-        "tags": ["false_treasure", "directions"]
+        "tags": [
+          "false_treasure",
+          "directions"
+        ]
       },
       {
         "id": "false_treasure_deeper_than_dog",
         "text": "Late proof: deeper than a dog can dig, not deeper than a rumor.",
         "weight": 4,
         "priority": "TimedBuff",
-        "currencyTypes": ["Piastre", "Guinea"],
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
         "conditions": {
-          "localTimedBuffState": ["Active"]
+          "localTimedBuffState": [
+            "Active"
+          ]
         },
         "activeWhen": {
           "type": "localTimedBuff",
           "state": "Active",
           "remainingSecondsMax": 30
         },
-        "tags": ["false_treasure", "late_window", "dig_deeper"]
+        "tags": [
+          "false_treasure",
+          "late_window",
+          "dig_deeper"
+        ]
       },
       {
         "id": "false_treasure_moved_one_pace",
         "text": "The treasure moved one pace while you were reading this.",
         "weight": 3,
         "priority": "TimedBuff",
-        "currencyTypes": ["Piastre", "Guinea"],
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
         "conditions": {
-          "localTimedBuffState": ["Active"]
+          "localTimedBuffState": [
+            "Active"
+          ]
         },
         "activeWhen": {
           "type": "localTimedBuff",
           "state": "Active",
           "remainingSecondsMax": 30
         },
-        "tags": ["false_treasure", "late_window", "directions"]
+        "tags": [
+          "false_treasure",
+          "late_window",
+          "directions"
+        ]
       },
       {
         "id": "false_treasure_silly_hole",
         "text": "If the hole feels silly, it is finally becoming accurate.",
         "weight": 3,
         "priority": "TimedBuff",
-        "currencyTypes": ["Piastre", "Guinea"],
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
         "conditions": {
-          "localTimedBuffState": ["Active"]
+          "localTimedBuffState": [
+            "Active"
+          ]
         },
         "activeWhen": {
           "type": "localTimedBuff",
           "state": "Active",
           "remainingSecondsMax": 30
         },
-        "tags": ["false_treasure", "late_window", "directions"]
+        "tags": [
+          "false_treasure",
+          "late_window",
+          "directions"
+        ]
       },
       {
         "id": "false_treasure_bury_map_first",
         "text": "The coin says to bury the map first, for fairness.",
         "weight": 2,
         "priority": "TimedBuff",
-        "currencyTypes": ["Piastre", "Guinea"],
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
         "conditions": {
-          "localTimedBuffState": ["Active"]
+          "localTimedBuffState": [
+            "Active"
+          ]
         },
-        "tags": ["false_treasure", "map", "directions"]
+        "tags": [
+          "false_treasure",
+          "map",
+          "directions"
+        ]
       },
       {
         "id": "false_treasure_sideways_excuse",
         "text": "At the bottom, dig sideways into a better excuse.",
         "weight": 2,
         "priority": "TimedBuff",
-        "currencyTypes": ["Piastre", "Guinea"],
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
         "conditions": {
-          "localTimedBuffState": ["Active"]
+          "localTimedBuffState": [
+            "Active"
+          ]
         },
-        "tags": ["false_treasure", "dig_deeper", "directions"]
+        "tags": [
+          "false_treasure",
+          "dig_deeper",
+          "directions"
+        ]
+      },
+      {
+        "id": "false_treasure_dog_smug_start",
+        "text": "Start where the dog stops pretending to help.",
+        "weight": 3,
+        "priority": "TimedBuff",
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
+        "conditions": {
+          "localTimedBuffState": [
+            "Active"
+          ]
+        },
+        "activeWhen": {
+          "type": "localTimedBuff",
+          "state": "Active",
+          "remainingSecondsMin": 91
+        },
+        "tags": [
+          "false_treasure",
+          "opening",
+          "dog_depth"
+        ]
+      },
+      {
+        "id": "false_treasure_first_pace_wrong",
+        "text": "One pace past sensible. Two if the coin hiccups.",
+        "weight": 3,
+        "priority": "TimedBuff",
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
+        "conditions": {
+          "localTimedBuffState": [
+            "Active"
+          ]
+        },
+        "activeWhen": {
+          "type": "localTimedBuff",
+          "state": "Active",
+          "remainingSecondsMin": 91
+        },
+        "tags": [
+          "false_treasure",
+          "opening",
+          "directions"
+        ]
+      },
+      {
+        "id": "false_treasure_tail_deep",
+        "text": "Dig deeper than a dog's honest tail.",
+        "weight": 4,
+        "priority": "TimedBuff",
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
+        "conditions": {
+          "localTimedBuffState": [
+            "Active"
+          ]
+        },
+        "activeWhen": {
+          "type": "localTimedBuff",
+          "state": "Active",
+          "remainingSecondsMin": 31,
+          "remainingSecondsMax": 90
+        },
+        "tags": [
+          "false_treasure",
+          "mid_window",
+          "dig_deeper"
+        ]
+      },
+      {
+        "id": "false_treasure_pace_further_debt",
+        "text": "Another pace. Treasure keeps poor appointments.",
+        "weight": 3,
+        "priority": "TimedBuff",
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
+        "conditions": {
+          "localTimedBuffState": [
+            "Active"
+          ]
+        },
+        "activeWhen": {
+          "type": "localTimedBuff",
+          "state": "Active",
+          "remainingSecondsMin": 31,
+          "remainingSecondsMax": 90
+        },
+        "tags": [
+          "false_treasure",
+          "mid_window",
+          "directions"
+        ]
+      },
+      {
+        "id": "false_treasure_below_bark",
+        "text": "Deeper than the bark. Shallower than your regret.",
+        "weight": 4,
+        "priority": "TimedBuff",
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
+        "conditions": {
+          "localTimedBuffState": [
+            "Active"
+          ]
+        },
+        "activeWhen": {
+          "type": "localTimedBuff",
+          "state": "Active",
+          "remainingSecondsMax": 30
+        },
+        "tags": [
+          "false_treasure",
+          "late_window",
+          "dig_deeper"
+        ]
+      },
+      {
+        "id": "false_treasure_last_pace_again",
+        "text": "Last pace, says the coin. It said that last pace.",
+        "weight": 3,
+        "priority": "TimedBuff",
+        "currencyTypes": [
+          "Piastre",
+          "Guinea"
+        ],
+        "conditions": {
+          "localTimedBuffState": [
+            "Active"
+          ]
+        },
+        "activeWhen": {
+          "type": "localTimedBuff",
+          "state": "Active",
+          "remainingSecondsMax": 30
+        },
+        "tags": [
+          "false_treasure",
+          "late_window",
+          "directions"
+        ]
       }
     ]
   },
