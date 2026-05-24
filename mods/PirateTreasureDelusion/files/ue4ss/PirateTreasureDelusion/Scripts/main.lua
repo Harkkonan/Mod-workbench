@@ -1,5 +1,5 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.75-stale-root-surface-guard"
+local MOD_VERSION = "v0.75.1-stale-root-surface-guard-hotfix"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -650,6 +650,8 @@ local function text_signature(text_values)
     end
     return table.concat(parts, "|")
 end
+
+local collect_text_values
 
 local function tooltip_root(fullname)
     local root = tostring(fullname or ""):match("^(.-WBP_Tooltip_Item_C_%d+%.WidgetTree_%d+)")
@@ -1946,7 +1948,7 @@ local function is_text_widget(class_query, klass)
     return text:find("text", 1, true) ~= nil
 end
 
-local function collect_text_values(obj)
+collect_text_values = function(obj)
     local values = {}
     local seen = {}
 

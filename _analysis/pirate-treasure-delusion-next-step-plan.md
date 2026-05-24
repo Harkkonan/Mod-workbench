@@ -10,7 +10,8 @@ The active current-truth file is
 `mods/PirateTreasureDelusion/CURRENT-STATE.md`, and the regression ledger is
 `mods/PirateTreasureDelusion/notes/known-working-paths.md`.
 
-Current goal: test PTD v0.75 to isolate inventory-surface visibility. v0.73 kept the v0.70 Rum surface guard and v0.72 delayed hover cue,
+Current goal: test PTD v0.75.1 to isolate inventory-surface visibility after
+the v0.75 helper-scope hotfix. v0.73 kept the v0.70 Rum surface guard and v0.72 delayed hover cue,
 then proved visible delayed Piastre paint with `target=3`, `roots=3`,
 `display_paints=3`, and `icon_paints=0`. v0.74 narrowed that route to
 `MAX_TOOLTIP_ROOTS=2`, `MAX_DISPLAY_PAINTS=2`, and
@@ -20,7 +21,10 @@ successful paint but was not visibly confirmed and was marked
 `screenshot_visible_missed`. v0.75 keeps those paint limits, logs
 `root_id`/`surface_hint`, skips already-painted stale tooltip roots, and adds a
 `no-fresh-tooltip-root` result so the next pass can separate stale/offscreen
-root selection from fresh inventory-root visibility. The route still does not add automatic polling,
+root selection from fresh inventory-root visibility. The first v0.75 pass proved
+the setup and Rum guard, but delayed paint ticks failed with nil
+`collect_text_values` before surface tracing could run. v0.75.1 fixes that
+scope error and reruns the same route. The route still does not add automatic polling,
 real treasure, map markers, rewards, inventory writes, save writes, or
 status-effect mutation.
 Brian's design direction is that the coins should give absurd dig directions
@@ -37,7 +41,8 @@ manifests, or save data.
 
 ## Current State
 
-PTD v0.75 is the current prepared display-only UE4SS tuning build. It keeps the
+PTD v0.75.1 is the current prepared display-only UE4SS tuning build. It fixes
+the v0.75 helper-scope error and keeps the
 runtime-confirmed v0.70 Rum surface guard, v0.72 delayed hover cue, 120-second
 PTD-local Rum Delusion window, and `false_treasure_directions` message route,
 keeps the v0.74 two-root/two-paint low-clunk limit, and adds stale tooltip-root

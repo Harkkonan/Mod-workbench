@@ -1,7 +1,7 @@
 Pirate Treasure Delusion
 
 Current build:
-v0.75-stale-root-surface-guard
+v0.75.1-stale-root-surface-guard-hotfix
 
 Purpose:
 This is a tiny, separate UE4SS mod for finding whether Windrose exposes
@@ -41,11 +41,11 @@ real amount, but only after a fresh trigger signal. Current accepted triggers
 are the proven Conquistador status/effect route or PTD's local Rum Delusion
 timed buff. The buff starts or refreshes only when `ptd drunk` sees a visible
 Rum Bottle long-effect tooltip. The raw Rum evidence remains fresh for 60
-seconds, while the PTD-local Rum Delusion buff lasts 120 seconds in v0.75 unless
+seconds, while the PTD-local Rum Delusion buff lasts 120 seconds in v0.75.1 unless
 deliberately refreshed.
 
 Drunk/consumable route:
-v0.75 keeps `ptd drunk` / `ptd alcohol` / `ptd drink` manual, but connects
+v0.75.1 keeps `ptd drunk` / `ptd alcohol` / `ptd drink` manual, but connects
 fresh Rum Bottle long-effect evidence to a PTD-local timed buff named Rum
 Delusion.
 After using Rum Bottle, open Inventory status buffs or the Character Status /
@@ -67,18 +67,20 @@ automatically during normal play, and it does not create or mutate a real
 Windrose status effect.
 
 Visibility tuning:
-v0.75 keeps the v0.72 delayed in-game hover cue and the v0.74 two-root/two-paint
-coverage, then focuses only on inventory-surface visibility. It logs target
-tooltip `root_id`, `surface_hint`, name/amount widget state, and amount text
-before painting. If a candidate tooltip root already contains a PTD-appended
-message, it logs `target-tooltip-root-skip reason=already-painted` and looks for
-a fresh root instead. The goal is to avoid silently repainting stale/offscreen
-tooltip roots when switching from toolbelt Piastre to inventory Piastre. It
-still does not touch inventory slots, item counts, saves, real status effects,
-rewards, or map markers.
+v0.75.1 keeps the v0.72 delayed in-game hover cue and the v0.74 two-root/two-paint
+coverage, then reruns the v0.75 inventory-surface visibility route after fixing
+the helper-scope regression that made delayed paint ticks fail before tooltip
+root tracing could run. It logs target tooltip `root_id`, `surface_hint`,
+name/amount widget state, and amount text before painting. If a candidate
+tooltip root already contains a PTD-appended message, it logs
+`target-tooltip-root-skip reason=already-painted` and looks for a fresh root
+instead. The goal is to avoid silently repainting stale/offscreen tooltip roots
+when switching from toolbelt Piastre to inventory Piastre. It still does not
+touch inventory slots, item counts, saves, real status effects, rewards, or map
+markers.
 
 Current controls:
-PTD v0.75 registers no runtime hotkeys. Use the Windrose/UE console or the
+PTD v0.75.1 registers no runtime hotkeys. Use the Windrose/UE console or the
 Workbench dashboard command bridge only. Older F-key notes are historical and
 should not be followed for current testing.
 
@@ -142,7 +144,7 @@ after logoff or game restart. PTD must not restore that trigger from logs,
 dashboard files, manifests, or save data.
 
 Current implementation:
-v0.75 keeps the v0.70 Rum surface guard, the v0.72 delayed hover cue, the funny
+v0.75.1 keeps the v0.70 Rum surface guard, the v0.72 delayed hover cue, the funny
 `false_treasure_directions` message module, and the v0.69 proof baseline. `ptd
 drunk` can start or refresh the `local_timed_buff` for 120 seconds only when it
 sees the active Rum Bottle long-effect/status tooltip. The ordinary Rum Bottle
@@ -326,7 +328,7 @@ paint selected the `rum_delusion_default` TimedBuff message
 the Windrose process for all 177 samples, Windows reported 0 not-responding
 samples, memory did not grow, and Brian reported no noticeable lag.
 
-Prepared v0.75 inventory-surface visibility route:
+Prepared v0.75.1 inventory-surface visibility route:
 
 powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v075_surface_guard -DurationSeconds 300
 
@@ -351,7 +353,7 @@ record whether the message was visible on each surface plus feel/readability
 ptd cockpit
 ptd handoff
 
-Expected v0.75 result: the blocked/no-buff path still blocks, the ordinary Rum
+Expected v0.75.1 result: the blocked/no-buff path still blocks, the ordinary Rum
 Bottle inventory tooltip still does not start Rum Delusion, and the active Rum
 Bottle status/effect tooltip still starts the PTD-local 120-second buff. The
 toolbelt Piastre control should remain visibly painted. The inventory Piastre

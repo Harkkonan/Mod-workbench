@@ -5,8 +5,8 @@ Evidence label: local-confirmed for linked session summaries; project-contributo
 
 ## Current Truth
 
-- Current build: `v0.75-stale-root-surface-guard`
-- Current route: prove inventory-surface visibility by keeping v0.74's visible toolbelt control and logging/skipping stale already-painted tooltip roots before the inventory Piastre pass.
+- Current build: `v0.75.1-stale-root-surface-guard-hotfix`
+- Current route: rerun the inventory-surface visibility proof after the v0.75 helper-scope hotfix, keeping v0.74's visible toolbelt control and logging/skipping stale already-painted tooltip roots before the inventory Piastre pass.
 - Release state: `scout`
 - Evidence confidence: `linked`
 - Human confirmation required: yes
@@ -26,7 +26,7 @@ PTD is a display-only UE4SS Lua scout. It changes live Piastre and Guinea toolti
 - v0.73 runtime-confirmed the broad-paint diagnostic: delayed Piastre paint worked with `target=3`, `roots=3`, `display_paints=3`, and `icon_paints=0`, with no noticeable lag reported by Brian aside from a possible tiny watched-for stutter.
 - v0.74 runtime-confirmed the narrowed two-root/two-paint route as stable and display-only. Blocked/no-Rum Piastre stayed blocked, ordinary Rum Bottle inventory tooltip stayed negative, active Rum Bottle long-effect/status tooltip started the PTD-local Rum Delusion buff, toolbelt Piastre visibly painted with `screenshot_toolbelt_visible`, and inventory Piastre logged `target=2`, `roots=2`, `display_paints=2`, `icon_paints=0` but Brian did not see the inventory tooltip change and marked `screenshot_visible_missed`.
 - v0.74 performance evidence found `173` process samples, `0` not-responding samples, stable thread count, no memory growth pattern during the paint windows, and Brian reported no noticeable lag, freeze, delay, or clunk.
-- v0.75 is prepared to test only the inventory-surface visibility problem. It keeps the v0.74 paint limits, adds `root_id`/`surface_hint` trace markers, and skips candidate tooltip roots whose amount text already contains a prior PTD message.
+- v0.75.1 hotfixes the v0.75 test blocker where the delayed paint loop could call `collect_text_values` before the helper was in local scope, causing `attempt to call a nil value` on every paint tick. It keeps the v0.75 route: v0.74 paint limits, `root_id`/`surface_hint` trace markers, and stale-root skips for already-painted tooltip roots.
 
 ## Current Problem
 
@@ -41,7 +41,7 @@ Recommended next route:
 1. Treat v0.74 as a mixed proof, not a failure and not a final default.
 2. Keep the proven safety invariants: no hotkeys, no icon-count paint, no inventory/save/status mutation, no automatic polling, and no direct helmet property walk.
 3. Use the v0.74 toolbelt pass as the visible two-root/two-paint control.
-4. Run v0.75 with `ptd session ptd_v075_surface reset`, then compare toolbelt Piastre and inventory Piastre while watching for `target-tooltip-root`, `target-tooltip-root-skip reason=already-painted`, `root_id`, `surface_hint`, and `no-fresh-tooltip-root`.
+4. Run v0.75.1 with `ptd session ptd_v075_surface reset`, then compare toolbelt Piastre and inventory Piastre while watching for `target-tooltip-root`, `target-tooltip-root-skip reason=already-painted`, `root_id`, `surface_hint`, and `no-fresh-tooltip-root`.
 5. Keep screenshots local-only and record only labels, surfaces, and visible/not-visible conclusions in tracked summaries.
 
 Expected invariant markers: `required_surface=long-effect-tooltip`, `inventory_item_tooltip_allowed=false`, `local_timed_buff_ttl_seconds=120`, `false_treasure_directions`, `icon_paints=0`, `stale_root_surface_guard=true`, `skip_already_painted_tooltip_roots=true`, no inventory/save/status mutation, and no real treasure/reward/map marker.

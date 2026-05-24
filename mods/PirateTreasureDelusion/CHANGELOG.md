@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.75.1-stale-root-surface-guard-hotfix - 2026-05-24
+
+- Reviewed Brian's v0.75 gameplay report and copied log. The blocked/no-buff
+  path stayed blocked, the ordinary Rum Bottle inventory tooltip stayed
+  negative, and the active Rum Bottle long-effect tooltip started the local Rum
+  Delusion buff.
+- Found the actual v0.75 blocker: after `ptd cue piastre 5`, every delayed
+  paint tick failed with `attempt to call a nil value (global
+  'collect_text_values')`, so the test could not reach `target-tooltip-root`,
+  stale-root skip, or display-paint evidence.
+- Fixed the Lua helper scope by forward-declaring `collect_text_values` before
+  the v0.75 tooltip-root helpers and assigning the implementation into that
+  scope.
+- Kept the same v0.75 route, session label `ptd_v075_surface`, perf label
+  `ptd_v075_surface_guard`, two-root/two-paint limits, Rum surface guard,
+  console-only testing, no icon-count paint, and display-only/no-inventory-write
+  safety posture.
+
 ## v0.75-stale-root-surface-guard - 2026-05-24
 
 - Prepared the inventory-surface visibility slice after the v0.74 mixed proof:
