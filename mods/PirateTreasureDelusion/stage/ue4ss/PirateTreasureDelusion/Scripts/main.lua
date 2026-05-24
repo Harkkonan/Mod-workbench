@@ -1,5 +1,5 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.70-rum-surface-guard"
+local MOD_VERSION = "v0.71-visibility-repaint-tuning"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -45,7 +45,7 @@ local config = {
     DISPLAY_PAINT_NAME_FILTER = "txt_amount",
     DISPLAY_PAINT_PATH_FILTER = "wbp_tooltip_item,txt_amount",
     MAX_DISPLAY_PAINTS = "1",
-    DISPLAY_PAINT_RETRY_MS = "150",
+    DISPLAY_PAINT_RETRY_MS = "150,500,1000",
     STOP_UI_SCAN_AFTER_TARGET_ROOTS = "true",
     MAX_TOOLTIP_ROOTS = "1",
     ENABLE_ICON_COUNT_PAINT = "false",
@@ -5139,12 +5139,12 @@ local function console_goal_lines()
         "2. Label the run with ptd session <short-test-name>; use ptd session <short-test-name> reset when a clean gate matters.",
         "3. Use ptd triggers to review the current Conquistador and Rum trigger freshness before testing.",
         "4. Do not run the old direct helmet property scout; ptd helm now records disabled-after-crash only.",
-        "5. For v0.70, first prove blocked/no-buff by hovering Piastre and running ptd piastre after a reset.",
+        "5. For v0.71, first prove blocked/no-buff by hovering Piastre and running ptd piastre after a reset.",
         "6. Optional surface guard check: hover the ordinary Rum Bottle inventory item tooltip and run ptd drunk; it should not start the local buff.",
         "7. Drink/use Rum Bottle, open Inventory status buffs or Character Status effects, hover the active Rum Bottle effect tooltip, and run ptd drunk to start a PTD-local Rum Delusion buff.",
         "8. Use ptd buff or ptd triggers to confirm local_timed_buff state=active, ttl_seconds, and remaining_seconds before painting.",
-        "9. Hover Piastre and use ptd piastre while the Rum Delusion buff is active; it stops after the first successful paint and uses low-clunk tooltip-root/repaint limits by default.",
-        "10. For v0.70, run ptd piastre early, near one minute, and near the last 30 seconds to sample opening/mid/late false treasure directions without adding automatic repaint loops.",
+        "9. Hover Piastre and use ptd piastre while the Rum Delusion buff is active; keep the hover steady through the short 150/500/1000ms visibility repaint window.",
+        "10. For v0.71, run ptd piastre early, then optionally once near one minute, to compare whether the longer repaint window is easier to see without adding automatic loops.",
         "11. Open Character Info and use ptd effects only for the already-proven Conquistador comparison route; this can visibly stall the UI, and its observation expires after 60 seconds.",
         "12. Use ptd guinea only as the matching currency control, and ptd hunt only for a deliberate broad Piastre/Guinea lab pass.",
         "13. Keep longer watch behavior as lab-only by changing TREASURE_HUNT_STOP_AFTER_PAINT=false deliberately.",
@@ -5152,7 +5152,7 @@ local function console_goal_lines()
         "15. Use ptd research when you need the static UI/equipment/status targets behind the current route.",
         "16. For long inventory/equipment holds, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up separately.",
         "17. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
-        "Decision gate: v0.70 keeps the v0.67 low-clunk paint route and proves that only the active Rum status/long-effect tooltip can start the local Rum Delusion buff.",
+        "Decision gate: v0.71 keeps the v0.70 surface guard and tests only player-facing visibility timing for the proven tooltip route.",
     }
     if enabled_mods.WR_EveryShipIsAWhale then
         lines[#lines + 1] = "Loaded companion goal: Every ship is a Whale - use its console/dashboard route and look for ARMED, piastre-tracking, REWARD-DETECTED, and grant-success."
@@ -5191,7 +5191,7 @@ local function research_lines()
         "Drunk/consumable status evidence: v0.70 keeps the path-filtered Rum Bottle long-effect tooltip evidence route, then starts or refreshes a volatile 120-second PTD-local timed buff; use the active Rum Bottle tooltip in Inventory status buffs or Character Status effects, not the ordinary inventory item tooltip or combat HUD icon alone.",
         "Surface guard: ptd drunk accepts WBP_LongEffectsPanel/WBP_LongEffectEntity plus WBP_Tooltip_Item paths; the visible Rum item tooltip in inventory is useful context but should not start the local buff by itself.",
         "Message module evidence: false_treasure_directions is display-only humor; it gives fake dig directions and does not spawn, mark, reveal, or reward treasure.",
-        "Safe next proof: prove the v0.70 Rum surface guard and false-treasure message variety against the v0.67/v0.68 low-clunk baseline before returning to direct equipment detection; do not use direct equipment property walks.",
+        "Safe next proof: prove v0.71 visibility repaint tuning against the v0.70 Rum surface guard before returning to direct equipment detection; do not use direct equipment property walks.",
     }
 end
 
@@ -5403,7 +5403,7 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd mark panel_ok")
     end
     if runtime_state.drunk_status_last_result == "not-run" then
-        append_cockpit_step(lines, step, "for v0.70 surface guard: optional ordinary Rum item tooltip negative check, then drink/use Rum Bottle, hover the active effect tooltip in Inventory buffs or Character Status effects, then ptd drunk")
+        append_cockpit_step(lines, step, "for v0.71 visibility tuning: use the proven Rum status tooltip route, then keep Piastre hovered during the 150/500/1000ms repaint window")
     elseif runtime_state.drunk_status_observed then
         append_cockpit_step(lines, step, "ptd buff to review the local timed buff before painting")
     else
@@ -5576,20 +5576,20 @@ local function console_route(output_device)
         "Recommended PTD evidence route:",
         "1. ptd ping",
         "2. ptd cockpit",
-        "3. Start CPU/memory capture from repo root: powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-PTDPerfCapture.ps1 -Label ptd_v070_surface_guard -DurationSeconds 360",
-        "4. ptd session ptd_v070_surface reset",
+        "3. Start CPU/memory capture from repo root: powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-PTDPerfCapture.ps1 -Label ptd_v071_visibility -DurationSeconds 300",
+        "4. ptd session ptd_v071_visibility reset",
         "5. Blocked/no-buff proof: hover Piastre and run ptd piastre; expected blocked gate and zero paints.",
         "6. Surface guard proof: hover the ordinary Rum Bottle inventory item tooltip and run ptd drunk; expected rum_long_effect=not-found, inventory_item_tooltip_allowed=false, local_timed_buff missing/expired, and paint still blocked.",
         "7. Drink/use Rum Bottle, open Inventory status buffs or Character Status effects, hover the active Rum Bottle effect tooltip, then run ptd drunk. The combat HUD icon and ordinary item tooltip are context only.",
         "8. Use ptd buff and ptd triggers to confirm local_timed_buff state=active, ttl_seconds=120, and remaining_seconds near 120.",
-        "9. Hover Piastre and run ptd piastre while the Rum Delusion buff is active; expected TimedBuff false_treasure_directions message, display_paints=1, one display-repaint at 150ms, ui scout stopped_early=true, and disarm reason=painted.",
-        "10. Wait about 60 seconds without ptd drunk, then run ptd buff and ptd triggers; expected local_timed_buff still active with around 60 seconds left.",
-        "11. Hover Piastre again and run ptd piastre; expected another one-root, one-paint, one-repaint command and a mid-window treasure direction.",
-        "12. Optional late flavor check: near the last 30 seconds, hover Piastre and run ptd piastre once more for a late-window dig-deeper line.",
-        "13. Record feel immediately: tooltip delay, input freeze, stutter, or no noticeable change; also note whether the directions are funny/readable.",
+        "9. Hover Piastre and run ptd piastre while the Rum Delusion buff is active; expected TimedBuff false_treasure_directions message, display_paints=1, display-repaint at 150/500/1000ms, ui scout stopped_early=true, and disarm reason=painted.",
+        "10. Keep the mouse steady over Piastre until the one-second repaint window finishes, then record whether the message was visible on the first attempt.",
+        "11. Optional comparison: hover Piastre again and run ptd piastre once more while the same local buff is active; expected another one-root, one-paint, three-repaint command and a readable treasure direction.",
+        "12. Record feel immediately: tooltip delay, input freeze, stutter, no noticeable change, and whether the longer repaint window made the message easier to see.",
+        "13. If the first paint is still easy to miss, mark it with ptd mark first_visibility_missed before handoff.",
         "14. ptd cockpit",
         "15. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
-        "Pass target: v0.70 should preserve the v0.67 low-clunk route while proving that only the active Rum status/long-effect tooltip can start Rum Delusion.",
+        "Pass target: v0.71 should preserve the v0.70 surface guard while testing only the short visibility repaint window.",
         "Already proven route: fresh Conquistador status trigger, hover Piastre, ptd piastre, one successful tooltip paint, then disarm reason=painted",
         "Reference only: ptd goals/status/config/safe/buff/currency/research/mark/stop",
         "Lab only: ptd paint, ptd hunt, ptd equipment, ptd panel, ptd classes",
@@ -6123,6 +6123,7 @@ log_info("loaded-ui equipment_panel_widget_tree=true status_effect_ui=true"
     .. " max_tooltip_roots=" .. tostring(config.MAX_TOOLTIP_ROOTS)
     .. " max_display_paints=" .. tostring(config.MAX_DISPLAY_PAINTS)
     .. " display_paint_retry_ms=" .. tostring(config.DISPLAY_PAINT_RETRY_MS)
+    .. " visibility_repaint_tuning=true"
     .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT)
     .. " CurrencyLoreTooltipFramework=true currency_lore=" .. tostring(runtime_state.currency_lore_status)
     .. " currency_lore_themes=" .. tostring(runtime_state.currency_lore_loaded_themes)

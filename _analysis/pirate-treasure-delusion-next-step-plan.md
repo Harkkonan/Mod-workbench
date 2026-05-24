@@ -1,16 +1,18 @@
 # Pirate Treasure Delusion Gameplay-Impact Investigation Plan
 
 Date: 2026-05-22
-Last updated: 2026-05-23
+Last updated: 2026-05-24
 
-Current goal: integrate PTD v0.70 runtime proof and choose the next player-feel
-slice after v0.70 confirmed the Rum surface guard. The ordinary Rum Bottle
-inventory item tooltip did not start Rum Delusion, while the active Rum Bottle
-long-effect/status tooltip did start the 120-second PTD-local buff. Active
-Piastre paints from `false_treasure_directions` were visibly confirmed in-game
-after one first-attempt visibility miss. The route still does not add a new
-detector, automatic polling, real treasure, map markers, rewards, inventory
-writes, save writes, or status-effect mutation.
+Current goal: prepare PTD v0.71 visibility repaint tuning after v0.70 confirmed
+the Rum surface guard. The ordinary Rum Bottle inventory item tooltip did not
+start Rum Delusion, while the active Rum Bottle long-effect/status tooltip did
+start the 120-second PTD-local buff. Active Piastre paints from
+`false_treasure_directions` were visibly confirmed in-game after one
+first-attempt visibility miss. v0.71 keeps the same detector and low-clunk scan
+caps, but repaints the same already-painted tooltip amount widget at `150`,
+`500`, and `1000ms` so the first active message is easier to catch. The route
+still does not add automatic polling, real treasure, map markers, rewards,
+inventory writes, save writes, or status-effect mutation.
 Brian's design direction is that the coins should give absurd dig directions
 and keep encouraging the player to go one pace farther and deeper than a dog can
 dig.
@@ -143,6 +145,13 @@ inventory item tooltip negative check, active Rum Bottle effect tooltip
 the same one-root/one-paint/one-repaint behavior. PTD does not read the game's
 real food-buff timer; `remaining_seconds` is the PTD-local timer.
 
+v0.71 is prepared as a visibility-only tuning slice for that same route. It
+keeps `STOP_UI_SCAN_AFTER_TARGET_ROOTS=true`, `MAX_TOOLTIP_ROOTS=1`,
+`MAX_DISPLAY_PAINTS=1`, no icon-count paint, no automatic polling, and no new
+detector. The only runtime tuning change is
+`DISPLAY_PAINT_RETRY_MS=150,500,1000`, which reuses the same already-painted
+tooltip amount widget rather than scanning another root or touching a slot.
+
 ## Key Investigation Rules
 
 - Treat Piastre in the toolbelt as the normal player case.
@@ -190,7 +199,7 @@ then line up that moment with the sampler CSV and PTD log markers.
 
 ## Test Route
 
-Prepared pass: v0.70 Rum surface guard and message tuning
+Prepared pass: v0.71 visibility repaint tuning
 
 - Keep the v0.67/v0.68 low-clunk route as the normal paint path.
 - Do not add automatic polling, background status/effects scanning, direct
@@ -202,12 +211,12 @@ Prepared pass: v0.70 Rum surface guard and message tuning
   buff by itself.
 - Prove the active Rum Bottle effect tooltip in Inventory status buffs or the
   Character Status / effects page can start or refresh the local buff.
-- Use manual `ptd piastre` commands to sample opening, mid-window, and optional
-  late-window messages without adding automatic repaint loops.
+- Use manual `ptd piastre` commands to test whether the `150/500/1000ms`
+  repaint window makes the first active message easier to see.
 - Use CPU/memory capture and a player-feel plus humor/readability note.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v070_surface_guard -DurationSeconds 360
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v071_visibility -DurationSeconds 300
 ```
 
 Then in-game:
@@ -215,7 +224,7 @@ Then in-game:
 ```text
 ptd ping
 ptd cockpit
-ptd session ptd_v070_surface reset
+ptd session ptd_v071_visibility reset
 hover Piastre with no Rum buff and run ptd piastre
 hover ordinary Rum Bottle inventory item tooltip and run ptd drunk
 ptd buff
@@ -226,11 +235,9 @@ ptd drunk
 ptd buff
 ptd triggers
 hover Piastre while local_timed_buff is active and run ptd piastre
-wait about 60 seconds without ptd drunk
-ptd buff
-ptd triggers
-hover Piastre again while the same local_timed_buff is active and run ptd piastre
-optional: near the last 30 seconds, run one more ptd piastre
+keep the mouse steady for about one second
+optional: hover Piastre again while the same local_timed_buff is active and run ptd piastre
+if the first active paint is logged but not visible, run ptd mark first_visibility_missed
 ptd cockpit
 ptd handoff
 ```
@@ -242,9 +249,16 @@ effect tooltip `ptd drunk` starts a runtime-only local buff with
 `ttl_seconds=120`, `required_surface=long-effect-tooltip`, and
 `source=rum_long_effect`. Each active Piastre command paints one live tooltip
 amount widget, logs `currency-lore timed-buff-message` from
-`false_treasure_directions`, keeps `icon_paints=0`, runs one `150ms` repaint,
-and disarms after the first successful paint. The module gives fake directions
-only; it should not spawn, mark, reveal, reward, save, move, or edit treasure.
+`false_treasure_directions`, keeps `icon_paints=0`, runs `display-repaint` at
+`150`, `500`, and `1000ms` on the same widget, and disarms after the first
+successful paint. The module gives fake directions only; it should not spawn,
+mark, reveal, reward, save, move, or edit treasure.
+
+Runtime-confirmed pass: v0.70 Rum surface guard and message tuning
+
+- Session `ptd_v070_surface` confirmed the ordinary Rum Bottle item tooltip
+  negative check, the active Rum Bottle long-effect/status tooltip route, and
+  visible `false_treasure_directions` Piastre paints with one `150ms` repaint.
 
 Prepared pass: v0.69 false treasure directions
 

@@ -1,7 +1,7 @@
 Pirate Treasure Delusion
 
 Current build:
-v0.70-rum-surface-guard
+v0.71-visibility-repaint-tuning
 
 Purpose:
 This is a tiny, separate UE4SS mod for finding whether Windrose exposes
@@ -41,11 +41,11 @@ real amount, but only after a fresh trigger signal. Current accepted triggers
 are the proven Conquistador status/effect route or PTD's local Rum Delusion
 timed buff. The buff starts or refreshes only when `ptd drunk` sees a visible
 Rum Bottle long-effect tooltip. The raw Rum evidence remains fresh for 60
-seconds, while the PTD-local Rum Delusion buff lasts 120 seconds in v0.70 unless
+seconds, while the PTD-local Rum Delusion buff lasts 120 seconds in v0.71 unless
 deliberately refreshed.
 
 Drunk/consumable route:
-v0.70 keeps `ptd drunk` / `ptd alcohol` / `ptd drink` manual, but connects
+v0.71 keeps `ptd drunk` / `ptd alcohol` / `ptd drink` manual, but connects
 fresh Rum Bottle long-effect evidence to a PTD-local timed buff named Rum
 Delusion.
 After using Rum Bottle, open Inventory status buffs or the Character Status /
@@ -66,8 +66,15 @@ such as `rumDelusion` do not inherit fake amount-tier filters. It does not run
 automatically during normal play, and it does not create or mutate a real
 Windrose status effect.
 
+Visibility tuning:
+v0.71 keeps one target tooltip root and one display paint, then repaints the
+same already-painted tooltip amount widget at 150, 500, and 1000ms. This is a
+short manual visibility window only. It does not scan more tooltip roots, touch
+inventory slots, change item counts, or run in the background. Keep the mouse
+hovered over Piastre/Guinea through that one-second window when testing.
+
 Current controls:
-PTD v0.70 registers no runtime hotkeys. Use the Windrose/UE console or the
+PTD v0.71 registers no runtime hotkeys. Use the Windrose/UE console or the
 Workbench dashboard command bridge only. Older F-key notes are historical and
 should not be followed for current testing.
 
@@ -129,11 +136,14 @@ after logoff or game restart. PTD must not restore that trigger from logs,
 dashboard files, manifests, or save data.
 
 Current implementation:
-v0.70 keeps the v0.67/v0.68 low-clunk tooltip-paint workload, the funny
+v0.71 keeps the v0.70 Rum surface guard, the v0.67/v0.68 low-clunk tooltip-paint
+workload, the funny
 `false_treasure_directions` message module, and the v0.69 proof baseline. `ptd
 drunk` can start or refresh the `local_timed_buff` for 120 seconds only when it
 sees the active Rum Bottle long-effect/status tooltip. The ordinary Rum Bottle
 inventory item tooltip and the combat HUD icon should not start the local buff.
+The only runtime tuning change from v0.70 is the short 150/500/1000ms repaint
+window on the same tooltip amount widget after a successful manual paint.
 The underlying Rum tooltip
 evidence still has its own 60-second freshness window, so the local buff is the
 only thing that carries the delusion forward after the original visible effect
@@ -310,13 +320,13 @@ paint selected the `rum_delusion_default` TimedBuff message
 the Windrose process for all 177 samples, Windows reported 0 not-responding
 samples, memory did not grow, and Brian reported no noticeable lag.
 
-Prepared v0.70 Rum surface guard and message tuning route:
+Prepared v0.71 visibility repaint tuning route:
 
-powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v070_surface_guard -DurationSeconds 360
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v071_visibility -DurationSeconds 300
 
 ptd ping
 ptd cockpit
-ptd session ptd_v070_surface reset
+ptd session ptd_v071_visibility reset
 hover Piastre with no Rum buff and run ptd piastre
 hover the ordinary Rum Bottle inventory item tooltip and run ptd drunk
 ptd buff
@@ -327,12 +337,9 @@ ptd drunk
 ptd buff
 ptd triggers
 hover Piastre while local_timed_buff is active and run ptd piastre
-wait about 60 seconds without ptd drunk
-ptd buff
-ptd triggers
-hover Piastre again while the same local_timed_buff is active and run ptd piastre
-optional: near the last 30 seconds, run one more ptd piastre to sample late-window dig-deeper flavor
-record feel and humor/readability immediately
+keep the mouse steady for the one-second repaint window
+optional: hover Piastre again while the same local_timed_buff is active and run ptd piastre
+record whether the message was visible on the first attempt plus feel/readability
 ptd cockpit
 ptd handoff
 
@@ -343,10 +350,11 @@ used, `ptd drunk` should accept only the active effect tooltip and print
 `local_timed_buff state=active`, `ttl_seconds=120`, `source=rum_long_effect`,
 `required_surface=long-effect-tooltip`, and `food_status_runtime_only=true`.
 Each active-buff Piastre command paints one live tooltip amount widget, logs a
-TimedBuff `false_treasure_directions` message, runs one 150ms repaint, keeps
-`icon_paints=0`, and stops after the first successful paint. The module gives
-fake treasure directions only; it does not spawn treasure, reveal map markers,
-grant rewards, or write save data.
+TimedBuff `false_treasure_directions` message, runs repaints at 150, 500, and
+1000ms on the same tooltip amount widget, keeps `icon_paints=0`, and stops
+after the first successful paint. The module gives fake treasure directions
+only; it does not spawn treasure, reveal map markers, grant rewards, or write
+save data.
 
 Observed v0.69 result: session `ptd_v069_msg` proved the blocked/no-buff Piastre
 path first, then active Rum Delusion Piastre paint from
@@ -435,6 +443,17 @@ Historical v0.20 behavior before v0.62.1 removed runtime hotkeys:
    badge candidates.
 9. Optionally prints a tiny property-name catalog only if explicitly enabled in
    Scripts\config.txt.
+
+What v0.71 includes:
+
+1. Keeps the runtime-confirmed v0.70 Rum surface guard.
+2. Keeps one target tooltip root and one display paint.
+3. Changes the delayed repaint list from one 150ms repaint to 150, 500, and
+   1000ms on the same already-painted tooltip widget.
+4. Does not add scans, automatic polling, hotkeys, inventory writes, save
+   writes, real status effects, real treasure, map markers, or rewards.
+5. The test question is player-facing: does the message become easier to see on
+   the first active Piastre command?
 
 What v0.70 includes:
 

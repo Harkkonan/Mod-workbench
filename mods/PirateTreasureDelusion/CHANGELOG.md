@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.71-visibility-repaint-tuning - 2026-05-24
+
+- Prepared a narrow visibility tuning pass for the runtime-confirmed Rum
+  Delusion route without adding new detector types, automatic polling,
+  inventory mutation, save mutation, real status-effect mutation, slot badge
+  paint, or runtime hotkeys.
+- Kept the v0.70 surface guard: `ptd drunk` should start or refresh the local
+  buff only from the active Rum Bottle long-effect/status tooltip, not the
+  ordinary Rum Bottle inventory item tooltip or combat HUD icon.
+- Kept the v0.67 low-clunk active scan caps: one target tooltip root, one
+  display paint, `MAX_DISPLAY_PAINTS=1`, and `MAX_TOOLTIP_ROOTS=1`.
+- Changed only the delayed repaint list from one `150ms` repaint to `150`,
+  `500`, and `1000ms` repaints on the same already-painted tooltip amount
+  widget so the first active Piastre message is easier to see after console
+  entry.
+- Updated `ptd goals`, `ptd route`, `ptd cockpit`, README guidance, installed
+  notes, Workbench Copy + Prepare Analysis markers, and dashboard dropdown
+  command for session `ptd_v071_visibility` and performance label
+  `ptd_v071_visibility`.
+- Gameplay proof is pending. The expected pass is blocked/no-buff first,
+  ordinary Rum Bottle inventory item tooltip negative check, active Rum Bottle
+  long-effect/status tooltip `ptd drunk`, active Piastre paint from
+  `false_treasure_directions`, `display_paints=1`, `display-repaint` at
+  `150/500/1000ms`, `icon_paints=0`, no inventory/save/status mutation, and a
+  player note on whether the first visible paint is easier to catch.
+
 ## v0.70-rum-surface-guard - 2026-05-24
 
 - Prepared a small Rum surface guard pass without adding new detector types,

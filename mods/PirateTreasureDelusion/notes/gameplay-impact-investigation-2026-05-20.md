@@ -222,13 +222,13 @@ humor inside the runtime-only Rum Delusion window. Tune message variety and
 readability before returning to direct equipment detection or any new trigger
 type.
 
-## v0.70 Rum Surface Guard Preparation
+## v0.70 Rum Surface Guard Result
 
-v0.70 keeps the v0.69 message-module route and adds a safety/readability proof
+v0.70 kept the v0.69 message-module route and added a safety/readability proof
 around which Rum tooltip is allowed to start the PTD-local buff. The active
 effect tooltip can be reached from Inventory status buffs or the Character
 Status / effects page. The ordinary Rum Bottle inventory item tooltip can also
-be visible, but it should not start Rum Delusion by itself.
+be visible, but it does not start Rum Delusion by itself.
 
 The route remains manual and display-only. `ptd drunk` path-filters to the
 active long-effect/status tooltip surface, logs
@@ -237,18 +237,42 @@ active long-effect/status tooltip surface, logs
 local timer only when that active effect tooltip is observed. PTD does not read
 the real game food-buff timer; `remaining_seconds` is PTD's local runtime timer.
 
-Next performance pass:
+Runtime result:
 
 - Session label: `ptd_v070_surface`.
 - Performance label: `ptd_v070_surface_guard`.
+- Negative check: ordinary Rum Bottle inventory item tooltip plus `ptd drunk`
+  left the local buff missing/expired and paint blocked.
+- Positive check: active Rum Bottle effect tooltip plus `ptd drunk` started Rum
+  Delusion, then Piastre paints from `false_treasure_directions` were visibly
+  observed with the v0.67 low-clunk one-root/one-paint/one `150ms` repaint
+  route.
+- Performance follow-up: the first active paint was logged but not visually
+  noticed; process samples did not show an obvious performance cause. Treat
+  this as a player-facing timing/readability issue before widening scans.
+
+## v0.71 Visibility Repaint Tuning Preparation
+
+v0.71 keeps the v0.70 surface guard, the v0.67 low-clunk scan caps, and the
+fake-treasure message module. The only runtime tuning change is
+`DISPLAY_PAINT_RETRY_MS=150,500,1000`, which repaints the same already-painted
+tooltip amount widget over a one-second window after the manual `ptd piastre`
+command. This is meant to make the first active message easier to see after
+console entry without scanning more tooltip roots or touching inventory slots.
+
+Next performance pass:
+
+- Session label: `ptd_v071_visibility`.
+- Performance label: `ptd_v071_visibility`.
 - Expected negative check: ordinary Rum Bottle inventory item tooltip plus
-  `ptd drunk` leaves the local buff missing/expired and paint blocked.
+  `ptd drunk` still leaves the local buff missing/expired and paint blocked.
 - Expected positive check: active Rum Bottle effect tooltip plus `ptd drunk`
   starts Rum Delusion, then Piastre paints once from
-  `false_treasure_directions` with the v0.67 low-clunk one-root/one-paint/one
-  `150ms` repaint route.
-- Record player feel and humor/readability, especially whether the negative
-  item-tooltip check feels easy to understand in the cockpit/route wording.
+  `false_treasure_directions` with one target tooltip root, one display paint,
+  and `display-repaint` at `150`, `500`, and `1000ms`.
+- Record player feel and readability: whether the first message is easier to
+  see, whether the one-second repaint window feels clunky, and whether any
+  tooltip delay/input freeze/stutter is noticed.
 
 ## Publication Form
 
@@ -287,6 +311,9 @@ For the first reviewed pass, the publishable version is:
   tooltip. Repeated active Piastre paints were visibly observed; the first
   active paint can still be easy to miss, so future work should tune
   player-facing timing and readability before expanding trigger types.
+- The v0.71 prepared pass keeps the same one-root/one-paint route and tests only
+  a `150/500/1000ms` repaint window on the same tooltip widget. Treat its result
+  as player-feel evidence, not proof of a new trigger or detector.
 
 Keep raw sampler CSVs, copied full logs, local file paths, and machine-specific
 captures out of public packages unless a support case specifically needs a

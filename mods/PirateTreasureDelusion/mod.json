@@ -3,14 +3,14 @@
   "id": "PirateTreasureDelusion",
   "displayName": "Pirate Treasure Delusion",
   "author": "Brian",
-  "version": "0.70",
-  "workbenchBuild": "v0.70-rum-surface-guard",
+  "version": "0.71",
+  "workbenchBuild": "v0.71-visibility-repaint-tuning",
   "modType": "ue4ss-lua",
-  "summary": "Runtime-confirmed PTD v0.70 Rum surface guard: ptd drunk starts the 120-second runtime-only Rum Delusion local buff from the active Rum Bottle long-effect/status tooltip, not from the ordinary Rum Bottle inventory item tooltip or combat HUD icon. Active Piastre paints from false_treasure_directions were visually confirmed in-game while preserving the v0.67/v0.68 low-clunk tooltip route, no hotkeys, no automatic polling, no real treasure, no map markers, no rewards, no inventory/save/status mutation, disabled badge paint, and manual console/dashboard commands only.",
+  "summary": "Prepared PTD v0.71 visibility repaint tuning: keeps the runtime-confirmed v0.70 Rum surface guard and v0.67 low-clunk one-root/one-paint tooltip route, but changes the delayed repaint list to 150/500/1000ms on the same already-painted tooltip amount widget so the first active false_treasure_directions Piastre message is easier to see. No hotkeys, automatic polling, new detector type, real treasure, map markers, rewards, inventory/save/status mutation, or slot badge paint are added.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
-  "confidence": "runtime-confirmed",
+  "confidence": "linked",
   "createdUtc": "2026-05-14T00:00:00Z",
   "updatedUtc": "2026-05-24T00:00:00Z",
   "installTargets": [
@@ -151,7 +151,16 @@
       "required_surface=long-effect-tooltip",
       "inventory_item_tooltip_allowed=false",
       "false_treasure_directions:1.1.0",
-      "active Rum Bottle long-effect/status tooltip"
+      "active Rum Bottle long-effect/status tooltip",
+      "v0.71-visibility-repaint-tuning",
+      "ptd session ptd_v071_visibility reset",
+      "ptd_v071_visibility",
+      "ptd_v071_visibility_repaint",
+      "visibility_repaint_tuning=true",
+      "DISPLAY_PAINT_RETRY_MS=150,500,1000",
+      "display_paint_retry_ms=150,500,1000",
+      "display-repaint delay_ms=500",
+      "display-repaint delay_ms=1000"
     ],
     "retiredUnsafeScans": [
       "DumpAllActors",
@@ -165,11 +174,12 @@
     "hotkeysRegistered": false
   },
   "variants": {
-    "runtimeTool": "console-only-v070-rum-surface-guard-plus-v069-false-treasure-directions-plus-v068-timed-buff-feel-window-plus-v067-low-clunk-tooltip-paint-plus-v0661-timed-buff-message-pool-fix-plus-food-status-rum-trigger-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
-    "triggerPlan": "v0.70 runtime-confirmed: ptd drunk starts or refreshes the 120-second PTD-local Rum Delusion timed buff only from the active Rum Bottle long-effect/status tooltip surface; ordinary Rum Bottle inventory item tooltip and combat HUD icon are context only. Active Piastre paints from false_treasure_directions were visually confirmed with one target tooltip root, one display paint, one 150ms repaint, icon_paints=0, and no inventory/save/status mutation. One first active paint was logged but not visually noticed, so the next slice should tune player-facing timing/readability before broader scanning or new trigger types. Reset/session-reset clears Rum, Conquistador, and local buff evidence; status-effect-ui gate remains active with 60-second freshness for the older comparison route; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed.",
+    "runtimeTool": "console-only-v071-visibility-repaint-tuning-plus-v070-rum-surface-guard-plus-v069-false-treasure-directions-plus-v068-timed-buff-feel-window-plus-v067-low-clunk-tooltip-paint-plus-v0661-timed-buff-message-pool-fix-plus-food-status-rum-trigger-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
+    "triggerPlan": "v0.71 prepared: preserve the v0.70 Rum surface guard and v0.67 low-clunk tooltip caps, then tune only first-attempt visibility by repainting the same already-painted tooltip amount widget at 150/500/1000ms. ptd drunk should still start or refresh the 120-second PTD-local Rum Delusion timed buff only from the active Rum Bottle long-effect/status tooltip surface; ordinary Rum Bottle inventory item tooltip and combat HUD icon are context only. Active Piastre paint should still use false_treasure_directions, display_paints=1, icon_paints=0, no inventory/save/status mutation, and no new detector type. Reset/session-reset clears Rum, Conquistador, and local buff evidence; status-effect-ui gate remains active with 60-second freshness for the older comparison route; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed.",
     "currencyTargets": "Piastre, Guinea",
     "connectedLoreState": "Reads CurrencyLoreMarketState.txt directMessage/message/provider fields for display-only connected-mod tooltip lines.",
     "bridgeCommands": [
+      "ptd session ptd_v071_visibility reset",
       "ptd ping",
       "ptd cockpit",
       "ptd session ptd_v070_surface reset",
@@ -242,11 +252,11 @@
       "ptd buff": "read-only",
       "ptd timer": "read-only"
     },
-    "nextTest": "Next PTD route: v0.71 should tune player-facing timing/readability for the proven Rum Delusion tooltip route. Keep the v0.70 surface guard and v0.67 low-clunk caps, do not add automatic polling or broad scans, and investigate why the first active paint can be logged before Brian notices it visually. Candidate checks: clearer cockpit/test wording, better hover timing instructions, optional short manual repaint window, and message rotation/readability polish.",
-    "futureTimedBuff": "v0.70 confirms the 120-second runtime-only Rum Delusion window starts from the active Rum status/long-effect tooltip surface, not from item ownership or an ordinary item tooltip. Tune message packs/player feel before expanding safer equipment detection."
+    "nextTest": "Next PTD route: test v0.71 visibility repaint tuning. Start perf capture with label ptd_v071_visibility, run ptd session ptd_v071_visibility reset, prove blocked/no-buff first, confirm ordinary Rum Bottle inventory item tooltip still does not start Rum Delusion, start Rum Delusion from the active Rum Bottle long-effect/status tooltip, then hover Piastre and run ptd piastre while keeping the mouse steady for about one second. Expected markers: display_paint_retry_ms=150,500,1000, display-repaint delay_ms=150/500/1000, display_paints=1, icon_paints=0, ui scout stopped_early=true, and no inventory/save/status mutation. Record whether the first active message is easier to see; if it is logged but not visible, run ptd mark first_visibility_missed.",
+    "futureTimedBuff": "v0.71 still uses the runtime-only 120-second Rum Delusion window that starts from the active Rum status/long-effect tooltip surface, not item ownership or an ordinary item tooltip. Tune player-facing visibility and message feel before expanding safer equipment detection."
   },
   "runtimeMarkers": {
-    "version": "v0.70-rum-surface-guard",
+    "version": "v0.71-visibility-repaint-tuning",
     "consoleCommand": "ptd",
     "important": [
       "console-interface registered",
@@ -512,7 +522,14 @@
       "ptd_v070_surface_guard",
       "required_surface=long-effect-tooltip",
       "inventory_item_tooltip_allowed=false",
-      "false_treasure_directions:1.1.0"
+      "false_treasure_directions:1.1.0",
+      "v0.71-visibility-repaint-tuning",
+      "ptd_v071_visibility",
+      "visibility_repaint_tuning=true",
+      "display_paint_retry_ms=150,500,1000",
+      "DISPLAY_PAINT_RETRY_MS=150,500,1000",
+      "display-repaint delay_ms=500",
+      "display-repaint delay_ms=1000"
     ]
   },
   "files": [
@@ -520,22 +537,22 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
-      "sha256": "4793BE04AE2B9D65990A7F1F36457257F992EA3583C1E38E9B04445243462722",
-      "sizeBytes": 42386
+      "sha256": "1293E8AE1FF031F9C672C57B36D92E342A1B281BFC1CB3A1747AEBD330C89D24",
+      "sizeBytes": 43486
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
       "installRole": "ue4ss-lua-main",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "5BA56209613BDBD2E2562D5F68D011549B8605090520F765F5021DB4E86C8E3F",
-      "sizeBytes": 300898
+      "sha256": "6C87A1A1E1C4926A41AEDE24DB22CCE7F3EC527B63773658A1045BB853772963",
+      "sizeBytes": 300821
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/config.txt",
       "installRole": "ue4ss-config",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion/Scripts",
-      "sha256": "4CFED2FED080FFB2D7DFA94860A6DB44892A38D114C3CD6648CD0A1FD9A1E9DB",
-      "sizeBytes": 16600
+      "sha256": "04417D549C6FA365477B1A841A49BDD7690EBE5872139CEB1D015F2BDEA362EC",
+      "sizeBytes": 16950
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/CurrencyLoreTooltipMessages.json",
@@ -640,7 +657,7 @@
     {
       "id": "ConsoleEnablerMod",
       "required": false,
-      "notes": "Needed for the visible in-game console. PTD v0.70 registers no runtime hotkeys; use the ptd console commands or Workbench dashboard bridge for the current route. The latest confirmed smoke path is ptd ping, ptd cockpit, ptd session ptd_v070_surface reset, blocked Piastre, ordinary Rum Bottle inventory item tooltip negative check with ptd drunk, active Rum Bottle long-effect/status tooltip with ptd drunk, ptd buff/triggers with ttl_seconds=120, active-buff Piastre paint with currency-lore timed-buff-message from false_treasure_directions, display_paints=1, one display-repaint at 150ms, and ptd handoff. Use ptd effects only for the older deliberate Conquistador comparison route. Older paint/equipment/panel/classes commands remain lab-only compatibility choices. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
+      "notes": "Needed for the visible in-game console. PTD v0.71 registers no runtime hotkeys; use the ptd console commands or Workbench dashboard bridge for the current route. The latest prepared smoke path is ptd ping, ptd cockpit, ptd session ptd_v071_visibility reset, blocked Piastre, ordinary Rum Bottle inventory item tooltip negative check with ptd drunk, active Rum Bottle long-effect/status tooltip with ptd drunk, ptd buff/triggers with ttl_seconds=120, active-buff Piastre paint with currency-lore timed-buff-message from false_treasure_directions, display_paints=1, display-repaint at 150/500/1000ms, and ptd handoff. Use ptd effects only for the older deliberate Conquistador comparison route. Older paint/equipment/panel/classes commands remain lab-only compatibility choices. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
     }
   ],
   "conflicts": [
@@ -915,6 +932,11 @@
       "sessionId": "2026-05-24_PirateTreasureDelusion_v0.70_rum_surface_guard",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.70_rum_surface_guard/summary.md",
       "result": "runtime-confirmed-rum-surface-guard-active-status-tooltip-visible-false-treasure-paint"
+    },
+    {
+      "sessionId": "2026-05-24_PirateTreasureDelusion_v0.71_visibility_repaint_tuning_prepared",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.71_visibility_repaint_tuning_prepared/summary.md",
+      "result": "prepared-pending-visibility-repaint-tuning-gameplay-proof"
     }
   ],
   "knownRisks": [
@@ -956,7 +978,8 @@
     "v0.67 intentionally paints fewer tooltip roots by default. If the visible message does not appear, retest MAX_TOOLTIP_ROOTS=2 before adding any new detector or returning to broad scans.",
     "v0.69 is runtime-confirmed for one false_treasure_directions active Piastre paint pass while keeping the v0.67/v0.68 low-clunk paint caps. Mid-window/late-window message variety and final readability still need tuning before treating the message pack as release-ready.",
     "The false_treasure_directions module is fake tooltip lore only. Do not describe it as real treasure, map markers, dig spots, reward grants, inventory changes, or save data.",
-    "The v0.70 Rum surface guard is runtime-confirmed: ordinary Rum Bottle inventory item tooltip did not start Rum Delusion, active Rum Bottle long-effect/status tooltip did, and repeated active Piastre paints visibly showed false_treasure_directions messages. One first active paint was logged but not visually noticed, so future work should tune timing/readability before adding broader scans."
+    "The v0.70 Rum surface guard is runtime-confirmed: ordinary Rum Bottle inventory item tooltip did not start Rum Delusion, active Rum Bottle long-effect/status tooltip did, and repeated active Piastre paints visibly showed false_treasure_directions messages. One first active paint was logged but not visually noticed, so future work should tune timing/readability before adding broader scans.",
+    "v0.71 is prepared, not runtime-confirmed. It preserves the v0.70 guard and v0.67 scan caps but adds a 150/500/1000ms repaint window on the same tooltip widget; verify first-message visibility and player feel before treating it as the normal release route."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",
