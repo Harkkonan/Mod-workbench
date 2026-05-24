@@ -13,6 +13,13 @@ one display paint, and one 150ms repaint for better player feel. v0.71/v0.72
 logs showed successful `SetText` calls even when Brian did not see the tooltip
 change.
 
+Follow-up v0.72 data from Brian: the same logged-success/visible-failure
+pattern also happened on his normal character, not only the throwaway test
+character. Messages were still visually unreliable even when logs showed
+success; sometimes visible paints worked briefly, then became less reliable
+after a few successes. This makes the v0.73 diagnostic a cross-character
+tooltip-visibility test rather than a save-specific investigation.
+
 ## Change
 
 - Build: `v0.73-broad-paint-diagnostic`.

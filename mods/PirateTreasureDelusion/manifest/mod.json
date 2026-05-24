@@ -1031,7 +1031,8 @@
     "v0.71 is diagnostic evidence: it preserved the v0.70 guard and v0.67 scan caps and logged successful SetText/repaint markers, but Brian did not visibly see the tooltip change. v0.72 tests whether an in-game delayed hover cue fixes the focus/timing problem without reintroducing hotkeys.",
     "The v0.71 visibility pass logged successful SetText/repaint markers but Brian did not visibly see the tooltip change; v0.72 tests whether an in-game delayed hover cue fixes the focus/timing problem without reintroducing hotkeys.",
     "v0.73 is a diagnostic comparison, not the final release default. It intentionally broadens tooltip roots/display paints/repaints to test reliability against player-felt clunk.",
-    "v0.72 delayed cue did not fully solve logged-but-not-visible paints. Brian observed toolbelt Piastre display twice after handoff, but inventory Piastre remained unreliable even when Piastre was removed from the toolbar and placed in one inventory slot."
+    "v0.72 delayed cue did not fully solve logged-but-not-visible paints. Brian observed toolbelt Piastre display twice after handoff, but inventory Piastre remained unreliable even when Piastre was removed from the toolbar and placed in one inventory slot.",
+    "v0.72 delayed cue also reproduced the logged-success/visible-failure pattern on Brian's normal character, so the issue is not limited to the Dandinn throwaway save. Some visible paints worked briefly, then became less reliable after a few successes."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",
