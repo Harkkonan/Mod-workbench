@@ -1,5 +1,11 @@
 # Changelog
 
+## v018-console-only-progression-scout - 2026-05-24
+
+- Corrected `TradeNetworkScout` to `v006-console-only-progression-scout` and removed prerelease `RegisterKeyBind` controls from the scout.
+- Replaced the F-key route with allowlisted console commands: `tns progress`, `tns assets`, `tns objects`, `tns exact`, `tns status`, `tns session`, `tns mark`, `tns handoff`, `tns disable`, and `tns enable`.
+- Updated the README, manifest next-test route, evidence matrix, and scout notes so current instructions use the console-only route; older F-key references remain only as historical evidence for prior sessions.
+
 ## v017-read-only-progression-scout - 2026-05-24
 
 - Updated `TradeNetworkScout` to `v005-read-only-progression-scout` with a new `F4` progression scout for comparing fresh/low-progress, normally progressed Dandin, and edited Dandinn merchant recognition while the same stall UI is open.

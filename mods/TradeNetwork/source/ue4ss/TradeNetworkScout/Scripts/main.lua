@@ -1,15 +1,12 @@
 local MOD_NAME = "TradeNetworkScout"
-local MOD_VERSION = "v005-read-only-progression-scout"
+local MOD_VERSION = "v006-console-only-progression-scout"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
     LOG_LEVEL = "info",
-    ASSET_SCAN_KEY = "F5",
-    TRADE_OBJECT_SCAN_KEY = "F6",
-    EXACT_FIELD_SCAN_KEY = "F7",
-    PROGRESSION_SCAN_KEY = "F4",
-    AUTHORITY_SCAN_KEY = "none",
-    DISABLE_SCANS_KEY = "F8",
+    ENABLE_CONSOLE_INTERFACE = "true",
+    CONSOLE_COMMAND = "tns",
+    ENABLE_AUTHORITY_COMMAND = "false",
     SAFE_MODE = "true",
     SCANS_ENABLED = "true",
     ENABLE_FILE_LOG = "true",
@@ -35,11 +32,15 @@ local config = {
 }
 
 local log_handle = nil
-
-local key_lookup = {
-    F1 = Key.F1, F2 = Key.F2, F3 = Key.F3, F4 = Key.F4,
-    F5 = Key.F5, F6 = Key.F6, F7 = Key.F7, F8 = Key.F8,
-    F9 = Key.F9, F10 = Key.F10, F11 = Key.F11,
+local runtime_state = {
+    console_sequence = 0,
+    console_status = "not-registered",
+    last_command_id = "",
+    last_command = "",
+    last_result = "",
+    last_action = "",
+    last_mark = "",
+    session_label = "unlabeled",
 }
 
 local function script_dir()
@@ -132,6 +133,10 @@ local function load_config()
         f:close()
     end
 
+    config.LOG_LEVEL = tostring(config.LOG_LEVEL or "info"):lower()
+    config.ENABLE_CONSOLE_INTERFACE = bool_config(config.ENABLE_CONSOLE_INTERFACE)
+    config.CONSOLE_COMMAND = trim(config.CONSOLE_COMMAND or "tns")
+    config.ENABLE_AUTHORITY_COMMAND = bool_config(config.ENABLE_AUTHORITY_COMMAND)
     config.LOAD_TARGET_ASSETS = tostring(config.LOAD_TARGET_ASSETS):lower()
     config.SAFE_MODE = bool_config(config.SAFE_MODE)
     config.SCANS_ENABLED = bool_config(config.SCANS_ENABLED)
@@ -934,57 +939,246 @@ end
 load_config()
 open_file_log()
 
-local function configured_key(value, fallback)
-    local text = tostring(value or ""):upper()
-    if text == "" or text == "NONE" or text == "OFF" or text == "DISABLED" or text == "FALSE" then
-        return nil
+local function console_token(value)
+    local text = tostring(value or "")
+    text = text:gsub("[\r\n\t]+", " "):gsub("%s+", "_")
+    if #text > 120 then text = text:sub(1, 120) .. "...<clipped>" end
+    if text == "" then return "-" end
+    return text
+end
+
+local function next_console_command_id()
+    runtime_state.console_sequence = runtime_state.console_sequence + 1
+    return string.format("tns-%s-%04d", os.date("%H%M%S"), runtime_state.console_sequence)
+end
+
+local function console_log(output_device, line)
+    local text = tostring(line or "")
+    if output_device and type(output_device.Log) == "function" then
+        pcall(function() output_device:Log(text) end)
     end
-    return key_lookup[text] or fallback
 end
 
-local asset_key = key_lookup[string.upper(config.ASSET_SCAN_KEY or "F5")] or Key.F5
-local object_key = key_lookup[string.upper(config.TRADE_OBJECT_SCAN_KEY or "F6")] or Key.F6
-local exact_key = key_lookup[string.upper(config.EXACT_FIELD_SCAN_KEY or "F7")] or Key.F7
-local progression_key = key_lookup[string.upper(config.PROGRESSION_SCAN_KEY or "F4")] or Key.F4
-local authority_key = configured_key(config.AUTHORITY_SCAN_KEY, nil)
-local disable_key = key_lookup[string.upper(config.DISABLE_SCANS_KEY or "F8")] or Key.F8
+local function console_event(name, fields)
+    local parts = {
+        "console-event",
+        "id=" .. console_token(runtime_state.last_command_id),
+        "session=" .. console_token(runtime_state.session_label),
+        "event=" .. console_token(name),
+    }
+    for key, value in pairs(fields or {}) do
+        parts[#parts + 1] = tostring(key) .. "=" .. console_token(value)
+    end
+    log_info(table.concat(parts, " "))
+end
 
-RegisterKeyBind(asset_key, function()
-    safe_call("asset-scout", scan_target_assets)
-end)
+local function console_param(params, index)
+    if not params then return "" end
+    local value = params[index]
+    if value == nil then return "" end
+    return tostring(value)
+end
 
-RegisterKeyBind(object_key, function()
-    safe_call("trade-object-scout", scan_loaded_trade_objects)
-end)
+local function console_join_params(params, start_index)
+    local parts = {}
+    if params then
+        for index = start_index, #params do
+            local value = trim(tostring(params[index] or ""))
+            if value ~= "" then parts[#parts + 1] = value end
+        end
+    end
+    return table.concat(parts, " ")
+end
 
-RegisterKeyBind(exact_key, function()
-    safe_call("exact-field-scout", scan_exact_fields)
-end)
+local function status_lines()
+    return {
+        "TradeNetworkScout status:",
+        "Build: " .. MOD_VERSION .. " session=" .. tostring(runtime_state.session_label),
+        "Input: console-only hotkeys=removed command=" .. tostring(config.CONSOLE_COMMAND),
+        "Scans: enabled=" .. tostring(config.SCANS_ENABLED)
+            .. " safeMode=" .. tostring(config.SAFE_MODE)
+            .. " authorityCommand=" .. tostring(config.ENABLE_AUTHORITY_COMMAND),
+        "Caps: properties=" .. tostring(config.MAX_PROPERTIES_PER_OBJECT)
+            .. " functions=" .. tostring(config.MAX_FUNCTIONS_PER_OBJECT)
+            .. " arrays=" .. tostring(config.MAX_ARRAY_ENTRIES)
+            .. " objectsPerClass=" .. tostring(config.MAX_OBJECTS_PER_CLASS),
+        "Last: command=" .. tostring(runtime_state.last_command)
+            .. " action=" .. tostring(runtime_state.last_action)
+            .. " result=" .. tostring(runtime_state.last_result)
+            .. " mark=" .. tostring(runtime_state.last_mark),
+        "Console: " .. tostring(runtime_state.console_status),
+    }
+end
 
-RegisterKeyBind(progression_key, function()
-    safe_call("progression-scout", scan_progression)
-end)
+local function console_status(output_device)
+    for _, line in ipairs(status_lines()) do
+        console_log(output_device, line)
+        log_info("console-status " .. line)
+    end
+    console_event("status", {
+        scans_enabled = config.SCANS_ENABLED,
+        safe_mode = config.SAFE_MODE,
+        console = runtime_state.console_status,
+    })
+end
 
-if authority_key then
-    RegisterKeyBind(authority_key, function()
-        safe_call("authority-function-scout", authority_class_hunt)
+local function console_help(output_device)
+    local lines = {
+        "TradeNetworkScout commands:",
+        "tns progress   - read-only progression/unlock snapshot for the current merchant UI route",
+        "tns assets     - read-only target asset scout",
+        "tns objects    - read-only loaded trade/list/object scout",
+        "tns exact      - read-only exact-field scout for known Clay/resource/currency targets",
+        "tns status     - print scout state",
+        "tns session X  - label this comparison run, for example fresh_stall or dandin_progressed",
+        "tns mark X     - write a marker into the log",
+        "tns disable    - disable further scans for this run",
+        "tns enable     - re-enable read-only scans for this run",
+        "tns handoff    - emit Workbench analysis markers",
+        "No hotkeys are registered by this prerelease scout.",
+    }
+    for _, line in ipairs(lines) do
+        console_log(output_device, line)
+        log_info("console-help " .. line)
+    end
+    console_event("help", { result = "printed" })
+end
+
+local function queue_console_scan(output_device, label, fn)
+    runtime_state.last_action = label
+    runtime_state.last_result = "queued"
+    console_log(output_device, "queued " .. label .. " on game thread")
+    console_event("action-queued", { action = label })
+
+    local function run_action()
+        safe_call(label, fn)
+        runtime_state.last_result = "complete"
+        log_info("console-action-complete action=" .. console_token(label) .. " result=complete")
+    end
+
+    if type(ExecuteInGameThread) == "function" then
+        ExecuteInGameThread(run_action)
+    else
+        run_action()
+    end
+end
+
+local function console_handoff(output_device)
+    console_log(output_device, "Workbench handoff markers emitted. Use Logs > Copy + Prepare Analysis.")
+    for _, line in ipairs(status_lines()) do
+        log_info("console-status " .. line)
+    end
+    log_info("console-handoff focus=tradenetwork_scout progression-scout progression-target progression-prop progression-array exact-field-scout exact-target exact-prop asset-scout trade-object-scout errors crashes")
+    console_event("handoff", { result = "ready" })
+end
+
+local function handle_console_command(full_command, params, output_device)
+    runtime_state.last_command_id = next_console_command_id()
+    local command = console_param(params, 1):lower()
+    local arg_start = 2
+    if command == tostring(config.CONSOLE_COMMAND or "tns"):lower() then
+        command = console_param(params, 2):lower()
+        arg_start = 3
+    end
+    runtime_state.last_command = command ~= "" and command or "help"
+    runtime_state.last_result = "running"
+    console_event("command-begin", { command = runtime_state.last_command })
+
+    if command == "" or command == "help" or command == "?" then
+        console_help(output_device)
+        runtime_state.last_result = "printed"
+    elseif command == "ping" then
+        console_log(output_device, "pong " .. MOD_NAME .. " " .. MOD_VERSION)
+        runtime_state.last_result = "pong"
+    elseif command == "status" then
+        console_status(output_device)
+        runtime_state.last_result = "printed"
+    elseif command == "session" then
+        local label = console_join_params(params, arg_start)
+        runtime_state.session_label = label ~= "" and label or "unlabeled"
+        config.PROGRESSION_TEST_LABEL = runtime_state.session_label
+        console_log(output_device, "session=" .. tostring(runtime_state.session_label))
+        log_info("console-session label=" .. console_token(runtime_state.session_label))
+        runtime_state.last_result = "session-set"
+    elseif command == "mark" then
+        local label = console_join_params(params, arg_start)
+        runtime_state.last_mark = label ~= "" and label or "mark"
+        console_log(output_device, "marked " .. tostring(runtime_state.last_mark))
+        log_info("console-mark label=" .. console_token(runtime_state.last_mark)
+            .. " command_id=" .. console_token(runtime_state.last_command_id)
+            .. " last_result=" .. console_token(runtime_state.last_result))
+        runtime_state.last_result = "marked"
+    elseif command == "progress" or command == "progression" then
+        queue_console_scan(output_device, "progression-scout", scan_progression)
+    elseif command == "assets" or command == "asset" then
+        queue_console_scan(output_device, "asset-scout", scan_target_assets)
+    elseif command == "objects" or command == "object" or command == "trade" then
+        queue_console_scan(output_device, "trade-object-scout", scan_loaded_trade_objects)
+    elseif command == "exact" or command == "fields" then
+        queue_console_scan(output_device, "exact-field-scout", scan_exact_fields)
+    elseif command == "authority" then
+        if config.ENABLE_AUTHORITY_COMMAND then
+            queue_console_scan(output_device, "authority-function-scout", authority_class_hunt)
+        else
+            console_log(output_device, "authority scout disabled by default; set ENABLE_AUTHORITY_COMMAND=true only for a reviewed lab pass")
+            log_info("console-authority disabled-by-default")
+            runtime_state.last_result = "authority-disabled"
+        end
+    elseif command == "disable" or command == "stop" then
+        config.SCANS_ENABLED = false
+        console_log(output_device, "disabled further scans for this run")
+        log_info("console-disable scans_enabled=false")
+        runtime_state.last_result = "disabled"
+    elseif command == "enable" then
+        config.SCANS_ENABLED = true
+        console_log(output_device, "enabled read-only scans for this run")
+        log_info("console-enable scans_enabled=true")
+        runtime_state.last_result = "enabled"
+    elseif command == "handoff" then
+        console_handoff(output_device)
+        runtime_state.last_result = "handoff-ready"
+    else
+        console_log(output_device, "unknown tns command: " .. tostring(command))
+        log_info("console-unknown command=" .. console_token(command))
+        console_help(output_device)
+        runtime_state.last_result = "unknown"
+    end
+
+    console_event("command-end", { command = runtime_state.last_command, result = runtime_state.last_result })
+    return true
+end
+
+local function register_console_interface()
+    if not config.ENABLE_CONSOLE_INTERFACE then
+        runtime_state.console_status = "disabled"
+        return
+    end
+    if type(RegisterConsoleCommandHandler) ~= "function" then
+        runtime_state.console_status = "unavailable"
+        log_info("console-interface unavailable reason=RegisterConsoleCommandHandler-missing")
+        return
+    end
+    local command_name = config.CONSOLE_COMMAND ~= "" and config.CONSOLE_COMMAND or "tns"
+    local ok, err = pcall(function()
+        RegisterConsoleCommandHandler(command_name, handle_console_command)
     end)
+    if ok then
+        runtime_state.console_status = "registered:" .. command_name
+        log_info("console-interface registered command=" .. command_name)
+    else
+        runtime_state.console_status = "failed"
+        log_info("console-interface failed: " .. tostring(err))
+    end
 end
 
-RegisterKeyBind(disable_key, function()
-    config.SCANS_ENABLED = false
-    log_line(string.format("%s disabled scans via %s", LOG_PREFIX, config.DISABLE_SCANS_KEY))
-end)
+register_console_interface()
 
+log_info("runtime-hotkeys disabled reason=testing-console-only use_console_command=" .. tostring(config.CONSOLE_COMMAND))
 log_info(string.format(
-    "%s loaded; lab-only read-only scout. Hotkeys: %s progression, %s assets, %s trade objects, %s exact fields, %s authority/functions, %s disable scans. SafeMode=%s fileLog=%s paramMethodUnwrap=%s.",
+    "%s loaded; lab-only read-only scout. hotkeys=removed console_command=%s scans_enabled=%s SafeMode=%s fileLog=%s paramMethodUnwrap=%s.",
     MOD_VERSION,
-    config.PROGRESSION_SCAN_KEY,
-    config.ASSET_SCAN_KEY,
-    config.TRADE_OBJECT_SCAN_KEY,
-    config.EXACT_FIELD_SCAN_KEY,
-    config.AUTHORITY_SCAN_KEY,
-    config.DISABLE_SCANS_KEY,
+    tostring(config.CONSOLE_COMMAND),
+    tostring(config.SCANS_ENABLED),
     tostring(config.SAFE_MODE),
     tostring(config.ENABLE_FILE_LOG),
     tostring(config.ENABLE_PARAM_METHOD_UNWRAP)

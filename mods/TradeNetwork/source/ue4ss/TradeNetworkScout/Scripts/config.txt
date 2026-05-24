@@ -1,15 +1,12 @@
 # TradeNetworkScout lab-only read-only runtime discovery config.
-# v005 adds a read-only progression scout for comparing fresh, normally
-# progressed, and Character Editor-mismatched saves while a merchant UI is open.
+# v006 removes prerelease hotkeys and uses the `tns` console command surface
+# for read-only progression, asset, object, and exact-field scout passes.
 # Clay remains a vanilla comparator, not the first TradeNetwork feature to add.
 
 LOG_LEVEL=info
-PROGRESSION_SCAN_KEY=F4
-ASSET_SCAN_KEY=F5
-TRADE_OBJECT_SCAN_KEY=F6
-EXACT_FIELD_SCAN_KEY=F7
-AUTHORITY_SCAN_KEY=none
-DISABLE_SCANS_KEY=F8
+ENABLE_CONSOLE_INTERFACE=true
+CONSOLE_COMMAND=tns
+ENABLE_AUTHORITY_COMMAND=false
 
 SAFE_MODE=true
 SCANS_ENABLED=true

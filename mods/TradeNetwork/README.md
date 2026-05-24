@@ -11,7 +11,7 @@ TradeNetwork is currently an evidence-first Windrose economy project. Its long-t
 - Intended implementation type: `pak-override` for vendor/economy data; optional TradeNetwork visual module for drowned booth visuals once proven
 - Current channel: `lab`
 - Current confidence: `candidate`
-- Optional support tooling: `source/ue4ss/TradeNetworkScout` is a separate read-only UE4SS Lua scout for proving Trade Outpost/vendor/shop targets when static asset-library searches are incomplete. Current scout source version: `v005-read-only-progression-scout`.
+- Optional support tooling: `source/ue4ss/TradeNetworkScout` is a separate read-only UE4SS Lua scout for proving Trade Outpost/vendor/shop targets when static asset-library searches are incomplete. Current scout source version: `v006-console-only-progression-scout`.
 - Optional visual module: `source/ue4ss/TradeNetworkDrownedMerchantVisual` is the current UE4SS lab harness for TradeNetwork's Drowned Merchant visual module. The runtime folder name remains separate so it can be tested, enabled, disabled, and removed cleanly during lab work, but the feature belongs to TradeNetwork and is not a separate public mod identity. Current helper source version: `v005-apply-crash-guard`.
 - Optional player-merchant lane: Drowned Trade Network Player Merchant is design-only. It would let a player-built drowned merchant list goods from boxes connected to the same campfire or storage cluster, with buyer warnings through Pirate Treasure Delusion coin messages when prices are suspiciously high or low. Transfers are intended to be rapid but server-capped at one transfer operation per second. It has no runtime implementation yet.
 - Optional immersive salvage lane: Drowned Trade Network Immersive Salvage is design-only. It would stock the network only from server-confirmed sunken NPC and eligible player ships, keep at most 100 active salvage entries, expire entries after 28 in-game days, and refill only when the sunk-ship tally updates. It has no runtime implementation yet.
@@ -49,7 +49,7 @@ The current Workbench-facing next test is the progression/unlock comparison scou
 
 Setup:
 
-- Install or enable `TradeNetworkScout` v005 only.
+- Install or enable `TradeNetworkScout` v006 only.
 - Use a controlled local/private session.
 - Use the same world/vendor route for each comparison character when practical: a fresh or low-progress character that can visit stalls, the normally progressed Dandin baseline, and edited Dandinn as mismatch evidence only.
 - Open the target merchant stall UI before each scout snapshot.
@@ -58,10 +58,10 @@ Setup:
 
 Route:
 
-1. Optional: set `PROGRESSION_TEST_LABEL` in `Scripts/config.txt` before launch to a short label such as `fresh_stall`, `dandin_progressed`, or `dandinn_edited`.
-2. With the same merchant UI open, press `F4` and wait for the progression-scout end marker.
-3. If exact recipe/cost fields are also needed during the same session, press `F5`, wait for the asset-scout end marker, press `F6`, wait for the trade-object-scout end marker, then press `F7` and wait for the exact-field-scout end marker.
-4. Press `F8` to disable further scans for the current run.
+1. Optional: use the UE4SS console command `tns session fresh_stall`, `tns session dandin_progressed`, or `tns session dandinn_edited` before each comparison snapshot.
+2. With the same merchant UI open, run `tns progress` and wait for the `progression-scout` end marker.
+3. If exact recipe/cost fields are also needed during the same session, run `tns assets`, wait for the asset-scout end marker, run `tns objects`, wait for the trade-object-scout end marker, then run `tns exact` and wait for the exact-field-scout end marker.
+4. Run `tns disable` to disable further scans for the current run.
 5. Copy `TradeNetworkScout.log` and the fresh `UE4SS.log`.
 6. Use Workbench Logs > Copy + Prepare Analysis.
 
@@ -165,28 +165,30 @@ Top-level `mod.json` belongs only inside built packages or generated package fol
 
 ## Lab Runtime Scout
 
-`source/ue4ss/TradeNetworkScout` is a separate lab-only UE4SS helper for the TradeOutpost evidence pipeline. It is read-only and manual-hotkey only. It is not a TradeNetwork gameplay package, not staged, and not publishable.
+`source/ue4ss/TradeNetworkScout` is a separate lab-only UE4SS helper for the TradeOutpost evidence pipeline. It is read-only and console-only for prerelease testing. It is not a TradeNetwork gameplay package, not staged, and not publishable.
 
-Scout hotkeys:
+Scout console commands:
 
-- `F4`: read-only progression scout for the current merchant UI and progression/unlock assets. Use it to compare a fresh/low-progress character, normally progressed Dandin, and edited Dandinn without firing quests or editing saves.
-- `F5`: targeted asset scout for the clay trade-outpost candidate chain, Piastre/Guinea item paths, Piastre/Guinea buy recipe leads, resource/food/animal trader assets, outpost trade UI, and progression/unlock assets.
-- `F6`: loaded trade UI/object scout for market, contract, recipe, inventory slot/count, currency, and vendor-like objects.
-- `F7`: exact-field scout for already-confirmed Clay/resource trader/currency targets, especially `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, `CraftInventoriesData`, and output inventory fields.
-- `F8`: disable further scans for the current run.
+- `tns progress`: read-only progression scout for the current merchant UI and progression/unlock assets. Use it to compare a fresh/low-progress character, normally progressed Dandin, and edited Dandinn without firing quests or editing saves.
+- `tns assets`: targeted asset scout for the clay trade-outpost candidate chain, Piastre/Guinea item paths, Piastre/Guinea buy recipe leads, resource/food/animal trader assets, outpost trade UI, and progression/unlock assets.
+- `tns objects`: loaded trade UI/object scout for market, contract, recipe, inventory slot/count, currency, and vendor-like objects.
+- `tns exact`: exact-field scout for already-confirmed Clay/resource trader/currency targets, especially `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, `CraftInventoriesData`, and output inventory fields.
+- `tns status`: print current scout state.
+- `tns session <label>` and `tns mark <label>`: label comparison runs in the log.
+- `tns disable`: disable further scans for the current run.
 
 Use it only to collect `TradeNetworkScout.log` and `UE4SS.log` evidence, then copy the findings back into `notes/asset-name-relationship-targets.md`.
 
 Scout crash protection:
 
-- Startup mutation: off; the scout only registers hotkeys and prints a load marker.
+- Startup mutation: off; the scout only registers the allowlisted `tns` console command and prints a load marker.
 - Gameplay mutation: absent; it does not grant items, change prices, write saves, or edit inventory.
 - Progression mutation: absent; it does not fire quest, boss, scenario, discovery, or recipe-unlock events.
 - Safe mode: on by default in `Scripts/config.txt`; it reduces scan caps for first-pass testing.
-- Loops/timers: off; all discovery scans are manual hotkey passes.
-- Kill switch: `F8` disables further scans and writes a `[TradeNetworkScout] disabled scans` marker.
-- Protected calls: hotkey scan bodies run behind guarded calls with `begin`, `end`, `warning`, and `skip` markers.
-- Broad authority/function scan: disabled by default in v004 through `AUTHORITY_SCAN_KEY=none`; re-enable only after reviewing exact-field output.
+- Loops/timers: off; all discovery scans are manual console-command passes.
+- Kill switch: `tns disable` disables further scans and writes a `[TradeNetworkScout] console-disable scans_enabled=false` marker.
+- Protected calls: console scan bodies run behind guarded calls with `begin`, `end`, `warning`, and `skip` markers.
+- Broad authority/function scan: disabled by default through `ENABLE_AUTHORITY_COMMAND=false`; re-enable only after reviewing exact-field output.
 - Dedicated evidence log: `Scripts/TradeNetworkScout.log`, with `UE4SS.log` as fallback if file logging fails.
 
 ## Currency And Character Editor Targets
@@ -267,7 +269,7 @@ Current evidence gate:
 - Keep the economy route in FModel/Agent/UE4SS evidence mode until one exact vendor stock, price/cost, timer/output, package override, purchase authority, currency source, stack, and save/reload path is proven.
 - Controlled Clay baseline on 2026-05-20 confirmed the default Natural Resources Clay order path as a vanilla purchase-mechanics comparator, not as the first thing TradeNetwork is trying to add. Project-owner observation says the order consumed Piastre from character inventory, did not consume ship inventory currency, waited on a 70-minute delivery timer/current-state panel, delivered cargo back to the trader UI, and allowed the Clay box to be opened after pickup. Exact recipe fields, duplicate stack behavior, box/output asset paths, purchase authority, and save/reload behavior remain unresolved.
 - TradeNetworkScout runtime pass on 2026-05-20 confirmed the core Clay/outpost/currency target classes and readable top-level fields: Clay recipe `R5BLRecipeData`, Clay item `R5BLInventoryItem`, Clay loot table `R5BLLootParams`, Resources trade contact `R5BLInventoryItem`, Resources items creator `R5BLItemsCreatorParams`, Resources build recipe `R5BLRecipeData`, Piastre/Guinea items `R5BLInventoryItem`, and Piastre/Guinea buy recipes `R5BLRecipeData`. The pass also found live outpost craft UI/view-model objects, but exact cost/result/loot entries stayed hidden behind `LocalUnrealParam`/`RemoteUnrealParam` handles and authority remained unresolved.
-- TradeNetworkScout v005 is prepared as the next source-only test helper. It adds `F4` read-only progression/unlock snapshots for merchant comparison while keeping `F7` as the narrow exact-field expansion pass for the known objects and leaving the broad authority class hunt disabled by default.
+- TradeNetworkScout v006 is prepared as the next source-only test helper. It uses the console-only `tns progress` route for read-only progression/unlock snapshots while keeping `tns exact` as the narrow exact-field expansion pass for the known objects and leaving the broad authority class hunt disabled by default.
 - Keep Agent currency evidence read-only; do not touch duplicate currency stacks, ship inventory, saves, or item counts as part of TradeNetwork.
 - Keep mobile-safe `tn` commands read-only/log-only. Apply, restore, rebuild, disable, and enable stay desktop-only lab actions.
 

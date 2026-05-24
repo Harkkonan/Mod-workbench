@@ -40,13 +40,13 @@ The Drowned Trade Network modes are tracked here as separate design-only lanes b
 
 ## Next Test Order
 
-1. Install or copy only `TradeNetworkScout` v005 as a lab helper when ready to test.
+1. Install or copy only `TradeNetworkScout` v006 as a lab helper when ready to test.
 2. Use the same world/vendor route for each comparison character when practical: a fresh or low-progress character that can visit stalls, normally progressed Dandin, and edited Dandinn as mismatch evidence only.
-3. Optional: set `PROGRESSION_TEST_LABEL` in `Scripts/config.txt` before each launch to `fresh_stall`, `dandin_progressed`, or `dandinn_edited`.
-4. Open the target merchant UI and press `F4`, then wait for the `progression-scout` end marker.
+3. Optional: run `tns session fresh_stall`, `tns session dandin_progressed`, or `tns session dandinn_edited` before each snapshot.
+4. Open the target merchant UI and run `tns progress`, then wait for the `progression-scout` end marker.
 5. In analysis, compare `progression-target`, `progression-prop`, `progression-array`, `outpost_progression_giver`, `recipe_loot_unlock_researcher`, and `progression_live_R5ItemGroupRecipeListVM` lines against Character Editor Agent `discoveries`, `quests/adventure`, and recipe/report output.
 6. Do not treat edited Dandinn as proof of normal merchant unlock behavior; 2026-05-21 Agent comparison showed Local Threat discovery flags can be marked while quest/adventure completion and TradeOutpost order recipes remain incomplete.
-7. If the live progression/list snapshots still need exact price/cost context, open the Natural Resources trade UI and press `F5`, then `F6`, then `F7`, then `F8`.
+7. If the live progression/list snapshots still need exact price/cost context, open the Natural Resources trade UI and run `tns assets`, then `tns objects`, then `tns exact`, then `tns disable`.
 8. In exact-field analysis, look for `exact-field-scout`, `exact-target`, `exact-prop`, `exact-array`, `exact-array-entry`, and `field-probe` lines.
 9. If exact-field output still leaves key entries as `LocalUnrealParam`/`RemoteUnrealParam`, keep method unwrapping off and use local static/FModel export cross-check before enabling deeper wrapper methods.
 10. After progression snapshots and exact fields are readable, run duplicate Piastre stack, ship inventory, and save/reload baselines with no economy package installed.

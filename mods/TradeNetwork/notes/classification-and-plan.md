@@ -40,13 +40,13 @@ Promotion rule:
 Current lab scout:
 
 - `source/ue4ss/TradeNetworkScout`
-- Version: `v005-read-only-progression-scout`
+- Version: `v006-console-only-progression-scout`
 - Purpose: read-only runtime discovery for the TradeOutpost evidence pipeline, including a same-merchant progression/unlock comparison pass plus exact-field expansion for the runtime-confirmed Clay/resource/currency recipe, loot, items-creator, and craft UI targets.
 - Package status: source-only, not staged, not installable, not publishable.
 - Log marker: `[TradeNetworkScout]`.
 - Dedicated evidence log: `Scripts/TradeNetworkScout.log` when installed under UE4SS.
-- Safety controls: safe mode on by default, guarded hotkey scan bodies, broad authority scan disabled by default through `AUTHORITY_SCAN_KEY=none`, and `F8` disables further scans for the current run.
-- Latest result: 2026-05-20 runtime pass loaded cleanly and completed v003 `F5`, `F6`, `F7`, and `F8` markers. It runtime-confirmed the core Clay/outpost/currency target classes and readable top-level fields, found live outpost craft UI/view-model objects, and did not produce a new crash dump. v005 is prepared for the next progression comparison and exact-field test and has not yet produced runtime evidence.
+- Safety controls: safe mode on by default, guarded console-command scan bodies, no runtime hotkeys, broad authority scan disabled by default through `ENABLE_AUTHORITY_COMMAND=false`, and `tns disable` disables further scans for the current run.
+- Latest result: 2026-05-20 runtime pass loaded cleanly and completed v003 `F5`, `F6`, `F7`, and `F8` markers. It runtime-confirmed the core Clay/outpost/currency target classes and readable top-level fields, found live outpost craft UI/view-model objects, and did not produce a new crash dump. v006 is prepared for the next console-only progression comparison and exact-field test and has not yet produced runtime evidence.
 
 Current optional visual module lab harness:
 
@@ -329,7 +329,7 @@ Design consequence:
 - Build remains blocked, but the target list is no longer just cache/path evidence.
 - Next code/testing slice should be a narrow struct-entry expansion pass for the runtime-confirmed objects, not a broad scan.
 - Do not run duplicate-stack, save/reload, or authority baseline testing until the field reader can identify the exact `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, and `CraftInventoriesData` values involved.
-- TradeNetworkScout v005 implements the next source-only progression comparison through `F4`, keeps the exact-field pass on `F7` for already-known objects, and leaves the broad authority class hunt disabled unless a later review explicitly re-enables it.
+- TradeNetworkScout v006 implements the next source-only progression comparison through `tns progress`, keeps the exact-field pass on `tns exact` for already-known objects, removes prerelease hotkeys, and leaves the broad authority class hunt disabled unless a later review explicitly re-enables it.
 
 ## Clay Economy Baseline - 2026-05-20
 
@@ -389,17 +389,18 @@ Run order:
 
 1. Install only the scout folder into UE4SS as a lab helper.
 2. Open a controlled local/private session.
-3. Press `F5` near/after opening relevant trade UI if possible; this attempts to resolve the target assets, including Piastre/Guinea items and buy recipe leads, and prints filtered properties/functions.
-4. Press `F6` with the buy/trade UI open; this scans loaded trade/list/market/contract/inventory/currency objects.
-5. Press `F7` once; in v004 this runs the exact-field scout for `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, `CraftInventoriesData`, output inventory, and related known-target fields.
-6. Press `F8` if the scan becomes noisy, slow, or suspicious; this disables further scans for the current run.
-7. Copy `TradeNetworkScout.log` and `UE4SS.log`, search for `[TradeNetworkScout]`, `begin`, `end`, `warning`, `skip`, and `disabled scans`, then update the relationship notes.
+3. Run `tns progress` with the target merchant UI open when comparing fresh, normally progressed, and edited-save merchant recognition.
+4. Run `tns assets` near/after opening relevant trade UI if exact context is needed; this attempts to resolve the target assets, including Piastre/Guinea items and buy recipe leads, and prints filtered properties/functions.
+5. Run `tns objects` with the buy/trade UI open; this scans loaded trade/list/market/contract/inventory/currency objects.
+6. Run `tns exact` once; this runs the exact-field scout for `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, `CraftInventoriesData`, output inventory, and related known-target fields.
+7. Run `tns disable` if the scan becomes noisy, slow, or suspicious; this disables further scans for the current run.
+8. Copy `TradeNetworkScout.log` and `UE4SS.log`, search for `[TradeNetworkScout]`, `runtime-hotkeys disabled`, `hotkeys=removed`, `console-event`, `begin`, `end`, `warning`, `skip`, and `disabled scans`, then update the relationship notes.
 
 Stop conditions:
 
 - Do not run repeated broad scans if the log becomes noisy or slow.
 - Do not change `LOAD_TARGET_ASSETS` or scan caps upward until the first run is reviewed.
-- Do not re-enable `AUTHORITY_SCAN_KEY` until the v004 exact-field output is reviewed.
+- Do not set `ENABLE_AUTHORITY_COMMAND=true` until the exact-field output is reviewed.
 - Do not build staged files from scout output until the candidate fields and one tiny test row are reviewed.
 - If a warning, crash, or missing end marker appears, record the last marker and narrow or retire that scan before retrying.
 - If the v005 drowned visual apply path crashes or lacks an end marker, keep composite params, material override, render refresh, and rebuild disabled. Test only the mesh-first route until the session evidence says otherwise.

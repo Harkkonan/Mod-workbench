@@ -4,10 +4,10 @@
   "displayName": "TradeNetwork",
   "author": "Brian",
   "version": "0.1.0",
-  "workbenchBuild": "v017-read-only-progression-scout",
+  "workbenchBuild": "v018-console-only-progression-scout",
   "modType": "hybrid",
   "summary": "Evidence-first TradeOutpost economy workspace. Clay is the vanilla comparator for proving exact fields, packaging, authority, stacks, delivery, and save/reload behavior before any player-facing TradeNetwork economy package is built. Drowned Trade Network is the release concept for two optional modes: Player Merchant Network for campfire-connected box listings and Immersive Salvage Network for finite timed salvage from server-confirmed sunken ships. Both modes are design-only and blocked pending local evidence.",
-  "nextTest": "Progression/unlock comparison scout, read-only. Setup: install or enable `TradeNetworkScout` v005 only; use a controlled local/private session; do not use Drowned visual apply commands, Character Editor writes, console progression triggers, boss/quest commands, inventory edits, or save edits for this pass. Compare the same merchant stall route on a fresh or low-progress character that can visit stalls, normally progressed Dandin, and edited Dandinn as mismatch evidence only. Optional: set `PROGRESSION_TEST_LABEL` in `Scripts/config.txt` before launch to a short label such as `fresh_stall`, `dandin_progressed`, or `dandinn_edited`. With the target merchant UI open, press `F4` and wait for the progression-scout end marker. If exact recipe/cost fields are also needed, press `F5`, wait for the asset-scout end marker, press `F6`, wait for the trade-object-scout end marker, press `F7`, wait for the exact-field-scout end marker, then press `F8` to disable further scans. After the run, copy `TradeNetworkScout.log` and the fresh `UE4SS.log`, then use Workbench Logs > Copy + Prepare Analysis. Look for `progression-scout`, `progression-target`, `progression-prop`, `progression-array`, `outpost_progression_giver`, `recipe_loot_unlock_researcher`, `progression_live_R5ItemGroupRecipeListVM`, `exact-target`, `exact-prop`, `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, `CraftInventoriesData`, `OutputInventoryParams`, `CoinPiastre`, and `CoinGuinea`. Stop if the scan becomes noisy or slow, a warning/crash appears, or a begin marker has no matching end marker. Do not build, change prices, create listings, move storage items, fire progression events, or touch saves from this scout.",
+  "nextTest": "Progression/unlock comparison scout, read-only and console-only. Setup: install or enable `TradeNetworkScout` v006 only; use a controlled local/private session; do not use Drowned visual apply commands, Character Editor writes, console progression triggers, boss/quest commands, inventory edits, save edits, or any mod hotkeys for this pass. Compare the same merchant stall route on a fresh or low-progress character that can visit stalls, normally progressed Dandin, and edited Dandinn as mismatch evidence only. Optional: run `tns session fresh_stall`, `tns session dandin_progressed`, or `tns session dandinn_edited` before each snapshot. With the target merchant UI open, run `tns progress` and wait for the progression-scout end marker. If exact recipe/cost fields are also needed, run `tns assets`, wait for the asset-scout end marker, run `tns objects`, wait for the trade-object-scout end marker, then run `tns exact` and wait for the exact-field-scout end marker. Run `tns disable` to disable further scans. After the run, copy `TradeNetworkScout.log` and the fresh `UE4SS.log`, then use Workbench Logs > Copy + Prepare Analysis. Look for `runtime-hotkeys disabled`, `hotkeys=removed`, `console-interface registered`, `console-event`, `progression-scout`, `progression-target`, `progression-prop`, `progression-array`, `outpost_progression_giver`, `recipe_loot_unlock_researcher`, `progression_live_R5ItemGroupRecipeListVM`, `exact-target`, `exact-prop`, `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, `CraftInventoriesData`, `OutputInventoryParams`, `CoinPiastre`, and `CoinGuinea`. Stop if the scan becomes noisy or slow, a warning/crash appears, or a begin marker has no matching end marker. Do not build, change prices, create listings, move storage items, fire progression events, or touch saves from this scout.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-16",
   "releaseChannel": "lab",
@@ -244,28 +244,28 @@
       "class": "R5BLRecipeData",
       "changeSummary": "Food trade outpost build/unlock recipe source targeted for v005 progression and exact-field comparison. Exact local fields still need proof.",
       "confidence": "candidate",
-      "evidence": "community-claim public catalog parallel-route lead plus linked Food trader building item relationship; verify locally with TradeNetworkScout v005 or targeted FModel export before build approval"
+      "evidence": "community-claim public catalog parallel-route lead plus linked Food trader building item relationship; verify locally with TradeNetworkScout v006 or targeted FModel export before build approval"
     },
     {
       "assetPath": "/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Food",
       "class": "R5BLItemsCreatorParams",
       "changeSummary": "Food items-creator source targeted for v005 progression and exact-field comparison. Exact local RecipesLists entries still need proof.",
       "confidence": "candidate",
-      "evidence": "community-claim public catalog parallel-route lead plus linked Food trader building item relationship; verify locally with TradeNetworkScout v005 or targeted FModel export before build approval"
+      "evidence": "community-claim public catalog parallel-route lead plus linked Food trader building item relationship; verify locally with TradeNetworkScout v006 or targeted FModel export before build approval"
     },
     {
       "assetPath": "/R5BusinessRules/Recipes/Building/Items/Handyman/DA_RD_BuildObject_TradeOutpost_Animals",
       "class": "R5BLRecipeData",
       "changeSummary": "Animals trade outpost build/unlock recipe source targeted for v005 progression and exact-field comparison. Exact local fields still need proof.",
       "confidence": "candidate",
-      "evidence": "community-claim public catalog parallel-route lead plus linked Animals trader building item relationship; verify locally with TradeNetworkScout v005 or targeted FModel export before build approval"
+      "evidence": "community-claim public catalog parallel-route lead plus linked Animals trader building item relationship; verify locally with TradeNetworkScout v006 or targeted FModel export before build approval"
     },
     {
       "assetPath": "/R5BusinessRules/Production/ItemsCreator/DA_IC_Handyman_Trader_Animals",
       "class": "R5BLItemsCreatorParams",
       "changeSummary": "Animals items-creator source targeted for v005 progression and exact-field comparison. Exact local RecipesLists entries still need proof.",
       "confidence": "candidate",
-      "evidence": "community-claim public catalog parallel-route lead plus linked Animals trader building item relationship; verify locally with TradeNetworkScout v005 or targeted FModel export before build approval"
+      "evidence": "community-claim public catalog parallel-route lead plus linked Animals trader building item relationship; verify locally with TradeNetworkScout v006 or targeted FModel export before build approval"
     },
     {
       "assetPath": "/Game/Gameplay/Building/BuildingEmployees/DA_BI_Employee_Trader_Resources",
@@ -494,34 +494,38 @@
     {
       "id": "TradeNetworkScout",
       "type": "ue4ss-lua-scout",
-      "version": "v005-read-only-progression-scout",
+      "version": "v006-console-only-progression-scout",
       "releaseChannel": "lab",
       "installablePackage": false,
       "path": "source/ue4ss/TradeNetworkScout",
-      "purpose": "Read-only runtime discovery for the TradeOutpost evidence pipeline. v005 adds progression/unlock comparison snapshots for fresh, normally progressed, and edited-save mismatch testing while preserving the v004 exact-field route for already-confirmed Clay/resource/currency recipe, loot, items-creator, and craft UI objects.",
-      "latestResult": "2026-05-20 v003 runtime pass confirmed core Clay/outpost/currency target classes and top-level fields, found live outpost craft UI/view-model objects, and ended without a new crash dump. v005 source is prepared but not runtime-tested; progression/unlock recognition, exact struct entries, and authority remain unresolved.",
+      "purpose": "Read-only runtime discovery for the TradeOutpost evidence pipeline. v006 uses a console-only command surface for progression/unlock comparison snapshots for fresh, normally progressed, and edited-save mismatch testing while preserving the exact-field route for already-confirmed Clay/resource/currency recipe, loot, items-creator, and craft UI objects.",
+      "latestResult": "2026-05-20 v003 runtime pass confirmed core Clay/outpost/currency target classes and top-level fields, found live outpost craft UI/view-model objects, and ended without a new crash dump. v006 source is prepared but not runtime-tested; progression/unlock recognition, exact struct entries, and authority remain unresolved.",
       "dedicatedLog": "Scripts/TradeNetworkScout.log",
       "logPrefix": "[TradeNetworkScout]",
-      "hotkeys": [
+      "consoleCommands": [
         {
-          "key": "F4",
+          "command": "tns progress",
           "purpose": "Read-only progression scout for static outpost progression/unlock assets and loaded merchant recipe/list/craft objects while the target merchant UI is open."
         },
         {
-          "key": "F5",
+          "command": "tns assets",
           "purpose": "Targeted asset scout for the clay trade-outpost candidate chain, Piastre/Guinea item paths, Piastre/Guinea buy recipe leads, resource/food/animal trader assets, outpost trade UI, and progression/unlock assets."
         },
         {
-          "key": "F6",
+          "command": "tns objects",
           "purpose": "Loaded trade UI/object scout for buy, craft, list, market, contract, inventory, and vendor-like objects."
         },
         {
-          "key": "F7",
+          "command": "tns exact",
           "purpose": "Exact-field scout for already-confirmed Clay/resource/currency recipe, loot, items-creator, and craft UI targets, including RecipeCost, RecipeResult, LootData, RecipesLists, CraftInventoriesData, and output inventory fields where readable."
         },
         {
-          "key": "F8",
+          "command": "tns disable",
           "purpose": "Disable further scans for the current run."
+        },
+        {
+          "command": "tns status | tns session <label> | tns mark <label> | tns handoff",
+          "purpose": "Status and evidence-label helpers for Workbench analysis."
         }
       ],
       "logMarkers": [
@@ -535,6 +539,10 @@
         "end exact-field-scout",
         "begin progression-scout",
         "end progression-scout",
+        "runtime-hotkeys disabled",
+        "hotkeys=removed",
+        "console-interface registered",
+        "console-event",
         "progression-target",
         "progression-prop",
         "progression-array",
@@ -560,11 +568,13 @@
         "startupMutation": false,
         "gameplayMutation": false,
         "progressionMutation": false,
-        "manualHotkeysOnly": true,
+        "runtimeHotkeys": false,
+        "manualHotkeysOnly": false,
+        "consoleOnly": true,
         "broadAuthorityScanDefault": false,
-        "authorityScanKeyDefault": "none",
+        "authorityCommandDefault": false,
         "paramMethodUnwrapDefault": false,
-        "killSwitch": "F8",
+        "killSwitch": "tns disable",
         "fileLoggingDefault": true
       }
     },
@@ -817,7 +827,7 @@
     "Do not build or publish economy files until sourceAssets contains build-approved cooked paths and one tiny vendor test target is selected.",
     "Public catalog rows are narrowing leads only; do not treat WindrosePlus/WIM/Rimmy facts as release proof until local evidence confirms the same fields.",
     "Runtime scout evidence confirms core Clay/outpost/currency classes and top-level fields, but exact cost/result/loot/list struct entries and override relationships are not proven yet.",
-    "TradeNetworkScout v005 progression scout source has not been runtime-tested yet; keep broad authority scanning disabled unless a later review re-enables it deliberately.",
+    "TradeNetworkScout v006 console-only progression scout source has not been runtime-tested yet; keep broad authority scanning disabled unless a later review re-enables it deliberately.",
     "Windrose is Early Access; cooked data paths and vendor systems may change after updates.",
     "Client/server authority for vendor stock and purchase prices is unverified.",
     "Drowned Trade Network Player Merchant is design-only and must not create live listings, reserve items, move box contents, charge buyers, pay sellers, or write saves until campfire/storage ownership and host/client authority are proven.",

@@ -169,7 +169,7 @@ containerOrPackageOutput: unresolved; if a sold item is a package/container, rec
 baselinePurchaseTarget: Clay 01 default trade-outpost purchase candidate, /R5BusinessRules/Recipes/Economy/HandymanNew/DA_RD_CID_TradeOutpost_ClayT01_01 with item /R5BusinessRules/InventoryItems/Consumables/SeaTrade/DA_CID_TradeOutpost_ClayT01
 firstActualBuildTarget: unresolved; choose after the Clay baseline proves cost fields, output fields, stack behavior, ship inventory behavior, and authority
 confidence: runtime-confirmed for core R5BusinessRules target classes and top-level fields after the 2026-05-20 TradeNetworkScout pass; linked for outpost UI/building/progression assets; candidate/unresolved for exact struct entry values, duplicate-stack behavior, save/reload, and authority
-nextAction: test TradeNetworkScout v005 progression comparison first, then use its exact-field expansion for R5BLRecipeData RecipeCost/RecipeResult, R5BLLootParams LootData, R5BLItemsCreatorParams RecipesLists, and R5BaseCraftUIParams CraftInventoriesData before duplicate-stack/save-reload/authority testing or any build work
+nextAction: test TradeNetworkScout v006 console-only progression comparison first, then use its exact-field expansion for R5BLRecipeData RecipeCost/RecipeResult, R5BLLootParams LootData, R5BLItemsCreatorParams RecipesLists, and R5BaseCraftUIParams CraftInventoriesData before duplicate-stack/save-reload/authority testing or any build work
 ```
 
 ## Default Clay Purchase Baseline - 2026-05-20
@@ -227,20 +227,21 @@ Runtime scout evidence target:
 
 ```text
 scoutName: TradeNetworkScout
-scoutVersion: v005-read-only-progression-scout
+scoutVersion: v006-console-only-progression-scout
 scoutPath: source/ue4ss/TradeNetworkScout
 logMarker: [TradeNetworkScout]
-progressionScanKey: F4
-assetScanKey: F5
-tradeObjectScanKey: F6
-exactFieldScanKey: F7
-disableScansKey: F8
+consoleCommand: tns
+progressionCommand: tns progress
+assetScanCommand: tns assets
+tradeObjectScanCommand: tns objects
+exactFieldCommand: tns exact
+disableScansCommand: tns disable
 dedicatedLog: Scripts/TradeNetworkScout.log
 expectedEvidence: class names, readable price/cost/stock/output fields, loaded trade object names, read-only progression/unlock snapshots, exact RecipeCost/RecipeResult/LootData/RecipesLists/CraftInventoriesData entries where UE4SS can safely expand them
 expectedEvidenceExtra: Piastre/Guinea item and recipe references, itemParams/count slot vocabulary, source/output inventory groups, market/contract/permit route, delivery timer/restock fields, unlock/boss/flag fields, live merchant recipe-list visibility, package/container/opened-output links, localization/building-name references
-expectedMarkers: session-start, loaded, begin progression-scout, end progression-scout, progression-target, progression-prop, progression-array, progression-array-entry, begin asset-scout, end asset-scout, begin trade-object-scout, end trade-object-scout, begin exact-field-scout, end exact-field-scout, exact-target, exact-prop, exact-array, exact-array-entry, field-probe, CoinPiastre, CoinGuinea, itemParams, count, warning, skip, disabled scans
-safetyDefaults: safe mode on, scan caps reduced, no startup scan, no gameplay mutation, F8 disables further scans
-status: first runtime pass recorded 2026-05-20 with v003; target classes and top-level fields confirmed, exact struct entries and authority unresolved. v005 source is prepared for the next progression comparison and exact-field pass but not runtime-tested yet
+expectedMarkers: session-start, loaded, runtime-hotkeys disabled, hotkeys=removed, console-interface registered, console-event, begin progression-scout, end progression-scout, progression-target, progression-prop, progression-array, progression-array-entry, begin asset-scout, end asset-scout, begin trade-object-scout, end trade-object-scout, begin exact-field-scout, end exact-field-scout, exact-target, exact-prop, exact-array, exact-array-entry, field-probe, CoinPiastre, CoinGuinea, itemParams, count, warning, skip, disabled scans
+safetyDefaults: safe mode on, scan caps reduced, no startup scan, no gameplay mutation, no runtime hotkeys, tns disable disables further scans
+status: first runtime pass recorded 2026-05-20 with v003; target classes and top-level fields confirmed, exact struct entries and authority unresolved. v006 source is prepared for the next console-only progression comparison and exact-field pass but not runtime-tested yet
 ```
 
 ## Runtime Scout Pass - 2026-05-20

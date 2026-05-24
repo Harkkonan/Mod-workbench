@@ -3,25 +3,27 @@ TradeNetworkScout
 
 Lab-only UE4SS discovery helper for TradeNetwork.
 
-Current source version: v005-read-only-progression-scout.
+Current source version: v006-console-only-progression-scout.
 
 This is not an installable TradeNetwork gameplay package. It is a read-only
 runtime scout for finding vendor/shop/recipe/price/quantity relationships and
 authority signals before any pak override is built.
 
-Manual hotkeys:
+Console commands:
 
-- F4: read-only progression scout. Use while the target merchant UI is open to
+- `tns progress`: read-only progression scout. Use while the target merchant UI is open to
   snapshot static progression/unlock assets and live recipe/list/craft objects
   for fresh, normally progressed, and edited-save mismatch comparisons.
-- F5: targeted asset scout for the current clay trade-outpost candidate chain,
+- `tns assets`: targeted asset scout for the current clay trade-outpost candidate chain,
   resource/food/animal trader assets, outpost trade UI, Piastre/Guinea currency
   item and buy-recipe leads, and progression/unlock assets.
-- F6: trade UI/object scout for loaded buy/craft/list, market, contract,
+- `tns objects`: trade UI/object scout for loaded buy/craft/list, market, contract,
   inventory, and vendor-like objects.
-- F7: exact-field scout for already-confirmed Clay, resource-trader,
+- `tns exact`: exact-field scout for already-confirmed Clay, resource-trader,
   Piastre/Guinea, recipe, loot, items-creator, and craft UI targets.
-- F8: disable further scans for the current run.
+- `tns disable`: disable further scans for the current run.
+- `tns status`, `tns session <label>`, `tns mark <label>`, and `tns handoff`:
+  status and evidence-label helpers.
 
 Expected evidence:
 
@@ -31,8 +33,8 @@ Expected evidence:
 - Exact `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`,
   `CraftInventoriesData`, and output-inventory values where UE4SS can read
   them safely.
-- Function names only if `AUTHORITY_SCAN_KEY` is deliberately re-enabled in
-  config. It is `none` by default because the v003 broad authority hunt could
+- Function names only if `ENABLE_AUTHORITY_COMMAND=true` is deliberately set in
+  config. It is disabled by default because the v003 broad authority hunt could
   not enumerate classes usefully.
 - Market, contract, permit, delivery, timer, unlock, boss flag, package, crate,
   container, localization, or building references that explain why existing
@@ -60,12 +62,13 @@ Safety:
   recipe-unlock events. It only reads reflected assets and already-loaded UI or
   runtime objects.
 - No automatic scan runs on startup except the load marker.
-- Broad scans are capped and manual-hotkey only.
+- Broad scans are capped and manual console-command only.
 - The broad authority/function scout is not registered by default. Re-enable it
-  only after reviewing the v004 exact-field output.
+  only after reviewing the console-only exact-field output.
 - Safe mode is on by default and lowers the broadest scan caps.
-- Hotkey scan bodies use begin/end/warning/skip markers.
-- F8 is the kill switch if the runtime starts behaving oddly.
+- No hotkeys are registered by this prerelease scout.
+- Console scan bodies use begin/end/warning/skip markers.
+- `tns disable` is the kill switch if the runtime starts behaving oddly.
 - Method-style wrapper unwrapping is off by default through
   `ENABLE_PARAM_METHOD_UNWRAP=false`; the scout first tries direct reflected
   fields on `LocalUnrealParam`/`RemoteUnrealParam` values.
