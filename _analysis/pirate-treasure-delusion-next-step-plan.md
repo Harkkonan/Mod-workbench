@@ -3,12 +3,12 @@
 Date: 2026-05-22
 Last updated: 2026-05-23
 
-Current goal: tune PTD v0.67 for lower-clunk tooltip paint before adding new
-detector types. The v0.66.1 pass proved the PTD-local timed-buff message-pool
-fix: active Piastre paint selected the `rum_delusion_default` TimedBuff message
-while the local Rum Delusion buff was active. The same pass also produced a
-player-feel caveat: it worked, but felt laggy/clunky enough to tune before
-expanding triggers.
+Current goal: choose the next PTD gameplay slice after v0.67 runtime-confirmed
+lower-clunk tooltip paint. The v0.66.1 pass proved the PTD-local timed-buff
+message-pool fix, and v0.67 kept that same message route while reducing active
+tooltip-root and repaint work. Brian reported no noticeable lag during the
+v0.67 pass, so the low-clunk tuning response worked well enough to move back to
+timed-buff/player-feel tuning before adding new detector types.
 The `ptd_v063_rum_gate` pass proved that Piastre paint stays blocked after
 reset with no Rum trigger, then becomes allowed after `ptd drunk` observes a
 visible Rum Bottle long-effect tooltip. The `ptd_v064_ttl` pass proved the
@@ -96,6 +96,18 @@ found the Windrose process for all `127` samples, Windows reported `0`
 not-responding samples, and memory did not grow. Brian reported the pass worked
 but felt laggy/clunky and hard to track.
 
+The v0.67 `ptd_v067_clunk` pass runtime-confirmed the low-clunk tuning. The
+reset/no-buff Piastre attempt blocked first. `ptd drunk` observed Rum Bottle
+long-effect tooltip evidence with `path_candidates=4`, `text_reads=4`,
+`reports=2`, and `stopped_early=true`, refreshing the PTD-local `Rum Delusion`
+buff for 90 seconds. Active Piastre paint selected the
+`rum_delusion_default` TimedBuff message, scanned `640` UI objects before
+early-stop, painted one tooltip amount widget with `display_paints=1`, ran one
+`display-repaint delay_ms=150`, kept `icon_paints=0`, and disarmed after paint.
+The paired sampler found the Windrose process for all `177` samples, Windows
+reported `0` not-responding samples, memory did not grow, and Brian reported no
+noticeable lag.
+
 ## Key Investigation Rules
 
 - Treat Piastre in the toolbelt as the normal player case.
@@ -143,7 +155,7 @@ then line up that moment with the sampler CSV and PTD log markers.
 
 ## Test Route
 
-Next pass: v0.67 low-clunk tooltip-paint tuning
+Completed pass: v0.67 low-clunk tooltip-paint tuning
 
 - Keep the proven `ptd drunk` -> PTD-local `Rum Delusion` -> TimedBuff tooltip
   route.
@@ -156,6 +168,11 @@ Next pass: v0.67 low-clunk tooltip-paint tuning
 - Investigate whether the paint scan can avoid unnecessary duplicate-root work
   or reuse narrower tooltip evidence.
 - Use CPU/memory capture and a player-feel note again.
+
+Result: passed. Keep the low-clunk defaults (`MAX_TOOLTIP_ROOTS=1`,
+`MAX_DISPLAY_PAINTS=1`, and `DISPLAY_PAINT_RETRY_MS=150`) as the normal route.
+If a future visible tooltip fails to show the message, test `MAX_TOOLTIP_ROOTS=2`
+as a narrow fallback before returning to broad scans.
 
 Completed direction: v0.66.1 message-pool proof
 
@@ -172,7 +189,7 @@ Completed direction: v0.66.1 message-pool proof
 - Keep equipment detection as a separate static/UI-only investigation. Do not
   revive the live `R5PlayerEquipment` property walk.
 
-Prepared direction: v0.67 low-clunk paint tuning
+Completed direction: v0.67 low-clunk paint tuning
 
 - Keep the v0.66.1 message source intact.
 - Tune tooltip paint cost before changing trigger behavior.
@@ -180,7 +197,7 @@ Prepared direction: v0.67 low-clunk paint tuning
 - Treat Brian's clunky-feel note as design evidence paired with the sampler and
   the `ui-class scanned=1062` / repaint-through-`600ms` markers.
 
-Prepared v0.67 implementation:
+Runtime-confirmed v0.67 implementation:
 
 - `STOP_UI_SCAN_AFTER_TARGET_ROOTS=true`
 - `MAX_TOOLTIP_ROOTS=1`
@@ -188,6 +205,9 @@ Prepared v0.67 implementation:
 - `DISPLAY_PAINT_RETRY_MS=150`
 - New log/status markers expose `scan_scanned`, `scan_stopped_early`,
   `stopped_early`, and `max_roots` during the active tooltip scan.
+- Session `ptd_v067_clunk` proved those markers with `scan_scanned=640`,
+  `scan_stopped_early=true`, `display_paints=1`, one `150ms` repaint, and no
+  noticeable lag reported by Brian.
 
 Completed v0.66.1 proof route:
 

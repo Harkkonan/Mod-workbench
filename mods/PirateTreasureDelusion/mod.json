@@ -6,7 +6,7 @@
   "version": "0.67",
   "workbenchBuild": "v0.67-low-clunk-tooltip-paint",
   "modType": "ue4ss-lua",
-  "summary": "Prepared PTD v0.67 low-clunk tooltip-paint tuning: keeps the runtime-confirmed Rum Delusion timed-buff message route and lowers active tooltip work by stopping after the first target tooltip root, painting one amount widget, and doing one 150ms repaint. It preserves no hotkeys, no inventory/save/status mutation, disabled badge paint, and stop-after-first tooltip behavior.",
+  "summary": "Runtime-confirmed PTD v0.67 low-clunk tooltip-paint tuning: keeps the Rum Delusion timed-buff message route and lowers active tooltip work by stopping after the first target tooltip root, painting one amount widget, and doing one 150ms repaint. The ptd_v067_clunk pass proved display_paints=1, scan_stopped_early=true, no not-responding samples, no memory growth, and no noticeable lag while preserving no hotkeys, no inventory/save/status mutation, disabled badge paint, and stop-after-first tooltip behavior.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
@@ -119,7 +119,10 @@
       "low_clunk_tooltip_paint=true",
       "ui scout complete",
       "scan_stopped_early",
-      "stopped_early=true"
+      "stopped_early=true",
+      "ptd_v067_clunk",
+      "display-repaint delay_ms=150",
+      "scan_scanned=640"
     ],
     "retiredUnsafeScans": [
       "DumpAllActors",
@@ -134,7 +137,7 @@
   },
   "variants": {
     "runtimeTool": "console-only-v067-low-clunk-tooltip-paint-plus-v0661-timed-buff-message-pool-fix-plus-food-status-rum-trigger-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-low-impact-trigger-gated-currency-lore-tooltip-framework-display-only",
-    "triggerPlan": "v0.67 prepared: keep ptd drunk promoting fresh rum_long_effect evidence into a 90-second PTD-local Rum Delusion timed buff and keep active-buff paint using rum_delusion_default TimedBuff messages; reduce active tooltip work through one target tooltip root, one display paint, and one 150ms repaint; reset/session-reset clears Rum, Conquistador, and local buff evidence; status-effect-ui gate remains active with 60-second freshness for the older comparison route; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed",
+    "triggerPlan": "v0.67 runtime-confirmed: ptd drunk promotes fresh rum_long_effect evidence into a 90-second PTD-local Rum Delusion timed buff; active-buff paint uses rum_delusion_default TimedBuff messages with one target tooltip root, one display paint, and one 150ms repaint; reset/session-reset clears Rum, Conquistador, and local buff evidence; status-effect-ui gate remains active with 60-second freshness for the older comparison route; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed.",
     "currencyTargets": "Piastre, Guinea",
     "connectedLoreState": "Reads CurrencyLoreMarketState.txt directMessage/message/provider fields for display-only connected-mod tooltip lines.",
     "bridgeCommands": [
@@ -207,8 +210,8 @@
       "ptd buff": "read-only",
       "ptd timer": "read-only"
     },
-    "nextTest": "v0.67 low-clunk tooltip-paint test: run ptd session ptd_v067_clunk reset with performance label ptd_v067_low_clunk, prove blocked/no-buff Piastre, ptd drunk on a visible Rum Bottle tooltip, active-buff Piastre paint with rum_delusion_default TimedBuff message, ui scout stopped_early=true, display_paints=1, one display-repaint at 150ms, icon_paints=0, and player feel recorded.",
-    "futureTimedBuff": "v0.66.1 proved the module-message source fix. Next tune refresh behavior, repaint cost, and message packs from player feel plus perf capture before expanding safer equipment detection."
+    "nextTest": "After v0.67 low-clunk proof, keep MAX_TOOLTIP_ROOTS=1, MAX_DISPLAY_PAINTS=1, and one 150ms repaint as the normal route. Next PTD work should tune timed-buff/player-feel behavior or message module behavior before adding new detector types; if visible tooltip paint is missed, retest MAX_TOOLTIP_ROOTS=2 before broad scans.",
+    "futureTimedBuff": "v0.67 proved the lower-clunk tooltip-paint route with no noticeable lag. Next tune refresh behavior, player-facing duration, and message packs before expanding safer equipment detection."
   },
   "runtimeMarkers": {
     "version": "v0.67-low-clunk-tooltip-paint",
@@ -448,7 +451,11 @@
       "MAX_DISPLAY_PAINTS=1",
       "DISPLAY_PAINT_RETRY_MS=150",
       "scan_stopped_early",
-      "ui scout complete"
+      "ui scout complete",
+      "ptd_v067_clunk",
+      "display-repaint delay_ms=150",
+      "scan_scanned=640",
+      "no noticeable lag"
     ]
   },
   "files": [
@@ -456,8 +463,8 @@
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/README.txt",
       "installRole": "ue4ss-readme",
       "targetFolder": "ue4ss/Mods/PirateTreasureDelusion",
-      "sha256": "5301ADC3B4B0E2FC5DD2C2399441D454BD352EC170E68E66EE6651566B82C399",
-      "sizeBytes": 35720
+      "sha256": "72718292AA8B32EEDAB88A918CFCAEB262000582C60C0713A69E7A67D3826F70",
+      "sizeBytes": 36499
     },
     {
       "relativePath": "stage/ue4ss/PirateTreasureDelusion/Scripts/main.lua",
@@ -569,7 +576,7 @@
     {
       "id": "ConsoleEnablerMod",
       "required": false,
-      "notes": "Needed for the visible in-game console. PTD v0.67 registers no runtime hotkeys; use the ptd console commands or Workbench dashboard bridge for the current route. The last proven smoke path was ptd ping, ptd cockpit, ptd session ptd_v0661_msg reset, blocked Piastre, ptd drunk on a visible Rum Bottle tooltip, ptd buff, ptd triggers, active-buff Piastre/Guinea treasure watch with currency-lore timed-buff-message from rum_delusion_default, and ptd handoff. The next v0.67 route uses ptd session ptd_v067_clunk reset and performance label ptd_v067_low_clunk to tune tooltip-paint/repaint clunk before adding new trigger types. Use ptd effects only for the older deliberate Conquistador comparison route. Older paint/equipment/panel/classes commands remain lab-only compatibility choices. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
+      "notes": "Needed for the visible in-game console. PTD v0.67 registers no runtime hotkeys; use the ptd console commands or Workbench dashboard bridge for the current route. The latest proven smoke path is ptd ping, ptd cockpit, ptd session ptd_v067_clunk reset, blocked Piastre, ptd drunk on a visible Rum Bottle tooltip, ptd buff, ptd triggers, active-buff Piastre paint with currency-lore timed-buff-message from rum_delusion_default, display_paints=1, one display-repaint at 150ms, and ptd handoff. Use ptd effects only for the older deliberate Conquistador comparison route. Older paint/equipment/panel/classes commands remain lab-only compatibility choices. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
     }
   ],
   "conflicts": [
@@ -814,6 +821,11 @@
       "sessionId": "2026-05-23_PirateTreasureDelusion_v0.67_low_clunk_tooltip_paint_prepared",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-23_PirateTreasureDelusion_v0.67_low_clunk_tooltip_paint_prepared/summary.md",
       "result": "prepared-pending-low-clunk-tooltip-paint-gameplay-proof"
+    },
+    {
+      "sessionId": "2026-05-23_PirateTreasureDelusion_v0.67_low_clunk_tooltip_paint",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-23_PirateTreasureDelusion_v0.67_low_clunk_tooltip_paint/summary.md",
+      "result": "runtime-confirmed-low-clunk-tooltip-paint-no-noticeable-lag-display-only"
     }
   ],
   "knownRisks": [
@@ -851,7 +863,7 @@
     "The v0.65 timed buff is PTD-local runtime state only. It does not create, mutate, save, or restore a real Windrose status effect; logoff/restart behavior remains inferred from runtime-only state until observed directly.",
     "If a connected-mod direct message is present in CurrencyLoreMarketState.txt, it can make the v0.66.1 TimedBuff message-source proof ambiguous; record direct_message state separately before judging rum_delusion_default behavior.",
     "The v0.66 timer/gate route is runtime-confirmed for blocked/no-buff, Rum Bottle observation, 90-second local buff, one stop-after-first Piastre paint, and expired-buff block, but it did not prove the intended TimedBuff message source.",
-    "The v0.66.1 timed-buff message-pool fix is runtime-confirmed for active rum_delusion_default TimedBuff message selection, but Brian reported lag that was hard to track and a clunky feel; v0.67 tunes tooltip repaint/scan cost and needs gameplay proof before expanding trigger types.",
+    "The v0.66.1 timed-buff message-pool fix is runtime-confirmed for active rum_delusion_default TimedBuff message selection, but Brian reported lag that was hard to track and a clunky feel; v0.67 retested the same route with lower tooltip-root/repaint cost and Brian reported no noticeable lag.",
     "v0.67 intentionally paints fewer tooltip roots by default. If the visible message does not appear, retest MAX_TOOLTIP_ROOTS=2 before adding any new detector or returning to broad scans."
   ],
   "uninstall": {

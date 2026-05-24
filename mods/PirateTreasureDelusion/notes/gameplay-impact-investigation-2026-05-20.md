@@ -163,6 +163,34 @@ Delusion route and lowers active tooltip work:
 The next test should use session `ptd_v067_clunk` and performance label
 `ptd_v067_low_clunk`.
 
+## v0.67 Low-Clunk Result
+
+Session `ptd_v067_clunk` runtime-confirmed the low-clunk pass. The reset/no-buff
+Piastre attempt blocked first. `ptd drunk` then observed the visible Rum Bottle
+long-effect tooltip with `path_candidates=4`, `text_reads=4`, `reports=2`, and
+`stopped_early=true`, refreshing the PTD-local `Rum Delusion` buff for 90
+seconds.
+
+Active Piastre paint selected `currency-lore timed-buff-message` from
+`rum_delusion_default`, scanned `640` UI objects before early stop, painted one
+tooltip amount widget with `display_paints=1`, ran one
+`display-repaint delay_ms=150`, kept `icon_paints=0`, and disarmed after paint.
+
+Performance summary:
+
+- The capture found `Windrose-Win64-Shipping` for all `177` samples from
+  `19:30:20` to `19:35:20`.
+- Windows reported `0` not-responding samples.
+- Around the blocked Piastre, `ptd drunk`, and active Piastre paint markers,
+  process CPU stayed within the normal captured game range.
+- Private memory did not grow during the pass.
+- Brian's player-feel note: no noticeable lag was felt during the v0.67
+  low-clunk tooltip-paint test.
+
+Design consequence: keep the low-clunk defaults as the normal PTD paint route
+before adding new detectors. If a future visible tooltip fails to show the
+message, try `MAX_TOOLTIP_ROOTS=2` as a narrow fallback before broadening scans.
+
 ## Publication Form
 
 Keep a cleaned performance summary with PTD's published README, changelog, or
@@ -186,6 +214,9 @@ For the first reviewed pass, the publishable version is:
   source, with no Windows not-responding samples and no memory growth. Brian
   reported lag that was hard to track and a clunky feel, so the next design
   consequence is low-clunk tooltip-paint tuning before adding new triggers.
+- The v0.67 pass proved that low-clunk tuning route: one target tooltip root,
+  one display paint, one 150ms repaint, no Windows not-responding samples, no
+  memory growth, and no noticeable lag reported by Brian.
 
 Keep raw sampler CSVs, copied full logs, local file paths, and machine-specific
 captures out of public packages unless a support case specifically needs a

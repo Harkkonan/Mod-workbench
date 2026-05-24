@@ -264,13 +264,14 @@ The paired sampler reported no Windows not-responding samples and no memory
 growth, but Brian reported lag that was hard to track and a clunky feel. Next
 direction: tune tooltip-paint clunk before adding new trigger types.
 
-Prepared v0.67 low-clunk route:
+Runtime-confirmed v0.67 low-clunk route:
 v0.67 keeps the proven Rum Delusion message source and changes only the active
 tooltip-paint workload. It stops the UI scan after the first target tooltip root
 by default, caps display paint to one tooltip amount widget, and performs only
-one delayed display repaint at 150ms. Expected proof markers are
-`ui scout complete ... stopped_early=true max_roots=1`, `display_paints=1`,
-one `display-repaint delay_ms=150`, `icon_paints=0`, and disarm after paint.
+one delayed display repaint at 150ms. Session `ptd_v067_clunk` proved
+`ui scout complete ... scanned=640 stopped_early=true max_roots=1`,
+`display_paints=1`, one `display-repaint delay_ms=150`, `icon_paints=0`, and
+disarm after paint. Brian reported no noticeable lag.
 
 powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v067_low_clunk -DurationSeconds 300
 
@@ -287,6 +288,17 @@ hover Piastre while local_timed_buff is active and run ptd piastre
 record feel immediately: tooltip delay, input freeze, stutter, or no noticeable change
 ptd cockpit
 ptd handoff
+
+Observed result: the reset/no-buff Piastre attempt blocked with
+`blocked-trigger-gate`, zero display paints, and zero icon paints. `ptd drunk`
+then observed the visible Rum Bottle long-effect tooltip with
+`path_candidates=4`, `text_reads=4`, `reports=2`, and `stopped_early=true`,
+refreshing the PTD-local `Rum Delusion` buff for 90 seconds. Active Piastre
+paint selected the `rum_delusion_default` TimedBuff message
+`rum_delusion_time_remaining`, painted one tooltip amount widget, performed one
+150ms repaint, and stayed display-only. The paired performance capture found
+the Windrose process for all 177 samples, Windows reported 0 not-responding
+samples, memory did not grow, and Brian reported no noticeable lag.
 
 Runtime-confirmed v0.65 test route:
 

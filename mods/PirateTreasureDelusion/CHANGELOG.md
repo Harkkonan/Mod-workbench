@@ -17,6 +17,17 @@
   max tooltip roots, max display paints, and repaint timing.
 - Updated the next test route to `ptd_v067_clunk` with performance label
   `ptd_v067_low_clunk`.
+- Runtime-confirmed session `ptd_v067_clunk`: the reset/no-buff Piastre path
+  blocked first, `ptd drunk` observed the visible Rum Bottle long-effect tooltip
+  with `path_candidates=4`, `text_reads=4`, `reports=2`, and
+  `stopped_early=true`, and active Piastre paint selected the
+  `rum_delusion_default` TimedBuff message `rum_delusion_time_remaining`.
+- Confirmed the low-clunk paint markers: `ui scout complete ... scanned=640
+  stopped_early=true max_roots=1`, `display_paints=1`, one
+  `display-repaint delay_ms=150`, `icon_paints=0`, and stop-after-first disarm.
+- Recorded paired performance evidence: the sampler found the Windrose process
+  for all `177` samples, Windows reported `0` not-responding samples, memory
+  did not grow, and Brian reported no noticeable lag.
 
 ## v0.66.1-timed-buff-message-pool-fix - 2026-05-23
 

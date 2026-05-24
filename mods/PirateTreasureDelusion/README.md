@@ -144,13 +144,14 @@ found no Windows not-responding samples and no memory growth, but Brian reported
 the pass worked with lag that was hard to track and a clunky feel. The next
 slice should tune tooltip-paint clunk before adding new trigger types.
 
-`v0.67` prepares that low-clunk tuning slice. It keeps the proven Rum Delusion
-route and changes only the active tooltip-paint workload: the UI scan stops
-after the first target tooltip root by default, tooltip amount paint is capped
-to one visible amount widget, and delayed repaint drops from four passes
-(`75/150/300/600ms`) to one pass at `150ms`. The test should compare player
-feel and sampler output against the v0.66.1 clunky pass while preserving the
-same display-only/no-inventory-write behavior.
+`v0.67` runtime-confirmed that low-clunk tuning slice. It keeps the proven Rum
+Delusion route and changes only the active tooltip-paint workload: the UI scan
+stops after the first target tooltip root by default, tooltip amount paint is
+capped to one visible amount widget, and delayed repaint drops from four passes
+(`75/150/300/600ms`) to one pass at `150ms`. Session `ptd_v067_clunk` proved the
+same display-only/no-inventory-write behavior with `display_paints=1`,
+`ui_stopped_early=true`, one `display-repaint delay_ms=150`, and Brian reported
+no noticeable lag.
 
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
@@ -235,16 +236,15 @@ Bridge profile summary:
 - Current watched smoke actions: `ptd session ptd_v067_clunk reset`, `ptd piastre` blocked after a reset/no-buff path, then `ptd drunk` on a visible Rum Bottle long-effect tooltip, `ptd buff`, then `ptd piastre` while the local timed buff is active. Expected v0.67 markers are the `rum_delusion_default` TimedBuff pool, `display_paints=1`, one `display-repaint` at `150ms`, and `ui scout ... stopped_early=true`. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and `ptd classes` when you are actively watching the game. These remain console/dashboard commands only.
 
-Current evidence focus: v0.67 should prove lower-clunk tooltip paint while
-preserving the v0.66.1 `rum_delusion_default` TimedBuff message source. v0.66.1
-also produced a player-feel caveat: the pass worked, but felt laggy/clunky
-enough that this slice reduces tooltip-root and repaint work before expanding
-triggers. v0.65 is
-locally confirmed as a
-named PTD-local timed buff with performance monitoring. v0.63 Rum Bottle gating is locally confirmed
-for blocked/no-rum and allowed/rum Piastre tooltip paint, v0.64 confirms the
-60-second stale/expired block, and v0.65 confirms the named local buff with no
-noticeable player-felt performance impact in the captured test.
+Current evidence focus: v0.67 proves lower-clunk tooltip paint while preserving
+the v0.66.1 `rum_delusion_default` TimedBuff message source. The v0.66.1 pass
+worked but felt laggy/clunky; v0.67 reduced tooltip-root and repaint work and
+Brian reported no noticeable lag. v0.65 is locally confirmed as a named
+PTD-local timed buff with performance monitoring. v0.63 Rum Bottle gating is
+locally confirmed for blocked/no-rum and allowed/rum Piastre tooltip paint,
+v0.64 confirms the 60-second stale/expired block, and v0.65 confirms the named
+local buff with no noticeable player-felt performance impact in the captured
+test.
 Use `ptd effects` only in a separate deliberate Conquistador comparison route,
 because it can visibly stall the UI.
 
@@ -314,7 +314,7 @@ all `127` samples and Windows reported `0` not-responding samples, but Brian
 reported lag that was hard to track and a clunky feel. Next direction: v0.67
 low-clunk tooltip-paint tuning.
 
-Prepared v0.67 low-clunk tooltip-paint test:
+Runtime-confirmed v0.67 low-clunk tooltip-paint proof:
 
 1. Confirm the staged v0.67 build is installed and restart Windrose if needed.
 2. Start CPU/memory capture from the repo root:
@@ -334,6 +334,19 @@ Prepared v0.67 low-clunk tooltip-paint test:
 10. Record feel immediately: tooltip delay, input freeze, stutter, or no
     noticeable change.
 11. Run `ptd cockpit` and `ptd handoff`, then use Workbench Logs > Copy + Prepare Analysis.
+
+Observed result from `ptd_v067_clunk`: the reset/no-buff Piastre attempt
+blocked with `blocked-trigger-gate`, zero display paints, and zero icon paints.
+`ptd drunk` then observed the visible Rum Bottle long-effect tooltip with
+`path_candidates=4`, `text_reads=4`, `reports=2`, and `stopped_early=true`,
+refreshing the PTD-local `Rum Delusion` buff for 90 seconds. Active Piastre
+paint selected the `rum_delusion_default` TimedBuff message
+`rum_delusion_time_remaining`, scanned `640` UI objects before early stop,
+painted one tooltip amount widget with `display_paints=1`, performed one
+`display-repaint delay_ms=150`, kept `icon_paints=0`, and disarmed after paint.
+The paired performance capture found the Windrose process for all `177`
+samples, Windows reported `0` not-responding samples, memory did not grow, and
+Brian reported no noticeable lag.
 
 Runtime-confirmed v0.65 local timed-buff proof: use the same shape with
 `ptd_v065_buff`, the `ptd_v065_timed_buff` performance label, and a 60-second
