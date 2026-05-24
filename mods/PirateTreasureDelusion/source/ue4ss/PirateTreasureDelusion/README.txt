@@ -303,7 +303,7 @@ paint selected the `rum_delusion_default` TimedBuff message
 the Windrose process for all 177 samples, Windows reported 0 not-responding
 samples, memory did not grow, and Brian reported no noticeable lag.
 
-Prepared v0.69 false treasure directions route:
+Runtime-confirmed v0.69 false treasure directions retest route:
 
 powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v069_treasure_msgs -DurationSeconds 360
 
@@ -333,6 +333,11 @@ one live tooltip amount widget, logs a TimedBuff `false_treasure_directions`
 message, runs one 150ms repaint, keeps `icon_paints=0`, and stops after the
 first successful paint. The module gives fake treasure directions only; it does
 not spawn treasure, reveal map markers, grant rewards, or write save data.
+
+Observed v0.69 result: session `ptd_v069_msg` proved the blocked/no-buff Piastre
+path first, then active Rum Delusion Piastre paint from
+`false_treasure_directions` with `display_paints=1`, `icon_paints=0`, one 150ms
+repaint, and handoff while `paint_gate=allowed`.
 
 Prepared v0.68 feel-window route:
 

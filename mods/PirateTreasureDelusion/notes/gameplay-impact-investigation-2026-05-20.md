@@ -191,6 +191,37 @@ Design consequence: keep the low-clunk defaults as the normal PTD paint route
 before adding new detectors. If a future visible tooltip fails to show the
 message, try `MAX_TOOLTIP_ROOTS=2` as a narrow fallback before broadening scans.
 
+## v0.69 False Treasure Directions Result
+
+Session `ptd_v069_msg` runtime-confirmed the first funny false-treasure message
+module. The reset/no-buff Piastre attempt blocked first. `ptd drunk` then
+observed the visible Rum Bottle long-effect tooltip, refreshed the PTD-local
+`Rum Delusion` buff for `120` seconds, and `ptd triggers` reported
+`paint_gate allowed=true` from `source=local_timed_buff`.
+
+Active Piastre paint selected `currency-lore timed-buff-message` from
+`false_treasure_directions` with `id=false_treasure_sideways_excuse` and showed
+`At the bottom, dig sideways into a better excuse.` The pass stayed
+display-only with one target tooltip root, `display_paints=1`,
+`icon_paints=0`, one `display-repaint delay_ms=150`, and stop-after-first
+disarm.
+
+Performance summary:
+
+- The latest capture found `Windrose-Win64-Shipping` for all `100` samples from
+  `23:33:06` to `23:35:44`.
+- Windows reported `0` not-responding samples.
+- Around `ptd drunk` and active Piastre paint, process CPU stayed inside the
+  normal captured game range.
+- Working set and private memory did not grow during the pass.
+- Brian's player-feel note: the test worked; no separate lag complaint was
+  recorded for this pass.
+
+Design consequence: the fake treasure-directions module is viable as tooltip
+humor inside the runtime-only Rum Delusion window. Tune message variety and
+readability before returning to direct equipment detection or any new trigger
+type.
+
 ## Publication Form
 
 Keep a cleaned performance summary with PTD's published README, changelog, or
@@ -217,6 +248,11 @@ For the first reviewed pass, the publishable version is:
 - The v0.67 pass proved that low-clunk tuning route: one target tooltip root,
   one display paint, one 150ms repaint, no Windows not-responding samples, no
   memory growth, and no noticeable lag reported by Brian.
+- The v0.69 pass proved the false-treasure message module can win TimedBuff
+  message selection while keeping the same low-clunk route: one target tooltip
+  root, one display paint, one 150ms repaint, no Windows not-responding samples,
+  no memory growth, and no real treasure, reward, inventory, save, or status
+  mutation.
 
 Keep raw sampler CSVs, copied full logs, local file paths, and machine-specific
 captures out of public packages unless a support case specifically needs a

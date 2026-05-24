@@ -253,19 +253,21 @@ Bridge profile summary:
 - Current watched smoke actions: `ptd session ptd_v069_treasure reset`, `ptd piastre` blocked after a reset/no-buff path, then `ptd drunk` on a visible Rum Bottle long-effect tooltip, `ptd buff`, then `ptd piastre` while the local timed buff is active. Wait about one minute without `ptd drunk`, run `ptd buff` / `ptd triggers`, and run `ptd piastre` again while the same buff is still active. Optional: near the last 30 seconds, run one more Piastre command to sample a late dig-deeper line. Expected v0.69 markers are `local_timed_buff_ttl_seconds=120`, the `false_treasure_directions` TimedBuff pool, `display_paints=1`, one `display-repaint` at `150ms`, and `ui scout ... stopped_early=true`. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and `ptd classes` when you are actively watching the game. These remain console/dashboard commands only.
 
-Current evidence focus: v0.69 prepares a funny false-treasure message module
-while preserving the v0.67/v0.68 lower-clunk tooltip paint route. v0.68 prepared
-timed-buff/player-feel tuning while
-preserving the v0.67 lower-clunk tooltip paint route. v0.67 proved lower-clunk
-tooltip paint while preserving
-the v0.66.1 `rum_delusion_default` TimedBuff message source. The v0.66.1 pass
-worked but felt laggy/clunky; v0.67 reduced tooltip-root and repaint work and
-Brian reported no noticeable lag. v0.65 is locally confirmed as a named
-PTD-local timed buff with performance monitoring. v0.63 Rum Bottle gating is
-locally confirmed for blocked/no-rum and allowed/rum Piastre tooltip paint,
-v0.64 confirms the 60-second stale/expired block, and v0.65 confirms the named
-local buff with no noticeable player-felt performance impact in the captured
-test.
+Current evidence focus: v0.69 runtime-confirmed the funny false-treasure message
+module while preserving the v0.67/v0.68 lower-clunk tooltip paint route. The
+successful `ptd_v069_msg` pass proved blocked/no-buff Piastre first, Rum Bottle
+long-effect tooltip evidence, a 120-second PTD-local Rum Delusion buff, and one
+active Piastre tooltip paint from `false_treasure_directions` with
+`display_paints=1`, `icon_paints=0`, one `150ms` repaint, and no not-responding
+samples in the paired capture. v0.67 proved lower-clunk tooltip paint while
+preserving the v0.66.1 `rum_delusion_default` TimedBuff message source. The
+v0.66.1 pass worked but felt laggy/clunky; v0.67 reduced tooltip-root and
+repaint work and Brian reported no noticeable lag. v0.65 is locally confirmed as
+a named PTD-local timed buff with performance monitoring. v0.63 Rum Bottle
+gating is locally confirmed for blocked/no-rum and allowed/rum Piastre tooltip
+paint, v0.64 confirms the 60-second stale/expired block, and v0.65 confirms the
+named local buff with no noticeable player-felt performance impact in the
+captured test.
 Use `ptd effects` only in a separate deliberate Conquistador comparison route,
 because it can visibly stall the UI.
 
@@ -277,7 +279,7 @@ surface you used.
 
 ## Test Flow
 
-Prepared v0.69 false treasure directions:
+Runtime-confirmed v0.69 false treasure directions retest:
 
 1. Confirm the staged v0.69 build is installed and restart Windrose if needed.
 2. Start CPU/memory capture from the repo root:

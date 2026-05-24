@@ -20,11 +20,18 @@
 - Updated `ptd goals`, `ptd route`, README guidance, installed notes,
   Workbench Copy + Prepare Analysis markers, and dashboard dropdown command for
   session `ptd_v069_treasure` and performance label `ptd_v069_treasure_msgs`.
-- Gameplay proof is pending. The expected pass is blocked/no-buff first, then
-  active-buff Piastre paint from `false_treasure_directions`, then optional
-  mid-window and late-window Piastre commands from the same 120-second local
-  buff to judge humor/readability and keep the one-root/one-paint/one-repaint
-  behavior.
+- Runtime-confirmed session `ptd_v069_msg`: the blocked/no-buff Piastre path
+  blocked first, `ptd drunk` observed the visible Rum Bottle long-effect
+  tooltip and refreshed the 120-second local `Rum Delusion` buff, then active
+  Piastre paint selected `false_treasure_directions` message
+  `false_treasure_sideways_excuse`.
+- Confirmed the visible proof line: `At the bottom, dig sideways into a better
+  excuse.` The pass stayed display-only with `display_paints=1`,
+  `icon_paints=0`, one `display-repaint delay_ms=150`, and stop-after-first
+  disarm.
+- Recorded paired performance evidence from the latest capture: Windows reported
+  `0` not-responding samples, the game process stayed inside the captured CPU
+  range around `ptd drunk` and `ptd piastre`, and no memory growth was observed.
 
 ## v0.68-timed-buff-feel-tuning - 2026-05-23
 
