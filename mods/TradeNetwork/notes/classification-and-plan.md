@@ -40,13 +40,13 @@ Promotion rule:
 Current lab scout:
 
 - `source/ue4ss/TradeNetworkScout`
-- Version: `v004-exact-field-expansion`
-- Purpose: read-only runtime discovery for the TradeOutpost evidence pipeline, including exact-field expansion for the runtime-confirmed Clay/resource/currency recipe, loot, items-creator, and craft UI targets.
+- Version: `v005-read-only-progression-scout`
+- Purpose: read-only runtime discovery for the TradeOutpost evidence pipeline, including a same-merchant progression/unlock comparison pass plus exact-field expansion for the runtime-confirmed Clay/resource/currency recipe, loot, items-creator, and craft UI targets.
 - Package status: source-only, not staged, not installable, not publishable.
 - Log marker: `[TradeNetworkScout]`.
 - Dedicated evidence log: `Scripts/TradeNetworkScout.log` when installed under UE4SS.
 - Safety controls: safe mode on by default, guarded hotkey scan bodies, broad authority scan disabled by default through `AUTHORITY_SCAN_KEY=none`, and `F8` disables further scans for the current run.
-- Latest result: 2026-05-20 runtime pass loaded cleanly and completed v003 `F5`, `F6`, `F7`, and `F8` markers. It runtime-confirmed the core Clay/outpost/currency target classes and readable top-level fields, found live outpost craft UI/view-model objects, and did not produce a new crash dump. v004 is prepared for the next test and has not yet produced runtime evidence.
+- Latest result: 2026-05-20 runtime pass loaded cleanly and completed v003 `F5`, `F6`, `F7`, and `F8` markers. It runtime-confirmed the core Clay/outpost/currency target classes and readable top-level fields, found live outpost craft UI/view-model objects, and did not produce a new crash dump. v005 is prepared for the next progression comparison and exact-field test and has not yet produced runtime evidence.
 
 Current optional visual module lab harness:
 
@@ -329,7 +329,7 @@ Design consequence:
 - Build remains blocked, but the target list is no longer just cache/path evidence.
 - Next code/testing slice should be a narrow struct-entry expansion pass for the runtime-confirmed objects, not a broad scan.
 - Do not run duplicate-stack, save/reload, or authority baseline testing until the field reader can identify the exact `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, and `CraftInventoriesData` values involved.
-- TradeNetworkScout v004 implements that next source-only exact-field pass by making `F7` read the already-known objects and leaving the broad authority class hunt disabled unless a later review explicitly re-enables it.
+- TradeNetworkScout v005 implements the next source-only progression comparison through `F4`, keeps the exact-field pass on `F7` for already-known objects, and leaves the broad authority class hunt disabled unless a later review explicitly re-enables it.
 
 ## Clay Economy Baseline - 2026-05-20
 

@@ -3,7 +3,7 @@ TradeNetworkScout
 
 Lab-only UE4SS discovery helper for TradeNetwork.
 
-Current source version: v004-exact-field-expansion.
+Current source version: v005-read-only-progression-scout.
 
 This is not an installable TradeNetwork gameplay package. It is a read-only
 runtime scout for finding vendor/shop/recipe/price/quantity relationships and
@@ -11,6 +11,9 @@ authority signals before any pak override is built.
 
 Manual hotkeys:
 
+- F4: read-only progression scout. Use while the target merchant UI is open to
+  snapshot static progression/unlock assets and live recipe/list/craft objects
+  for fresh, normally progressed, and edited-save mismatch comparisons.
 - F5: targeted asset scout for the current clay trade-outpost candidate chain,
   resource/food/animal trader assets, outpost trade UI, Piastre/Guinea currency
   item and buy-recipe leads, and progression/unlock assets.
@@ -37,6 +40,9 @@ Expected evidence:
 - Trade Outpost/resource trader evidence, especially DA_BI_Employee_Trader_*,
   DA_CraftParams_Outpost, BP_HFSM_Trade_Outpost, WBP_CraftTrade_Outpost_*,
   RecipeOutpostProgression, and RecipeLootUnlock relationships.
+- Progression/unlock mismatch evidence, especially whether a character that
+  shows discovery completion in the character screen has the same live merchant
+  recipe-list state as a normally progressed character.
 - Currency cost evidence, especially whether Piastre/Guinea appear as normal
   inventory DID stack items, recipe costs, wallet/currency components, or trade
   UI values.
@@ -50,6 +56,9 @@ Safety:
 - No inventory/save mutation is attempted.
 - The Character Editor research is used only as target mapping vocabulary. This
   scout does not call the editor API and does not read or write private saves.
+- The progression scout does not fire quest, boss, scenario, discovery, or
+  recipe-unlock events. It only reads reflected assets and already-loaded UI or
+  runtime objects.
 - No automatic scan runs on startup except the load marker.
 - Broad scans are capped and manual-hotkey only.
 - The broad authority/function scout is not registered by default. Re-enable it
@@ -66,7 +75,8 @@ Safety:
 After a run:
 
 1. Copy `TradeNetworkScout.log` and the fresh UE4SS.log into the project evidence flow.
-2. Search for `[TradeNetworkScout]`, `begin`, `end`, `warning`, `skip`, and
-   `disabled scans`.
+2. Search for `[TradeNetworkScout]`, `begin`, `end`, `progression-scout`,
+   `progression-target`, `progression-prop`, `progression-array`, `warning`,
+   `skip`, and `disabled scans`.
 3. Record findings in `mods/TradeNetwork/notes/asset-name-relationship-targets.md`.
 4. Keep TradeNetwork non-installable until one tiny build target is proven.

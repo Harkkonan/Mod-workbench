@@ -11,7 +11,7 @@ TradeNetwork is currently an evidence-first Windrose economy project. Its long-t
 - Intended implementation type: `pak-override` for vendor/economy data; optional TradeNetwork visual module for drowned booth visuals once proven
 - Current channel: `lab`
 - Current confidence: `candidate`
-- Optional support tooling: `source/ue4ss/TradeNetworkScout` is a separate read-only UE4SS Lua scout for proving Trade Outpost/vendor/shop targets when static asset-library searches are incomplete. Current scout source version: `v004-exact-field-expansion`.
+- Optional support tooling: `source/ue4ss/TradeNetworkScout` is a separate read-only UE4SS Lua scout for proving Trade Outpost/vendor/shop targets when static asset-library searches are incomplete. Current scout source version: `v005-read-only-progression-scout`.
 - Optional visual module: `source/ue4ss/TradeNetworkDrownedMerchantVisual` is the current UE4SS lab harness for TradeNetwork's Drowned Merchant visual module. The runtime folder name remains separate so it can be tested, enabled, disabled, and removed cleanly during lab work, but the feature belongs to TradeNetwork and is not a separate public mod identity. Current helper source version: `v005-apply-crash-guard`.
 - Optional player-merchant lane: Drowned Trade Network Player Merchant is design-only. It would let a player-built drowned merchant list goods from boxes connected to the same campfire or storage cluster, with buyer warnings through Pirate Treasure Delusion coin messages when prices are suspiciously high or low. Transfers are intended to be rapid but server-capped at one transfer operation per second. It has no runtime implementation yet.
 - Optional immersive salvage lane: Drowned Trade Network Immersive Salvage is design-only. It would stock the network only from server-confirmed sunken NPC and eligible player ships, keep at most 100 active salvage entries, expire entries after 28 in-game days, and refill only when the sunk-ship tally updates. It has no runtime implementation yet.
@@ -45,26 +45,36 @@ TradeNetwork stays `releaseChannel=lab` and `packageReady=false` until one targe
 
 ## Workbench Next Test
 
-The current Workbench-facing next test is the Clay exact-field scout. This is a read-only TradeNetworkScout pass, not an economy package test and not a Drowned visual test.
+The current Workbench-facing next test is the progression/unlock comparison scout. This is a read-only TradeNetworkScout pass, not an economy package test, not a Drowned visual test, and not a Character Editor save-edit route.
 
 Setup:
 
-- Install or enable `TradeNetworkScout` v004 only.
+- Install or enable `TradeNetworkScout` v005 only.
 - Use a controlled local/private session.
-- Open the Natural Resources trader UI with Clay visible if possible.
+- Use the same world/vendor route for each comparison character when practical: a fresh or low-progress character that can visit stalls, the normally progressed Dandin baseline, and edited Dandinn as mismatch evidence only.
+- Open the target merchant stall UI before each scout snapshot.
 - Do not use `tn apply`, `tn apply-*`, `tn restore`, `tn rebuild-*`, or any visual mutation command for this pass.
+- Do not use Character Editor writes, console progression triggers, boss/quest commands, inventory edits, or save edits for this pass.
 
 Route:
 
-1. Press `F5` and wait for the asset-scout end marker.
-2. Press `F6` and wait for the trade-object-scout end marker.
-3. Press `F7` and wait for the exact-field-scout end marker.
+1. Optional: set `PROGRESSION_TEST_LABEL` in `Scripts/config.txt` before launch to a short label such as `fresh_stall`, `dandin_progressed`, or `dandinn_edited`.
+2. With the same merchant UI open, press `F4` and wait for the progression-scout end marker.
+3. If exact recipe/cost fields are also needed during the same session, press `F5`, wait for the asset-scout end marker, press `F6`, wait for the trade-object-scout end marker, then press `F7` and wait for the exact-field-scout end marker.
 4. Press `F8` to disable further scans for the current run.
 5. Copy `TradeNetworkScout.log` and the fresh `UE4SS.log`.
 6. Use Workbench Logs > Copy + Prepare Analysis.
 
 Useful evidence terms:
 
+- `progression-scout`
+- `progression-target`
+- `progression-prop`
+- `progression-array`
+- `progression-array-entry`
+- `outpost_progression_giver`
+- `recipe_loot_unlock_researcher`
+- `progression_live_R5ItemGroupRecipeListVM`
 - `exact-target`
 - `exact-prop`
 - `exact-array`
@@ -79,7 +89,7 @@ Useful evidence terms:
 - `CoinPiastre`
 - `CoinGuinea`
 
-Stop if the scan becomes noisy or slow, a warning or crash appears, or a `begin` marker has no matching `end` marker. Do not build, change prices, create listings, move storage items, or touch saves from this scout.
+Stop if the scan becomes noisy or slow, a warning or crash appears, or a `begin` marker has no matching `end` marker. Do not build, change prices, create listings, move storage items, fire progression events, or touch saves from this scout.
 
 ## Optional Module Policy
 
@@ -159,6 +169,7 @@ Top-level `mod.json` belongs only inside built packages or generated package fol
 
 Scout hotkeys:
 
+- `F4`: read-only progression scout for the current merchant UI and progression/unlock assets. Use it to compare a fresh/low-progress character, normally progressed Dandin, and edited Dandinn without firing quests or editing saves.
 - `F5`: targeted asset scout for the clay trade-outpost candidate chain, Piastre/Guinea item paths, Piastre/Guinea buy recipe leads, resource/food/animal trader assets, outpost trade UI, and progression/unlock assets.
 - `F6`: loaded trade UI/object scout for market, contract, recipe, inventory slot/count, currency, and vendor-like objects.
 - `F7`: exact-field scout for already-confirmed Clay/resource trader/currency targets, especially `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, `CraftInventoriesData`, and output inventory fields.
@@ -170,6 +181,7 @@ Scout crash protection:
 
 - Startup mutation: off; the scout only registers hotkeys and prints a load marker.
 - Gameplay mutation: absent; it does not grant items, change prices, write saves, or edit inventory.
+- Progression mutation: absent; it does not fire quest, boss, scenario, discovery, or recipe-unlock events.
 - Safe mode: on by default in `Scripts/config.txt`; it reduces scan caps for first-pass testing.
 - Loops/timers: off; all discovery scans are manual hotkey passes.
 - Kill switch: `F8` disables further scans and writes a `[TradeNetworkScout] disabled scans` marker.
@@ -255,7 +267,7 @@ Current evidence gate:
 - Keep the economy route in FModel/Agent/UE4SS evidence mode until one exact vendor stock, price/cost, timer/output, package override, purchase authority, currency source, stack, and save/reload path is proven.
 - Controlled Clay baseline on 2026-05-20 confirmed the default Natural Resources Clay order path as a vanilla purchase-mechanics comparator, not as the first thing TradeNetwork is trying to add. Project-owner observation says the order consumed Piastre from character inventory, did not consume ship inventory currency, waited on a 70-minute delivery timer/current-state panel, delivered cargo back to the trader UI, and allowed the Clay box to be opened after pickup. Exact recipe fields, duplicate stack behavior, box/output asset paths, purchase authority, and save/reload behavior remain unresolved.
 - TradeNetworkScout runtime pass on 2026-05-20 confirmed the core Clay/outpost/currency target classes and readable top-level fields: Clay recipe `R5BLRecipeData`, Clay item `R5BLInventoryItem`, Clay loot table `R5BLLootParams`, Resources trade contact `R5BLInventoryItem`, Resources items creator `R5BLItemsCreatorParams`, Resources build recipe `R5BLRecipeData`, Piastre/Guinea items `R5BLInventoryItem`, and Piastre/Guinea buy recipes `R5BLRecipeData`. The pass also found live outpost craft UI/view-model objects, but exact cost/result/loot entries stayed hidden behind `LocalUnrealParam`/`RemoteUnrealParam` handles and authority remained unresolved.
-- TradeNetworkScout v004 is prepared as the next source-only test helper. It makes `F7` a narrow exact-field expansion pass for the known objects and leaves the broad authority class hunt disabled by default.
+- TradeNetworkScout v005 is prepared as the next source-only test helper. It adds `F4` read-only progression/unlock snapshots for merchant comparison while keeping `F7` as the narrow exact-field expansion pass for the known objects and leaving the broad authority class hunt disabled by default.
 - Keep Agent currency evidence read-only; do not touch duplicate currency stacks, ship inventory, saves, or item counts as part of TradeNetwork.
 - Keep mobile-safe `tn` commands read-only/log-only. Apply, restore, rebuild, disable, and enable stay desktop-only lab actions.
 
@@ -325,7 +337,7 @@ Targeted export or runtime struct inspection is still needed for these exact ass
 - Do not use the Character Editor-progressed Dandinn save as merchant unlock proof unless the test is explicitly about edited-save mismatch behavior. The 2026-05-21 Agent compare showed Dandinn had Local Threat discovery rows marked complete, but no quest/adventure completion and far fewer TradeOutpost order recipes than the progressed Dandin baseline.
 - The v005 Resources visual helper proved the mesh-step path can complete without crashing, but the body did not visually change. Do not call the visual proof successful yet.
 - The default Clay sale baseline now proves the timed order/cargo/open-box path and character Piastre consumption by project-owner observation.
-- The scout pass now proves the target classes and top-level fields. Next, improve the read-only scout or use a one-off inspector to expand `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, and `CraftInventoriesData` entries before testing duplicate character Piastre stacks, save/reload, and authority without changing stock.
+- The scout pass now proves the target classes and top-level fields. Next, use the v005 progression scout to compare fresh/low-progress, normally progressed, and edited-save merchant recognition; then expand `RecipeCost`, `RecipeResult`, `LootData`, `RecipesLists`, and `CraftInventoriesData` entries before testing duplicate character Piastre stacks, save/reload, and authority without changing stock.
 - Keep the console-trigger idea as a later TradeNetwork lab test, not a current shortcut. Only revisit it after exact outpost fields and normal gameplay baselines show that progression authority must be tested directly; start with read-only event/scenario logging, not blind boss/quest completion commands.
 - Test at least one vendor expected to sell each resource group.
 - Record item names, quantities, prices, purchase success, crash status, and rollback result.

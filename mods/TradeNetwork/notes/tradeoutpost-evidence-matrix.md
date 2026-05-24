@@ -40,15 +40,19 @@ The Drowned Trade Network modes are tracked here as separate design-only lanes b
 
 ## Next Test Order
 
-1. Install or copy only `TradeNetworkScout` v004 as a lab helper when ready to test.
-2. Open the Natural Resources trade UI and press `F5`, then `F6`, then `F7`, then `F8`.
-3. In analysis, look for `exact-field-scout`, `exact-target`, `exact-prop`, `exact-array`, `exact-array-entry`, and `field-probe` lines.
-4. If v004 still leaves key entries as `LocalUnrealParam`/`RemoteUnrealParam`, keep method unwrapping off and use local static/FModel export cross-check before enabling deeper wrapper methods.
-5. Use the normally progressed Dandin save for current merchant gameplay baselines. Do not use the edited Dandinn save as proof of normal merchant unlock behavior; 2026-05-21 Agent comparison showed Local Threat discovery flags can be marked while quest/adventure completion and TradeOutpost order recipes remain incomplete.
-6. After exact fields are readable, run duplicate Piastre stack, ship inventory, and save/reload baselines with no economy package installed.
-7. Keep console-trigger or quest/boss event firing as a deferred lab-only progression-authority test. It becomes logical only if normal Dandin baselines and exact-field evidence show that unlock authority, not recipe data, is the blocker; begin with read-only scenario/event logging before any command that mutates quest or boss state.
-8. Only after those pass, create one throwaway Clay override proof to verify package/IoStore behavior. Do not treat that proof as a player-facing TradeNetwork feature.
-9. For the player-merchant lane, start with static and read-only runtime discovery of campfire, box, storage, ownership, and trader-booth relationships. Do not create listings, move items, write currency, or touch saves until the read-only relationship is proven.
-10. After storage relationship proof, run a fake PTD warning proof where TradeNetwork writes a display-only direct-message state file and PTD paints a coin warning. This proves only the warning bridge, not the sale.
-11. For the immersive salvage lane, start with static and read-only runtime discovery of ship-sink events, sunk-ship tally/state, cargo/loot/part data, and world-time/day counters. Do not create salvage listings until the server-side sunk-ship source is proven.
-12. After sunk-ship source proof, test a fake in-memory 100-entry/28-day salvage list and one-operation-per-second transfer queue with no real inventory writes.
+1. Install or copy only `TradeNetworkScout` v005 as a lab helper when ready to test.
+2. Use the same world/vendor route for each comparison character when practical: a fresh or low-progress character that can visit stalls, normally progressed Dandin, and edited Dandinn as mismatch evidence only.
+3. Optional: set `PROGRESSION_TEST_LABEL` in `Scripts/config.txt` before each launch to `fresh_stall`, `dandin_progressed`, or `dandinn_edited`.
+4. Open the target merchant UI and press `F4`, then wait for the `progression-scout` end marker.
+5. In analysis, compare `progression-target`, `progression-prop`, `progression-array`, `outpost_progression_giver`, `recipe_loot_unlock_researcher`, and `progression_live_R5ItemGroupRecipeListVM` lines against Character Editor Agent `discoveries`, `quests/adventure`, and recipe/report output.
+6. Do not treat edited Dandinn as proof of normal merchant unlock behavior; 2026-05-21 Agent comparison showed Local Threat discovery flags can be marked while quest/adventure completion and TradeOutpost order recipes remain incomplete.
+7. If the live progression/list snapshots still need exact price/cost context, open the Natural Resources trade UI and press `F5`, then `F6`, then `F7`, then `F8`.
+8. In exact-field analysis, look for `exact-field-scout`, `exact-target`, `exact-prop`, `exact-array`, `exact-array-entry`, and `field-probe` lines.
+9. If exact-field output still leaves key entries as `LocalUnrealParam`/`RemoteUnrealParam`, keep method unwrapping off and use local static/FModel export cross-check before enabling deeper wrapper methods.
+10. After progression snapshots and exact fields are readable, run duplicate Piastre stack, ship inventory, and save/reload baselines with no economy package installed.
+11. Keep console-trigger or quest/boss event firing as a deferred lab-only progression-authority test. It becomes logical only if normal Dandin baselines and exact-field evidence show that unlock authority, not recipe data, is the blocker; begin with read-only scenario/event logging before any command that mutates quest or boss state.
+12. Only after those pass, create one throwaway Clay override proof to verify package/IoStore behavior. Do not treat that proof as a player-facing TradeNetwork feature.
+13. For the player-merchant lane, start with static and read-only runtime discovery of campfire, box, storage, ownership, and trader-booth relationships. Do not create listings, move items, write currency, or touch saves until the read-only relationship is proven.
+14. After storage relationship proof, run a fake PTD warning proof where TradeNetwork writes a display-only direct-message state file and PTD paints a coin warning. This proves only the warning bridge, not the sale.
+15. For the immersive salvage lane, start with static and read-only runtime discovery of ship-sink events, sunk-ship tally/state, cargo/loot/part data, and world-time/day counters. Do not create salvage listings until the server-side sunk-ship source is proven.
+16. After sunk-ship source proof, test a fake in-memory 100-entry/28-day salvage list and one-operation-per-second transfer queue with no real inventory writes.

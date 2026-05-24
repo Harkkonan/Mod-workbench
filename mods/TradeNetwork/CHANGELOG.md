@@ -1,5 +1,12 @@
 # Changelog
 
+## v017-read-only-progression-scout - 2026-05-24
+
+- Updated `TradeNetworkScout` to `v005-read-only-progression-scout` with a new `F4` progression scout for comparing fresh/low-progress, normally progressed Dandin, and edited Dandinn merchant recognition while the same stall UI is open.
+- Kept the route read-only: no Character Editor calls, no quest/boss/scenario firing, no inventory writes, no save edits, and no economy changes.
+- Added progression markers such as `progression-scout`, `progression-target`, `progression-prop`, `progression-array`, `outpost_progression_giver`, `recipe_loot_unlock_researcher`, and `progression_live_R5ItemGroupRecipeListVM`.
+- Updated the README, manifest next-test route, evidence matrix, asset relationship note, and Workbench log handoff patterns for the new comparison pass.
+
 ## v016-next-test-surface - 2026-05-22
 
 - Added a Workbench-facing `nextTest` route to the manifest so the Mods/Workshop Next Test panel can show the Clay exact-field scout steps directly.
