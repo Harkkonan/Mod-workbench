@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.75-stale-root-surface-guard - 2026-05-24
+
+- Prepared the inventory-surface visibility slice after the v0.74 mixed proof:
+  toolbelt Piastre was visibly painted, while inventory Piastre logged
+  successful paint without visible confirmation.
+- Kept the v0.70 Rum surface guard, v0.72 delayed hover cue, v0.74 two-root /
+  two-paint coverage, `DISPLAY_PAINT_RETRY_MS=0,150,300,600`, console-only
+  testing, and display-only/no-inventory-write safety posture.
+- Added target tooltip trace markers for `root_id`, `surface_hint`, name-widget
+  state, amount-widget state, and pre-paint amount text.
+- Added stale-root protection: candidate tooltip roots whose amount text already
+  contains a prior PTD-appended message are logged as
+  `target-tooltip-root-skip reason=already-painted` and skipped before paint.
+- Added the `no-fresh-tooltip-root` result so an inventory miss can be separated
+  from trigger failure, Rum detection failure, basic paint failure, or
+  performance trouble.
+- Updated the recommended session to `ptd_v075_surface` and optional perf label
+  to `ptd_v075_surface_guard`.
+
 ## v0.74-visible-paint-narrowing - 2026-05-24
 
 - Prepared the next reliability tuning slice after the runtime-confirmed v0.73

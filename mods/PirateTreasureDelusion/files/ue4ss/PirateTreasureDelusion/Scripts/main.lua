@@ -1,5 +1,5 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.74-visible-paint-narrowing"
+local MOD_VERSION = "v0.75-stale-root-surface-guard"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -49,6 +49,8 @@ local config = {
     DELAYED_PAINT_SECONDS = "5",
     DELAYED_PAINT_MIN_SECONDS = "1",
     DELAYED_PAINT_MAX_SECONDS = "15",
+    TRACE_TOOLTIP_SURFACES = "true",
+    SKIP_ALREADY_PAINTED_TOOLTIP_ROOTS = "true",
     STOP_UI_SCAN_AFTER_TARGET_ROOTS = "true",
     MAX_TOOLTIP_ROOTS = "2",
     ENABLE_ICON_COUNT_PAINT = "false",
@@ -432,6 +434,8 @@ local function load_config()
     config.PRINT_PROPERTY_CATALOG = tostring(config.PRINT_PROPERTY_CATALOG):lower()
     config.PRINT_TEXT_VALUES = tostring(config.PRINT_TEXT_VALUES):lower()
     config.REPORT_ALL_TEXT_WIDGETS = tostring(config.REPORT_ALL_TEXT_WIDGETS):lower()
+    config.TRACE_TOOLTIP_SURFACES = tostring(config.TRACE_TOOLTIP_SURFACES or "true"):lower()
+    config.SKIP_ALREADY_PAINTED_TOOLTIP_ROOTS = tostring(config.SKIP_ALREADY_PAINTED_TOOLTIP_ROOTS or "true"):lower()
     config.ENABLE_DISPLAY_PAINT = tostring(config.ENABLE_DISPLAY_PAINT):lower()
     config.ENABLE_ICON_COUNT_PAINT = tostring(config.ENABLE_ICON_COUNT_PAINT):lower()
     config.ICON_COUNT_REQUIRE_NAME_MATCH = tostring(config.ICON_COUNT_REQUIRE_NAME_MATCH):lower()
@@ -747,6 +751,87 @@ end
 local function bool_enabled(value)
     local lower = tostring(value or ""):lower()
     return lower == "true" or lower == "1" or lower == "yes" or lower == "on"
+end
+
+function tooltip_root_id(root)
+    local id = tostring(root or ""):match("WBP_Tooltip_Item_C_([%d]+)")
+    return id or "<unknown>"
+end
+
+function widget_state_signature(obj)
+    local parts = {}
+    local checks = { "GetVisibility", "IsVisible", "GetIsEnabled", "GetRenderOpacity" }
+    for _, method_name in ipairs(checks) do
+        local value, ok = safe_call(obj, method_name)
+        if ok then
+            parts[#parts + 1] = method_name .. "=" .. truncate(describe_value(value), 40)
+        end
+    end
+    if #parts == 0 then return "<unreadable>" end
+    return table.concat(parts, ",")
+end
+
+function tooltip_surface_hint(fullname)
+    local lower = tostring(fullname or ""):lower()
+    if lower:find("longeffect", 1, true) then return "long-effect-tooltip" end
+    if lower:find("toolbelt", 1, true) or lower:find("hotbar", 1, true)
+        or lower:find("quickslot", 1, true) or lower:find("shortcut", 1, true)
+        or lower:find("actionbar", 1, true) then
+        return "toolbelt-or-hotbar"
+    end
+    if lower:find("trade", 1, true) or lower:find("vendor", 1, true)
+        or lower:find("shop", 1, true) then
+        return "trade-or-vendor"
+    end
+    if lower:find("chest", 1, true) or lower:find("storage", 1, true)
+        or lower:find("container", 1, true) then
+        return "container"
+    end
+    if lower:find("inventory", 1, true) or lower:find("backpack", 1, true)
+        or lower:find("equipment", 1, true) or lower:find("slot", 1, true) then
+        return "inventory-or-equipment"
+    end
+    return "unknown"
+end
+
+function looks_like_ptd_painted_amount(text)
+    local value = tostring(text or "")
+    return value:find(" %- ") ~= nil
+end
+
+function tooltip_amount_info_for_root(root)
+    local best_text = ""
+    local best_fullname = ""
+    local best_state = "<none>"
+    local already_painted = false
+    local root_text = tostring(root or "")
+    if root_text == "" then return best_text, already_painted, best_fullname, best_state end
+
+    for _, class_name in ipairs(config.DISPLAY_PAINT_CLASS_LIST or {}) do
+        local ok_find, objects = pcall(FindAllOf, class_name)
+        if ok_find and objects then
+            for _, obj in ipairs(objects) do
+                if is_live_object(obj) then
+                    local fname = safe_fname(obj) or ""
+                    local fullname = safe_fullname(obj) or ""
+                    local haystack = table.concat({ class_name, safe_class_name(obj) or class_name, fname, fullname }, " ")
+                    local name_match = matches_any(fname, config.DISPLAY_PAINT_NAME_PATTERNS)
+                    local path_match = matches_any(haystack, config.DISPLAY_PAINT_PATH_PATTERNS)
+                    local root_match = root_text ~= "" and fullname:find(root_text, 1, true) == 1
+                    if name_match and path_match and root_match then
+                        local signature = text_signature(collect_text_values(obj))
+                        best_text = signature ~= "" and signature or "<no amount text>"
+                        best_fullname = fullname
+                        best_state = widget_state_signature(obj)
+                        already_painted = looks_like_ptd_painted_amount(signature)
+                        return best_text, already_painted, best_fullname, best_state
+                    end
+                end
+            end
+        end
+    end
+
+    return best_text, already_painted, best_fullname, best_state
 end
 
 local function json_decode(text)
@@ -1987,11 +2072,13 @@ local function paint_display_amounts(target_roots)
                     local path_match = matches_any(haystack, config.DISPLAY_PAINT_PATH_PATTERNS)
                     local root_match = false
                     local root_item = "treasure"
+                    local root_entry = nil
                     for _, entry in ipairs(roots) do
                         local root = type(entry) == "table" and entry.root or entry
                         if root ~= "" and fullname:find(root, 1, true) == 1 then
                             root_match = true
                             root_item = type(entry) == "table" and entry.item or "treasure"
+                            root_entry = type(entry) == "table" and entry or nil
                             break
                         end
                     end
@@ -2008,15 +2095,24 @@ local function paint_display_amounts(target_roots)
                         local ok_paint, method_or_error = set_widget_text(obj, paint_text)
                         total_painted = total_painted + 1
                         if ok_paint then
-                            painted_objects[#painted_objects + 1] = { obj = obj, text = paint_text, item = root_item }
+                            painted_objects[#painted_objects + 1] = {
+                                obj = obj,
+                                text = paint_text,
+                                item = root_item,
+                                root = root_entry and root_entry.root or "",
+                                root_id = root_entry and root_entry.root_id or tooltip_root_id(fullname),
+                                surface_hint = root_entry and root_entry.surface_hint or tooltip_surface_hint(fullname),
+                            }
                         end
                         print(string.format(
-                            "%s       display-paint %02d result=%s method=%s item=%s class_query=%s class=%s name=%s old=%s new=%s full=%s",
+                            "%s       display-paint %02d result=%s method=%s item=%s root_id=%s surface_hint=%s class_query=%s class=%s name=%s old=%s new=%s full=%s",
                             LOG_PREFIX,
                             total_painted,
                             ok_paint and "ok" or "failed",
                             truncate(method_or_error, config.MAX_VALUE_LENGTH),
                             root_item,
+                            root_entry and root_entry.root_id or tooltip_root_id(fullname),
+                            root_entry and root_entry.surface_hint or tooltip_surface_hint(fullname),
                             class_name,
                             klass,
                             fname ~= "" and fname or "<name>",
@@ -2048,12 +2144,14 @@ local function paint_display_amounts(target_roots)
                             local ok_paint, method_or_error = set_widget_text(obj, paint_text)
                             repainted = repainted + 1
                             print(string.format(
-                                "%s       display-repaint delay_ms=%d result=%s method=%s item=%s name=%s now=%s",
+                                "%s       display-repaint delay_ms=%d result=%s method=%s item=%s root_id=%s surface_hint=%s name=%s now=%s",
                                 LOG_PREFIX,
                                 delay_ms,
                                 ok_paint and "ok" or "failed",
                                 truncate(method_or_error, config.MAX_VALUE_LENGTH),
                                 entry.item or "treasure",
+                                entry.root_id or "<unknown>",
+                                entry.surface_hint or "unknown",
                                 safe_fname(obj) or "<name>",
                                 truncate(text_signature(collect_text_values(obj)), config.MAX_VALUE_LENGTH)
                             ))
@@ -4656,6 +4754,7 @@ local function scan_ui_candidates(expected_target)
     local seen_context = {}
     local target_roots = {}
     local seen_target_roots = {}
+    local skipped_already_painted_roots = 0
     local stop_scan_after_roots = bool_enabled(config.STOP_UI_SCAN_AFTER_TARGET_ROOTS) and config.MAX_TOOLTIP_ROOTS > 0
     local stop_scan = false
     for _, class_name in ipairs(config.SCAN_CLASS_LIST or {}) do
@@ -4710,19 +4809,53 @@ local function scan_ui_candidates(expected_target)
                             target_matches = target_matches + 1
                             local root = tooltip_root(fullname)
                             if root and not seen_target_roots[root] then
-                                seen_target_roots[root] = true
                                 local item_name = detected_target_item ~= "" and detected_target_item or target_item_from_text(text_haystack)
-                                target_roots[#target_roots + 1] = { root = root, item = item_name }
-                                print(string.format(
-                                    "%s       target-tooltip-root %02d item=%s root=%s",
-                                    LOG_PREFIX,
-                                    #target_roots,
-                                    item_name,
-                                    root
-                                ))
-                                if stop_scan_after_roots and #target_roots >= config.MAX_TOOLTIP_ROOTS then
-                                    stop_scan = true
-                                    runtime_state.last_ui_scan_stopped_early = true
+                                local amount_text, already_painted, amount_fullname, amount_state = tooltip_amount_info_for_root(root)
+                                local surface_hint = tooltip_surface_hint(table.concat({ fullname, amount_fullname }, " "))
+                                local name_state = widget_state_signature(obj)
+                                local root_id = tooltip_root_id(root)
+                                if bool_enabled(config.SKIP_ALREADY_PAINTED_TOOLTIP_ROOTS) and already_painted then
+                                    skipped_already_painted_roots = skipped_already_painted_roots + 1
+                                    print(string.format(
+                                        "%s       target-tooltip-root-skip reason=already-painted item=%s root_id=%s surface_hint=%s name_state=%s amount_state=%s amount=%s root=%s",
+                                        LOG_PREFIX,
+                                        item_name,
+                                        root_id,
+                                        surface_hint,
+                                        truncate(name_state, config.MAX_VALUE_LENGTH),
+                                        truncate(amount_state, config.MAX_VALUE_LENGTH),
+                                        truncate(amount_text ~= "" and amount_text or "<no amount text>", config.MAX_VALUE_LENGTH),
+                                        root
+                                    ))
+                                else
+                                    seen_target_roots[root] = true
+                                    target_roots[#target_roots + 1] = {
+                                        root = root,
+                                        item = item_name,
+                                        root_id = root_id,
+                                        surface_hint = surface_hint,
+                                        amount_before = amount_text,
+                                        amount_fullname = amount_fullname,
+                                        amount_state = amount_state,
+                                        name_fullname = fullname,
+                                        name_state = name_state,
+                                    }
+                                    print(string.format(
+                                        "%s       target-tooltip-root %02d item=%s root_id=%s surface_hint=%s name_state=%s amount_state=%s amount=%s root=%s",
+                                        LOG_PREFIX,
+                                        #target_roots,
+                                        item_name,
+                                        root_id,
+                                        surface_hint,
+                                        truncate(name_state, config.MAX_VALUE_LENGTH),
+                                        truncate(amount_state, config.MAX_VALUE_LENGTH),
+                                        truncate(amount_text ~= "" and amount_text or "<no amount text>", config.MAX_VALUE_LENGTH),
+                                        root
+                                    ))
+                                    if stop_scan_after_roots and #target_roots >= config.MAX_TOOLTIP_ROOTS then
+                                        stop_scan = true
+                                        runtime_state.last_ui_scan_stopped_early = true
+                                    end
                                 end
                             end
                         else
@@ -4777,6 +4910,7 @@ local function scan_ui_candidates(expected_target)
         .. " context=" .. tostring(context_matches)
         .. " target=" .. tostring(target_matches)
         .. " roots=" .. tostring(#target_roots)
+        .. " skipped_already_painted_roots=" .. tostring(skipped_already_painted_roots)
         .. " scanned=" .. tostring(runtime_state.last_ui_scan_scanned)
         .. " stopped_early=" .. tostring(runtime_state.last_ui_scan_stopped_early)
         .. " max_roots=" .. tostring(config.MAX_TOOLTIP_ROOTS))
@@ -4785,7 +4919,7 @@ local function scan_ui_candidates(expected_target)
     runtime_state.last_target_item = #target_roots > 0 and first_target_item(target_roots) or target_filter
     runtime_state.last_scan_time = os.date("%H:%M:%S")
 
-    if target_matches > 0 then
+    if #target_roots > 0 then
         log_info("display-paint armed reason=target-text target=" .. tostring(target_matches) .. " roots=" .. tostring(#target_roots))
         local _, tooltip_amount_counts = paint_display_amounts(target_roots)
         log_info("icon-count-paint armed reason=target-text target=" .. tostring(target_matches) .. " roots=" .. tostring(#target_roots))
@@ -4795,6 +4929,13 @@ local function scan_ui_candidates(expected_target)
             .. " roots=" .. tostring(#target_roots)
             .. " display_paints=" .. tostring(runtime_state.last_display_paints)
             .. " icon_paints=" .. tostring(runtime_state.last_icon_paints)
+    elseif target_matches > 0 then
+        log_info("display-paint skipped reason=no-fresh-tooltip-root target=" .. tostring(target_matches)
+            .. " skipped_already_painted_roots=" .. tostring(skipped_already_painted_roots))
+        log_info("icon-count-paint skipped reason=no-fresh-tooltip-root")
+        runtime_state.last_result = "no-fresh-tooltip-root item=" .. tostring(target_filter ~= "" and target_filter or "any")
+            .. " target=" .. tostring(target_matches)
+            .. " skipped_already_painted_roots=" .. tostring(skipped_already_painted_roots)
     else
         log_info("display-paint skipped reason=no-target-text")
         log_info("icon-count-paint skipped reason=no-target-text")
@@ -5240,7 +5381,7 @@ local function console_help(output_device)
     console_log(output_device, "ptd effects   - manual trigger prep; shallow Character Info effects scout")
     console_log(output_device, "ptd drunk     - start/refresh only from the active Rum Bottle long-effect/status tooltip; inventory item tooltip alone does not count")
     console_log(output_device, "ptd buff      - show the local timed buff state and remaining seconds")
-    console_log(output_device, "ptd piastre   - current low-impact Piastre tooltip watch; stops after first paint")
+    console_log(output_device, "ptd piastre   - current low-impact Piastre tooltip watch; skips stale painted roots and stops after first paint")
     console_log(output_device, "ptd guinea    - matching Guinea control watch; stops after first paint")
     console_log(output_device, "ptd cue piastre 5 - delayed hover cue; close console and hover Piastre before it fires")
     console_log(output_device, "ptd piastre 5 - shorthand delayed Piastre cue for hover testing without hotkeys")
@@ -5277,12 +5418,12 @@ local function console_goal_lines()
         "2. Label the run with ptd session <short-test-name>; use ptd session <short-test-name> reset when a clean gate matters.",
         "3. Use ptd triggers to review the current Conquistador and Rum trigger freshness before testing.",
         "4. Do not run the old direct helmet property scout; ptd helm now records disabled-after-crash only.",
-        "5. For v0.74, first prove blocked/no-buff by hovering Piastre and running ptd piastre after a reset.",
+        "5. For v0.75, first prove blocked/no-buff by hovering Piastre and running ptd piastre after a reset.",
         "6. Optional surface guard check: hover the ordinary Rum Bottle inventory item tooltip and run ptd drunk; it should not start the local buff.",
         "7. Drink/use Rum Bottle, open Inventory status buffs or Character Status effects, hover the active Rum Bottle effect tooltip, and run ptd drunk to start a PTD-local Rum Delusion buff.",
         "8. Use ptd buff or ptd triggers to confirm local_timed_buff state=active, ttl_seconds, and remaining_seconds before painting.",
-        "9. While Rum Delusion is active, run ptd cue piastre 5, close the console, hover Piastre, and keep Windrose focused until the delayed cue fires.",
-        "10. For v0.74, take a screenshot if the painted tooltip is visible, then mark screenshot_toolbelt_visible or screenshot_inventory_visible after the tooltip test.",
+        "9. While Rum Delusion is active, run ptd cue piastre 5, close the console, hover Piastre, and keep Windrose focused until the delayed cue fires; test toolbelt first, then inventory.",
+        "10. For v0.75, take a screenshot if the painted tooltip is visible, then mark screenshot_toolbelt_visible, screenshot_inventory_visible, or screenshot_visible_missed after each tooltip test.",
         "11. Open Character Info and use ptd effects only for the already-proven Conquistador comparison route; this can visibly stall the UI, and its observation expires after 60 seconds.",
         "12. Use ptd guinea only as the matching currency control, and ptd hunt only for a deliberate broad Piastre/Guinea lab pass.",
         "13. Keep longer watch behavior as lab-only by changing TREASURE_HUNT_STOP_AFTER_PAINT=false deliberately.",
@@ -5290,7 +5431,7 @@ local function console_goal_lines()
         "15. Use ptd research when you need the static UI/equipment/status targets behind the current route.",
         "16. For long inventory/equipment holds, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up separately.",
         "17. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
-        "Decision gate: v0.74 keeps the v0.73 visible reliability gain if two roots/two paints remain visible without noticeable clunk.",
+        "Decision gate: v0.75 helps if inventory paint becomes visible or the log proves stale/offscreen tooltip roots were skipped before no-fresh-tooltip-root.",
     }
     if enabled_mods.WR_EveryShipIsAWhale then
         lines[#lines + 1] = "Loaded companion goal: Every ship is a Whale - use its console/dashboard route and look for ARMED, piastre-tracking, REWARD-DETECTED, and grant-success."
@@ -5329,7 +5470,7 @@ local function research_lines()
         "Drunk/consumable status evidence: v0.70 keeps the path-filtered Rum Bottle long-effect tooltip evidence route, then starts or refreshes a volatile 120-second PTD-local timed buff; use the active Rum Bottle tooltip in Inventory status buffs or Character Status effects, not the ordinary inventory item tooltip or combat HUD icon alone.",
         "Surface guard: ptd drunk accepts WBP_LongEffectsPanel/WBP_LongEffectEntity plus WBP_Tooltip_Item paths; the visible Rum item tooltip in inventory is useful context but should not start the local buff by itself.",
         "Message module evidence: false_treasure_directions is display-only humor; it gives fake dig directions and does not spawn, mark, reveal, or reward treasure.",
-        "Safe next proof: prove v0.74 visible-paint narrowing against the v0.70 Rum surface guard before returning to direct equipment detection; do not use direct equipment property walks.",
+        "Safe next proof: prove v0.75 inventory-surface visibility by comparing toolbelt and inventory Piastre root_id/surface_hint traces; do not use direct equipment property walks.",
     }
 end
 
@@ -5543,7 +5684,7 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd mark panel_ok")
     end
     if runtime_state.drunk_status_last_result == "not-run" then
-        append_cockpit_step(lines, step, "for v0.74: use the proven Rum status tooltip route, then ptd cue piastre 5, close console, and hover Piastre before it fires")
+        append_cockpit_step(lines, step, "for v0.75: use the proven Rum status tooltip route, then ptd cue piastre 5, close console, and hover Piastre before it fires")
     elseif runtime_state.drunk_status_observed then
         append_cockpit_step(lines, step, "ptd buff to review the local timed buff before painting")
     else
@@ -5559,7 +5700,7 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd mark trigger_ok")
     end
     if tonumber(runtime_state.last_target_matches or 0) <= 0 and tonumber(runtime_state.last_display_paints or 0) <= 0 then
-        append_cockpit_step(lines, step, "paint check: after an active Rum Delusion buff, use ptd cue piastre 5 so Windrose stays focused while you hover Piastre; v0.74 may paint up to two tooltip roots")
+        append_cockpit_step(lines, step, "paint check: after an active Rum Delusion buff, use ptd cue piastre 5 while hovering toolbelt Piastre first, then inventory Piastre; v0.75 logs root_id, surface_hint, and stale-root skips")
         if not runtime_state.treasure_hunt_armed then
             append_cockpit_step(lines, step, "keep longer hunts lab-only with TREASURE_HUNT_STOP_AFTER_PAINT=false")
         end
@@ -5569,7 +5710,7 @@ local function cockpit_lines()
     append_cockpit_step(lines, step, "ptd currency if the Piastre/Guinea item path or safety gate needs static context")
     append_cockpit_step(lines, step, "ptd research if the tooltip/equipment target needs static context")
     append_cockpit_step(lines, step, "ptd mark before_inventory_hold, then ptd mark after_inventory_exit around long UI holds")
-    append_cockpit_step(lines, step, "take a screenshot if the painted tooltip is visible, then mark screenshot_toolbelt_visible or screenshot_inventory_visible")
+    append_cockpit_step(lines, step, "take a screenshot if the painted tooltip is visible, then mark screenshot_toolbelt_visible, screenshot_inventory_visible, or screenshot_visible_missed")
     append_cockpit_step(lines, step, "ptd handoff, then Workbench Logs > Copy + Prepare Analysis")
     return lines
 end
@@ -5620,7 +5761,9 @@ local function console_config(output_device)
         .. " max_display_paints=" .. tostring(config.MAX_DISPLAY_PAINTS)
         .. " repaint_ms=" .. tostring(config.DISPLAY_PAINT_RETRY_MS)
         .. " delayed_paint_seconds=" .. tostring(config.DELAYED_PAINT_SECONDS)
-        .. " delayed_paint_range=" .. tostring(config.DELAYED_PAINT_MIN_SECONDS) .. "-" .. tostring(config.DELAYED_PAINT_MAX_SECONDS))
+        .. " delayed_paint_range=" .. tostring(config.DELAYED_PAINT_MIN_SECONDS) .. "-" .. tostring(config.DELAYED_PAINT_MAX_SECONDS)
+        .. " trace_tooltip_surfaces=" .. tostring(config.TRACE_TOOLTIP_SURFACES)
+        .. " skip_already_painted_tooltip_roots=" .. tostring(config.SKIP_ALREADY_PAINTED_TOOLTIP_ROOTS))
     console_log(output_device, "currency_lore=" .. tostring(runtime_state.currency_lore_status)
         .. " enabled=" .. tostring(currency_lore_config.settings.enabled)
         .. " themes=" .. tostring(runtime_state.currency_lore_loaded_themes)
@@ -5677,7 +5820,9 @@ local function console_safe(output_device)
         .. " diagnostic_roots=" .. tostring(config.MAX_TOOLTIP_ROOTS)
         .. " repaint_ms=" .. tostring(config.DISPLAY_PAINT_RETRY_MS)
         .. " delayed_paint_seconds=" .. tostring(config.DELAYED_PAINT_SECONDS)
-        .. " file_log=" .. tostring(config.ENABLE_FILE_LOG))
+        .. " file_log=" .. tostring(config.ENABLE_FILE_LOG)
+        .. " trace_tooltip_surfaces=" .. tostring(config.TRACE_TOOLTIP_SURFACES)
+        .. " skip_already_painted_tooltip_roots=" .. tostring(config.SKIP_ALREADY_PAINTED_TOOLTIP_ROOTS))
     console_log(output_device, "effects_deep_probes=false row_fields=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT)
         .. " buff_widgets=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT)
         .. " struct_probe=" .. tostring(config.ENABLE_STATUS_STRUCT_PROBE))
@@ -5721,21 +5866,22 @@ local function console_route(output_device)
         "Recommended PTD evidence route:",
         "1. ptd ping",
         "2. ptd cockpit",
-        "3. Start CPU/memory capture from repo root: powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-PTDPerfCapture.ps1 -Label ptd_v074_paint_tuning -DurationSeconds 300",
-        "4. ptd session ptd_v074_tune reset",
+        "3. Optional CPU/memory capture from repo root: powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-PTDPerfCapture.ps1 -Label ptd_v075_surface_guard -DurationSeconds 300",
+        "4. ptd session ptd_v075_surface reset",
         "5. Blocked/no-buff proof: hover Piastre and run ptd piastre; expected blocked gate and zero paints.",
         "6. Surface guard proof: hover the ordinary Rum Bottle inventory item tooltip and run ptd drunk; expected rum_long_effect=not-found, inventory_item_tooltip_allowed=false, local_timed_buff missing/expired, and paint still blocked.",
         "7. Drink/use Rum Bottle, open Inventory status buffs or Character Status effects, hover the active Rum Bottle effect tooltip, then run ptd drunk. The combat HUD icon and ordinary item tooltip are context only.",
         "8. Use ptd buff and ptd triggers to confirm local_timed_buff state=active, ttl_seconds=120, and remaining_seconds near 120.",
-        "9. Run ptd cue piastre 5, immediately close the console, hover Piastre, and keep Windrose focused until the delayed cue fires.",
-        "10. Expected markers: delayed-paint armed, delayed-paint firing, TimedBuff false_treasure_directions message, display_paints=1..2, display-repaint at 0/150/300/600ms, max_roots=2, ui scout stopped_early=true, and disarm reason=painted.",
-        "11. If you prefer shorthand, use ptd piastre 5 for the same delayed Piastre cue.",
-        "12. If visible, take a screenshot while the painted tooltip is open. Raw screenshots stay local-only; record only screenshot label, surface, and visible result in notes.",
-        "13. Mark the screenshot result after the hover test: ptd mark screenshot_toolbelt_visible, ptd mark screenshot_inventory_visible, or ptd mark screenshot_visible_missed.",
-        "14. Record feel immediately: tooltip delay, input freeze, stutter, no noticeable change, and whether the delayed cue made the message visible.",
-        "15. ptd cockpit",
-        "16. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
-        "Pass target: v0.74 should preserve v0.73 visible reliability while narrowing to two roots/two display paints and 0/150/300/600ms repaints.",
+        "9. First test toolbelt Piastre: run ptd cue piastre 5, close the console, hover toolbelt Piastre, and keep Windrose focused until the delayed cue fires.",
+        "10. Expected markers: target-tooltip-root root_id/surface_hint, target-tooltip-root-skip reason=already-painted when stale roots remain, delayed-paint armed, delayed-paint firing, TimedBuff false_treasure_directions message, display_paints=1..2, display-repaint at 0/150/300/600ms, max_roots=2, ui scout stopped_early=true, and disarm reason=painted.",
+        "11. Then test inventory Piastre with the same cue path while hovering a Piastre stack in the open inventory surface.",
+        "12. If you prefer shorthand, use ptd piastre 5 for the same delayed Piastre cue.",
+        "13. If visible, take a screenshot while the painted tooltip is open. Raw screenshots stay local-only; record only screenshot label, surface, and visible result in notes.",
+        "14. Mark the screenshot result after each hover test: ptd mark screenshot_toolbelt_visible, ptd mark screenshot_inventory_visible, or ptd mark screenshot_visible_missed.",
+        "15. Record feel immediately: tooltip delay, input freeze, stutter, no noticeable change, and whether the delayed cue made the message visible.",
+        "16. ptd cockpit",
+        "17. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
+        "Pass target: v0.75 should preserve visible toolbelt paint and either visibly paint inventory Piastre or explain the miss with stale-root skip/no-fresh-tooltip-root evidence.",
         "Already proven route: fresh Conquistador status trigger, hover Piastre, ptd piastre, one successful tooltip paint, then disarm reason=painted",
         "Reference only: ptd goals/status/config/safe/buff/currency/research/mark/stop",
         "Lab only: ptd paint, ptd hunt, ptd equipment, ptd panel, ptd classes",
@@ -6275,6 +6421,7 @@ log_info("loaded " .. MOD_VERSION
     .. " delayed_hover_cue=true"
     .. " delayed_paint_seconds=" .. tostring(config.DELAYED_PAINT_SECONDS)
     .. " visible_paint_tuning=true"
+    .. " stale_root_surface_guard=true"
     .. " narrowed_from_v073=true")
 log_info("loaded-safety startup_scan=false inventory_mutation=false focused_equipment=true"
     .. " head_trigger_candidate=true"
@@ -6306,9 +6453,12 @@ log_info("loaded-ui equipment_panel_widget_tree=true status_effect_ui=true"
     .. " max_tooltip_roots=" .. tostring(config.MAX_TOOLTIP_ROOTS)
     .. " max_display_paints=" .. tostring(config.MAX_DISPLAY_PAINTS)
     .. " display_paint_retry_ms=" .. tostring(config.DISPLAY_PAINT_RETRY_MS)
+    .. " trace_tooltip_surfaces=" .. tostring(config.TRACE_TOOLTIP_SURFACES)
+    .. " skip_already_painted_tooltip_roots=" .. tostring(config.SKIP_ALREADY_PAINTED_TOOLTIP_ROOTS)
     .. " visibility_repaint_tuning=true"
     .. " delayed_hover_cue=true"
     .. " visible_paint_tuning=true"
+    .. " stale_root_surface_guard=true"
     .. " narrowed_from_v073=true"
     .. " delayed_paint_seconds=" .. tostring(config.DELAYED_PAINT_SECONDS)
     .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT)

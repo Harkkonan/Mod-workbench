@@ -23,6 +23,7 @@ For the exact long-form record, use `mods/PirateTreasureDelusion/CHANGELOG.md`, 
 | v0.71-v0.72 | Logs reported successful paint, but Brian did not consistently see visible tooltip changes. Delayed cue moved hover timing back inside Windrose focus. | This is a visible reliability problem, not proof that tooltip paint cannot work. |
 | v0.73 | Broad-paint diagnostic restored visible delayed Piastre paint with `roots=3`, `display_paints=3`, and no noticeable lag. | Tune down from v0.73 to the smallest reliable visible-paint coverage. |
 | v0.74 | Proved the first narrowing pass as a mixed result: `MAX_TOOLTIP_ROOTS=2`, `MAX_DISPLAY_PAINTS=2`, and `DISPLAY_PAINT_RETRY_MS=0,150,300,600` were stable, low-impact, and visible on toolbelt Piastre, but inventory Piastre still logged paint without visible confirmation. | Keep the v0.74 toolbelt proof and investigate inventory-surface visibility before adding more flavor, connections, or triggers. |
+| v0.75 | Prepared a stale-root surface guard: keep v0.74 limits, trace `root_id`/`surface_hint`, and skip candidate tooltip roots whose amount already contains a PTD message. | The next proof should tell us whether the inventory miss is stale/offscreen duplicate roots or a fresh inventory-root visibility problem. |
 
 ## Current Story Thread
 
@@ -34,4 +35,5 @@ The story idea remains "The Conquistador's Curse": after the right trigger, mone
 - Regression ledger: `mods/PirateTreasureDelusion/notes/known-working-paths.md`
 - Detailed change history: `mods/PirateTreasureDelusion/CHANGELOG.md`
 - Latest runtime proof: `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.74_visible_paint_narrowing/summary.md`
+- Latest prepared slice: `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.75_stale_root_surface_guard_prepared/summary.md`
 - Current baseline proof: `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.73_broad_paint_diagnostic/summary.md`

@@ -10,15 +10,17 @@ The active current-truth file is
 `mods/PirateTreasureDelusion/CURRENT-STATE.md`, and the regression ledger is
 `mods/PirateTreasureDelusion/notes/known-working-paths.md`.
 
-Current goal: use the PTD v0.74 mixed proof to isolate inventory-surface
-visibility. v0.73 kept the v0.70 Rum surface guard and v0.72 delayed hover cue,
+Current goal: test PTD v0.75 to isolate inventory-surface visibility. v0.73 kept the v0.70 Rum surface guard and v0.72 delayed hover cue,
 then proved visible delayed Piastre paint with `target=3`, `roots=3`,
 `display_paints=3`, and `icon_paints=0`. v0.74 narrowed that route to
 `MAX_TOOLTIP_ROOTS=2`, `MAX_DISPLAY_PAINTS=2`, and
 `DISPLAY_PAINT_RETRY_MS=0,150,300,600`: toolbelt Piastre was visibly painted
 and marked `screenshot_toolbelt_visible`, while inventory Piastre still logged
 successful paint but was not visibly confirmed and was marked
-`screenshot_visible_missed`. The route still does not add automatic polling,
+`screenshot_visible_missed`. v0.75 keeps those paint limits, logs
+`root_id`/`surface_hint`, skips already-painted stale tooltip roots, and adds a
+`no-fresh-tooltip-root` result so the next pass can separate stale/offscreen
+root selection from fresh inventory-root visibility. The route still does not add automatic polling,
 real treasure, map markers, rewards, inventory writes, save writes, or
 status-effect mutation.
 Brian's design direction is that the coins should give absurd dig directions
@@ -35,12 +37,13 @@ manifests, or save data.
 
 ## Current State
 
-PTD v0.74 is the current display-only UE4SS tuning build. It keeps the
+PTD v0.75 is the current prepared display-only UE4SS tuning build. It keeps the
 runtime-confirmed v0.70 Rum surface guard, v0.72 delayed hover cue, 120-second
 PTD-local Rum Delusion window, and `false_treasure_directions` message route,
-then narrows from the v0.73 broad-paint proof toward a smaller visible,
-low-clunk paint limit. v0.74 is stable and visible on toolbelt Piastre, but not
-yet visibly reliable on inventory Piastre. v0.73 remains the baseline proof
+keeps the v0.74 two-root/two-paint low-clunk limit, and adds stale tooltip-root
+tracing/skip logic for the inventory Piastre visibility problem. v0.74 is
+stable and visible on toolbelt Piastre, but not yet visibly reliable on
+inventory Piastre. v0.73 remains the baseline proof
 that the broader route can produce visible tooltip paint. Earlier v0.66.1 evidence remains the
 message-pool proof, not the current route headline. The
 v0.64 slice was a proof session using the v0.63 code, not a separate runtime
