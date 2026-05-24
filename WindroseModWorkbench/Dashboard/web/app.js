@@ -57,6 +57,127 @@ const workshopCharmCatalog = {
   }
 };
 
+const assetResearchPresets = {
+  drowned: {
+    label: "Drowned first proof",
+    topic: "drowned-attributes-first-proof",
+    visibleName: "Drowned default attributes",
+    request: "Find candidate Drowned attribute or effect assets for a tiny first proof edit. Prioritize Drowned Naked and Drowned Spitter default attributes, health, damage, movement, effect, projectile, or gameplay effect data.",
+    terms: [
+      "GE_Mob_Drowned_Naked_DefaultAttributes",
+      "GE_Mob_Drowned_Spitter_DefaultAttributes",
+      "GE_Mob_Drowned",
+      "Mob_Drowned_Naked",
+      "Mob_Drowned_Spitter",
+      "Drowned_Naked",
+      "Drowned_Spitter",
+      "DefaultAttributes",
+      "AttributeSet",
+      "GameplayEffect",
+      "Health",
+      "MaxHealth",
+      "Damage",
+      "MovementSpeed",
+      "Spitter",
+      "Projectile"
+    ],
+    matchTerms: ["drowned", "ge_mob_drowned", "mob_drowned", "spitter", "defaultattributes"],
+    nextStep: "Create a dossier, preview the best JSON match, attach only useful local paths, then save a candidate or linked Asset Confidence record. Do not treat Drowned behavior as proven until a test session confirms the cooked-data proof."
+  },
+  ptd: {
+    label: "Pirate Treasure Delusion",
+    topic: "ptd-tooltip-status-research",
+    visibleName: "PTD tooltip/status target",
+    request: "Find UI, tooltip, currency, inventory, rum, timed-buff, and status-effect leads that can support Pirate Treasure Delusion without inventory writes.",
+    terms: [
+      "WBP_Tooltip_Item",
+      "WBP_Currency_Item",
+      "txt_ItemName",
+      "txt_Amount",
+      "DA_DID_Misc_CoinPiastre_T02",
+      "DA_DID_Misc_CoinGuinea_T03",
+      "Rum",
+      "LongEffect",
+      "TimedBuff",
+      "StatusEffect",
+      "CurrencyLoreTooltip"
+    ],
+    matchTerms: ["piastre", "guinea", "tooltip", "currency", "rum", "timedbuff", "ptd"],
+    nextStep: "Use the dossier to choose narrow UI/static leads, then prove behavior with PTD session summaries. Keep tooltip paint display-only and leave inventory/save changes out of this route."
+  },
+  tradenetwork: {
+    label: "Trade Network",
+    topic: "tradenetwork-clay-economy-research",
+    visibleName: "Trade Network economy target",
+    request: "Find Clay, trader, recipe, cost, result, inventory, and outpost BusinessRules leads for read-only Trade Network evidence.",
+    terms: [
+      "Clay",
+      "RecipeCost",
+      "RecipeResult",
+      "LootData",
+      "RecipesLists",
+      "CraftInventoriesData",
+      "OutputInventoryParams",
+      "Trader",
+      "Trade",
+      "Outpost",
+      "CoinPiastre",
+      "CoinGuinea"
+    ],
+    matchTerms: ["clay", "recipe", "trader", "trade", "outpost", "piastre", "guinea"],
+    nextStep: "Create the dossier, attach likely BusinessRules paths, and keep the next proof read-only. Do not promote economy behavior until a controlled session proves cost/result and authority."
+  },
+  whale: {
+    label: "Every Ship Is A Whale",
+    topic: "whale-boarding-reward-research",
+    visibleName: "Whale boarding reward target",
+    request: "Find boarding completion, reward, Piastre, loot, and UI evidence leads for the Whale reward/lore lane without broad live UI scans.",
+    terms: [
+      "Boarding",
+      "BoardingComplete",
+      "Reward",
+      "Piastre",
+      "Loot",
+      "Currency",
+      "WBP_Tooltip_Item",
+      "InventorySlot",
+      "RewardGrant",
+      "Ship"
+    ],
+    matchTerms: ["boarding", "reward", "piastre", "loot", "whale", "ship"],
+    nextStep: "Use static and session evidence first, then pair with Boarding Completion Scout. Keep Whale UI scans retired unless a narrow, crash-guarded route is proven."
+  },
+  alphagoat: {
+    label: "AlphaGoat package proof",
+    topic: "alphagoat-strength-package-proof",
+    visibleName: "AlphaGoat strength target",
+    request: "Find Goat health, strength, attributes, and package path leads for a future pak/IoStore package-load proof.",
+    terms: [
+      "GoatF_Health",
+      "GoatF_MaxHealth",
+      "Goat",
+      "DefaultAttributes",
+      "AttributeSet",
+      "GameplayEffect",
+      "Health",
+      "MaxHealth",
+      "Strength",
+      "BusinessRules"
+    ],
+    matchTerms: ["goat", "goatf", "health", "maxhealth", "alphagoat"],
+    nextStep: "Use the dossier to confirm package targets and provenance. Keep AlphaGoat lab-only until a package-load session proves the built files."
+  },
+  general: {
+    label: "General asset research",
+    topic: "general",
+    visibleName: "Asset target",
+    request: "Gather local asset paths, saved searches, notes, and recent log evidence for the selected mod idea.",
+    terms: ["Piastre", "LootTable", "Reward", "Boarding"],
+    matchTerms: [],
+    nextStep: "Add specific terms, create a dossier, preview the most relevant JSON paths, attach useful references, and record confidence only for paths you understand."
+  }
+};
+
 const $ = (id) => document.getElementById(id);
 
 function toast(message) {
@@ -73,6 +194,11 @@ function showProblem(message) {
 }
 
 function openModsDrawer(id) {
+  const drawer = $(id);
+  if (drawer) drawer.open = true;
+}
+
+function openAssetsDrawer(id) {
   const drawer = $(id);
   if (drawer) drawer.open = true;
 }
@@ -1971,6 +2097,7 @@ async function loadCharacterEditorEvidence() {
 }
 
 async function buildAssetIndex() {
+  openAssetsDrawer("assets-metadata");
   await withAssetBusy("Building asset index", "Scanning export metadata. This can take a bit for large FModel exports.", async () => {
     toast("Building metadata-only asset index...");
     const data = await api("/api/assets/index", { method: "POST", body: "{}" });
@@ -1981,6 +2108,7 @@ async function buildAssetIndex() {
 }
 
 async function loadAssetIndex() {
+  openAssetsDrawer("assets-metadata");
   await withAssetBusy("Loading asset index", "Reading the saved metadata index.", async () => {
     const data = await api("/api/assets/index");
     state.assetIndex = data;
@@ -2043,7 +2171,199 @@ function formatBytes(value) {
   return `${bytes} B`;
 }
 
+function activeAssetResearchPreset() {
+  const key = $("asset-research-focus")?.value || "drowned";
+  return assetResearchPresets[key] || assetResearchPresets.general;
+}
+
+function setAssetResearchInputsFromPreset() {
+  const preset = activeAssetResearchPreset();
+  if ($("asset-request-topic")) $("asset-request-topic").value = preset.topic;
+  if ($("asset-topic")) $("asset-topic").value = preset.topic;
+  if ($("asset-request-text")) $("asset-request-text").value = preset.request;
+  if ($("asset-request-terms")) $("asset-request-terms").value = preset.terms.join(", ");
+  if ($("asset-search")) $("asset-search").value = preset.terms.slice(0, 4).join(", ");
+  renderAssetResearchGuide();
+}
+
+function appendAssetResearchTerm(term) {
+  const input = $("asset-request-terms");
+  if (!input) return;
+  const current = input.value.split(/[\r\n,]+/).map((item) => item.trim()).filter(Boolean);
+  if (!current.some((item) => item.toLowerCase() === term.toLowerCase())) current.push(term);
+  input.value = current.join(", ");
+}
+
+function matchesAssetResearchPreset(record, preset) {
+  const terms = preset.matchTerms || [];
+  if (!terms.length) return true;
+  const haystack = [
+    record.visibleName,
+    record.topic,
+    record.assetPath,
+    record.sessionPath,
+    record.notes
+  ].filter(Boolean).join(" ").toLowerCase();
+  return terms.some((term) => haystack.includes(term.toLowerCase()));
+}
+
+function assetResearchRelationshipSummary(preset) {
+  const records = state.assetRelationshipRows || state.assetRelationships?.records || [];
+  const related = records.filter((record) => matchesAssetResearchPreset(record, preset));
+  const counts = related.reduce((acc, record) => {
+    const key = record.confidence || "candidate";
+    acc[key] = (acc[key] || 0) + 1;
+    return acc;
+  }, {});
+  return { related, counts };
+}
+
+function renderAssetResearchStatus(preset) {
+  const status = $("asset-research-status");
+  if (!status) return;
+  const { related, counts } = assetResearchRelationshipSummary(preset);
+  status.innerHTML = "";
+  const latestDossier = state.assetRequest?.path || "none yet";
+  const fields = [
+    ["Focus", preset.label],
+    ["Dossier", latestDossier],
+    ["Records", related.length],
+    ["candidate", counts.candidate || 0],
+    ["linked", counts.linked || 0],
+    ["runtime-confirmed", counts["runtime-confirmed"] || 0],
+    ["mod-proven", counts["mod-proven"] || 0]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    status.append(dt, dd);
+  }
+}
+
+function renderEmptyAssetRequestSummary(preset) {
+  const summary = $("asset-request-summary");
+  if (!summary || state.assetRequest) return;
+  summary.innerHTML = "";
+  const fields = [
+    ["Dossier", "none yet"],
+    ["Focus", preset.label],
+    ["Terms", preset.terms.length],
+    ["Assets", "not searched"],
+    ["Notes", "not searched"],
+    ["Log lines", "not searched"]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    summary.append(dt, dd);
+  }
+}
+
+function assetResearchLeadScore(asset, preset) {
+  const haystack = [
+    asset.relativePath,
+    asset.name,
+    asset.fullName,
+    asset.snippet,
+    ...(asset.matchedTerms || [])
+  ].filter(Boolean).join(" ").toLowerCase();
+  let score = 0;
+  for (const term of preset.matchTerms || []) {
+    if (haystack.includes(term.toLowerCase())) score += 500;
+  }
+  for (const term of preset.terms || []) {
+    const lower = term.toLowerCase();
+    if (String(asset.relativePath || "").toLowerCase().includes(lower)) score += 1000;
+    else if ((asset.matchedTerms || []).some((item) => item.toLowerCase() === lower)) score += 240;
+  }
+  if (asset.matchedIn === "path+content") score += 140;
+  else if (asset.matchedIn === "path") score += 100;
+  score += (asset.matchedTerms || []).length * 8;
+  return score;
+}
+
+function renderAssetResearchLeads(data = state.assetRequest) {
+  const list = $("asset-research-leads");
+  const preset = activeAssetResearchPreset();
+  if (!list) return;
+  list.innerHTML = "";
+  if (!data) {
+    list.append(row("No dossier yet", "Use Suggested Terms, then Create Dossier to gather local asset leads.", "", "health info"));
+    return;
+  }
+  const results = data.assetResults || [];
+  if (!results.length) {
+    list.append(row("No asset matches", "Try adding one or two broader terms, but avoid broad words that flood the dossier.", "", "health warning"));
+    return;
+  }
+  const ranked = results
+    .map((asset, index) => ({ asset, index, score: assetResearchLeadScore(asset, preset) }))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, 8);
+  for (const item of ranked) {
+    const { asset, index } = item;
+    const meta = [asset.matchedIn, asset.extension, asset.matchedTerms?.join(", "), asset.snippet].filter(Boolean).join(" | ");
+    const actions = `<button data-research-lead="${index}">Use As Candidate</button>`;
+    list.append(row(asset.relativePath || asset.name || "asset", meta, actions, "health info"));
+  }
+}
+
+function renderAssetResearchGuide() {
+  const preset = activeAssetResearchPreset();
+  const terms = $("asset-suggested-terms");
+  if (terms) {
+    terms.innerHTML = "";
+    for (const term of preset.terms) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "term-chip";
+      button.textContent = term;
+      button.setAttribute("data-asset-term", term);
+      terms.append(button);
+    }
+  }
+  const next = $("asset-research-next-step");
+  if (next) {
+    const request = state.assetRequest;
+    const resultText = request
+      ? `Latest dossier found ${request.resultCount || 0} asset match(es), ${(request.relationshipSeeds || []).length} relationship seed(s), ${(request.researchNotes || []).length} note match(es), and ${request.logEvidence?.lines?.length || 0} recent log line(s). `
+      : "";
+    next.textContent = `${resultText}${preset.nextStep}`;
+  }
+  renderAssetResearchStatus(preset);
+  renderEmptyAssetRequestSummary(preset);
+  renderAssetResearchLeads();
+}
+
+function selectedAssetResearchResult(index = null) {
+  if (index !== null && state.assetRequest?.assetResults?.[index]) return state.assetRequest.assetResults[index];
+  return state.assetResults.find((item) => item.fullName === state.selectedAssetPath || item.relativePath === state.selectedAssetPath) || null;
+}
+
+function useAssetAsConfidenceCandidate(asset = selectedAssetResearchResult()) {
+  if (!asset) throw new Error("Select an asset result or use a dossier lead first.");
+  const preset = activeAssetResearchPreset();
+  const topic = $("asset-request-topic")?.value.trim() || preset.topic;
+  state.selectedAssetPath = asset.fullName || asset.relativePath || "";
+  state.editingAssetRelationshipKey = "";
+  if ($("asset-topic")) $("asset-topic").value = topic;
+  if ($("asset-confidence-visible")) $("asset-confidence-visible").value = preset.visibleName || asset.name || "";
+  if ($("asset-confidence-level")) $("asset-confidence-level").value = "candidate";
+  if ($("asset-confidence-session")) $("asset-confidence-session").value = "";
+  if ($("asset-confidence-notes")) {
+    const source = state.assetRequest?.path ? `Dossier: ${state.assetRequest.path}. ` : "";
+    $("asset-confidence-notes").value = `${source}Candidate lead from Research This Mod. Matched ${asset.matchedIn || "unknown"}${asset.matchedTerms?.length ? ` for ${asset.matchedTerms.join(", ")}` : ""}. Review the JSON before promoting.`;
+  }
+  openAssetsDrawer("assets-confidence");
+  renderAssetConfidenceSelection();
+}
+
 async function searchAssets() {
+  openAssetsDrawer("assets-search-dossiers");
   await withAssetBusy("Searching assets", "Scanning the FModel asset library. Saved searches load faster next time.", async () => {
     const query = $("asset-search").value.trim();
     const includeContent = $("asset-content-search").checked;
@@ -2103,6 +2423,7 @@ function renderAssetSearchResults(data) {
   list.innerHTML = "";
   if (!state.assetResults.length) {
     list.innerHTML = `<div class="row"><div class="row-main">No local asset matches found.</div></div>`;
+    renderAssetResearchGuide();
     return;
   }
   for (const asset of state.assetResults) {
@@ -2112,6 +2433,7 @@ function renderAssetSearchResults(data) {
     const meta = `${asset.matchedIn} | ${formatBytes(asset.length)}${confidenceText}${asset.snippet ? ` | ${asset.snippet}` : ""}`;
     list.append(row(asset.relativePath, meta, actions));
   }
+  renderAssetResearchGuide();
 }
 
 function renderAssetRelationships(data) {
@@ -2147,6 +2469,7 @@ function renderAssetRelationships(data) {
   const records = data.records || [];
   if (!records.length) {
     list.append(row("No relationship records", "Adjust filters or select an asset result, choose confidence, and save a local evidence record.", "", "health warning"));
+    renderAssetResearchGuide();
     return;
   }
   for (const [index, record] of records.entries()) {
@@ -2162,6 +2485,7 @@ function renderAssetRelationships(data) {
     const actions = `<button data-asset-confidence-edit="${index}">Edit</button>`;
     list.append(row(title, meta, actions, `health ${rowState}`));
   }
+  renderAssetResearchGuide();
 }
 
 async function loadAssetRelationships() {
@@ -2287,6 +2611,7 @@ async function saveAssetSearch() {
 }
 
 async function loadSavedSearch() {
+  openAssetsDrawer("assets-search-dossiers");
   await withAssetBusy("Loading saved search", "Restoring cached results without rescanning the asset library.", async () => {
     const id = $("saved-search-select").value;
     if (!id) throw new Error("Select a saved search first.");
@@ -2299,6 +2624,7 @@ async function loadSavedSearch() {
 }
 
 async function createAssetRequest() {
+  openAssetsDrawer("assets-search-dossiers");
   await withAssetBusy("Creating research request", "Gathering asset paths, saved searches, notes, and recent log evidence.", async () => {
     const topic = $("asset-request-topic").value.trim() || $("asset-topic").value.trim() || "general";
     const request = $("asset-request-text").value.trim();
@@ -2351,6 +2677,7 @@ function renderAssetRequest(data) {
     summary.append(dt, dd);
   }
   preview.textContent = data.markdown || "Create a request to build a local dossier.";
+  renderAssetResearchGuide();
 }
 
 async function readSelectedAsset() {
@@ -3279,6 +3606,7 @@ function wireEvents() {
     }).catch((e) => toast(e.message));
   });
   $("refresh-character-evidence").addEventListener("click", () => {
+    openAssetsDrawer("assets-private-evidence");
     withAssetBusy("Refreshing Agent evidence", "Reading distilled Character Editor Agent CSV/TXT facts only.", async () => {
       await loadCharacterEditorEvidence();
       toast("Character Editor Agent evidence refreshed.");
@@ -3328,6 +3656,39 @@ function wireEvents() {
     if (!record) return;
     fillAssetConfidenceForm(record, { editing: true });
     toast(`Editing ${record.visibleName || record.assetPath || "asset relationship"}.`);
+  });
+  $("asset-research-focus").addEventListener("change", () => {
+    setAssetResearchInputsFromPreset();
+    toast(`Research focus set to ${activeAssetResearchPreset().label}.`);
+  });
+  $("use-asset-suggested-terms").addEventListener("click", () => {
+    setAssetResearchInputsFromPreset();
+    toast("Suggested terms loaded.");
+  });
+  $("asset-suggested-terms").addEventListener("click", (event) => {
+    const term = event.target.getAttribute("data-asset-term");
+    if (!term) return;
+    appendAssetResearchTerm(term);
+    toast(`Added term: ${term}`);
+  });
+  $("use-selected-asset-confidence").addEventListener("click", () => {
+    try {
+      useAssetAsConfidenceCandidate();
+      toast("Candidate loaded into Asset Confidence. Review, then Save Confidence.");
+    } catch (error) {
+      toast(error.message);
+    }
+  });
+  $("asset-research-leads").addEventListener("click", (event) => {
+    const rawIndex = event.target.getAttribute("data-research-lead");
+    if (rawIndex === null) return;
+    try {
+      const asset = selectedAssetResearchResult(Number(rawIndex));
+      useAssetAsConfidenceCandidate(asset);
+      toast("Dossier lead loaded into Asset Confidence. Review, then Save Confidence.");
+    } catch (error) {
+      toast(error.message);
+    }
   });
   $("build-asset-index").addEventListener("click", () => buildAssetIndex().catch((e) => toast(e.message)));
   $("load-asset-index").addEventListener("click", () => loadAssetIndex().catch((e) => toast(e.message)));
@@ -3455,6 +3816,7 @@ async function boot() {
   renderHealth([]);
   renderManifest(null);
   renderAssetConfidenceSelection();
+  setAssetResearchInputsFromPreset();
   await loadStatus();
   await refreshAll();
   if ($("mod-path").value.trim()) {

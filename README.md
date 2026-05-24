@@ -104,6 +104,8 @@ The Retired Knowledge cleanup helper is suggestion-only. It can point out live U
 
 The Mods page Community Research view keeps public claims and imported-mod questions separate from local proof. Use it for Nexus/CurseForge/manual-review source trust, entry behavior, Discord candidate target leads, and fatal-error support triage.
 
+The Assets page starts with Research This Mod. Use it to choose a research focus, load suggested terms, create a local-only dossier, review top candidate asset leads, and decide the next safe evidence step before opening the raw search tools. Drowned first proof, PTD, TradeNetwork, Whale, AlphaGoat, and general presets are guide rails only; dossier matches are leads until asset confidence and test/session evidence support them.
+
 The Assets page can also show read-only Character Editor Agent evidence from the local `Agent edit` folder. It reports latest `report`, `health`, `fleet`, `worlds`, and `diff` export folders and only imports distilled CSV/TXT facts; raw JSON, presets, save UUIDs, account paths, copied saves, and backup inventories stay local-only.
 
 The Assets page also tracks local asset/name relationship confidence. Use it to mark asset targets as `candidate`, `linked`, `runtime-confirmed`, or `mod-proven`; `mod-proven` requires a linked session summary or session folder so a target is not promoted from memory alone. The Asset Confidence panel can search, filter, and edit local relationship records, read a gameplay/session summary, suggest path promotions from the summary's named assets, apply those suggestions to the local relationship store without copying raw FModel exports or private logs into Git, and show when linked proof is stale because source/stage/manifest files changed afterward.

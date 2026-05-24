@@ -330,51 +330,65 @@
     </section>
 
     <section id="assets" class="tab-panel">
-      <div class="toolbar">
-        <label class="path-field">
-          <span>Asset search</span>
-          <input id="asset-search" type="search" spellcheck="false" placeholder="Clay, Piastre, HeadSlot, LootTable">
-        </label>
-        <label class="check-field"><input id="asset-content-search" type="checkbox" checked> Search JSON contents</label>
-        <button id="search-assets" class="primary">Search Assets</button>
-        <button id="build-asset-index">Build Index</button>
-        <button id="load-asset-index">Load Index</button>
-        <button id="refresh-assets">Refresh Status</button>
-      </div>
+      <section class="panel asset-research-card">
+        <div class="panel-head">
+          <h2>Research This Mod</h2>
+          <span class="section-pill">Daily research</span>
+        </div>
+        <div class="grid two asset-research-grid">
+          <div>
+            <label>
+              <span>Research focus</span>
+              <select id="asset-research-focus" aria-label="Research focus">
+                <option value="drowned">Drowned first proof</option>
+                <option value="ptd">Pirate Treasure Delusion</option>
+                <option value="tradenetwork">Trade Network</option>
+                <option value="whale">Every Ship Is A Whale</option>
+                <option value="alphagoat">AlphaGoat package proof</option>
+                <option value="general">General asset research</option>
+              </select>
+            </label>
+            <label>
+              <span>Topic</span>
+              <input id="asset-request-topic" type="text" value="drowned-attributes-first-proof" spellcheck="false">
+            </label>
+            <label>
+              <span>What are we trying to learn?</span>
+              <textarea id="asset-request-text" spellcheck="false" placeholder="Example: Find candidate Drowned attributes for a tiny first proof edit."></textarea>
+            </label>
+            <label>
+              <span>Extra terms</span>
+              <input id="asset-request-terms" type="text" spellcheck="false" placeholder="GE_Mob_Drowned_Naked_DefaultAttributes, DefaultAttributes, GameplayEffect">
+            </label>
+            <div class="row-actions spaced">
+              <button id="use-asset-suggested-terms">Use Suggested Terms</button>
+              <button id="create-asset-request" class="primary">Create Dossier</button>
+              <button id="use-selected-asset-confidence">Use Selected As Candidate</button>
+              <label class="check-field"><input id="asset-content-search" type="checkbox" checked> Search JSON contents</label>
+            </div>
+          </div>
 
-      <div class="toolbar secondary-toolbar">
-        <label class="path-field">
-          <span>Saved searches</span>
-          <select id="saved-search-select" aria-label="Saved asset search"></select>
-        </label>
-        <button id="save-asset-search">Save Results</button>
-        <button id="load-saved-search" class="primary">Load Saved</button>
-        <button id="refresh-saved-searches">Refresh Saved</button>
-      </div>
+          <div>
+            <h3>Suggested Terms</h3>
+            <div id="asset-suggested-terms" class="term-chip-list" aria-live="polite"></div>
+            <h3>What Happens Next</h3>
+            <div id="asset-research-next-step" class="guidance-box">Choose a focus, use suggested terms, then create a dossier. Treat matches as leads until session evidence proves behavior.</div>
+            <h3>Current Local Confidence</h3>
+            <dl id="asset-research-status" class="details"></dl>
+          </div>
+        </div>
+      </section>
 
       <div class="grid two lower">
         <section class="panel">
-          <h2>Research Request</h2>
-          <label>
-            <span>Topic</span>
-            <input id="asset-request-topic" type="text" value="general" spellcheck="false">
-          </label>
-          <label>
-            <span>What does the mod need?</span>
-            <textarea id="asset-request-text" spellcheck="false" placeholder="Example: Find everything useful for a mod that changes boarding rewards or Piastre loot."></textarea>
-          </label>
-          <label>
-            <span>Extra terms</span>
-            <input id="asset-request-terms" type="text" spellcheck="false" placeholder="Piastre, LootTable, Reward, Boarding">
-          </label>
-          <div class="row-actions spaced">
-            <button id="create-asset-request" class="primary">Create Dossier</button>
-          </div>
+          <h2>Dossier Summary</h2>
+          <dl id="asset-request-summary" class="details"></dl>
+          <h3>Top Candidate Leads</h3>
+          <div id="asset-research-leads" class="list compact"></div>
         </section>
 
         <section class="panel">
           <h2>Request Dossier</h2>
-          <dl id="asset-request-summary" class="details"></dl>
           <pre id="asset-request-preview" class="text-view short">Create a request to gather asset paths, saved searches, notes, and recent log evidence into one local handoff.</pre>
         </section>
       </div>
@@ -387,80 +401,76 @@
         </div>
       </div>
 
-      <div class="grid two">
-        <section class="panel">
-          <h2>Local Asset Library</h2>
-          <dl id="asset-status" class="details"></dl>
-          <p class="note">Use this as a private reference index for owned local game exports. Keep game-owned content out of shared releases.</p>
-        </section>
+      <details id="assets-search-dossiers" class="assets-advanced lower">
+        <summary>Search & Dossiers</summary>
+        <div class="toolbar secondary-toolbar">
+          <label class="path-field">
+            <span>Asset search</span>
+            <input id="asset-search" type="search" spellcheck="false" placeholder="Clay, Piastre, HeadSlot, LootTable">
+          </label>
+          <button id="search-assets" class="primary">Search Assets</button>
+          <button id="refresh-assets">Refresh Status</button>
+        </div>
 
-        <section class="panel">
-          <h2>Research Attachment</h2>
-          <label>
-            <span>Topic</span>
-            <input id="asset-topic" type="text" value="general" spellcheck="false">
+        <div class="toolbar secondary-toolbar">
+          <label class="path-field">
+            <span>Saved searches</span>
+            <select id="saved-search-select" aria-label="Saved asset search"></select>
           </label>
-          <div class="row-actions spaced">
-            <button id="read-asset">Preview Selected</button>
-            <button id="attach-asset">Attach Reference</button>
-          </div>
-        </section>
-      </div>
+          <button id="save-asset-search">Save Results</button>
+          <button id="load-saved-search" class="primary">Load Saved</button>
+          <button id="refresh-saved-searches">Refresh Saved</button>
+        </div>
 
-      <div class="grid two lower">
-        <section class="panel">
-          <h2>Asset Confidence</h2>
-          <label>
-            <span>Visible name</span>
-            <input id="asset-confidence-visible" type="text" spellcheck="false" placeholder="Piastre, Drowned spitter attributes, Clay loot table">
-          </label>
-          <div class="inline-status">
-            <span id="asset-confidence-selected">No asset selected.</span>
-            <button id="clear-asset-confidence-form" type="button">Clear</button>
-          </div>
-          <label>
-            <span>Confidence</span>
-            <select id="asset-confidence-level" aria-label="Asset confidence">
-              <option value="candidate">candidate</option>
-              <option value="linked">linked</option>
-              <option value="runtime-confirmed">runtime-confirmed</option>
-              <option value="mod-proven">mod-proven</option>
-            </select>
-          </label>
-          <label>
-            <span>Session or summary path</span>
-            <input id="asset-confidence-session" type="text" spellcheck="false" placeholder="mods/.../sessions/.../summary.md">
-          </label>
-          <label>
-            <span>Notes</span>
-            <textarea id="asset-confidence-notes" spellcheck="false" placeholder="What evidence supports this relationship?"></textarea>
-          </label>
-          <div class="row-actions spaced">
-            <button id="save-asset-confidence" class="primary">Save Confidence</button>
-            <button id="suggest-asset-confidence">Suggest From Session</button>
-            <button id="apply-asset-confidence">Apply Session Suggestions</button>
-          </div>
-          <div id="asset-session-suggestions" class="list compact"></div>
-        </section>
+        <div class="grid two lower">
+          <section class="panel">
+            <h2>Local Asset Library</h2>
+            <dl id="asset-status" class="details"></dl>
+            <p class="note">Use this as a private reference index for owned local game exports. Keep game-owned content out of shared releases.</p>
+          </section>
 
-        <section class="panel">
-          <div class="panel-head">
-            <h2>Relationship Records</h2>
-            <button id="refresh-asset-relationships">Refresh</button>
-          </div>
-          <div class="filter-row">
-            <label>
-              <span>Find</span>
-              <input id="asset-confidence-query" type="search" spellcheck="false" placeholder="Drowned, GE_Mob, BusinessRules">
-            </label>
+          <section class="panel">
+            <h2>Research Attachment</h2>
             <label>
               <span>Topic</span>
-              <input id="asset-confidence-topic-filter" type="search" spellcheck="false" placeholder="WR_DrownedEnemyDirector_v001">
+              <input id="asset-topic" type="text" value="drowned-attributes-first-proof" spellcheck="false">
             </label>
+            <div class="row-actions spaced">
+              <button id="read-asset">Preview Selected</button>
+              <button id="attach-asset">Attach Reference</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid two lower">
+          <section class="panel">
+            <h2>Search Results</h2>
+            <div id="asset-results" class="list asset-results"></div>
+          </section>
+
+          <section class="panel">
+            <h2>Asset Preview</h2>
+            <pre id="asset-preview" class="text-view tall">Search for an asset, select a JSON result, then preview it here.</pre>
+          </section>
+        </div>
+      </details>
+
+      <details id="assets-confidence" class="assets-advanced lower">
+        <summary>Asset Confidence</summary>
+        <div class="grid two lower">
+          <section class="panel">
+            <h2>Asset Confidence</h2>
+            <label>
+              <span>Visible name</span>
+              <input id="asset-confidence-visible" type="text" spellcheck="false" placeholder="Piastre, Drowned spitter attributes, Clay loot table">
+            </label>
+            <div class="inline-status">
+              <span id="asset-confidence-selected">No asset selected.</span>
+              <button id="clear-asset-confidence-form" type="button">Clear</button>
+            </div>
             <label>
               <span>Confidence</span>
-              <select id="asset-confidence-filter">
-                <option value="">All</option>
+              <select id="asset-confidence-level" aria-label="Asset confidence">
                 <option value="candidate">candidate</option>
                 <option value="linked">linked</option>
                 <option value="runtime-confirmed">runtime-confirmed</option>
@@ -468,67 +478,106 @@
               </select>
             </label>
             <label>
-              <span>Evidence</span>
-              <select id="asset-confidence-evidence-filter">
-                <option value="">All</option>
-                <option value="attention">Needs attention</option>
-                <option value="current">Current</option>
-                <option value="stale">Stale</option>
-                <option value="needs-session">Needs session</option>
-                <option value="missing-session">Missing session</option>
-              </select>
+              <span>Session or summary path</span>
+              <input id="asset-confidence-session" type="text" spellcheck="false" placeholder="mods/.../sessions/.../summary.md">
             </label>
-          </div>
-          <div class="row-actions spaced">
-            <button id="apply-asset-confidence-filter">Filter</button>
-            <button id="clear-asset-confidence-filter">Clear Filters</button>
-          </div>
-          <dl id="asset-confidence-summary" class="details"></dl>
-          <div id="asset-confidence-list" class="list asset-record-list"></div>
-        </section>
-      </div>
+            <label>
+              <span>Notes</span>
+              <textarea id="asset-confidence-notes" spellcheck="false" placeholder="What evidence supports this relationship?"></textarea>
+            </label>
+            <div class="row-actions spaced">
+              <button id="save-asset-confidence" class="primary">Save Confidence</button>
+              <button id="suggest-asset-confidence">Suggest From Session</button>
+              <button id="apply-asset-confidence">Apply Session Suggestions</button>
+            </div>
+            <div id="asset-session-suggestions" class="list compact"></div>
+          </section>
 
-      <div class="grid two lower">
-        <section class="panel">
-          <div class="panel-head">
-            <h2>Character Editor Agent Evidence</h2>
-            <button id="refresh-character-evidence">Refresh</button>
-          </div>
-          <dl id="character-evidence-summary" class="details"></dl>
-          <div id="character-evidence-list" class="list compact"></div>
-        </section>
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Relationship Records</h2>
+              <button id="refresh-asset-relationships">Refresh</button>
+            </div>
+            <div class="filter-row">
+              <label>
+                <span>Find</span>
+                <input id="asset-confidence-query" type="search" spellcheck="false" placeholder="Drowned, GE_Mob, BusinessRules">
+              </label>
+              <label>
+                <span>Topic</span>
+                <input id="asset-confidence-topic-filter" type="search" spellcheck="false" placeholder="WR_DrownedEnemyDirector_v001">
+              </label>
+              <label>
+                <span>Confidence</span>
+                <select id="asset-confidence-filter">
+                  <option value="">All</option>
+                  <option value="candidate">candidate</option>
+                  <option value="linked">linked</option>
+                  <option value="runtime-confirmed">runtime-confirmed</option>
+                  <option value="mod-proven">mod-proven</option>
+                </select>
+              </label>
+              <label>
+                <span>Evidence</span>
+                <select id="asset-confidence-evidence-filter">
+                  <option value="">All</option>
+                  <option value="attention">Needs attention</option>
+                  <option value="current">Current</option>
+                  <option value="stale">Stale</option>
+                  <option value="needs-session">Needs session</option>
+                  <option value="missing-session">Missing session</option>
+                </select>
+              </label>
+            </div>
+            <div class="row-actions spaced">
+              <button id="apply-asset-confidence-filter">Filter</button>
+              <button id="clear-asset-confidence-filter">Clear Filters</button>
+            </div>
+            <dl id="asset-confidence-summary" class="details"></dl>
+            <div id="asset-confidence-list" class="list asset-record-list"></div>
+          </section>
+        </div>
+      </details>
 
-        <section class="panel">
-          <h2>Distilled Save / Fleet / World Facts</h2>
-          <pre id="character-evidence-output" class="text-view short">Refresh Character Editor Agent evidence to see read-only, sanitized CSV/TXT facts from the local Agent edit exports.</pre>
-        </section>
-      </div>
+      <details id="assets-private-evidence" class="assets-advanced lower">
+        <summary>Private Evidence</summary>
+        <div class="grid two lower">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Character Editor Agent Evidence</h2>
+              <button id="refresh-character-evidence">Refresh</button>
+            </div>
+            <dl id="character-evidence-summary" class="details"></dl>
+            <div id="character-evidence-list" class="list compact"></div>
+          </section>
 
-      <div class="grid two lower">
-        <section class="panel">
-          <h2>Metadata Index</h2>
-          <dl id="asset-index-status" class="details"></dl>
-          <h3>Top Folders</h3>
-          <div id="asset-folder-summary" class="list compact"></div>
-        </section>
+          <section class="panel">
+            <h2>Distilled Save / Fleet / World Facts</h2>
+            <pre id="character-evidence-output" class="text-view short">Refresh Character Editor Agent evidence to see read-only, sanitized CSV/TXT facts from the local Agent edit exports.</pre>
+          </section>
+        </div>
+      </details>
 
-        <section class="panel">
-          <h2>Recent Exported Files</h2>
-          <div id="asset-recent-files" class="list compact"></div>
-        </section>
-      </div>
+      <details id="assets-metadata" class="assets-advanced lower">
+        <summary>Metadata & Preview</summary>
+        <div class="toolbar secondary-toolbar">
+          <button id="build-asset-index">Build Index</button>
+          <button id="load-asset-index">Load Index</button>
+        </div>
+        <div class="grid two lower">
+          <section class="panel">
+            <h2>Metadata Index</h2>
+            <dl id="asset-index-status" class="details"></dl>
+            <h3>Top Folders</h3>
+            <div id="asset-folder-summary" class="list compact"></div>
+          </section>
 
-      <div class="grid two lower">
-        <section class="panel">
-          <h2>Search Results</h2>
-          <div id="asset-results" class="list asset-results"></div>
-        </section>
-
-        <section class="panel">
-          <h2>Asset Preview</h2>
-          <pre id="asset-preview" class="text-view tall">Search for an asset, select a JSON result, then preview it here.</pre>
-        </section>
-      </div>
+          <section class="panel">
+            <h2>Recent Exported Files</h2>
+            <div id="asset-recent-files" class="list compact"></div>
+          </section>
+        </div>
+      </details>
     </section>
 
     <section id="logs" class="tab-panel">

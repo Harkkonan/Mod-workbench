@@ -15,6 +15,7 @@
 - Made Installed Runtime Mods show explicit enabled/disabled/unlisted badges, exact `mods.txt`/`enabled.txt` values, restart guidance, and an Enable action for disabled scouts.
 - Reorganized the Mods tab so daily decisions now appear first: selected source actions, selected-mod status, next-test route, live runtime enablement, installed pak files, and safe runtime actions are above collapsed release/evidence/research/maintenance drawers; advanced action buttons open their matching drawer when they produce results.
 - Added a tracked information-architecture review note with a tab inventory and first per-mod Workbench-function audit for future UI cleanup.
+- Reworked the Assets tab around a top Research This Mod guide with curated term presets, a dossier summary, top candidate leads, plain next-step guidance, and advanced drawers for search, asset confidence, private evidence, and metadata tools.
 
 ## 2026-05-21 - selected next-test guidance
 

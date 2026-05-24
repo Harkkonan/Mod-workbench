@@ -20,7 +20,7 @@ Purpose: keep the Workbench friendly for daily mod testing without hiding the sa
 | --- | --- | --- | --- |
 | Workshop | Which current mod can be tested, what story/quest is next, and whether goggles need attention. | Charm/catalog refinement, release/conflict/proof signals folded into the open-book view. | daily, test evidence, release safety |
 | Mods | Select a mod, inspect/preview/install it, see live runtime enabled state, see installed pak state, and read the next test route. | Release Gate, Conflict Check, Archive Helper, Release Notes, Manifest, README, Backfill, Package Details, Install Preview, Decision Index, Cleanup Suggestions, Community Research. | daily, release safety, test evidence, research, maintenance |
-| Assets | Search private local asset evidence and edit asset-confidence records for the selected mod idea. | FModel/local reference dossiers, asset confidence proof aging, Character Editor evidence, saved searches. | research, test evidence, maintenance |
+| Assets | Choose what the mod is researching, load suggested terms, create a local dossier, see top candidate leads, and decide the next safe evidence step. | Raw FModel/local searches, saved searches, asset confidence editing, proof aging, Character Editor evidence, metadata index, previews. | daily, research, test evidence, maintenance |
 | Logs | Copy UE4SS/game logs, prepare handoff, and use the console bridge without guessing which file matters. | Bridge command files, acknowledgement state, Mobile/LAN companion, profile-specific log markers. | daily, test evidence |
 | Debug | Prepare a gameplay test and see the combined before-test truth verdict. | Gameplay session generation, session history/reopening, runtime install match, profile marker checks, command risk, restart state. | test evidence, release safety, maintenance |
 | Git | See whether the tree is dirty/ahead/behind and make a safe checkpoint. | Local-only sweep, edit guard, staging detail, commit, explicit push. | daily, maintenance, release safety |
@@ -39,6 +39,22 @@ The Mods tab now reads from daily actions into advanced review:
   - Research & Maintenance: Decision Index, Retired Knowledge, Cleanup Suggestions, Community Research.
 
 This keeps the safety machinery intact while making the first screen answer: "What is selected, is it installed, is it enabled, what pak/runtime files are live, and what should I test next?"
+
+## Assets Tab First Slice
+
+The Assets tab now starts with a Research This Mod guide instead of raw search controls:
+
+- Research focus presets explain what the mod is trying to learn and provide suggested terms.
+- The first preset is Drowned first proof, aimed at Drowned Naked/Spitter default attribute and gameplay-effect leads.
+- Create Dossier still uses the existing local-only research request backend, but the top view now summarizes match counts, relationship seeds, note/log evidence, and top candidate leads.
+- A candidate lead can be loaded into the existing Asset Confidence form as a `candidate` record for human review.
+- Advanced drawers are grouped as:
+  - Search & Dossiers: raw asset search, saved searches, local asset library, reference attachment, search results, preview.
+  - Asset Confidence: relationship editing, filtering, session suggestions, promotion workflow.
+  - Private Evidence: Character Editor Agent evidence.
+  - Metadata & Preview: metadata-only index and recent exports.
+
+This makes the first screen answer: "What am I researching, what terms should I use, what did it find, and what do I do next?" It keeps raw FModel exports and local evidence private.
 
 ## Per-Mod Workbench Function Audit
 
