@@ -2,7 +2,7 @@
 
 Pirate Treasure Delusion is a UE4SS Lua runtime tool for Windrose.
 
-Current workbench build: `v0.71-visibility-repaint-tuning`
+Current workbench build: `v0.72-delayed-hover-cue`
 
 ## Purpose
 
@@ -187,6 +187,16 @@ same already-painted tooltip amount widget is repainted at `150`, `500`, and
 `1000` ms so the first active Piastre message is easier to notice after console
 entry.
 
+`v0.72` responds to the v0.71 visibility problem: logs showed PTD successfully
+called `SetText`, but the tooltip was not visibly changing for the player
+because the console/dashboard focus flow could hide or dismiss the hover
+surface. `ptd cue piastre 5` and shorthand `ptd piastre 5` now arm a delayed
+in-game hover cue. Type the command, close the console, hover Piastre while
+Windrose keeps focus, and the normal low-clunk tooltip watch fires after the
+countdown. This adds no hotkeys, automatic polling, new detector type,
+inventory/save/status mutation, real treasure, map marker, reward, or slot
+badge paint.
+
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
 still a backlog item until it is found in exported item data.
@@ -206,7 +216,7 @@ until the trigger route is low-impact and explicitly save-safe.
 
 ## Controls
 
-PTD v0.71 registers no runtime hotkeys. Use the in-game console or Workbench
+PTD v0.72 registers no runtime hotkeys. Use the in-game console or Workbench
 dashboard bridge commands only while testing. Older builds used F-key scouts;
 those notes are historical and should not be followed for current tests.
 
@@ -227,6 +237,8 @@ Current smoke-test commands:
 - `ptd buff`: show the Rum Delusion local timed buff state and remaining seconds.
 - `ptd piastre`: current low-impact Piastre tooltip watch. It should stop after the first successful tooltip paint.
 - `ptd guinea`: matching Guinea control watch. It should also stop after the first successful tooltip paint.
+- `ptd cue piastre 5`: delayed hover cue; close the console and hover Piastre before the countdown fires.
+- `ptd piastre 5`: shorthand delayed Piastre cue for hover testing without hotkeys or dashboard focus loss.
 - `ptd handoff`: print compact status and Workbench handoff markers after a test.
 
 Reference and evidence helpers:
@@ -253,7 +265,7 @@ Lab-only or legacy-compatible commands:
 The PTD command bridge can execute allowlisted commands once a Workbench bridge
 profile queues them. The current in-game PTD bridge allowlist accepts `ping`,
 `status`, `cockpit`, `goals`, `research`, `currency`, `triggers`, `reset`, `helm`,
-`helmet`, `hunt`, `piastre`, `guinea`, `stop`, `paint`, `equipment`, `panel`,
+`helmet`, `cue`, `delay`, `delayed`, `hunt`, `piastre`, `guinea`, `stop`, `paint`, `equipment`, `panel`,
 `effects`, `drunk`, `alcohol`, `drink`, `buff`, `timer`, `classes`, `route`, `session`, `mark`, `handoff`, `config`, and
 `safe`. The shared Workbench dashboard command list keeps the current safe
 status/effect and tooltip route first; the old v0.57 direct helmet command is
@@ -267,19 +279,23 @@ Bridge profile summary:
 - Ack file: `Scripts/dashboard-command-ack.txt`
 - Access tiers: `read-only` for status/session/mark/handoff/config/safe, `scout` for bounded reports and gated display-only tooltip paint, and no `server-risk` commands.
 - Mobile-safe commands: status/cockpit/goals/research/currency/route/session/mark/handoff/config/safe plus bounded read-only scout reports.
-- Current watched smoke actions: `ptd session ptd_v071_visibility reset`, `ptd piastre` blocked after a reset/no-buff path, optional ordinary Rum Bottle inventory item tooltip negative check with `ptd drunk`, then `ptd drunk` on the active Rum Bottle long-effect/status tooltip, `ptd buff`, and `ptd piastre` while the local timed buff is active. Keep the mouse steady for the one-second repaint window. Optional: run one more Piastre command while the same buff is still active to compare visibility. Expected v0.71 markers are `required_surface=long-effect-tooltip`, `inventory_item_tooltip_allowed=false`, `local_timed_buff_ttl_seconds=120`, the `false_treasure_directions` TimedBuff pool, `display_paints=1`, `display-repaint` at `150`, `500`, and `1000ms`, `display_paint_retry_ms=150,500,1000`, and `ui scout ... stopped_early=true`. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
+- Current watched smoke actions: `ptd session ptd_v072_cue reset`, `ptd piastre` blocked after a reset/no-buff path, optional ordinary Rum Bottle inventory item tooltip negative check with `ptd drunk`, then `ptd drunk` on the active Rum Bottle long-effect/status tooltip, `ptd buff`, and `ptd cue piastre 5` while the local timed buff is active. After arming the cue, close the console and hover Piastre before the countdown fires. Expected v0.72 markers are `delayed-paint armed`, `delayed-paint firing`, `required_surface=long-effect-tooltip`, `inventory_item_tooltip_allowed=false`, `local_timed_buff_ttl_seconds=120`, the `false_treasure_directions` TimedBuff pool, `display_paints=1`, `display-repaint` at `150`, `500`, and `1000ms`, `display_paint_retry_ms=150,500,1000`, and `ui scout ... stopped_early=true`. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and `ptd classes` when you are actively watching the game. These remain console/dashboard commands only.
 
-Current evidence focus: v0.71 is prepared to tune first-attempt visibility
-without expanding the v0.70 Rum surface guard. The successful
+Current evidence focus: v0.72 is prepared to move the hover timing fully inside
+Windrose focus without expanding the v0.70 Rum surface guard. The v0.71 pass
+showed useful diagnostic evidence: the log reported successful tooltip
+`SetText` and repaint markers, but the visible tooltip did not reliably change.
+The successful
 `ptd_v070_surface` pass proved blocked/no-buff Piastre first, ordinary Rum
 Bottle inventory item tooltip did not start the local buff, active Rum Bottle
 long-effect/status tooltip did start the 120-second PTD-local Rum Delusion
 buff, and repeated active Piastre tooltip paints from
 `false_treasure_directions` were visibly observed with `display_paints=1`,
 `icon_paints=0`, one `150ms` repaint, and no real treasure or
-inventory/save/status mutation. v0.71 changes only the repaint window to
-`150/500/1000ms` on the same painted tooltip widget. v0.67 proved lower-clunk
+inventory/save/status mutation. v0.72 keeps the `150/500/1000ms` repaint
+window and adds a delayed in-game cue so Windrose keeps mouse focus while the
+tooltip is open. v0.67 proved lower-clunk
 tooltip paint while
 preserving the v0.66.1 `rum_delusion_default` TimedBuff message source. The
 v0.66.1 pass worked but felt laggy/clunky; v0.67 reduced tooltip-root and
@@ -303,13 +319,13 @@ not by reading the real in-game food timer.
 
 ## Test Flow
 
-Prepared v0.71 visibility repaint tuning route:
+Prepared v0.72 delayed hover cue route:
 
-1. Confirm the staged v0.71 build is installed and restart Windrose if needed.
+1. Confirm the staged v0.72 build is installed and restart Windrose if needed.
 2. Start CPU/memory capture from the repo root:
-   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v071_visibility -DurationSeconds 300`.
+   `powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v072_delayed_hover -DurationSeconds 300`.
 3. Run `ptd ping`, then `ptd cockpit`.
-4. Run `ptd session ptd_v071_visibility reset`.
+4. Run `ptd session ptd_v072_cue reset`.
 5. Hover Piastre before any Rum observation and run `ptd piastre`. Expected:
    blocked gate, zero display paints, zero icon paints.
 6. Optional negative check: hover the ordinary Rum Bottle inventory item tooltip
@@ -321,15 +337,16 @@ Prepared v0.71 visibility repaint tuning route:
    the Rum Bottle effect tooltip, and run `ptd drunk`.
 9. Run `ptd buff`, then `ptd triggers`, and confirm the local buff is active
    with `ttl_seconds=120`.
-10. Hover Piastre and run `ptd piastre` while the local timed buff is active.
-   Expected: `currency-lore timed-buff-message` from
-   `false_treasure_directions`, `display_paints=1`, `display-repaint` at
-   `150`, `500`, and `1000ms`, `ui scout ... stopped_early=true`,
-   `max_roots=1`, `icon_paints=0`, and disarm after paint.
-11. Keep the mouse steady for about one second after the command. If the first
-    active paint is logged but not visible, run `ptd mark first_visibility_missed`.
-12. Optional: hover Piastre again while the same local timed buff is active and
-    run `ptd piastre` to compare visibility.
+10. Run `ptd cue piastre 5`, immediately close the console, hover Piastre, and
+    keep Windrose focused until the delayed cue fires. Expected:
+    `delayed-paint armed`, `delayed-paint firing`,
+    `currency-lore timed-buff-message` from `false_treasure_directions`,
+    `display_paints=1`, `display-repaint` at `150`, `500`, and `1000ms`,
+    `ui scout ... stopped_early=true`, `max_roots=1`, `icon_paints=0`, and
+    disarm after paint.
+11. Shorthand alternative: `ptd piastre 5` arms the same delayed Piastre cue.
+12. If the delayed paint is logged but not visible, run
+    `ptd mark delayed_visibility_missed`.
 13. Record feel and readability immediately: tooltip delay, input freeze,
     stutter, no noticeable change, easier to see, still too fast, too silly,
     not silly enough, or nicely deranged.

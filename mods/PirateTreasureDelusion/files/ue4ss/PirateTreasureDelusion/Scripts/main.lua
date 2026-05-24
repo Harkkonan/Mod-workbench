@@ -1,5 +1,5 @@
 local MOD_NAME = "PirateTreasureDelusion"
-local MOD_VERSION = "v0.71-visibility-repaint-tuning"
+local MOD_VERSION = "v0.72-delayed-hover-cue"
 local LOG_PREFIX = "[" .. MOD_NAME .. "]"
 
 local config = {
@@ -46,6 +46,9 @@ local config = {
     DISPLAY_PAINT_PATH_FILTER = "wbp_tooltip_item,txt_amount",
     MAX_DISPLAY_PAINTS = "1",
     DISPLAY_PAINT_RETRY_MS = "150,500,1000",
+    DELAYED_PAINT_SECONDS = "5",
+    DELAYED_PAINT_MIN_SECONDS = "1",
+    DELAYED_PAINT_MAX_SECONDS = "15",
     STOP_UI_SCAN_AFTER_TARGET_ROOTS = "true",
     MAX_TOOLTIP_ROOTS = "1",
     ENABLE_ICON_COUNT_PAINT = "false",
@@ -233,6 +236,11 @@ local runtime_state = {
     treasure_hunt_successes = 0,
     treasure_hunt_target = "any",
     treasure_hunt_last = "not-armed",
+    delayed_paint_pending = false,
+    delayed_paint_target = "any",
+    delayed_paint_delay_seconds = 0,
+    delayed_paint_armed_at = "",
+    delayed_paint_last = "not-armed",
     currency_lore_status = "not-loaded",
     currency_lore_config_path = "",
     currency_lore_last_pool = "",
@@ -402,6 +410,20 @@ local function load_config()
     config.DISPLAY_PAINT_NAME_PATTERNS = split_csv(config.DISPLAY_PAINT_NAME_FILTER, true)
     config.DISPLAY_PAINT_PATH_PATTERNS = split_csv(config.DISPLAY_PAINT_PATH_FILTER, true)
     config.DISPLAY_PAINT_RETRY_LIST = split_csv(config.DISPLAY_PAINT_RETRY_MS, false)
+    config.DELAYED_PAINT_MIN_SECONDS = tonumber(config.DELAYED_PAINT_MIN_SECONDS) or 1
+    if config.DELAYED_PAINT_MIN_SECONDS < 1 then config.DELAYED_PAINT_MIN_SECONDS = 1 end
+    config.DELAYED_PAINT_MAX_SECONDS = tonumber(config.DELAYED_PAINT_MAX_SECONDS) or 15
+    if config.DELAYED_PAINT_MAX_SECONDS < config.DELAYED_PAINT_MIN_SECONDS then
+        config.DELAYED_PAINT_MAX_SECONDS = config.DELAYED_PAINT_MIN_SECONDS
+    end
+    if config.DELAYED_PAINT_MAX_SECONDS > 60 then config.DELAYED_PAINT_MAX_SECONDS = 60 end
+    config.DELAYED_PAINT_SECONDS = tonumber(config.DELAYED_PAINT_SECONDS) or 5
+    if config.DELAYED_PAINT_SECONDS < config.DELAYED_PAINT_MIN_SECONDS then
+        config.DELAYED_PAINT_SECONDS = config.DELAYED_PAINT_MIN_SECONDS
+    end
+    if config.DELAYED_PAINT_SECONDS > config.DELAYED_PAINT_MAX_SECONDS then
+        config.DELAYED_PAINT_SECONDS = config.DELAYED_PAINT_MAX_SECONDS
+    end
     config.ICON_COUNT_PAINT_CLASS_LIST = split_csv(config.ICON_COUNT_PAINT_CLASSES, false)
     config.ICON_COUNT_NAME_PATTERNS = split_csv(config.ICON_COUNT_NAME_FILTER, true)
     config.ICON_COUNT_PATH_PATTERNS = split_csv(config.ICON_COUNT_PATH_FILTER, true)
@@ -4790,7 +4812,7 @@ local function status_lines()
             .. " last_command_id=" .. tostring(runtime_state.last_command_id ~= "" and runtime_state.last_command_id or "<none>")
             .. " last_command=" .. tostring(runtime_state.last_command ~= "" and runtime_state.last_command or "<none>")
             .. " last_mark=" .. tostring(runtime_state.last_mark ~= "" and runtime_state.last_mark or "<none>"),
-        "input=console-only hotkeys=removed commands=ptd help/status/cockpit/goals/route/effects/drunk/buff/piastre/guinea/handoff",
+        "input=console-only hotkeys=removed commands=ptd help/status/cockpit/goals/route/effects/drunk/buff/cue/piastre/guinea/handoff",
         "last_action=" .. tostring(runtime_state.last_action)
             .. " last_result=" .. tostring(runtime_state.last_result)
             .. " at=" .. tostring(runtime_state.last_scan_time ~= "" and runtime_state.last_scan_time or "<none>"),
@@ -4824,6 +4846,11 @@ local function status_lines()
             .. " last_id=" .. tostring(runtime_state.last_dashboard_command_id ~= "" and runtime_state.last_dashboard_command_id or "<none>")
             .. " last_command=" .. tostring(runtime_state.last_dashboard_command ~= "" and runtime_state.last_dashboard_command or "<none>")
             .. " last_result=" .. tostring(runtime_state.last_dashboard_result ~= "" and runtime_state.last_dashboard_result or "<none>"),
+        "delayed_paint=" .. (runtime_state.delayed_paint_pending and "pending" or "idle")
+            .. " target=" .. tostring(runtime_state.delayed_paint_target or "any")
+            .. " delay_seconds=" .. tostring(runtime_state.delayed_paint_delay_seconds or 0)
+            .. " armed_at=" .. tostring(runtime_state.delayed_paint_armed_at ~= "" and runtime_state.delayed_paint_armed_at or "<none>")
+            .. " last=" .. tostring(runtime_state.delayed_paint_last),
         "treasure_hunt=" .. (runtime_state.treasure_hunt_armed and "armed" or "idle")
             .. " remaining=" .. tostring(runtime_state.treasure_hunt_remaining)
             .. " successes=" .. tostring(runtime_state.treasure_hunt_successes)
@@ -4953,6 +4980,34 @@ local function treasure_hunt_line()
         .. " last=" .. tostring(runtime_state.treasure_hunt_last)
 end
 
+local function delayed_paint_line()
+    return "delayed_paint=" .. (runtime_state.delayed_paint_pending and "pending" or "idle")
+        .. " target=" .. tostring(runtime_state.delayed_paint_target or "any")
+        .. " delay_seconds=" .. tostring(runtime_state.delayed_paint_delay_seconds or 0)
+        .. " armed_at=" .. tostring(runtime_state.delayed_paint_armed_at ~= "" and runtime_state.delayed_paint_armed_at or "<none>")
+        .. " last=" .. tostring(runtime_state.delayed_paint_last)
+end
+
+local function delayed_paint_seconds(value)
+    local delay = tonumber(value)
+    if not delay then delay = tonumber(config.DELAYED_PAINT_SECONDS) or 5 end
+    delay = math.floor(delay)
+    local min_seconds = tonumber(config.DELAYED_PAINT_MIN_SECONDS) or 1
+    local max_seconds = tonumber(config.DELAYED_PAINT_MAX_SECONDS) or 15
+    if delay < min_seconds then delay = min_seconds end
+    if delay > max_seconds then delay = max_seconds end
+    return delay
+end
+
+local function clear_delayed_paint(reason)
+    if runtime_state.delayed_paint_pending then
+        log_info("delayed-paint canceled reason=" .. trigger_log_token(reason or "cleared")
+            .. " target=" .. tostring(runtime_state.delayed_paint_target or "any"))
+    end
+    runtime_state.delayed_paint_pending = false
+    runtime_state.delayed_paint_last = "canceled:" .. tostring(reason or "cleared")
+end
+
 local function schedule_treasure_hunt_tick(delay_ms)
     local delay = tonumber(delay_ms) or tonumber(config.TREASURE_HUNT_INTERVAL_MS) or 1000
     local ok, err = pcall(function()
@@ -5028,6 +5083,9 @@ local function schedule_treasure_hunt_tick(delay_ms)
 end
 
 local function console_treasure_hunt(output_device, target)
+    if runtime_state.delayed_paint_pending then
+        clear_delayed_paint("direct-hunt")
+    end
     local hunt_target = normalized_treasure_target(target)
     local paint_allowed, gate_state, gate_reason, gate_source = paint_gate_state()
     if not paint_allowed then
@@ -5075,12 +5133,90 @@ local function console_treasure_hunt(output_device, target)
 end
 
 local function console_treasure_stop(output_device)
+    clear_delayed_paint("manual-stop")
     runtime_state.treasure_hunt_armed = false
     runtime_state.treasure_hunt_last = "stopped"
     console_log(output_device, "treasure hunt stopped")
     log_info("treasure-hunt disarmed reason=manual target=" .. tostring(runtime_state.treasure_hunt_target or "any")
         .. " successes=" .. tostring(runtime_state.treasure_hunt_successes))
     console_event("treasure-hunt", { result = "stopped", target = runtime_state.treasure_hunt_target, successes = runtime_state.treasure_hunt_successes })
+end
+
+local function console_delayed_treasure_hunt(output_device, target, delay_value)
+    local hunt_target = normalized_treasure_target(target)
+    local delay_seconds = delayed_paint_seconds(delay_value)
+    local paint_allowed, gate_state, gate_reason, gate_source = paint_gate_state()
+    if not paint_allowed then
+        runtime_state.delayed_paint_pending = false
+        runtime_state.delayed_paint_target = hunt_target
+        runtime_state.delayed_paint_delay_seconds = delay_seconds
+        runtime_state.delayed_paint_last = "blocked-trigger-gate"
+        block_paint_for_trigger_gate("delayed-paint", hunt_target)
+        console_log(output_device, "delayed paint blocked: no fresh trigger or active Rum Delusion buff")
+        console_event("delayed-paint", {
+            result = "blocked-trigger-gate",
+            target = hunt_target,
+            delay_seconds = tostring(delay_seconds),
+            gate_state = gate_state,
+            reason = gate_reason,
+            source = gate_source,
+        })
+        return
+    end
+
+    runtime_state.delayed_paint_pending = true
+    runtime_state.delayed_paint_target = hunt_target
+    runtime_state.delayed_paint_delay_seconds = delay_seconds
+    runtime_state.delayed_paint_armed_at = os.date("%H:%M:%S")
+    runtime_state.delayed_paint_last = "armed"
+    local hover_text = hunt_target == "any" and "Piastre or Guinea" or hunt_target
+    console_log(output_device, "delayed paint armed: close console, hover " .. hover_text
+        .. "; fires in " .. tostring(delay_seconds) .. " seconds")
+    log_info("delayed-paint armed target=" .. tostring(hunt_target)
+        .. " delay_seconds=" .. tostring(delay_seconds)
+        .. " paint_gate=" .. tostring(gate_state)
+        .. " source=" .. tostring(gate_source))
+    console_event("delayed-paint", {
+        result = "armed",
+        target = hunt_target,
+        delay_seconds = tostring(delay_seconds),
+        gate_state = gate_state,
+        source = gate_source,
+    })
+
+    local ok, err = pcall(function()
+        ExecuteWithDelay(delay_seconds * 1000, function()
+            local runner = function()
+                if not runtime_state.delayed_paint_pending then return end
+                local delayed_target = runtime_state.delayed_paint_target or hunt_target
+                runtime_state.delayed_paint_pending = false
+                runtime_state.delayed_paint_last = "firing"
+                log_info("delayed-paint firing target=" .. tostring(delayed_target)
+                    .. " delay_seconds=" .. tostring(delay_seconds))
+                console_event("delayed-paint", {
+                    result = "firing",
+                    target = delayed_target,
+                    delay_seconds = tostring(delay_seconds),
+                })
+                console_treasure_hunt(nil, delayed_target)
+            end
+            if type(ExecuteInGameThread) == "function" then
+                ExecuteInGameThread(runner)
+            else
+                runner()
+            end
+        end)
+    end)
+    if not ok then
+        runtime_state.delayed_paint_pending = false
+        runtime_state.delayed_paint_last = "schedule-failed"
+        runtime_state.last_error = tostring(err)
+        console_log(output_device, "delayed paint schedule failed: " .. tostring(err))
+        log_info("delayed-paint schedule-failed target=" .. tostring(hunt_target)
+            .. " delay_seconds=" .. tostring(delay_seconds)
+            .. " error=" .. tostring(err))
+        console_event("delayed-paint", { result = "schedule-failed", target = hunt_target, error = err })
+    end
 end
 
 function console_param(params, index)
@@ -5106,6 +5242,8 @@ local function console_help(output_device)
     console_log(output_device, "ptd buff      - show the local timed buff state and remaining seconds")
     console_log(output_device, "ptd piastre   - current low-impact Piastre tooltip watch; stops after first paint")
     console_log(output_device, "ptd guinea    - matching Guinea control watch; stops after first paint")
+    console_log(output_device, "ptd cue piastre 5 - delayed hover cue; close console and hover Piastre before it fires")
+    console_log(output_device, "ptd piastre 5 - shorthand delayed Piastre cue for hover testing without hotkeys")
     console_log(output_device, "ptd handoff   - print status plus Workbench handoff markers")
     console_log(output_device, "No runtime hotkeys are registered in this testing build; use console or Workbench commands only.")
     console_log(output_device, "Reference and evidence helpers:")
@@ -5139,12 +5277,12 @@ local function console_goal_lines()
         "2. Label the run with ptd session <short-test-name>; use ptd session <short-test-name> reset when a clean gate matters.",
         "3. Use ptd triggers to review the current Conquistador and Rum trigger freshness before testing.",
         "4. Do not run the old direct helmet property scout; ptd helm now records disabled-after-crash only.",
-        "5. For v0.71, first prove blocked/no-buff by hovering Piastre and running ptd piastre after a reset.",
+        "5. For v0.72, first prove blocked/no-buff by hovering Piastre and running ptd piastre after a reset.",
         "6. Optional surface guard check: hover the ordinary Rum Bottle inventory item tooltip and run ptd drunk; it should not start the local buff.",
         "7. Drink/use Rum Bottle, open Inventory status buffs or Character Status effects, hover the active Rum Bottle effect tooltip, and run ptd drunk to start a PTD-local Rum Delusion buff.",
         "8. Use ptd buff or ptd triggers to confirm local_timed_buff state=active, ttl_seconds, and remaining_seconds before painting.",
-        "9. Hover Piastre and use ptd piastre while the Rum Delusion buff is active; keep the hover steady through the short 150/500/1000ms visibility repaint window.",
-        "10. For v0.71, run ptd piastre early, then optionally once near one minute, to compare whether the longer repaint window is easier to see without adding automatic loops.",
+        "9. While Rum Delusion is active, run ptd cue piastre 5, close the console, hover Piastre, and keep Windrose focused until the delayed cue fires.",
+        "10. For v0.72, use ptd piastre 5 as shorthand if the direct ptd piastre path is hidden by the console overlay; do not use hotkeys.",
         "11. Open Character Info and use ptd effects only for the already-proven Conquistador comparison route; this can visibly stall the UI, and its observation expires after 60 seconds.",
         "12. Use ptd guinea only as the matching currency control, and ptd hunt only for a deliberate broad Piastre/Guinea lab pass.",
         "13. Keep longer watch behavior as lab-only by changing TREASURE_HUNT_STOP_AFTER_PAINT=false deliberately.",
@@ -5152,7 +5290,7 @@ local function console_goal_lines()
         "15. Use ptd research when you need the static UI/equipment/status targets behind the current route.",
         "16. For long inventory/equipment holds, mark before_inventory_hold and after_inventory_exit, then record any rapid day/night/weather catch-up separately.",
         "17. Finish with ptd handoff, then Workbench Logs > Copy + Prepare Analysis.",
-        "Decision gate: v0.71 keeps the v0.70 surface guard and tests only player-facing visibility timing for the proven tooltip route.",
+        "Decision gate: v0.72 keeps the v0.70 surface guard and tests whether an in-game delayed hover cue solves the logged-but-not-visible tooltip paint problem.",
     }
     if enabled_mods.WR_EveryShipIsAWhale then
         lines[#lines + 1] = "Loaded companion goal: Every ship is a Whale - use its console/dashboard route and look for ARMED, piastre-tracking, REWARD-DETECTED, and grant-success."
@@ -5191,7 +5329,7 @@ local function research_lines()
         "Drunk/consumable status evidence: v0.70 keeps the path-filtered Rum Bottle long-effect tooltip evidence route, then starts or refreshes a volatile 120-second PTD-local timed buff; use the active Rum Bottle tooltip in Inventory status buffs or Character Status effects, not the ordinary inventory item tooltip or combat HUD icon alone.",
         "Surface guard: ptd drunk accepts WBP_LongEffectsPanel/WBP_LongEffectEntity plus WBP_Tooltip_Item paths; the visible Rum item tooltip in inventory is useful context but should not start the local buff by itself.",
         "Message module evidence: false_treasure_directions is display-only humor; it gives fake dig directions and does not spawn, mark, reveal, or reward treasure.",
-        "Safe next proof: prove v0.71 visibility repaint tuning against the v0.70 Rum surface guard before returning to direct equipment detection; do not use direct equipment property walks.",
+        "Safe next proof: prove v0.72 delayed hover cue against the v0.70 Rum surface guard before returning to direct equipment detection; do not use direct equipment property walks.",
     }
 end
 
@@ -5305,6 +5443,7 @@ local function console_buff(output_device)
 end
 
 local function console_trigger_reset(output_device, reason)
+    clear_delayed_paint(reason or "console-reset")
     reset_trigger_observation(reason or "console-reset")
     runtime_state.last_action = "trigger-reset"
     runtime_state.last_result = "trigger_reset target=" .. tostring(runtime_state.trigger_target_id)
@@ -5370,6 +5509,7 @@ local function cockpit_lines()
         "Dashboard bridge: " .. tostring(runtime_state.dashboard_bridge_status)
             .. " last=" .. tostring(runtime_state.last_dashboard_command ~= "" and runtime_state.last_dashboard_command or "<none>")
             .. " result=" .. tostring(runtime_state.last_dashboard_result ~= "" and runtime_state.last_dashboard_result or "<none>"),
+        "Delayed hover cue: " .. delayed_paint_line(),
         "Treasure hunt: " .. treasure_hunt_line(),
     }
     if enabled_mods.WR_EveryShipIsAWhale then
@@ -5403,7 +5543,7 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd mark panel_ok")
     end
     if runtime_state.drunk_status_last_result == "not-run" then
-        append_cockpit_step(lines, step, "for v0.71 visibility tuning: use the proven Rum status tooltip route, then keep Piastre hovered during the 150/500/1000ms repaint window")
+        append_cockpit_step(lines, step, "for v0.72: use the proven Rum status tooltip route, then ptd cue piastre 5, close console, and hover Piastre before it fires")
     elseif runtime_state.drunk_status_observed then
         append_cockpit_step(lines, step, "ptd buff to review the local timed buff before painting")
     else
@@ -5419,7 +5559,7 @@ local function cockpit_lines()
         append_cockpit_step(lines, step, "ptd mark trigger_ok")
     end
     if tonumber(runtime_state.last_target_matches or 0) <= 0 and tonumber(runtime_state.last_display_paints or 0) <= 0 then
-        append_cockpit_step(lines, step, "paint check: after a fresh Conquistador trigger or active Rum Delusion buff, hover Piastre, then ptd piastre")
+        append_cockpit_step(lines, step, "paint check: after an active Rum Delusion buff, use ptd cue piastre 5 so Windrose stays focused while you hover Piastre")
         if not runtime_state.treasure_hunt_armed then
             append_cockpit_step(lines, step, "keep longer hunts lab-only with TREASURE_HUNT_STOP_AFTER_PAINT=false")
         end
@@ -5477,7 +5617,9 @@ local function console_config(output_device)
     console_log(output_device, "paint_text piastre=" .. tostring(config.PIASTRE_FULL_STACK_TEXT)
         .. " guinea=" .. tostring(config.GUINEA_FULL_STACK_TEXT)
         .. " max_display_paints=" .. tostring(config.MAX_DISPLAY_PAINTS)
-        .. " repaint_ms=" .. tostring(config.DISPLAY_PAINT_RETRY_MS))
+        .. " repaint_ms=" .. tostring(config.DISPLAY_PAINT_RETRY_MS)
+        .. " delayed_paint_seconds=" .. tostring(config.DELAYED_PAINT_SECONDS)
+        .. " delayed_paint_range=" .. tostring(config.DELAYED_PAINT_MIN_SECONDS) .. "-" .. tostring(config.DELAYED_PAINT_MAX_SECONDS))
     console_log(output_device, "currency_lore=" .. tostring(runtime_state.currency_lore_status)
         .. " enabled=" .. tostring(currency_lore_config.settings.enabled)
         .. " themes=" .. tostring(runtime_state.currency_lore_loaded_themes)
@@ -5515,6 +5657,7 @@ local function console_config(output_device)
         .. " local_timed_buff_ttl_seconds=" .. tostring(local_timed_buff_ttl_seconds())
         .. " food_status_runtime_only=true")
     console_log(output_device, local_timed_buff_line())
+    console_log(output_device, delayed_paint_line())
     console_log(output_device, paint_gate_line())
     console_log(output_device, "console_command=" .. tostring(config.CONSOLE_COMMAND)
         .. " hotkeys=removed dashboard_bridge=" .. tostring(runtime_state.dashboard_bridge_status))
@@ -5532,6 +5675,7 @@ local function console_safe(output_device)
         .. " bounded_scouts=true"
         .. " low_clunk_roots=" .. tostring(config.MAX_TOOLTIP_ROOTS)
         .. " repaint_ms=" .. tostring(config.DISPLAY_PAINT_RETRY_MS)
+        .. " delayed_paint_seconds=" .. tostring(config.DELAYED_PAINT_SECONDS)
         .. " file_log=" .. tostring(config.ENABLE_FILE_LOG))
     console_log(output_device, "effects_deep_probes=false row_fields=" .. tostring(config.ENABLE_STATUS_ROW_FIELD_SCOUT)
         .. " buff_widgets=" .. tostring(config.ENABLE_STATUS_BUFF_WIDGET_SCOUT)
@@ -5576,20 +5720,20 @@ local function console_route(output_device)
         "Recommended PTD evidence route:",
         "1. ptd ping",
         "2. ptd cockpit",
-        "3. Start CPU/memory capture from repo root: powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-PTDPerfCapture.ps1 -Label ptd_v071_visibility -DurationSeconds 300",
-        "4. ptd session ptd_v071_visibility reset",
+        "3. Start CPU/memory capture from repo root: powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-PTDPerfCapture.ps1 -Label ptd_v072_delayed_hover -DurationSeconds 300",
+        "4. ptd session ptd_v072_cue reset",
         "5. Blocked/no-buff proof: hover Piastre and run ptd piastre; expected blocked gate and zero paints.",
         "6. Surface guard proof: hover the ordinary Rum Bottle inventory item tooltip and run ptd drunk; expected rum_long_effect=not-found, inventory_item_tooltip_allowed=false, local_timed_buff missing/expired, and paint still blocked.",
         "7. Drink/use Rum Bottle, open Inventory status buffs or Character Status effects, hover the active Rum Bottle effect tooltip, then run ptd drunk. The combat HUD icon and ordinary item tooltip are context only.",
         "8. Use ptd buff and ptd triggers to confirm local_timed_buff state=active, ttl_seconds=120, and remaining_seconds near 120.",
-        "9. Hover Piastre and run ptd piastre while the Rum Delusion buff is active; expected TimedBuff false_treasure_directions message, display_paints=1, display-repaint at 150/500/1000ms, ui scout stopped_early=true, and disarm reason=painted.",
-        "10. Keep the mouse steady over Piastre until the one-second repaint window finishes, then record whether the message was visible on the first attempt.",
-        "11. Optional comparison: hover Piastre again and run ptd piastre once more while the same local buff is active; expected another one-root, one-paint, three-repaint command and a readable treasure direction.",
-        "12. Record feel immediately: tooltip delay, input freeze, stutter, no noticeable change, and whether the longer repaint window made the message easier to see.",
-        "13. If the first paint is still easy to miss, mark it with ptd mark first_visibility_missed before handoff.",
+        "9. Run ptd cue piastre 5, immediately close the console, hover Piastre, and keep Windrose focused until the delayed cue fires.",
+        "10. Expected markers: delayed-paint armed, delayed-paint firing, TimedBuff false_treasure_directions message, display_paints=1, display-repaint at 150/500/1000ms, ui scout stopped_early=true, and disarm reason=painted.",
+        "11. If you prefer shorthand, use ptd piastre 5 for the same delayed Piastre cue.",
+        "12. Record feel immediately: tooltip delay, input freeze, stutter, no noticeable change, and whether the delayed cue made the message visible.",
+        "13. If the paint is logged but still not visible, mark it with ptd mark delayed_visibility_missed before handoff.",
         "14. ptd cockpit",
         "15. ptd handoff, then Workbench Logs > Copy + Prepare Analysis",
-        "Pass target: v0.71 should preserve the v0.70 surface guard while testing only the short visibility repaint window.",
+        "Pass target: v0.72 should preserve the v0.70 surface guard while moving hover timing fully inside Windrose focus without hotkeys.",
         "Already proven route: fresh Conquistador status trigger, hover Piastre, ptd piastre, one successful tooltip paint, then disarm reason=painted",
         "Reference only: ptd goals/status/config/safe/buff/currency/research/mark/stop",
         "Lab only: ptd paint, ptd hunt, ptd equipment, ptd panel, ptd classes",
@@ -5624,6 +5768,7 @@ local function console_handoff(output_device)
     log_info("console-drunk " .. drunk_status_line())
     log_info("console-rum-long-effect " .. rum_long_effect_line())
     log_info("console-local-timed-buff " .. local_timed_buff_line())
+    log_info("console-delayed-paint " .. delayed_paint_line())
     log_info("console-handoff session=" .. console_token(runtime_state.session_label)
         .. " last_command_id=" .. console_token(runtime_state.last_command_id)
         .. " last_action=" .. console_token(runtime_state.last_action)
@@ -5696,6 +5841,7 @@ local function handle_console_command(full_command, params, output_device)
         runtime_state.session_label = label ~= "" and label or tostring(config.CONSOLE_DEFAULT_SESSION or "default")
         console_log(output_device, "session=" .. tostring(runtime_state.session_label))
         if reset_requested then
+            clear_delayed_paint("session-reset")
             reset_trigger_observation("session-reset")
             console_log(output_device, "volatile Conquistador trigger, Rum evidence, and PTD local timed buff reset for session=" .. tostring(runtime_state.session_label))
         else
@@ -5725,12 +5871,34 @@ local function handle_console_command(full_command, params, output_device)
         console_safe(output_device)
     elseif command == "reset" or command == "clear" then
         console_trigger_reset(output_device, "console-reset")
+    elseif command == "cue" or command == "delay" or command == "delayed" then
+        local target_arg = console_param(params, arg_start)
+        local delay_arg = console_param(params, arg_start + 1)
+        local target = normalized_treasure_target(target_arg)
+        if target == "any" and tonumber(target_arg) then
+            delay_arg = target_arg
+        end
+        console_delayed_treasure_hunt(output_device, target, delay_arg)
     elseif command == "hunt" or command == "arm" or command == "watch" or command == "treasure" then
         console_treasure_hunt(output_device, console_param(params, arg_start))
     elseif command == "piastre" or command == "piastres" then
-        console_treasure_hunt(output_device, "piastre")
+        local cue_arg = console_param(params, arg_start):lower()
+        if cue_arg == "delay" or cue_arg == "delayed" or cue_arg == "cue" or cue_arg == "in" then
+            console_delayed_treasure_hunt(output_device, "piastre", console_param(params, arg_start + 1))
+        elseif tonumber(cue_arg) then
+            console_delayed_treasure_hunt(output_device, "piastre", cue_arg)
+        else
+            console_treasure_hunt(output_device, "piastre")
+        end
     elseif command == "guinea" or command == "guineas" then
-        console_treasure_hunt(output_device, "guinea")
+        local cue_arg = console_param(params, arg_start):lower()
+        if cue_arg == "delay" or cue_arg == "delayed" or cue_arg == "cue" or cue_arg == "in" then
+            console_delayed_treasure_hunt(output_device, "guinea", console_param(params, arg_start + 1))
+        elseif tonumber(cue_arg) then
+            console_delayed_treasure_hunt(output_device, "guinea", cue_arg)
+        else
+            console_treasure_hunt(output_device, "guinea")
+        end
     elseif command == "stop" or command == "disarm" or command == "cease" then
         console_treasure_stop(output_device)
     elseif command == "paint" or command == "f4" then
@@ -5784,6 +5952,9 @@ local dashboard_allowed_commands = {
     buff = true,
     timer = true,
     timed = true,
+    cue = true,
+    delay = true,
+    delayed = true,
     hunt = true,
     piastre = true,
     piastres = true,
@@ -5819,7 +5990,14 @@ local dashboard_allowed_commands = {
 local dashboard_commands_with_args = {
     session = true,
     mark = true,
+    cue = true,
+    delay = true,
+    delayed = true,
     hunt = true,
+    piastre = true,
+    piastres = true,
+    guinea = true,
+    guineas = true,
     trigger = true,
     triggers = true,
 }
@@ -6092,6 +6270,8 @@ log_info("loaded " .. MOD_VERSION
     .. " dashboard_poll_ms=" .. tostring(config.DASHBOARD_COMMAND_POLL_MS)
     .. " treasure_hunt_ticks=" .. tostring(config.TREASURE_HUNT_TICKS)
     .. " treasure_hunt_interval_ms=" .. tostring(config.TREASURE_HUNT_INTERVAL_MS)
+    .. " delayed_hover_cue=true"
+    .. " delayed_paint_seconds=" .. tostring(config.DELAYED_PAINT_SECONDS)
     .. " low_clunk_tooltip_paint=true")
 log_info("loaded-safety startup_scan=false inventory_mutation=false focused_equipment=true"
     .. " head_trigger_candidate=true"
@@ -6124,6 +6304,8 @@ log_info("loaded-ui equipment_panel_widget_tree=true status_effect_ui=true"
     .. " max_display_paints=" .. tostring(config.MAX_DISPLAY_PAINTS)
     .. " display_paint_retry_ms=" .. tostring(config.DISPLAY_PAINT_RETRY_MS)
     .. " visibility_repaint_tuning=true"
+    .. " delayed_hover_cue=true"
+    .. " delayed_paint_seconds=" .. tostring(config.DELAYED_PAINT_SECONDS)
     .. " icon_count_paint=" .. tostring(config.ENABLE_ICON_COUNT_PAINT)
     .. " CurrencyLoreTooltipFramework=true currency_lore=" .. tostring(runtime_state.currency_lore_status)
     .. " currency_lore_themes=" .. tostring(runtime_state.currency_lore_loaded_themes)

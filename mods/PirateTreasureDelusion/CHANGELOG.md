@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.72-delayed-hover-cue - 2026-05-24
+
+- Prepared a delayed in-game hover cue for the runtime-confirmed Rum Delusion
+  tooltip route without adding hotkeys, automatic polling, new detector types,
+  inventory mutation, save mutation, real status-effect mutation, slot badge
+  paint, real treasure, map markers, or rewards.
+- Added `ptd cue piastre 5` / `ptd cue guinea 5` and shorthand
+  `ptd piastre 5` / `ptd guinea 5`. These commands arm the normal low-clunk
+  treasure watch after a short countdown so the player can close the console,
+  keep Windrose focused, and hover the coin before PTD fires.
+- Kept the v0.71 visibility repaint list (`150/500/1000ms`) on the same
+  already-painted tooltip amount widget, with one target tooltip root and one
+  display paint by default.
+- Added `delayed-paint armed`, `delayed-paint firing`, `delayed_paint_seconds`,
+  and `console-delayed-paint` markers so Workbench analysis can distinguish
+  delayed hover cue timing from direct console/dashboard paint attempts.
+- Updated `ptd help`, `ptd goals`, `ptd cockpit`, `ptd route`,
+  `ptd config`, `ptd safe`, README guidance, installed notes, manifest,
+  Workbench Copy + Prepare Analysis wording, and dashboard dropdown command for
+  session `ptd_v072_cue` and performance label `ptd_v072_delayed_hover`.
+- Gameplay proof is pending. The expected pass is blocked/no-buff first,
+  ordinary Rum Bottle inventory item tooltip negative check, active Rum Bottle
+  long-effect/status tooltip `ptd drunk`, active `ptd cue piastre 5`, visible
+  Piastre paint from `false_treasure_directions`, `display_paints=1`,
+  `display-repaint` at `150/500/1000ms`, `icon_paints=0`, no
+  inventory/save/status mutation, and a player note on whether keeping Windrose
+  focused makes the message visible.
+
 ## v0.71-visibility-repaint-tuning - 2026-05-24
 
 - Prepared a narrow visibility tuning pass for the runtime-confirmed Rum
