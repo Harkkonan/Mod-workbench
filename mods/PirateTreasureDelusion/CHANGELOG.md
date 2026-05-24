@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.68-timed-buff-feel-tuning - 2026-05-23
+
+- Prepared the next PTD player-feel slice without adding new trigger types,
+  automatic polling, background status/effects scanning, inventory mutation,
+  save mutation, real status-effect mutation, slot badge paint, or runtime
+  hotkeys.
+- Kept the v0.67 low-clunk tooltip defaults:
+  `STOP_UI_SCAN_AFTER_TARGET_ROOTS=true`, `MAX_TOOLTIP_ROOTS=1`,
+  `MAX_DISPLAY_PAINTS=1`, and `DISPLAY_PAINT_RETRY_MS=150`.
+- Increased the PTD-local `Rum Delusion` timed buff from `90` seconds to `120`
+  seconds while keeping raw Rum Bottle long-effect evidence on its proven
+  `60`-second freshness window.
+- Expanded `rum_delusion_default` to version `1.1.0` with opening,
+  mid-window, and late-window TimedBuff messages for Piastre/Guinea.
+- Updated `ptd goals`, `ptd route`, README guidance, installed notes, and
+  Workbench Copy + Prepare Analysis markers for session `ptd_v068_feel` and
+  performance label `ptd_v068_feel_window`.
+- Gameplay proof is pending. The expected pass is blocked/no-buff first,
+  active-buff Piastre paint once, wait about one minute without refreshing
+  `ptd drunk`, then a second active-buff Piastre paint from the same local
+  120-second window with the same one-root/one-paint/one-repaint behavior.
+
 ## v0.67-low-clunk-tooltip-paint - 2026-05-23
 
 - Prepared the low-clunk follow-up to the v0.66.1 message proof without adding

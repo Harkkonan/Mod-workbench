@@ -2,7 +2,7 @@
   "themeId": "rum_delusion_default",
   "displayName": "Rum Delusion Default",
   "author": "Brian",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "PTD-local Rum Delusion messages used while the runtime-only timed buff is active.",
   "enabled": true,
   "priority": 120,
@@ -24,6 +24,22 @@
           "localTimedBuffState": ["Active"]
         },
         "tags": ["rum_delusion", "talking_money"]
+      },
+      {
+        "id": "rum_delusion_newly_poured",
+        "text": "The coin wakes thirsty and certain it knows a shortcut.",
+        "weight": 3,
+        "priority": "TimedBuff",
+        "currencyTypes": ["Piastre", "Guinea"],
+        "conditions": {
+          "localTimedBuffState": ["Active"]
+        },
+        "activeWhen": {
+          "type": "localTimedBuff",
+          "state": "Active",
+          "remainingSecondsMin": 91
+        },
+        "tags": ["rum_delusion", "opening"]
       },
       {
         "id": "rum_delusion_piastre_muttering",
@@ -48,6 +64,23 @@
         "tags": ["rum_delusion", "piastre"]
       },
       {
+        "id": "rum_delusion_piastre_tide_debt",
+        "text": "The Piastre swears the tide owes it money.",
+        "weight": 3,
+        "priority": "TimedBuff",
+        "currencyTypes": ["Piastre"],
+        "conditions": {
+          "localTimedBuffState": ["Active"]
+        },
+        "activeWhen": {
+          "type": "localTimedBuff",
+          "state": "Active",
+          "remainingSecondsMin": 31,
+          "remainingSecondsMax": 90
+        },
+        "tags": ["rum_delusion", "piastre", "mid_window"]
+      },
+      {
         "id": "rum_delusion_guinea_gold_laugh",
         "text": "The Guinea laughs in old imperial gold.",
         "weight": 3,
@@ -59,6 +92,23 @@
         "tags": ["rum_delusion", "guinea"]
       },
       {
+        "id": "rum_delusion_guinea_compass",
+        "text": "The Guinea hums like a compass with poor morals.",
+        "weight": 3,
+        "priority": "TimedBuff",
+        "currencyTypes": ["Guinea"],
+        "conditions": {
+          "localTimedBuffState": ["Active"]
+        },
+        "activeWhen": {
+          "type": "localTimedBuff",
+          "state": "Active",
+          "remainingSecondsMin": 31,
+          "remainingSecondsMax": 90
+        },
+        "tags": ["rum_delusion", "guinea", "mid_window"]
+      },
+      {
         "id": "rum_delusion_guinea_crown",
         "text": "This gold swears it once bought a crown.",
         "weight": 2,
@@ -68,6 +118,22 @@
           "localTimedBuffState": ["Active"]
         },
         "tags": ["rum_delusion", "guinea"]
+      },
+      {
+        "id": "rum_delusion_last_call",
+        "text": "The coin whispers softer as the rum gives up.",
+        "weight": 3,
+        "priority": "TimedBuff",
+        "currencyTypes": ["Piastre", "Guinea"],
+        "conditions": {
+          "localTimedBuffState": ["Active"]
+        },
+        "activeWhen": {
+          "type": "localTimedBuff",
+          "state": "Active",
+          "remainingSecondsMax": 30
+        },
+        "tags": ["rum_delusion", "ending"]
       },
       {
         "id": "rum_delusion_time_remaining",

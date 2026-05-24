@@ -3,12 +3,13 @@
 Date: 2026-05-22
 Last updated: 2026-05-23
 
-Current goal: choose the next PTD gameplay slice after v0.67 runtime-confirmed
-lower-clunk tooltip paint. The v0.66.1 pass proved the PTD-local timed-buff
-message-pool fix, and v0.67 kept that same message route while reducing active
-tooltip-root and repaint work. Brian reported no noticeable lag during the
-v0.67 pass, so the low-clunk tuning response worked well enough to move back to
-timed-buff/player-feel tuning before adding new detector types.
+Current goal: test PTD v0.68 timed-buff feel tuning after v0.67
+runtime-confirmed lower-clunk tooltip paint. The v0.66.1 pass proved the
+PTD-local timed-buff message-pool fix, and v0.67 kept that same message route
+while reducing active tooltip-root and repaint work. Brian reported no
+noticeable lag during the v0.67 pass, so v0.68 keeps those low-clunk defaults
+and tunes only the player-feel window and message pack before adding new
+detector types.
 The `ptd_v063_rum_gate` pass proved that Piastre paint stays blocked after
 reset with no Rum trigger, then becomes allowed after `ptd drunk` observes a
 visible Rum Bottle long-effect tooltip. The `ptd_v064_ttl` pass proved the
@@ -108,6 +109,17 @@ The paired sampler found the Windrose process for all `177` samples, Windows
 reported `0` not-responding samples, memory did not grow, and Brian reported no
 noticeable lag.
 
+v0.68 is prepared as a conservative follow-up, not a new detector pass. It keeps
+`STOP_UI_SCAN_AFTER_TARGET_ROOTS=true`, `MAX_TOOLTIP_ROOTS=1`,
+`MAX_DISPLAY_PAINTS=1`, and one `150ms` repaint, increases the PTD-local
+`Rum Delusion` window to `120` seconds, and expands the tracked
+`rum_delusion_default` TimedBuff pack to version `1.1.0` with opening,
+mid-window, and late-window lines. The proof target is session `ptd_v068_feel`
+with performance label `ptd_v068_feel_window`: blocked/no-buff first, active
+Piastre paint once, wait about one minute without `ptd drunk`, then confirm the
+same local buff is still active and paint Piastre once more with the same
+low-clunk markers.
+
 ## Key Investigation Rules
 
 - Treat Piastre in the toolbelt as the normal player case.
@@ -154,6 +166,49 @@ pegs, say the approximate clock time or describe when it happened. Codex can
 then line up that moment with the sampler CSV and PTD log markers.
 
 ## Test Route
+
+Prepared pass: v0.68 timed-buff feel tuning
+
+- Keep the v0.67 low-clunk route as the normal paint path.
+- Do not add automatic polling, background status/effects scanning, direct
+  equipment walking, or new detector types in this slice.
+- Use a 120-second local `Rum Delusion` window so the player can feel whether
+  messages remain useful after the first hover.
+- Add more active-buff messages, but keep them in the tracked theme pack rather
+  than hard-coding them in Lua.
+- Use CPU/memory capture and a player-feel note again.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Start-PTDPerfCapture.ps1 -Label ptd_v068_feel_window -DurationSeconds 360
+```
+
+Then in-game:
+
+```text
+ptd ping
+ptd cockpit
+ptd session ptd_v068_feel reset
+hover Piastre with no Rum buff and run ptd piastre
+drink/use Rum Bottle
+hover Rum Bottle tooltip in Inventory buffs or Character Status effects
+ptd drunk
+ptd buff
+ptd triggers
+hover Piastre while local_timed_buff is active and run ptd piastre
+wait about 60 seconds without ptd drunk
+ptd buff
+ptd triggers
+hover Piastre again while the same local_timed_buff is active and run ptd piastre
+ptd cockpit
+ptd handoff
+```
+
+Expected result: first Piastre blocks with zero paints. `ptd drunk` starts a
+runtime-only local buff with `ttl_seconds=120`. Both active Piastre commands
+paint one live tooltip amount widget, log `currency-lore timed-buff-message`
+from `rum_delusion_default`, keep `icon_paints=0`, run one `150ms` repaint, and
+disarm after the first successful paint. Record whether the longer window feels
+useful, too long, sticky, clunky, or invisible.
 
 Completed pass: v0.67 low-clunk tooltip-paint tuning
 

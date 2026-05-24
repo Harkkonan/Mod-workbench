@@ -38,7 +38,7 @@ Set `"enabled": false` in `settings.json`, or set `ENABLE_CURRENCY_LORE_MESSAGES
 
 Theme ids may use letters, numbers, hyphens, and underscores. Do not use slashes or `..`.
 
-PTD v0.66.1 also sets `CURRENCY_LORE_ACTIVE_THEME_IDS` in `config.txt` so the
+PTD v0.68 also sets `CURRENCY_LORE_ACTIVE_THEME_IDS` in `config.txt` so the
 current Rum Delusion test does not depend on a local ignored `settings.json`.
 Clear that config value only when deliberately testing a custom local theme list.
 
@@ -106,6 +106,18 @@ Timed-buff message example:
     "localTimedBuffState": ["Active"]
   },
   "tags": ["rum_delusion", "talking_money"]
+}
+```
+
+Timed-buff messages can also use an `activeWhen` block to target a part of the
+local buff window, such as opening, middle, or late messages:
+
+```json
+"activeWhen": {
+  "type": "localTimedBuff",
+  "state": "Active",
+  "remainingSecondsMin": 31,
+  "remainingSecondsMax": 90
 }
 ```
 
