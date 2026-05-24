@@ -3,16 +3,19 @@
 Date: 2026-05-22
 Last updated: 2026-05-24
 
-Current goal: prepare PTD v0.71 visibility repaint tuning after v0.70 confirmed
-the Rum surface guard. The ordinary Rum Bottle inventory item tooltip did not
-start Rum Delusion, while the active Rum Bottle long-effect/status tooltip did
-start the 120-second PTD-local buff. Active Piastre paints from
-`false_treasure_directions` were visibly confirmed in-game after one
-first-attempt visibility miss. v0.71 keeps the same detector and low-clunk scan
-caps, but repaints the same already-painted tooltip amount widget at `150`,
-`500`, and `1000ms` so the first active message is easier to catch. The route
-still does not add automatic polling, real treasure, map markers, rewards,
-inventory writes, save writes, or status-effect mutation.
+## Current Status Banner
+
+This note is historical investigation context, not the current PTD truth card.
+The active current-truth file is
+`mods/PirateTreasureDelusion/CURRENT-STATE.md`, and the regression ledger is
+`mods/PirateTreasureDelusion/notes/known-working-paths.md`.
+
+Current goal: tune down from the runtime-confirmed PTD v0.73 broad-paint
+diagnostic toward the smallest reliable visible-paint limits. v0.73 kept the
+v0.70 Rum surface guard and v0.72 delayed hover cue, then proved visible
+delayed Piastre paint with `target=3`, `roots=3`, `display_paints=3`, and
+`icon_paints=0`. The route still does not add automatic polling, real treasure,
+map markers, rewards, inventory writes, save writes, or status-effect mutation.
 Brian's design direction is that the coins should give absurd dig directions
 and keep encouraging the player to go one pace farther and deeper than a dog can
 dig.
@@ -27,10 +30,12 @@ manifests, or save data.
 
 ## Current State
 
-PTD v0.66.1 is the display-only UE4SS build that runtime-confirmed timed-buff
-message pool matching. v0.66 is runtime-confirmed for the named local timed-buff
-timer/gate behavior, and v0.66.1 is runtime-confirmed for the intended
-TimedBuff message source. The
+PTD v0.73 is the current display-only UE4SS diagnostic build. It keeps the
+runtime-confirmed v0.70 Rum surface guard, v0.72 delayed hover cue, 120-second
+PTD-local Rum Delusion window, and `false_treasure_directions` message route,
+then temporarily broadens active tooltip coverage so visible paint can be
+compared against the v0.67 low-clunk cap. Earlier v0.66.1 evidence remains the
+message-pool proof, not the current route headline. The
 v0.64 slice was a proof session using the v0.63 code, not a separate runtime
 implementation. v0.65 turned the proven Rum timer into explicit local buff
 state; v0.66 keeps that state and separates raw Rum evidence freshness from the
@@ -199,7 +204,7 @@ then line up that moment with the sampler CSV and PTD log markers.
 
 ## Test Route
 
-Prepared pass: v0.71 visibility repaint tuning
+Historical prepared pass: v0.71 visibility repaint tuning
 
 - Keep the v0.67/v0.68 low-clunk route as the normal paint path.
 - Do not add automatic polling, background status/effects scanning, direct

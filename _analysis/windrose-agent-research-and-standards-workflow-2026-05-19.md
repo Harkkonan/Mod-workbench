@@ -32,6 +32,16 @@ Use this pass order when reviewing standards, adding new research, or reconcilin
 4. Agent-readiness pass: check whether a future assistant can find the rule from `AGENTS.md`, the doc index, and the relevant mod README without chat history.
 5. Rewrite pass: patch the smallest set of durable docs, preserve unrelated worktree changes, and mark any unproven claims as `unverified`, `community-claim`, or `project-contributor-input` as appropriate.
 
+## Current-Truth And Regression Pass
+
+Use this pass for long-running experimental mods before changing a route that has worked before:
+
+1. Read the mod's `CURRENT-STATE.md` when present.
+2. Read the mod's `notes/known-working-paths.md` when present.
+3. Compare manifest, README, latest session summary, release-readiness audit, decision index, and current next-step note.
+4. If those sources disagree, treat the mismatch as a Standards Reviewer trigger. Reconcile the current route before editing behavior.
+5. For live UI behavior, separate log proof from Brian's visual/player-feel confirmation. Logs can show `SetText`; they cannot prove the tooltip was seen, readable, funny, or non-clunky.
+
 ## Manual-Run Roles
 
 These are roles for a focused chat or task, not installed agents or scheduled automation.

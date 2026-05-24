@@ -67,6 +67,10 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
   - Current review of the Workbench's external memory structures for Codex, future chats, and human collaborators.
   - Use this when a long experimental mod, especially PTD, needs a smaller current-truth surface, known-working-path ledger, or stale-doc cleanup before more agent work.
 
+- `mods/PirateTreasureDelusion/CURRENT-STATE.md`
+  - PTD pilot current-truth card.
+  - Use this before editing PTD tooltip paint, trigger, message, or test-route behavior so newer chats start from the active route instead of stale session memory.
+
 - `mods/AlphaGoatProject/notes/research-tool-pak-targets.md`
   - Current AlphaGoatProject direction record.
   - Treat AlphaGoatProject as pak/IoStore research with `isInstallable=false` and `packageReady=false` until a dedicated build/test proves otherwise.

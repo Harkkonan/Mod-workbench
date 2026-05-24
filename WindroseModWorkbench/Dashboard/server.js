@@ -32,6 +32,7 @@ const packageCacheRoot = path.join(rootDir, "PackageCache");
 const backupRoot = path.join(rootDir, "Backups");
 const defaultLogCopyPath = path.join(projectDir, "UE4SS.log");
 const fatalLogPath = path.join(rootDir, "dashboard-node-fatal.log");
+const { runCurrentTruthDrift } = require(path.join(rootDir, "Tools", "current-truth-drift-check.js"));
 
 process.on("uncaughtException", (error) => {
   try { fs.appendFileSync(fatalLogPath, `${new Date().toISOString()} uncaughtException ${error.stack || error.message}\n`, "utf8"); } catch {}
@@ -1430,6 +1431,15 @@ function nextTestReport(inputPath, settings) {
       note: "local/mod-change-sync is intentionally not used as Workbench next-test evidence."
     }
   };
+}
+
+function currentTruthReport(inputPath, settings, options = {}) {
+  const selected = String(inputPath || settings.SelectedRuntimeModPath || "").trim();
+  return runCurrentTruthDrift({
+    projectDir,
+    path: selected,
+    strict: options.strict === true
+  });
 }
 
 function releaseGateRuntimeHashSnapshot(root, manifest, settings) {
@@ -4642,6 +4652,19 @@ function releaseGateReport(inputPath, settings) {
     : { ok: true, status: "blocked", label: "Evidence age not checked", latestEvidence: null, newestSurface: null, runtimeHashes: { runtimeNames: [], records: [], comparisons: [], mismatchCount: 0, mismatches: [] }, assetConfidence: { checked: 0, current: 0, stale: 0 }, findings: [] };
   items.push(...evidenceAging.findings);
 
+  const currentTruth = manifest
+    ? currentTruthReport(root, settings, { strict: channel === "stable" })
+    : { ok: true, status: "error", counts: { errors: 0, warnings: 0, info: 0, ok: 0 }, mods: [] };
+  for (const modTruth of currentTruth.mods || []) {
+    for (const finding of modTruth.findings || []) {
+      if (finding.level === "ok") continue;
+      add(finding.level, "current-truth", `${modTruth.displayName}: ${finding.message}`, { path: finding.path || modTruth.modRoot, category: finding.category });
+    }
+  }
+  if (manifest && !(currentTruth.mods || []).some((modTruth) => (modTruth.findings || []).some((finding) => finding.level !== "ok"))) {
+    add("ok", "current-truth", "Current truth card, manifest, README, session, audit, and decision-index sources are aligned.");
+  }
+
   const localOnlySweep = manifest
     ? localOnlySweepReport({ mode: "release", path: root, maxDepth: 8 })
     : { ok: true, mode: "release", counts: { errors: 0, warnings: 0, info: 0 }, items: [] };
@@ -4735,6 +4758,7 @@ function releaseGateReport(inputPath, settings) {
     releaseGateCategory("readme-transparency", "README commands and risks", items, "README transparency checks are clear."),
     releaseGateCategory("test-evidence", "Test evidence", items, "Test evidence is present."),
     releaseGateCategory("evidence-aging", "Evidence age and drift", items, "Evidence is current against source, stage, installed runtime, and asset confidence records."),
+    releaseGateCategory("current-truth", "Current truth drift", items, "Current truth card and durable route docs are aligned."),
     releaseGateCategory("runtime-safety", "Runtime safety and crash guards", items, "Runtime safety checks are clear."),
     releaseGateCategory("pre-test-truth", "Before-test truth gate", items, "Before-test runtime truth checks are clear."),
     releaseGateCategory("command-risk", "Command risk tiers", items, "Command risk surface is documented and acceptable."),
@@ -4773,6 +4797,7 @@ function releaseGateReport(inputPath, settings) {
     items,
     evidence,
     evidenceAging,
+    currentTruth,
     runtimeSafety,
     preTestTruth,
     localOnlySweep,
@@ -11205,6 +11230,10 @@ async function handleApi(req, res, pathname, url = null) {
   if (req.method === "POST" && pathname === "/api/mod/next-test") {
     const body = await readBody(req);
     return json(res, 200, nextTestReport(body.path || settings.SelectedRuntimeModPath, settings));
+  }
+  if (req.method === "POST" && pathname === "/api/mod/current-truth") {
+    const body = await readBody(req);
+    return json(res, 200, currentTruthReport(body.path || settings.SelectedRuntimeModPath, settings, { strict: body.strict === true }));
   }
   if (req.method === "POST" && pathname === "/api/mod/manifest-backfill") {
     const body = await readBody(req);

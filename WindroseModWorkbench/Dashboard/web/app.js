@@ -6,6 +6,7 @@ const state = {
   releaseArchiveHelper: null,
   conflictReport: null,
   nextTest: null,
+  currentTruth: null,
   decisionIndex: null,
   retiredCleanup: null,
   communityResearch: null,
@@ -390,6 +391,7 @@ function releaseGateLine(item) {
 function renderReleaseGate(data) {
   state.releaseGate = data;
   if (data.conflictReport) renderConflictReport(data.conflictReport);
+  if (data.currentTruth) renderCurrentTruth(data.currentTruth);
   const summary = $("release-gate-summary");
   const list = $("release-gate-list");
   const output = $("release-gate-output");
@@ -405,6 +407,7 @@ function renderReleaseGate(data) {
     ["Root", data.relativeRoot || data.root || ""],
     ["Archive", data.releaseArchive?.archiveFileName || "not selected"],
     ["Evidence age", data.evidenceAging?.label || data.evidenceAging?.status || "not checked"],
+    ["Current truth", data.currentTruth?.status || "not checked"],
     ["Pak families", (data.releaseArchive?.pakFamilies || []).length],
     ["Runtime scripts", data.runtimeSafety?.scriptsChecked ?? 0],
     ["Safety blocks", data.runtimeSafety?.explicitSafetyBlocks ?? 0],
@@ -439,6 +442,7 @@ function renderReleaseGate(data) {
     data.evidenceAging?.latestEvidence ? `Latest evidence: ${data.evidenceAging.latestEvidence.proofUtc || data.evidenceAging.latestEvidence.updatedUtc || ""} | ${data.evidenceAging.latestEvidence.relativePath || ""}` : "",
     data.evidenceAging?.newestSurface ? `Newest source/stage/manifest file: ${data.evidenceAging.newestSurface.updatedUtc || ""} | ${data.evidenceAging.newestSurface.relativePath || ""}` : "",
     data.evidenceAging?.runtimeHashes?.newestInstalled ? `Newest installed runtime file: ${data.evidenceAging.runtimeHashes.newestInstalled.updatedUtc || ""} | ${data.evidenceAging.runtimeHashes.newestInstalled.relativePath || ""}` : "",
+    `Current truth: ${data.currentTruth?.status || "not checked"} (${data.currentTruth?.counts?.errors ?? 0} error(s), ${data.currentTruth?.counts?.warnings ?? 0} warning(s))`,
     `Runtime safety blocks: ${data.runtimeSafety?.explicitSafetyBlocks ?? 0}`,
     `Before-test truth: ${data.preTestTruth?.status || "not checked"} (${data.preTestTruth?.profilesChecked ?? 0} profile(s))`,
     `Local-only sweep: ${data.localOnlySweep?.ok ? "clear" : "blocked"} (${data.localOnlySweep?.counts?.errors ?? 0} error(s), ${data.localOnlySweep?.counts?.warnings ?? 0} warning(s))`,
@@ -1003,6 +1007,72 @@ async function loadNextTest() {
   return data;
 }
 
+function currentTruthLine(item) {
+  const prefix = item.level === "error" ? "BLOCKED"
+    : item.level === "warning" ? "CAUTION"
+      : item.level === "ok" ? "OK"
+        : "INFO";
+  return `${prefix} ${item.category || "current-truth"}: ${item.message}${item.path ? ` (${item.path})` : ""}`;
+}
+
+function renderCurrentTruth(data) {
+  state.currentTruth = data;
+  const summary = $("current-truth-summary");
+  const list = $("current-truth-list");
+  const output = $("current-truth-output");
+  if (!summary || !list || !output) return;
+  summary.innerHTML = "";
+  list.innerHTML = "";
+  const fields = [
+    ["Status", data.status || "not checked"],
+    ["Mods", data.counts?.mods ?? 0],
+    ["Errors", data.counts?.errors ?? 0],
+    ["Warnings", data.counts?.warnings ?? 0],
+    ["Missing cards", data.counts?.missingCurrentState ?? 0],
+    ["Human confirm", data.counts?.humanConfirmationRequired ?? 0]
+  ];
+  for (const [key, value] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value ?? "";
+    summary.append(dt, dd);
+  }
+  for (const mod of data.mods || []) {
+    const level = mod.status === "error" ? "error" : mod.status === "warning" ? "warning" : "ok";
+    const meta = [
+      `${mod.version || "missing"} | ${mod.workbenchBuild || "missing"}`,
+      mod.currentState?.exists ? mod.currentState.path : "no current-state card",
+      `${mod.counts?.errors ?? 0} error(s), ${mod.counts?.warnings ?? 0} warning(s)`
+    ].filter(Boolean).join(" | ");
+    list.append(row(mod.displayName || mod.folder, meta, "", `health ${level}`));
+    for (const finding of (mod.findings || []).filter((item) => item.level !== "ok").slice(0, 8)) {
+      list.append(row(finding.level.toUpperCase(), `${finding.category}: ${finding.message}`, "", `health ${finding.level}`));
+    }
+  }
+  output.textContent = [
+    `Current truth: ${data.status || "not checked"}`,
+    `Checked: ${data.checkedUtc || ""}`,
+    `Errors: ${data.counts?.errors ?? 0} | Warnings: ${data.counts?.warnings ?? 0} | Info: ${data.counts?.info ?? 0}`,
+    "",
+    ...((data.mods || []).flatMap((mod) => [
+      `${mod.displayName || mod.folder}: ${mod.status}`,
+      `  Build: ${mod.version || "missing"} | ${mod.workbenchBuild || "missing"}`,
+      mod.currentState?.exists ? `  Current-state: ${mod.currentState.path}` : "  Current-state: missing",
+      mod.sources?.latestSession?.path ? `  Latest session: ${mod.sources.latestSession.path}` : "",
+      ...((mod.findings || []).map((finding) => `  ${currentTruthLine(finding)}`))
+    ]).filter(Boolean))
+  ].join("\n").trim();
+  renderWorkshop();
+}
+
+async function loadCurrentTruth() {
+  const path = $("mod-path").value.trim();
+  const data = await api("/api/mod/current-truth", { method: "POST", body: JSON.stringify({ path }) });
+  renderCurrentTruth(data);
+  return data;
+}
+
 function activateTab(tabId) {
   document.querySelectorAll(".tab").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabId));
   document.querySelectorAll(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.id === tabId));
@@ -1306,6 +1376,11 @@ function workshopAttentionState() {
   const nextWarnings = retiredSelected ? 0 : state.nextTest?.warnings?.length || 0;
   if (nextWarnings) add("caution", `Next Test has ${nextWarnings} freshness warning(s).`);
 
+  const truthErrors = state.currentTruth?.counts?.errors || 0;
+  const truthWarnings = state.currentTruth?.counts?.warnings || 0;
+  if (truthErrors) add("blocked", `Current Truth has ${truthErrors} blocker(s).`);
+  else if (truthWarnings) add("caution", `Current Truth has ${truthWarnings} drift warning(s).`);
+
   return { severity, notes };
 }
 
@@ -1366,6 +1441,18 @@ function workshopInstallLabel() {
     severity: stale ? "critical" : warnings || state.runtimeInstallMatch.ready === false ? "caution" : "neutral",
     label: stale ? "Stale rigging" : warnings || state.runtimeInstallMatch.ready === false ? "Check rigging" : "Matched rigging",
     detail: `${stale} stale, ${warnings} warning(s)`
+  };
+}
+
+function workshopCurrentTruthLabel() {
+  if (!state.currentTruth) return { severity: "neutral", label: "Uncharted", detail: "Refresh Current Truth to compare durable route docs." };
+  const errors = state.currentTruth.counts?.errors || 0;
+  const warnings = state.currentTruth.counts?.warnings || 0;
+  const human = state.currentTruth.counts?.humanConfirmationRequired || 0;
+  return {
+    severity: workshopStatusSeverity(errors, warnings),
+    label: errors ? "Truth blocked" : warnings ? "Truth drift" : human ? "Watch and confirm" : "Truth aligned",
+    detail: `${errors} blocker(s), ${warnings} caution(s), ${human} human confirmation note(s)`
   };
 }
 
@@ -1470,10 +1557,12 @@ function renderWorkshop() {
       const release = workshopReleaseLabel();
       const conflict = workshopConflictLabel();
       const install = workshopInstallLabel();
+      const truth = workshopCurrentTruthLabel();
       const nextWarnings = state.nextTest?.warnings?.length || 0;
       charms.append(
         workshopCharmToken({ title: "Quest", label: quest.label, detail: quest.detail, severity: "neutral", mark: quest.mark }),
         workshopCharmToken({ title: "Voyage", label: workshopPlainNextGoal(), detail: state.nextTest?.title || "", severity: nextWarnings ? "caution" : state.nextTest ? "neutral" : "caution", mark: "T" }),
+        workshopCharmToken({ title: "Truth", label: truth.label, detail: truth.detail, severity: truth.severity, mark: "U" }),
         workshopCharmToken({ title: "Release", label: release.label, detail: release.detail, severity: release.severity, mark: "R" }),
         workshopCharmToken({ title: "Conflict", label: conflict.label, detail: conflict.detail, severity: conflict.severity, mark: "C" }),
         workshopCharmToken({ title: "Install", label: install.label, detail: install.detail, severity: install.severity, mark: "I" })
@@ -1514,6 +1603,7 @@ async function workshopSelectSource(path) {
   state.releaseGate = null;
   state.conflictReport = null;
   state.nextTest = null;
+  state.currentTruth = null;
   renderWorkshop();
   await inspectMod();
 }
@@ -1530,7 +1620,8 @@ async function workshopRefreshProof() {
     loadRuntimeInstallMatch(),
     loadUe4ssSafety(),
     loadProfileMarkerCheck(),
-    loadLocalOnlySweep()
+    loadLocalOnlySweep(),
+    loadCurrentTruth()
   ]);
   const rejected = results.filter((item) => item.status === "rejected");
   renderWorkshop();
@@ -1727,6 +1818,7 @@ async function inspectMod() {
   renderManifestBackfill(null);
   renderReleaseArchiveHelper(null);
   await loadNextTest().catch((error) => toast(error.message));
+  await loadCurrentTruth().catch((error) => toast(error.message));
   toast(`Inspected ${details.name}.`);
 }
 
@@ -3520,7 +3612,7 @@ function wireEvents() {
   $("workshop-goggles").addEventListener("click", () => {
     const attention = workshopAttentionState();
     if (attention.severity === "neutral") activateTab("mods");
-    else if (state.releaseGate?.counts?.errors || state.releaseGate?.counts?.warnings) activateTab("mods");
+    else if (state.releaseGate?.counts?.errors || state.releaseGate?.counts?.warnings || state.currentTruth?.counts?.errors || state.currentTruth?.counts?.warnings) activateTab("mods");
     else if (state.gameplayTestPrep || state.runtimeInstallMatch || state.profileMarkers || state.ue4ssSafety) activateTab("debug");
     else activateTab("git");
   });
@@ -3554,6 +3646,7 @@ function wireEvents() {
   $("apply-manifest-backfill").addEventListener("click", () => applyManifestBackfill().catch((e) => toast(e.message)));
   $("check-conflicts").addEventListener("click", () => checkConflicts().catch((e) => toast(e.message)));
   $("refresh-next-test").addEventListener("click", () => loadNextTest().then((data) => toast(data.freshness?.status === "current" ? "Next test is current." : "Next test needs review.")).catch((e) => toast(e.message)));
+  $("refresh-current-truth").addEventListener("click", () => loadCurrentTruth().then((data) => toast(data.status === "ok" ? "Current truth is aligned." : "Current truth needs review.")).catch((e) => toast(e.message)));
   $("use-next-test-debug").addEventListener("click", () => useNextTestInDebug().catch((e) => toast(e.message)));
   $("refresh-decision-index").addEventListener("click", () => loadDecisionIndex().then((data) => toast(`Decision index refreshed: ${data.counts?.mods ?? 0} mod(s).`)).catch((e) => toast(e.message)));
   $("refresh-retired-cleanup").addEventListener("click", () => loadRetiredCleanup().then((data) => toast(`Cleanup suggestions refreshed: ${data.counts?.total ?? 0}.`)).catch((e) => toast(e.message)));

@@ -214,10 +214,23 @@ Use `_analysis/windrose-mod-decision-index.md` before reviving an old package, r
 Rules:
 
 - Keep each mod's current route visible in its manifest, README/notes, release-readiness audit, and decision index.
+- For complex experimental mods, keep a small `CURRENT-STATE.md` in the mod root. Treat it as the first current-truth card to read, not as release proof by itself.
+- If a route has a `notes/known-working-paths.md` ledger, read it before changing behavior that used to work.
 - Preserve retired or deferred routes as lessons, not install instructions.
 - If an older note contains install commands, package references, pak/IoStore references, UE4SS runtime instructions, or generated-file paths that are no longer current guidance, add a top-of-file `Current Status Banner`.
 - Do not promote generated `stage/` or `dist/` files, raw FModel exports, crash logs, private saves, or local tool output because an old note mentions them.
-- If the decision index, manifest, release audit, and note disagree, stop and run a Standards Reviewer pass before editing or packaging.
+- If the decision index, manifest, release audit, current-state card, and notes disagree, run a Standards Reviewer reconciliation before editing or packaging. The decision index is a map and review trigger, not proof and not a permanent blocker.
+
+## Regression Review Rule
+
+Before changing a behavior that has worked in an earlier build, record the regression review in the mod README, current-state card, note, or session summary:
+
+- the known-working path or proof session;
+- what changed after that proof;
+- whether the older evidence is fresh, stale, superseded, or still current;
+- the smallest test that can prove the regression or fix.
+
+For live UI mods, logs alone do not prove player-visible behavior. Tooltip paint, hover behavior, readability, humor, and player feel need a human observation note before they can be promoted as visible proof.
 
 ## Unreal Asset Naming Compatibility
 

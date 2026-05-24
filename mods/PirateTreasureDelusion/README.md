@@ -8,223 +8,51 @@ Current workbench build: `v0.73-broad-paint-diagnostic`
 
 This tool makes Piastre and Guinea tooltips display a short rotating lore message beside the visible amount for the current UI session only. It does not change real inventory counts, stack sizes, prices, saves, or item data.
 
-`v0.53` adds `CurrencyLoreTooltipFramework`: settings live in
-`Scripts/Config/CurrencyLoreTooltip/settings.json`, active theme packs live
-under `Scripts/Config/CurrencyLoreTooltip/themes`, and community authors can add
-new packs without changing Lua. The old `CurrencyLoreTooltipMessages.json` file
-is still understood as a legacy fallback.
+Current truth lives in `CURRENT-STATE.md`. Known working paths live in
+`notes/known-working-paths.md`, and the older build story lives in
+`notes/ptd-build-history.md`.
 
-`v0.55` gates tooltip paint on the proven Conquistador's Helmet path by
-default. `ptd effects` records whether the shallow Character Info scan sees
-the known `Conquistador`/`Bulwark` status-row signal, and `ptd triggers`
-prints the current target registry plus the latest paint gate state. If the
-trigger is not observed, `ptd paint` and the treasure watches log a blocked
-gate result instead of painting.
+Current route: v0.73 proved the broad-paint diagnostic can restore visible
+Piastre paint with `target=3`, `roots=3`, `display_paints=3`, and
+`icon_paints=0`. The next work should tune down from that diagnostic toward the
+smallest reliable visible-paint limits while keeping the v0.70 Rum surface
+guard, the v0.72 delayed hover cue, no runtime hotkeys, and display-only
+behavior.
 
-`v0.56` keeps that gate and changes the focused treasure watch to low-impact
-behavior by default. `ptd piastre`, `ptd guinea`, and `ptd hunt` now stop after
-the first successful tooltip paint unless `TREASURE_HUNT_STOP_AFTER_PAINT=false`
-is set for a deliberate lab long-watch pass.
+The active story idea remains The Conquistador's Curse: money starts talking to
+the player through absurd false treasure directions. This is tooltip flavor
+only. PTD does not create a persistent curse, cure, quest, dig spot, map marker,
+reward, item consumption, save change, or inventory mutation.
 
-`v0.57` attempted a read-only direct helmet identity scout through `ptd helm`.
-The `ptd_helmet_identity_v057` test crashed Windrose immediately after the
-command reached the live `R5PlayerEquipment` object, so `v0.57.1` disables that
-property walk. The command name remains accepted, but it only logs
-`disabled-after-crash` evidence. The active paint gate stays on the proven
-status/effects UI signal.
+## Current State
 
-`v0.58` adds connected-mod direct lore state support. If another installed mod
-writes `Scripts\CurrencyLoreMarketState.txt` with `message=` or
-`directMessage=`, PTD can use that short line as the display-only tooltip lore
-message while preserving the current trigger gate, no-inventory-write posture,
-and stop-after-first-paint behavior. The first intended provider is Every ship
-is a Whale!, which can write `Every ship is a whale until sunrise.` through
-`whale lore`.
+- Current build: `v0.73-broad-paint-diagnostic`
+- Release state: `scout`
+- Evidence confidence: `linked`
+- Human confirmation required: yes, for visible tooltip paint, readability,
+  humor, and player feel.
+- Latest proof: `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.73_broad_paint_diagnostic/summary.md`
+- Current task: keep the v0.73 visible reliability gain and tune toward the
+  smallest non-clunky root/display-paint/repaint limits.
 
-`v0.59` adds trigger lifecycle safety before new trigger types. Status/effect
-observations expire after `60` seconds, `ptd reset` / `ptd trigger reset` clear
-volatile trigger evidence without restarting Windrose, and `ptd cockpit` /
-`ptd triggers` now report whether the trigger is fresh or stale with
-`age_seconds` and `expires_in`. `ptd session <label> reset` labels a run and
-starts from a clean trigger gate.
+Do not treat the current visible-paint issue as if PTD never painted Piastre or
+Guinea. Earlier builds repeatedly proved display-only tooltip paint. Read
+`notes/known-working-paths.md` before changing paint, trigger, or message code.
 
-`v0.61` refines the drunk/consumable route as a scout only. `ptd drunk`,
-`ptd alcohol`, and `ptd drink` now promote the observed Rum Bottle long-effect
-tooltip surface into explicit `rum_long_effect` evidence when it is visible.
-This command does not refresh trigger evidence, does not allow coin paint, and
-does not run automatically during normal play.
+## How It Works
 
-`v0.62` narrows that Rum Bottle scout. `ptd drunk` now path-filters to the
-long-effect tooltip surface before reading live text, stops once useful Rum
-Bottle evidence is complete, and reports `mode`, `path_candidates`,
-`text_reads`, and `stopped_early` so the next test can compare it against the
-v0.61 broad `1149` TextBlock pass.
-
-`v0.62.1` runtime-confirmed the console-only, path-filtered route. With
-`ptd_v062_rum_narrow`, `ptd drunk` found the Rum Bottle long-effect tooltip,
-reported `path_candidates=4`, `text_reads=4`, `reports=2`, and
-`stopped_early=true`, and kept the paint gate blocked because the Conquistador
-trigger was not refreshed. That makes Rum Bottle a good candidate for the next
-alternate trigger slice.
-
-The drinking route should behave like a food status effect, not a saved curse.
-Any future Rum Bottle trigger must be runtime-only, short-lived, cleared by
-reset/session reset, and naturally gone after logoff or game restart. PTD must
-not restore that trigger from logs, dashboard files, manifests, or save data.
-
-`v0.63` implements that food-status-style Rum Bottle trigger. `ptd drunk`
-still runs only when manually called, but a visible Rum Bottle long-effect
-tooltip now arms a fresh `rum_long_effect` paint gate for 60 seconds. `ptd
-reset` and `ptd session <label> reset` clear the Rum trigger and the older
-Conquistador status trigger together. The route is still tooltip-only and
-display-only: no inventory, save, item count, toolbar, or status data is
-written.
-
-`v0.63` is now runtime-confirmed for the drinking route. Session
-`ptd_v063_rum_gate` proved that Piastre paint stays blocked after reset with no
-Rum trigger, then becomes allowed after `ptd drunk` observes a visible Rum
-Bottle long-effect tooltip. The successful paint used `source=rum_long_effect`,
-`reason=rum-long-effect-fresh`, stopped after the first live tooltip paint, and
-kept `icon_paints=0` while the Conquistador trigger remained reset/missing.
-
-`v0.64` runtime-confirmed the TTL boundary without changing the Lua build. In
-session `ptd_v064_ttl`, a second `ptd drunk` refreshed the Rum timer, `ptd
-triggers` showed it fresh at `age_seconds=17`, nearly expired at
-`age_seconds=58`, stale at `age_seconds=76` with `expires_in=0`, and a later
-Piastre attempt blocked with `reason=rum-long-effect-stale`,
-`display_paints=0`, and `icon_paints=0`.
-
-`v0.65` turns that raw Rum evidence into an explicit PTD-local timed buff named
-`Rum Delusion`. `ptd drunk` starts or refreshes the local buff for 60 seconds
-when the visible Rum Bottle long-effect tooltip is observed. `ptd buff`,
-`ptd triggers`, `ptd cockpit`, `ptd status`, `ptd config`, `ptd safe`, and
-`ptd handoff` report buff name, state, source, start time, expiry time,
-remaining seconds, TTL, refresh count, and refresh reason. Coin tooltip messages
-are allowed from Rum only while the local buff is active; after expiry, Rum-based
-paint blocks until a bounded Rum observation starts a new local timer. PTD does
-not create or mutate a real Windrose status effect.
-
-`v0.65` is now runtime-confirmed for the local timed-buff route. Session
-`ptd_v065_buff` proved blocked/no-buff Piastre first, then `ptd drunk` observed
-the Rum Bottle long-effect tooltip with `path_candidates=7`, `text_reads=7`,
-`reports=2`, and `stopped_early=true`. The local buff became active with
-`remaining_seconds=60`, allowed one live Piastre tooltip paint with
-`display_paints=2` and `icon_paints=0`, then expired and blocked a later
-Piastre attempt with `reason=rum-delusion-buff-expired`. The matching
-CPU/memory capture found the Windrose process throughout the active-buff and
-expiry windows, recorded no not-responding samples, and Brian reported no
-noticeable performance impact during the timed-buff test.
-
-`v0.66` prepared the next tuning pass without adding new scans or mutation
-paths. Raw Rum Bottle long-effect evidence still has its proven 60-second
-freshness window, but `RUM_DELUSION_TIMED_BUFF_SECONDS=90` gives the PTD-local
-Rum Delusion buff a longer player-feel window. A tracked
-`rum_delusion_default` theme adds TimedBuff Piastre/Guinea messages, and the
-currency lore picker prefers that pool while the local buff is active. Base
-sample messages remain fallback only.
-
-`v0.66` runtime-confirmed the timer/gate behavior but not the intended message
-source. Session `ptd_v066_msg` proved blocked/no-buff first, Rum Bottle
-long-effect evidence with `path_candidates=4`, `text_reads=4`, `reports=2`,
-and `stopped_early=true`, a 90-second `Rum Delusion` local buff, one
-stop-after-first Piastre tooltip paint, and expired-buff blocking. The painted
-line came from the fallback amount-tier pool because the `rumDelusion` message
-pool inherited a fake amount tier during normalization. `v0.66.1` fixed that
-pool matching bug, and the follow-up proof showed `currency-lore
-timed-buff-message` from `rum_delusion_default` while the local buff was active.
-
-`v0.66.1` runtime-confirmed that message-source fix. Session `ptd_v0661_msg`
-proved the blocked/no-buff path still blocks, `ptd drunk` observes the visible
-Rum Bottle long-effect tooltip, and active Piastre paint uses the
-`rum_delusion_default` TimedBuff message `rum_delusion_time_remaining`. The
-visible proof line was `Rum Delusion has 76 seconds left to lie.` The pass
-remained display-only with `display_paints=2`, `icon_paints=0`,
-`no_inventory_writes=true`, and stop-after-first disarm. The paired sampler
-found no Windows not-responding samples and no memory growth, but Brian reported
-the pass worked with lag that was hard to track and a clunky feel. The next
-slice should tune tooltip-paint clunk before adding new trigger types.
-
-`v0.67` runtime-confirmed that low-clunk tuning slice. It keeps the proven Rum
-Delusion route and changes only the active tooltip-paint workload: the UI scan
-stops after the first target tooltip root by default, tooltip amount paint is
-capped to one visible amount widget, and delayed repaint drops from four passes
-(`75/150/300/600ms`) to one pass at `150ms`. Session `ptd_v067_clunk` proved the
-same display-only/no-inventory-write behavior with `display_paints=1`,
-`ui_stopped_early=true`, one `display-repaint delay_ms=150`, and Brian reported
-no noticeable lag.
-
-`v0.68` keeps those low-clunk defaults and tunes only the timed-buff/player-feel
-side before adding any new trigger type. The PTD-local `Rum Delusion` buff now
-lasts `120` seconds after `ptd drunk` observes the visible Rum Bottle
-long-effect tooltip, and the tracked `rum_delusion_default` theme adds more
-opening, mid-window, and late-window TimedBuff lines. The next proof should
-compare feel against the v0.67 baseline and verify that a second `ptd piastre`
-command around one minute into the same buff still paints once, stays
-display-only, and keeps the one-root/one-paint/one-repaint behavior.
-
-`v0.69` adds the first funny treasure-directions message module, labeled
-"Life of a Drunken saylur! Rum cycle." While Rum Delusion is active,
-`false_treasure_directions` can make Piastre or Guinea
-tooltips give fake dig directions like going one pace farther or digging deeper
-than sensible treasure would require. This is still only live tooltip text:
-PTD does not spawn treasure, reveal map markers, create dig spots, grant
-rewards, or write saves.
-
-`v0.70` runtime-confirmed that surface guard. `ptd drunk` starts or refreshes
-Rum Delusion only when the active Rum Bottle long-effect/status tooltip is
-visible through Inventory status buffs or the Character Status / effects page.
-The ordinary Rum Bottle inventory item tooltip and the combat HUD icon are
-useful context, but they do not start the local buff by themselves. Active
-Piastre paints from `false_treasure_directions` were visibly confirmed in-game,
-with one target tooltip root, one display paint, one `150ms` repaint, and
-`icon_paints=0`. PTD does not read the game's real food-buff timer;
-`remaining_seconds` is PTD's local runtime timer.
-
-`v0.71` prepares a narrow visibility repaint tuning pass for that same route.
-It keeps one target tooltip root, one display paint, no automatic polling, no
-hotkeys, and no new detector type. The only runtime tuning change is that the
-same already-painted tooltip amount widget is repainted at `150`, `500`, and
-`1000` ms so the first active Piastre message is easier to notice after console
-entry.
-
-`v0.72` responds to the v0.71 visibility problem: logs showed PTD successfully
-called `SetText`, but the tooltip was not visibly changing for the player
-because the console/dashboard focus flow could hide or dismiss the hover
-surface. `ptd cue piastre 5` and shorthand `ptd piastre 5` now arm a delayed
-in-game hover cue. Type the command, close the console, hover Piastre while
-Windrose keeps focus, and the normal low-clunk tooltip watch fires after the
-countdown. This adds no hotkeys, automatic polling, new detector type,
-inventory/save/status mutation, real treasure, map marker, reward, or slot
-badge paint.
-
-`v0.73` responds to the follow-up evidence: even with delayed focus, Piastre
-paint is still unreliable on the visible inventory tooltip while logs report
-successful paint. This diagnostic keeps the Rum surface guard and delayed cue
-but temporarily broadens active coin tooltip coverage to compare against the
-older reliable route: up to three target tooltip roots, up to three display
-paints, and repaint timing `0/75/150/300/600ms`. The goal is to prove whether
-the v0.67 one-root/one-paint low-clunk cap caused logged-but-not-visible paints
-before we add any new trigger type or another timing workaround.
-
-`v0.73` is now runtime-confirmed for the broad-paint diagnostic route. Session
-`ptd_v073_broad` proved blocked/no-buff Piastre stayed blocked, `ptd drunk`
-promoted active Rum Bottle long-effect evidence into the local Rum Delusion
-buff, and the delayed Piastre cue painted with `target=3`, `roots=3`,
-`display_paints=3`, and `icon_paints=0`. Brian reported the test worked with
-no noticeable lag; he may have felt a tiny stutter during painting only because
-he was watching closely. This confirms broader coverage can restore visible
-paint in the tested route, but it remains diagnostic rather than the final
-release default.
-
-The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
-listed as catalog-only backlog evidence, and Mask of the First Navigator is
-still a backlog item until it is found in exported item data.
-
-Current narrative idea: The Conquistador's Curse. Once the helm of a
-Conquistador is worn, money begins to talk to the player through PTD's
-display-only tooltip lore. A cure is a future story hook only; no persistent
-curse, quest, item consumption, save change, or inventory mutation is planned
-until the trigger route is low-impact and explicitly save-safe.
+- `ptd drunk` starts or refreshes the PTD-local `Rum Delusion` window only from
+  the active Rum Bottle long-effect/status tooltip.
+- The ordinary Rum Bottle inventory item tooltip and combat HUD icon are context
+  only; they must not start Rum Delusion.
+- While the local window is active, Piastre and Guinea tooltip commands can
+  repaint the live tooltip amount text with `false_treasure_directions` lore.
+- The lore framework loads messages from
+  `Scripts/Config/CurrencyLoreTooltip/settings.json` and theme packs under
+  `Scripts/Config/CurrencyLoreTooltip/themes`.
+- Connected mods may provide a display-only direct line through
+  `Scripts/CurrencyLoreMarketState.txt`, but that line is not reward, loot,
+  economy, or inventory proof.
 
 ## Install Target
 

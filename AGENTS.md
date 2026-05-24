@@ -21,7 +21,7 @@ Before editing, read these files in order:
 13. `_analysis/windrose-save-cloud-safety-notes.md`
 14. `_analysis/windrose-fmodel-asset-library-guide.md`
 
-For a specific mod, also read its `README.md`, `CHANGELOG.md`, `manifest/mod.json`, latest `notes/` entry, and latest `sessions/` summary before changing it.
+For a specific mod, also read its `CURRENT-STATE.md` first when present, then its `README.md`, `CHANGELOG.md`, `manifest/mod.json`, latest `notes/` entry, and latest `sessions/` summary before changing it.
 
 ## Workspace Rules
 
