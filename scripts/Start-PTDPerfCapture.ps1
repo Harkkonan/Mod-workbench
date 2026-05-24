@@ -202,3 +202,18 @@ while ((Get-Date) -lt $deadline) {
 }
 
 Write-Host "PTD performance capture complete."
+
+$manifestScript = Join-Path $PSScriptRoot "New-WindrosePerfManifest.ps1"
+if (Test-Path -LiteralPath $manifestScript) {
+    $manifestPath = & $manifestScript `
+        -Label $safeLabel `
+        -OutputDirectory $OutputDirectory `
+        -CaptureCsvPath $csvPath `
+        -NotesPath $notesPath `
+        -TestRoute "PTD performance capture" `
+        -ModState "unknown" `
+        -Notes "Legacy PTD process capture; use the notes file for clock-time observations."
+
+    Write-Host "Manifest:"
+    Write-Host "  $manifestPath"
+}
