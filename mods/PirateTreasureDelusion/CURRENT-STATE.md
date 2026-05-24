@@ -11,6 +11,10 @@ Evidence label: local-confirmed for linked session summaries; project-contributo
 - Evidence confidence: `linked`
 - Human confirmation required: yes
 - Human proof type: visual-tooltip, player-feel, humor-readability
+- Install guidance: use the Workbench Mods page. Local versioned admin installers
+  such as `Install-PirateTreasureDelusion-v0.51-Admin.ps1` are historical
+  helpers, not current test guidance; the local version-neutral helper copies
+  the whole staged UE4SS folder if a manual install helper is needed.
 
 PTD is a display-only UE4SS Lua scout. It changes live Piastre and Guinea tooltip text during bounded manual test windows. It must not change real inventory counts, item data, prices, saves, rewards, map markers, status effects, or toolbar slots.
 

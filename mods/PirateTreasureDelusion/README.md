@@ -62,6 +62,10 @@ Guinea. Earlier builds repeatedly proved display-only tooltip paint. Read
 - Target: `ue4ss-runtime`
 - Tested install requirement: client-only local runtime tool, multiplayer requirement unverified
 - Current helper: install the staged UE4SS folder through the Workbench Mods page
+- Legacy local admin installers named for old builds are historical helpers, not
+  current guidance. If a manual local helper is needed, use the version-neutral
+  PTD installer; it reads `manifest/mod.json` and copies the whole staged mod
+  folder, including `Scripts/Config/...`.
 
 ## Controls
 
