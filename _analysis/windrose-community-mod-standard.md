@@ -317,6 +317,14 @@ WR_ClayRuntimeInspector/
 
 The workbench may generate installer scripts, but the mod archive itself should remain understandable without them.
 
+Installer helper rule:
+
+- Primary install route should be the Workbench Mods page or a validated release archive.
+- A mod may keep one local-only, version-neutral fallback installer when it is genuinely useful for administrator-rights installs.
+- Do not keep build-numbered installer piles such as `Install-<Mod>-v001-Admin.ps1` or `Run-Install-<Mod>-v001-Admin.cmd` in a mod root after the build moves on.
+- Future generated installers should be temporary local files under `local/` or another ignored scratch folder, or not generated at all.
+- Versioned admin installers are not release evidence and should be flagged by cleanup tooling as retired local installer clutter.
+
 Before sharing, validate the built archive rather than only the workspace mod folder. The Release Gate should check that the `.zip` or `.7z` has one top-level folder, top-level `mod.json`/`README.md`/`CHANGELOG.md`, manifest-listed files under clear `files/pak` or `files/ue4ss` layout, complete IoStore sidecars, recorded sizes, recorded SHA-256 hashes, and package provenance. Workspace folders can be inspected during development, but the final upload/archive should get its own release-gate pass.
 
 Release notes should be generated from checked metadata when possible. The draft should name the mod ID, version, release channel, confidence, install targets, package files, pak/IoStore provenance, linked test evidence, known risks, and uninstall strategy. Treat the draft as a truthfulness aid: polish wording by hand if needed, but do not remove uncertainty or missing proof.

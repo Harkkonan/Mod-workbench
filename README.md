@@ -100,7 +100,7 @@ The Mods page also has Manifest Backfill helpers. Use them after Release Gate, C
 
 The Mods page also has a Decision Index / Retired Knowledge view. Use it to separate current source routes from lab evidence, generated output, retired attempts, and older notes that need status banners.
 
-The Retired Knowledge cleanup helper is suggestion-only. It can point out live UE4SS backup folders, stale runtime mod-list entries, retired installed routes, old generated dist snapshots, package caches, and backup pileups, but it does not delete, move, disable, or edit anything automatically.
+The Retired Knowledge cleanup helper is suggestion-only. It can point out live UE4SS backup folders, stale runtime mod-list entries, retired installed routes, old generated dist snapshots, package caches, retired versioned local installer clutter, and backup pileups, but it does not delete, move, disable, or edit anything automatically.
 
 The Mods page Community Research view keeps public claims and imported-mod questions separate from local proof. Use it for Nexus/CurseForge/manual-review source trust, entry behavior, Discord candidate target leads, and fatal-error support triage.
 

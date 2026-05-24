@@ -3712,6 +3712,35 @@ function generatedSnapshotCleanupSuggestions(suggestions) {
   }
 }
 
+function versionedAdminInstallerName(name) {
+  return /^(?:Install|Run-Install)-.+-v\d[\w.-]*-Admin\.(?:ps1|cmd)$/i.test(name);
+}
+
+function localInstallerCleanupSuggestions(suggestions) {
+  const modsRoot = path.join(projectDir, "mods");
+  if (!fs.existsSync(modsRoot)) return;
+  for (const entry of fs.readdirSync(modsRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith("_")) continue;
+    const modRoot = path.join(modsRoot, entry.name);
+    const retiredInstallers = fs.readdirSync(modRoot, { withFileTypes: true })
+      .filter((item) => item.isFile() && versionedAdminInstallerName(item.name))
+      .map((item) => cleanupFileRecord(path.join(modRoot, item.name)))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (!retiredInstallers.length) continue;
+    const examples = retiredInstallers.slice(0, 8).map((item) => item.name);
+    addCleanupSuggestion(
+      suggestions,
+      "warning",
+      "retired-local-installer-clutter",
+      `${entry.name} has retired versioned installer helper(s)`,
+      modRoot,
+      `Found ${retiredInstallers.length} old versioned admin installer/runner file(s): ${examples.join(", ")}${retiredInstallers.length > examples.length ? ", ..." : ""}.`,
+      "After review, delete these ignored local helpers. Use the Workbench Mods page as the primary install route, keep at most one version-neutral local fallback, and put temporary generated installers under local/.",
+      { modFolder: entry.name, fileCount: retiredInstallers.length, examples }
+    );
+  }
+}
+
 function backupPileupCleanupSuggestions(suggestions) {
   if (!fs.existsSync(backupRoot)) return;
   const entries = fs.readdirSync(backupRoot, { withFileTypes: true }).filter((entry) => entry.isDirectory());
@@ -3742,6 +3771,7 @@ function retiredCleanupReport(settings) {
   retiredRouteCleanupSuggestions(settings, suggestions);
   liveRuntimeCleanupSuggestions(settings, suggestions);
   generatedSnapshotCleanupSuggestions(suggestions);
+  localInstallerCleanupSuggestions(suggestions);
   backupPileupCleanupSuggestions(suggestions);
   const order = { warning: 0, info: 1, ok: 2 };
   suggestions.sort((a, b) => (order[a.level] ?? 9) - (order[b.level] ?? 9) || a.category.localeCompare(b.category) || a.title.localeCompare(b.title));
@@ -3752,13 +3782,15 @@ function retiredCleanupReport(settings) {
     liveRuntimeBackups: suggestions.filter((item) => item.category === "live-ue4ss-backup").length,
     retiredRoutes: suggestions.filter((item) => item.category === "retired-route").length,
     retiredRuntimeInstalled: suggestions.filter((item) => item.category === "retired-runtime-installed").length,
-    generatedSnapshots: suggestions.filter((item) => item.category === "old-dist-snapshot" || item.category === "package-cache-snapshot").length
+    generatedSnapshots: suggestions.filter((item) => item.category === "old-dist-snapshot" || item.category === "package-cache-snapshot").length,
+    retiredLocalInstallers: suggestions.filter((item) => item.category === "retired-local-installer-clutter").length
   };
   const reviewNotes = [
     "Retired Knowledge Cleanup is suggestion-only. It does not delete, move, disable, or edit mod-list files.",
     "Review live UE4SS backup folders first because they sit beside loadable mods and can confuse test prep.",
     "Review retired runtime folders next; use the current superseding route unless an explicit old-profile comparison is planned.",
-    "Generated dist/package-cache snapshots stay local-only. Keep only evidence-linked packages or active comparison caches."
+    "Generated dist/package-cache snapshots stay local-only. Keep only evidence-linked packages or active comparison caches.",
+    "Retired versioned admin installers are local clutter. Keep the Workbench install route primary and at most one version-neutral fallback per mod."
   ];
   return {
     ok: true,

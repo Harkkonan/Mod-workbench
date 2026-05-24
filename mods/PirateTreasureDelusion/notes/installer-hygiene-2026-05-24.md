@@ -9,7 +9,10 @@ The blessed install route for PTD is the Workbench Mods page. It installs the
 manifest-listed staged UE4SS files and records install evidence.
 
 Local admin installers under this folder are ignored by Git and should not be
-packaged or treated as release evidence.
+packaged or treated as release evidence. The PTD mod root should keep no
+versioned admin installer pile. The normal route is the Workbench Mods page,
+with one local-only version-neutral fallback only if administrator-rights manual
+install is needed.
 
 ## Why This Note Exists
 
@@ -24,8 +27,7 @@ files.
 
 ## Local Fix
 
-The local helper has been retired into a compatibility shim and a version-neutral
-local installer:
+The local helper has been reduced to one version-neutral local installer:
 
 - `Install-PirateTreasureDelusion-Admin.ps1`
 - `Run-Install-PirateTreasureDelusion-Admin.ps1`
@@ -40,6 +42,11 @@ under ignored `WindroseModWorkbench/Backups/`.
 The helper is local-only. Do not commit it, package it, or use it as proof that
 PTD works. Gameplay proof still comes from UE4SS load markers, Workbench install
 truth, and tracked session summaries.
+
+The old versioned helpers were deleted from the local PTD folder on 2026-05-24
+after their behavior was documented. They did not need a separate archive
+because the durable lesson is recorded here and the actual install source is the
+current staged UE4SS folder.
 
 ## Rule
 

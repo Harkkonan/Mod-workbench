@@ -245,7 +245,7 @@ WR_ResourceClay_Yield10_Respawn1h/
       WR_ResourceClay_Yield10_Respawn1h_v001_P.utoc
 ```
 
-The workbench can also generate convenience installers, but the archive should remain understandable without them.
+The workbench can also generate convenience installers, but the archive should remain understandable without them. Keep generated installers local-only. Prefer the Workbench Mods page as the normal install route; if a fallback installer is needed, keep one version-neutral helper for that mod. Do not leave old build-numbered `Install-*-v*-Admin.*` or `Run-Install-*-v*-Admin.*` helpers in the mod root after they are obsolete. Future temporary installers belong under ignored `local/` scratch space or should not be generated.
 
 Before publishing or uploading, select the built `.zip` or `.7z` in the Workbench Release Gate. The workspace mod folder is useful for development checks, but the built archive needs its own pass so loose root files, workspace-shaped paths, missing sidecars, stale hashes, and missing provenance are visible before sharing.
 
