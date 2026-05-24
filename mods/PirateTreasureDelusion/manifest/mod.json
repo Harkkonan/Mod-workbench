@@ -6,13 +6,13 @@
   "version": "0.74",
   "workbenchBuild": "v0.74-visible-paint-narrowing",
   "modType": "ue4ss-lua",
-  "summary": "Prepared PTD v0.74 visible-paint narrowing: keeps the runtime-confirmed v0.70 Rum surface guard, v0.72 delayed hover cue, false_treasure_directions TimedBuff messages, console-only testing, and display-only/no-inventory-write safety posture, while narrowing the v0.73 broad-paint diagnostic to MAX_TOOLTIP_ROOTS=2, MAX_DISPLAY_PAINTS=2, and DISPLAY_PAINT_RETRY_MS=0,150,300,600. Adds screenshot evidence guidance using local-only screenshots plus ptd mark screenshot_* log markers. Gameplay proof is pending.",
+  "summary": "PTD v0.74 runtime-confirmed a mixed visible-paint narrowing result: the v0.70 Rum surface guard, v0.72 delayed hover cue, false_treasure_directions TimedBuff messages, console-only testing, and display-only/no-inventory-write safety posture held. Toolbelt Piastre visibly painted with MAX_TOOLTIP_ROOTS=2, MAX_DISPLAY_PAINTS=2, DISPLAY_PAINT_RETRY_MS=0,150,300,600 and screenshot_toolbelt_visible; inventory Piastre logged target=2, roots=2, display_paints=2, icon_paints=0 but was not visibly confirmed and was marked screenshot_visible_missed. Perf label ptd_v074_paint_tuning showed 0 not-responding samples and Brian reported no lag/freeze/delay/clunk. Next work should isolate inventory-surface visibility, not add triggers or unsafe routes.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
   "confidence": "linked",
   "createdUtc": "2026-05-14T00:00:00Z",
-  "updatedUtc": "2026-05-24T00:00:00Z",
+  "updatedUtc": "2026-05-24T21:15:00Z",
   "installTargets": [
     "client",
     "ue4ss-runtime"
@@ -213,7 +213,7 @@
   },
   "variants": {
     "runtimeTool": "console-only-v074-visible-paint-narrowing-plus-v073-broad-paint-diagnostic-plus-v072-delayed-hover-cue-plus-v070-rum-surface-guard-plus-v069-false-treasure-directions-plus-v068-timed-buff-feel-window-plus-v067-low-clunk-tooltip-paint-baseline-plus-v0661-timed-buff-message-pool-fix-plus-food-status-rum-trigger-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-currency-lore-tooltip-framework-display-only",
-    "triggerPlan": "v0.74 prepared: preserve the v0.70 Rum surface guard, v0.72 delayed hover cue, and runtime-only 120-second Rum Delusion timed buff while narrowing the runtime-confirmed v0.73 broad-paint diagnostic to MAX_TOOLTIP_ROOTS=2, MAX_DISPLAY_PAINTS=2, and DISPLAY_PAINT_RETRY_MS=0,150,300,600. ptd drunk should still start or refresh the local buff only from the active Rum Bottle long-effect/status tooltip surface; ordinary Rum Bottle inventory item tooltip and combat HUD icon are context only. Reset/session-reset clears Rum, Conquistador, local buff, and delayed cue evidence; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed.",
+    "triggerPlan": "v0.74 runtime result: preserve the v0.70 Rum surface guard, v0.72 delayed hover cue, and runtime-only 120-second Rum Delusion timed buff. Toolbelt Piastre was visibly painted with two roots/two display paints; inventory Piastre still logged successful paint without visible confirmation. Next work should isolate inventory tooltip surface selection/focus while keeping ordinary Rum Bottle inventory item tooltip negative, active Rum Bottle long-effect/status tooltip as the only Rum Delusion starter, reset/session-reset clearing Rum/Conquistador/local-buff/delayed-cue evidence, direct-helmet-property-walk disabled-after-crash, and runtime hotkeys removed.",
     "currencyTargets": "Piastre, Guinea",
     "connectedLoreState": "Reads CurrencyLoreMarketState.txt directMessage/message/provider fields for display-only connected-mod tooltip lines.",
     "bridgeCommands": [
@@ -303,7 +303,7 @@
       "ptd delay": "scout",
       "ptd delayed": "scout"
     },
-    "nextTest": "Next PTD route: test v0.74 visible-paint narrowing. Start perf capture with label ptd_v074_paint_tuning, run ptd session ptd_v074_tune reset, prove blocked/no-buff first, confirm ordinary Rum Bottle inventory item tooltip still does not start Rum Delusion, start Rum Delusion from the active Rum Bottle long-effect/status tooltip, then run ptd cue piastre 5, close the console immediately, hover Piastre, and keep Windrose focused until the cue fires. Test toolbelt Piastre and inventory Piastre separately. Expected markers: delayed-paint armed/firing, MAX_TOOLTIP_ROOTS=2, MAX_DISPLAY_PAINTS=2, display_paint_retry_ms=0,150,300,600, display_paints=1..2, icon_paints=0, and no inventory/save/status mutation. If visible, capture a local-only screenshot and then run ptd mark screenshot_toolbelt_visible or ptd mark screenshot_inventory_visible; if logged but not visible, run ptd mark screenshot_visible_missed.",
+    "nextTest": "Next PTD route: keep v0.74 as a mixed proof and isolate inventory-surface visibility. Use the toolbelt Piastre v0.74 route as the visible control, then test inventory Piastre while distinguishing stale/offscreen tooltip roots, duplicated tooltip roots, focus timing, and visible root selection. Keep MAX_TOOLTIP_ROOTS=2, MAX_DISPLAY_PAINTS=2, DISPLAY_PAINT_RETRY_MS=0,150,300,600 as the starting point; compare against v0.73 broad-paint only as a baseline. Preserve the Rum surface guard, local-only screenshot labels, console-only testing, icon_paints=0, no hotkeys, and no inventory/save/status mutation.",
     "futureTimedBuff": "v0.74 still uses the runtime-only 120-second Rum Delusion window that starts from the active Rum status/long-effect tooltip surface, not item ownership or an ordinary item tooltip. The current work narrows visible paint reliability before expanding safer equipment detection or additional flavor modules."
   },
   "runtimeMarkers": {
@@ -607,7 +607,8 @@
       "display_paint_retry_ms=0,150,300,600",
       "screenshot_toolbelt_visible",
       "screenshot_inventory_visible",
-      "screenshot_visible_missed"
+      "screenshot_visible_missed",
+      "target=2 roots=2 display_paints=2 icon_paints=0"
     ]
   },
   "files": [
@@ -1024,7 +1025,12 @@
     {
       "sessionId": "2026-05-24_PirateTreasureDelusion_v0.74_visible_paint_narrowing_prepared",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.74_visible_paint_narrowing_prepared/summary.md",
-      "result": "prepared-pending-visible-paint-narrowing-gameplay-proof"
+      "result": "superseded-by-v0.74-runtime-mixed-proof"
+    },
+    {
+      "sessionId": "2026-05-24_PirateTreasureDelusion_v0.74_visible_paint_narrowing",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.74_visible_paint_narrowing/summary.md",
+      "result": "runtime-confirmed-mixed-toolbelt-visible-inventory-visible-missed-no-noticeable-lag"
     }
   ],
   "knownRisks": [
@@ -1072,8 +1078,9 @@
     "v0.73 broad-paint diagnostic is runtime-confirmed for blocked/no-buff Piastre, active Rum Bottle long-effect local buff, delayed Piastre paint with target=3 roots=3 display_paints=3 icon_paints=0, no inventory/save/status mutation, and no noticeable player-felt lag; Brian noticed maybe a tiny stutter only because he was watching closely. Keep v0.73 as diagnostic evidence and tune toward the smallest reliable visible-paint limits before treating it as a release default.",
     "v0.72 delayed cue did not fully solve logged-but-not-visible paints. Brian observed toolbelt Piastre display twice after handoff, but inventory Piastre remained unreliable even when Piastre was removed from the toolbar and placed in one inventory slot.",
     "v0.72 delayed cue also reproduced the logged-success/visible-failure pattern on Brian's normal character, so the issue is not limited to the Dandinn throwaway save. Some visible paints worked briefly, then became less reliable after a few successes.",
-    "v0.74 is prepared but not gameplay-proven yet. It narrows from v0.73 to two tooltip roots, two display paints, and 0/150/300/600ms repaints; if toolbelt or inventory Piastre becomes unreliable again, compare against the v0.73 three-root/three-paint diagnostic before adding new triggers or timing work.",
-    "Screenshot evidence for v0.74 is local-only. Track screenshot labels, tested surfaces, visible/not-visible conclusions, and ptd mark screenshot_* log markers in summaries; do not commit raw screenshots."
+    "v0.74 is gameplay-proven as a mixed result: two tooltip roots/two display paints worked visibly on toolbelt Piastre, but inventory Piastre still logged successful paint without visible confirmation. Compare inventory behavior against the v0.73 three-root/three-paint diagnostic before adding new triggers or broader timing work.",
+    "Screenshot evidence for v0.74 is local-only. Track screenshot labels, tested surfaces, visible/not-visible conclusions, and ptd mark screenshot_* log markers in summaries; do not commit raw screenshots.",
+    "v0.74 proved two roots/two display paints can be stable and visible on toolbelt Piastre, but inventory Piastre can still log successful paint without visible confirmation. Treat the next issue as inventory-surface visibility, not a trigger failure or reason to revive unsafe paths."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",
@@ -1104,7 +1111,12 @@
     {
       "sessionId": "2026-05-24_PirateTreasureDelusion_v0.74_visible_paint_narrowing_prepared",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.74_visible_paint_narrowing_prepared/summary.md",
-      "result": "prepared-pending-visible-paint-narrowing-gameplay-proof"
+      "result": "superseded-by-v0.74-runtime-mixed-proof"
+    },
+    {
+      "sessionId": "2026-05-24_PirateTreasureDelusion_v0.74_visible_paint_narrowing",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.74_visible_paint_narrowing/summary.md",
+      "result": "runtime-confirmed-mixed-toolbelt-visible-inventory-visible-missed-no-noticeable-lag"
     }
   ]
 }

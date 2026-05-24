@@ -6,7 +6,7 @@ Evidence label: local-confirmed for linked session summaries; project-contributo
 ## Current Truth
 
 - Current build: `v0.74-visible-paint-narrowing`
-- Current route: test whether the v0.73 visible reliability gain holds after narrowing to two tooltip roots, two display paints, and `0/150/300/600ms` repaints.
+- Current route: investigate why v0.74 toolbelt Piastre was visibly reliable while inventory Piastre still logged successful paint without visible confirmation.
 - Release state: `scout`
 - Evidence confidence: `linked`
 - Human confirmation required: yes
@@ -20,11 +20,12 @@ PTD is a display-only UE4SS Lua scout. It changes live Piastre and Guinea toolti
 - v0.70 visibly confirmed active Piastre false-treasure tooltip paint in game with one target tooltip root, one display paint, one `150ms` repaint, and `icon_paints=0`.
 - v0.72 moved the hover timing back inside Windrose focus, but the visible inventory-tooltip paint remained unreliable even when logs reported successful `SetText`/repaint markers.
 - v0.73 runtime-confirmed the broad-paint diagnostic: delayed Piastre paint worked with `target=3`, `roots=3`, `display_paints=3`, and `icon_paints=0`, with no noticeable lag reported by Brian aside from a possible tiny watched-for stutter.
-- v0.74 is prepared to narrow that proof to `MAX_TOOLTIP_ROOTS=2`, `MAX_DISPLAY_PAINTS=2`, and `DISPLAY_PAINT_RETRY_MS=0,150,300,600`.
+- v0.74 runtime-confirmed the narrowed two-root/two-paint route as stable and display-only. Blocked/no-Rum Piastre stayed blocked, ordinary Rum Bottle inventory tooltip stayed negative, active Rum Bottle long-effect/status tooltip started the PTD-local Rum Delusion buff, toolbelt Piastre visibly painted with `screenshot_toolbelt_visible`, and inventory Piastre logged `target=2`, `roots=2`, `display_paints=2`, `icon_paints=0` but Brian did not see the inventory tooltip change and marked `screenshot_visible_missed`.
+- v0.74 performance evidence found `173` process samples, `0` not-responding samples, stable thread count, no memory growth pattern during the paint windows, and Brian reported no noticeable lag, freeze, delay, or clunk.
 
 ## Current Problem
 
-The current problem is no longer "we do not know how to paint coin tooltips." Earlier PTD versions painted Guinea and Piastre repeatedly. The current problem is that the v0.67 one-root/one-paint low-clunk cap appears too narrow for reliable visible paint on the current inventory tooltip route, even while logs report successful `SetText` calls.
+The current problem is no longer "we do not know how to paint coin tooltips." Earlier PTD versions painted Guinea and Piastre repeatedly. The current problem is surface-specific reliability: v0.74 was visible on toolbelt Piastre, but inventory Piastre can still log successful `SetText` calls without visible player confirmation.
 
 Do not respond to this by inventing a new trigger, reviving direct equipment walking, adding hotkeys, or touching inventory data. Use the known-working paths first, then tune the smallest visible paint coverage that preserves the v0.70 Rum surface guard and display-only safety.
 
@@ -32,15 +33,11 @@ Do not respond to this by inventing a new trigger, reviving direct equipment wal
 
 Recommended next route:
 
-1. Confirm the installed/staged build is `v0.74-visible-paint-narrowing`.
-2. Start from `ptd session ptd_v074_tune reset`.
-3. Confirm blocked/no-buff Piastre still blocks.
-4. Confirm ordinary Rum Bottle inventory item tooltip does not start Rum Delusion.
-5. Use active Rum Bottle long-effect/status tooltip plus `ptd drunk` to start the PTD-local 120-second Rum Delusion window.
-6. Use `ptd cue piastre 5`, close the console, and hover Piastre while Windrose keeps focus.
-7. Compare toolbelt and inventory Piastre separately.
-8. If a painted tooltip is visible, take a screenshot while it is open, then run a matching `ptd mark screenshot_*` marker after the hover test.
-9. Record Brian's visual confirmation, player-feel note, screenshot label/surface, and humor/readability note before promoting behavior.
+1. Treat v0.74 as a mixed proof, not a failure and not a final default.
+2. Keep the proven safety invariants: no hotkeys, no icon-count paint, no inventory/save/status mutation, no automatic polling, and no direct helmet property walk.
+3. Use the v0.74 toolbelt pass as a visible two-root/two-paint proof.
+4. Build the next slice around inventory-surface visibility: identify whether the missed inventory paint is a stale/offscreen tooltip root, duplicated tooltip root, focus timing issue, or missing surface selection.
+5. Keep screenshots local-only and record only labels, surfaces, and visible/not-visible conclusions in tracked summaries.
 
 Expected invariant markers: `required_surface=long-effect-tooltip`, `inventory_item_tooltip_allowed=false`, `local_timed_buff_ttl_seconds=120`, `false_treasure_directions`, `icon_paints=0`, no inventory/save/status mutation, and no real treasure/reward/map marker.
 
@@ -52,6 +49,7 @@ surface, and visible/not-visible conclusion in summaries or notes.
 Before changing tooltip paint, trigger gates, Rum timing, message pools, or PTD command flow, read:
 
 - `mods/PirateTreasureDelusion/notes/known-working-paths.md`
+- `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.74_visible_paint_narrowing/summary.md`
 - `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.73_broad_paint_diagnostic/summary.md`
 - `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.70_rum_surface_guard/summary.md`
 - `mods/PirateTreasureDelusion/sessions/2026-05-23_PirateTreasureDelusion_v0.67_low_clunk_tooltip_paint/summary.md`

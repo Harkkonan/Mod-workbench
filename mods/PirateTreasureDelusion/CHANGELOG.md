@@ -17,12 +17,24 @@
   stay local-only, while the tracked evidence should record the screenshot
   label, tested surface, visible/not-visible result, and matching
   `ptd mark screenshot_*` marker.
-- Gameplay proof is pending. Expected pass: blocked/no-buff Piastre stays
+- Prepared expectation before runtime proof: blocked/no-buff Piastre stays
   blocked, ordinary Rum Bottle item tooltip stays negative, active Rum Bottle
   long-effect/status tooltip starts the local Rum Delusion window, delayed
   Piastre paint is visible on toolbelt and inventory surfaces with
   `display_paints=1..2`, `icon_paints=0`, no inventory/save/status mutation,
   and no noticeable clunk.
+- Runtime-confirmed session `ptd_v074_tune`: blocked/no-buff Piastre stayed
+  blocked, ordinary Rum Bottle inventory item tooltip stayed negative, active
+  Rum Bottle long-effect/status tooltip started the PTD-local Rum Delusion
+  window, delayed toolbelt Piastre paint was visible and marked
+  `screenshot_toolbelt_visible`, and delayed inventory Piastre paint logged
+  successful `target=2`, `roots=2`, `display_paints=2`, `icon_paints=0` but
+  was not visibly observed and was marked `screenshot_visible_missed`.
+- Performance capture label `ptd_v074_paint_tuning` recorded `173` Windrose
+  samples with `0` not-responding samples, stable thread count, no memory
+  growth pattern during the paint windows, and Brian reported no noticeable
+  lag, freeze, delay, or clunk. Next work should isolate inventory-surface
+  visibility rather than add triggers, hotkeys, or broader gameplay behavior.
 
 ## v0.73-broad-paint-diagnostic - 2026-05-24
 

@@ -12,12 +12,13 @@ Current truth lives in `CURRENT-STATE.md`. Known working paths live in
 `notes/known-working-paths.md`, and the older build story lives in
 `notes/ptd-build-history.md`.
 
-Current route: v0.74 narrows from the runtime-confirmed v0.73 broad-paint
-diagnostic. It tests whether visible Piastre paint remains reliable with
-`MAX_TOOLTIP_ROOTS=2`, `MAX_DISPLAY_PAINTS=2`, and
-`DISPLAY_PAINT_RETRY_MS=0,150,300,600` while keeping the v0.70 Rum surface
-guard, the v0.72 delayed hover cue, no runtime hotkeys, and display-only
-behavior.
+Current route: v0.74 narrowed from the runtime-confirmed v0.73 broad-paint
+diagnostic. It proved `MAX_TOOLTIP_ROOTS=2`, `MAX_DISPLAY_PAINTS=2`, and
+`DISPLAY_PAINT_RETRY_MS=0,150,300,600` can stay stable and visible on toolbelt
+Piastre, while inventory Piastre can still log successful paint without visible
+confirmation. The next work should isolate inventory-surface visibility while
+keeping the v0.70 Rum surface guard, the v0.72 delayed hover cue, no runtime
+hotkeys, and display-only behavior.
 
 The active story idea remains The Conquistador's Curse: money starts talking to
 the player through absurd false treasure directions. This is tooltip flavor
@@ -31,9 +32,9 @@ reward, item consumption, save change, or inventory mutation.
 - Evidence confidence: `linked`
 - Human confirmation required: yes, for visible tooltip paint, readability,
   humor, and player feel.
-- Latest proof: `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.73_broad_paint_diagnostic/summary.md`
-- Current task: prove whether two roots/two display paints keep the v0.73
-  visible reliability gain without noticeable clunk.
+- Latest proof: `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.74_visible_paint_narrowing/summary.md`
+- Current task: keep the v0.74 toolbelt success and investigate why inventory
+  Piastre still logged successful paint without visible confirmation.
 
 Do not treat the current visible-paint issue as if PTD never painted Piastre or
 Guinea. Earlier builds repeatedly proved display-only tooltip paint. Read
@@ -140,10 +141,15 @@ roots/paints/repaints restores the older reliability without bringing back
 noticeable clunk. The `ptd_v073_broad` pass restored visible paint in the tested
 route with `display_paints=3`, `icon_paints=0`, and Brian reported no
 noticeable lag, with only a possible tiny watched-for stutter during painting.
-v0.74 lowers that diagnostic to `MAX_TOOLTIP_ROOTS=2`,
-`MAX_DISPLAY_PAINTS=2`, and `DISPLAY_PAINT_RETRY_MS=0,150,300,600`; if the
-message remains visible on both toolbelt and inventory Piastre, two roots/two
-paints become the next candidate default.
+v0.74 lowered that diagnostic to `MAX_TOOLTIP_ROOTS=2`,
+`MAX_DISPLAY_PAINTS=2`, and `DISPLAY_PAINT_RETRY_MS=0,150,300,600`. The
+`ptd_v074_tune` pass proved the narrowed route as stable and visible on
+toolbelt Piastre with `screenshot_toolbelt_visible`, but inventory Piastre still
+logged `target=2`, `roots=2`, `display_paints=2`, and `icon_paints=0` without
+visible confirmation and was marked `screenshot_visible_missed`. Performance
+capture found `0` not-responding samples and Brian reported no noticeable lag,
+freeze, delay, or clunk. The next slice should investigate inventory tooltip
+surface selection or focus behavior before adding triggers or flavor.
 The v0.71/v0.72 passes showed useful diagnostic evidence: the log reported
 successful tooltip `SetText` and repaint markers, but the visible tooltip did
 not reliably change.
