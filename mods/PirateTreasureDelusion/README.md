@@ -206,6 +206,16 @@ paints, and repaint timing `0/75/150/300/600ms`. The goal is to prove whether
 the v0.67 one-root/one-paint low-clunk cap caused logged-but-not-visible paints
 before we add any new trigger type or another timing workaround.
 
+`v0.73` is now runtime-confirmed for the broad-paint diagnostic route. Session
+`ptd_v073_broad` proved blocked/no-buff Piastre stayed blocked, `ptd drunk`
+promoted active Rum Bottle long-effect evidence into the local Rum Delusion
+buff, and the delayed Piastre cue painted with `target=3`, `roots=3`,
+`display_paints=3`, and `icon_paints=0`. Brian reported the test worked with
+no noticeable lag; he may have felt a tiny stutter during painting only because
+he was watching closely. This confirms broader coverage can restore visible
+paint in the tested route, but it remains diagnostic rather than the final
+release default.
+
 The active trigger target is Conquistador's Helmet. Ancient Peoples' Mask is
 listed as catalog-only backlog evidence, and Mask of the First Navigator is
 still a backlog item until it is found in exported item data.
@@ -291,13 +301,16 @@ Bridge profile summary:
 - Current watched smoke actions: `ptd session ptd_v073_broad reset`, `ptd piastre` blocked after a reset/no-buff path, optional ordinary Rum Bottle inventory item tooltip negative check with `ptd drunk`, then `ptd drunk` on the active Rum Bottle long-effect/status tooltip, `ptd buff`, and `ptd cue piastre 5` while the local timed buff is active. After arming the cue, close the console and hover Piastre before the countdown fires. Expected v0.73 markers are `delayed-paint armed`, `delayed-paint firing`, `required_surface=long-effect-tooltip`, `inventory_item_tooltip_allowed=false`, `local_timed_buff_ttl_seconds=120`, the `false_treasure_directions` TimedBuff pool, `display_paints=1..3`, `display-repaint` at `0`, `75`, `150`, `300`, and `600ms`, `display_paint_retry_ms=0,75,150,300,600`, `max_roots=3`, and `ui scout ... stopped_early=true`. Use `ptd effects` only when deliberately refreshing the older Conquistador comparison route.
 - Desktop-only or in-game-only lab actions: `ptd paint`, `ptd hunt`, `ptd equipment`, `ptd panel`, and `ptd classes` when you are actively watching the game. These remain console/dashboard commands only.
 
-Current evidence focus: v0.73 is prepared to test the cap-regression theory
-directly. v0.72 moved hover timing fully inside Windrose focus without
+Current evidence focus: v0.73 confirmed the cap-regression theory is worth
+following. v0.72 moved hover timing fully inside Windrose focus without
 expanding the v0.70 Rum surface guard, but Brian still saw unreliable visible
 paint: toolbelt Piastre could display, inventory Piastre often did not, and logs
 reported successful paint even when the tooltip did not visibly change. The
-controlled question is whether temporarily broadening roots/paints/repaints
-restores the older reliability without bringing back noticeable clunk.
+controlled v0.73 question was whether temporarily broadening
+roots/paints/repaints restores the older reliability without bringing back
+noticeable clunk. The `ptd_v073_broad` pass restored visible paint in the tested
+route with `display_paints=3`, `icon_paints=0`, and Brian reported no
+noticeable lag, with only a possible tiny watched-for stutter during painting.
 The v0.71/v0.72 passes showed useful diagnostic evidence: the log reported
 successful tooltip `SetText` and repaint markers, but the visible tooltip did
 not reliably change.
@@ -335,7 +348,7 @@ not by reading the real in-game food timer.
 
 ## Test Flow
 
-Prepared v0.73 broad-paint diagnostic route:
+Runtime-confirmed v0.73 broad-paint diagnostic route:
 
 1. Confirm the staged v0.73 build is installed and restart Windrose if needed.
 2. Start CPU/memory capture from the repo root:

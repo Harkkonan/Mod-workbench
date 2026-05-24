@@ -16,6 +16,15 @@
   without noticeable clunk, the v0.67 one-root/one-paint cap was likely too
   narrow; if it still logs paint but remains invisible, the next slice should
   inspect tooltip identity/readback rather than add more timing retries.
+- Runtime-confirmed session `ptd_v073_broad`: blocked/no-buff Piastre stayed
+  blocked, active Rum Bottle long-effect evidence started the local Rum
+  Delusion buff, delayed Piastre paint fired with `target=3`, `roots=3`,
+  `display_paints=3`, and `icon_paints=0`, and Copy + Prepare Analysis captured
+  the handoff markers.
+- Brian reported the pass worked with no noticeable lag. He may have felt a
+  tiny stutter during painting only because he was watching closely, so the
+  next tuning step should keep v0.73 as a reliability proof and narrow toward
+  the smallest visible, low-clunk limits.
 
 ## v0.72-delayed-hover-cue - 2026-05-24
 

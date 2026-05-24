@@ -6,7 +6,7 @@
   "version": "0.73",
   "workbenchBuild": "v0.73-broad-paint-diagnostic",
   "modType": "ue4ss-lua",
-  "summary": "Prepared PTD v0.73 broad-paint diagnostic: keeps the runtime-confirmed Rum surface guard, false_treasure_directions TimedBuff messages, and v0.72 delayed hover cue, but temporarily broadens coin tooltip coverage to MAX_TOOLTIP_ROOTS=3, MAX_DISPLAY_PAINTS=3, and DISPLAY_PAINT_RETRY_MS=0,75,150,300,600 to test whether the v0.67 one-root/one-paint low-clunk cap caused logged-but-not-visible paints. No hotkeys, automatic polling, new detector type, real treasure, map markers, rewards, inventory/save/status mutation, or slot badge paint are added.",
+  "summary": "Runtime-confirmed PTD v0.73 broad-paint diagnostic: keeps the runtime-confirmed Rum surface guard, false_treasure_directions TimedBuff messages, and v0.72 delayed hover cue, and proved the broader active coin tooltip coverage path with MAX_TOOLTIP_ROOTS=3, MAX_DISPLAY_PAINTS=3, and DISPLAY_PAINT_RETRY_MS=0,75,150,300,600. Session ptd_v073_broad confirmed blocked/no-buff Piastre, active Rum Bottle long-effect local buff, delayed Piastre paint with target=3 roots=3 display_paints=3 icon_paints=0, and no noticeable player-felt lag aside from a possible tiny watched-for stutter. No hotkeys, automatic polling, new detector type, real treasure, map markers, rewards, inventory/save/status mutation, or slot badge paint are added.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
@@ -200,7 +200,7 @@
   },
   "variants": {
     "runtimeTool": "console-only-v073-broad-paint-diagnostic-plus-v072-delayed-hover-cue-plus-v070-rum-surface-guard-plus-v069-false-treasure-directions-plus-v068-timed-buff-feel-window-plus-v067-low-clunk-tooltip-paint-baseline-plus-v0661-timed-buff-message-pool-fix-plus-food-status-rum-trigger-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-currency-lore-tooltip-framework-display-only",
-    "triggerPlan": "v0.73 prepared: preserve the v0.70 Rum surface guard, v0.72 delayed hover cue, and runtime-only 120-second Rum Delusion timed buff, then temporarily broaden active coin tooltip paint to MAX_TOOLTIP_ROOTS=3, MAX_DISPLAY_PAINTS=3, and DISPLAY_PAINT_RETRY_MS=0,75,150,300,600. This tests whether the v0.67 one-root/one-paint low-clunk cap caused logged-but-not-visible paints. ptd drunk should still start or refresh the local buff only from the active Rum Bottle long-effect/status tooltip surface; ordinary Rum Bottle inventory item tooltip and combat HUD icon are context only. Reset/session-reset clears Rum, Conquistador, local buff, and delayed cue evidence; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed.",
+    "triggerPlan": "v0.73 runtime-confirmed: preserve the v0.70 Rum surface guard, v0.72 delayed hover cue, and runtime-only 120-second Rum Delusion timed buff while proving temporarily broadened active coin tooltip paint with MAX_TOOLTIP_ROOTS=3, MAX_DISPLAY_PAINTS=3, and DISPLAY_PAINT_RETRY_MS=0,75,150,300,600. This supports the cap-regression theory for logged-but-not-visible paints. ptd drunk should still start or refresh the local buff only from the active Rum Bottle long-effect/status tooltip surface; ordinary Rum Bottle inventory item tooltip and combat HUD icon are context only. Reset/session-reset clears Rum, Conquistador, local buff, and delayed cue evidence; direct-helmet-property-walk remains disabled-after-crash; runtime hotkeys remain removed.",
     "currencyTargets": "Piastre, Guinea",
     "connectedLoreState": "Reads CurrencyLoreMarketState.txt directMessage/message/provider fields for display-only connected-mod tooltip lines.",
     "bridgeCommands": [
@@ -286,7 +286,7 @@
       "ptd delay": "scout",
       "ptd delayed": "scout"
     },
-    "nextTest": "Next PTD route: test v0.73 broad-paint diagnostic. Start perf capture with label ptd_v073_broad_paint, run ptd session ptd_v073_broad reset, prove blocked/no-buff first, confirm ordinary Rum Bottle inventory item tooltip still does not start Rum Delusion, start Rum Delusion from the active Rum Bottle long-effect/status tooltip, then run ptd cue piastre 5, close the console immediately, hover Piastre, and keep Windrose focused until the cue fires. Test toolbelt Piastre and inventory Piastre separately. Expected markers: delayed-paint armed, delayed-paint firing, MAX_TOOLTIP_ROOTS=3, MAX_DISPLAY_PAINTS=3, display_paint_retry_ms=0,75,150,300,600, display_paints=1..3, icon_paints=0, ui scout stopped_early=true, and no inventory/save/status mutation. Record whether the message is visible and whether the broader pass feels clunky; if logged but not visible, run ptd mark broad_visibility_missed.",
+    "nextTest": "Next PTD route: tune down from the runtime-confirmed v0.73 broad-paint diagnostic toward the smallest reliable visible-paint limits. Keep the Rum surface guard, delayed in-game cue, console-only testing, display-only behavior, icon_paints=0, and no inventory/save/status mutation. Compare toolbelt and inventory Piastre separately while narrowing roots/display-paints/repaints, and keep player-feel/perf notes focused on whether visible reliability stays fixed without clunk.",
     "futureTimedBuff": "v0.73 still uses the runtime-only 120-second Rum Delusion window that starts from the active Rum status/long-effect tooltip surface, not item ownership or an ordinary item tooltip. The broad-paint diagnostic is only a reliability comparison against the v0.67 low-clunk cap; tune the smallest reliable root/display-paint limits before expanding safer equipment detection."
   },
   "runtimeMarkers": {
@@ -706,7 +706,7 @@
     {
       "id": "ConsoleEnablerMod",
       "required": false,
-      "notes": "Needed for the visible in-game console. PTD v0.73 registers no runtime hotkeys; use the ptd console commands or Workbench dashboard bridge for status/reference commands. The latest prepared smoke path is ptd ping, ptd cockpit, ptd session ptd_v073_broad reset, blocked Piastre, ordinary Rum Bottle inventory item tooltip negative check with ptd drunk, active Rum Bottle long-effect/status tooltip with ptd drunk, ptd buff/triggers with ttl_seconds=120, active-buff delayed Piastre cue with ptd cue piastre 5 or ptd piastre 5, delayed-paint armed/firing, currency-lore timed-buff-message from false_treasure_directions, MAX_TOOLTIP_ROOTS=3, MAX_DISPLAY_PAINTS=3, display_paints=1..3, display-repaint at 0/75/150/300/600ms, and ptd handoff. Use ptd effects only for the older deliberate Conquistador comparison route. Older paint/equipment/panel/classes commands remain lab-only compatibility choices. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
+      "notes": "Needed for the visible in-game console. PTD v0.73 registers no runtime hotkeys; use the ptd console commands or Workbench dashboard bridge for status/reference commands. The latest runtime-confirmed diagnostic smoke path is ptd ping, ptd cockpit, ptd session ptd_v073_broad reset, blocked Piastre, ordinary Rum Bottle inventory item tooltip negative check with ptd drunk, active Rum Bottle long-effect/status tooltip with ptd drunk, ptd buff/triggers with ttl_seconds=120, active-buff delayed Piastre cue with ptd cue piastre 5 or ptd piastre 5, delayed-paint armed/firing, currency-lore timed-buff-message from false_treasure_directions, MAX_TOOLTIP_ROOTS=3, MAX_DISPLAY_PAINTS=3, display_paints=1..3, display-repaint at 0/75/150/300/600ms, and ptd handoff. Use ptd effects only for the older deliberate Conquistador comparison route. Older paint/equipment/panel/classes commands remain lab-only compatibility choices. The slot badge painter remains disabled by default after the v0.51 Piastre crash."
     }
   ],
   "conflicts": [
@@ -986,6 +986,11 @@
       "sessionId": "2026-05-24_PirateTreasureDelusion_v0.71_visibility_repaint_tuning_prepared",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.71_visibility_repaint_tuning_prepared/summary.md",
       "result": "prepared-pending-visibility-repaint-tuning-gameplay-proof"
+    },
+    {
+      "sessionId": "2026-05-24_PirateTreasureDelusion_v0.73_broad_paint_diagnostic",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.73_broad_paint_diagnostic/summary.md",
+      "result": "runtime-confirmed-broad-paint-diagnostic-visible-success-no-noticeable-lag"
     }
   ],
   "knownRisks": [
@@ -1030,7 +1035,7 @@
     "The v0.70 Rum surface guard is runtime-confirmed: ordinary Rum Bottle inventory item tooltip did not start Rum Delusion, active Rum Bottle long-effect/status tooltip did, and repeated active Piastre paints visibly showed false_treasure_directions messages. One first active paint was logged but not visually noticed, so future work should tune timing/readability before adding broader scans.",
     "v0.71 is diagnostic evidence: it preserved the v0.70 guard and v0.67 scan caps and logged successful SetText/repaint markers, but Brian did not visibly see the tooltip change. v0.72 tests whether an in-game delayed hover cue fixes the focus/timing problem without reintroducing hotkeys.",
     "The v0.71 visibility pass logged successful SetText/repaint markers but Brian did not visibly see the tooltip change; v0.72 tests whether an in-game delayed hover cue fixes the focus/timing problem without reintroducing hotkeys.",
-    "v0.73 is a diagnostic comparison, not the final release default. It intentionally broadens tooltip roots/display paints/repaints to test reliability against player-felt clunk.",
+    "v0.73 broad-paint diagnostic is runtime-confirmed for blocked/no-buff Piastre, active Rum Bottle long-effect local buff, delayed Piastre paint with target=3 roots=3 display_paints=3 icon_paints=0, no inventory/save/status mutation, and no noticeable player-felt lag; Brian noticed maybe a tiny stutter only because he was watching closely. Keep v0.73 as diagnostic evidence and tune toward the smallest reliable visible-paint limits before treating it as a release default.",
     "v0.72 delayed cue did not fully solve logged-but-not-visible paints. Brian observed toolbelt Piastre display twice after handoff, but inventory Piastre remained unreliable even when Piastre was removed from the toolbar and placed in one inventory slot.",
     "v0.72 delayed cue also reproduced the logged-success/visible-failure pattern on Brian's normal character, so the issue is not limited to the Dandinn throwaway save. Some visible paints worked briefly, then became less reliable after a few successes."
   ],
@@ -1053,7 +1058,12 @@
     {
       "sessionId": "2026-05-24_PirateTreasureDelusion_v0.73_broad_paint_diagnostic_prepared",
       "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.73_broad_paint_diagnostic_prepared/summary.md",
-      "result": "prepared-pending-broad-paint-diagnostic-gameplay-proof"
+      "result": "superseded-by-v0.73-runtime-proof"
+    },
+    {
+      "sessionId": "2026-05-24_PirateTreasureDelusion_v0.73_broad_paint_diagnostic",
+      "summaryPath": "mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.73_broad_paint_diagnostic/summary.md",
+      "result": "runtime-confirmed-broad-paint-diagnostic-visible-success-no-noticeable-lag"
     }
   ]
 }
