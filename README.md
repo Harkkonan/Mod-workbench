@@ -63,7 +63,7 @@ Current migrated mod folders:
 - `mods/WR_FullFriendlyFire_v001/` (retired historical runtime attempt; not an active test route)
 - `mods/WR_FollowTheBall_v001/`
 - `mods/WR_MagneticLootRadius_v001/` (retired historical standalone route; merged into Follow the Ball)
-- `mods/WR_TritonsTrumpet_BeachBundle_v001/` (source-only lab target spec; not installable yet)
+- `mods/WR_TritonsTrumpet_BeachBundle_v001/` (source-only hybrid lab target spec and read-only UE4SS scout; not installable yet)
 
 ## Local-Only Material
 

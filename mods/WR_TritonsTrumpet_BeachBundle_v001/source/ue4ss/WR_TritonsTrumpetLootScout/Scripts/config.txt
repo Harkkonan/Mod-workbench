@@ -1,0 +1,16 @@
+# WR_TritonsTrumpetLootScout lab-only read-only runtime config.
+# This scout is console-only and does not register hotkeys.
+
+LOG_LEVEL=info
+ENABLE_CONSOLE_INTERFACE=true
+CONSOLE_COMMAND=tritonloot
+
+SAFE_MODE=true
+SCANS_ENABLED=true
+ENABLE_FILE_LOG=true
+LOAD_TARGET_ASSETS=true
+ENABLE_PARAM_METHOD_UNWRAP=false
+
+MAX_ARRAY_ENTRIES=8
+MAX_PROPERTIES_PER_OBJECT=64
+MAX_VALUE_LENGTH=280

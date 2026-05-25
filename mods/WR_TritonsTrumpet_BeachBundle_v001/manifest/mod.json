@@ -3,16 +3,17 @@
   "id": "WR_TritonsTrumpet_BeachBundle_v001",
   "displayName": "Triton's Trumpet Beach Bundle",
   "author": "Brian",
-  "version": "0.1.0",
-  "workbenchBuild": "v001-source-target-spec",
-  "modType": "pak-iostore",
-  "summary": "Source-only lab plan for changing the beach Triton's Trumpet pickup reward to 10 wood, 10 stone, 10 plant fiber, and 1 Triton's Trumpet without using a risky runtime inventory grant.",
+  "version": "0.2.0",
+  "workbenchBuild": "v002-read-only-loot-scout",
+  "modType": "hybrid",
+  "plannedGeneratedModType": "pak-iostore",
+  "summary": "Source-only hybrid lab plan for changing the beach Triton's Trumpet pickup reward to 10 wood, 10 stone, 10 plant fiber, and 1 Triton's Trumpet. The intended gameplay route remains a cooked pak/IoStore loot-table override; the included UE4SS scout is read-only research for runtime field evidence.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-24",
   "releaseChannel": "lab",
   "confidence": "candidate",
   "createdUtc": "2026-05-24T00:00:00Z",
-  "updatedUtc": "2026-05-24T00:00:00Z",
+  "updatedUtc": "2026-05-25T00:00:00Z",
   "isInstallable": false,
   "packageReady": false,
   "planningInstallTarget": "workbench-only",
@@ -29,7 +30,7 @@
   },
   "variants": {
     "scope": "beach Triton's Trumpet pickup resource reward",
-    "implementation": "source-only pak-iostore loot-table override plan; no package exists yet",
+    "implementation": "source-only hybrid lab: pak-iostore loot-table override plan plus read-only UE4SS loot-field scout; no gameplay package exists yet",
     "desiredLootTableType": "List",
     "desiredLootTableTypeStatus": "unverified until cooked asset export and package-load test prove List grants every row rather than rolling one row",
     "targetPickupParams": "/Game/Gameplay/Foliage/PickupResources/DA_Coast_Jungle_PickupResource_TritonsTrumpet.DA_Coast_Jungle_PickupResource_TritonsTrumpet",
@@ -64,7 +65,73 @@
         "max": 1,
         "weight": 1
       }
-    ]
+    ],
+    "runtimeScout": {
+      "folder": "source/ue4ss/WR_TritonsTrumpetLootScout",
+      "consoleCommand": "tritonloot",
+      "profile": "source-only-read-only-runtime-field-scout",
+      "purpose": "Inspect exactly six runtime paths: pickup params, pickup loot table, and four target item data objects. Useful fields include LootParams, LootTableType, LootData, min, max, Weight, LootItem, LootTable, and ItemAttributeModifiers.",
+      "commands": [
+        "tritonloot status",
+        "tritonloot report",
+        "tritonloot handoff",
+        "tritonloot disable",
+        "tritonloot enable"
+      ],
+      "bridgeCommandAccess": {
+        "tritonloot status": "read-only",
+        "tritonloot report": "scout",
+        "tritonloot handoff": "read-only",
+        "tritonloot disable": "read-only",
+        "tritonloot enable": "read-only"
+      },
+      "mobileSafeCommands": [
+        "tritonloot status",
+        "tritonloot handoff",
+        "tritonloot disable"
+      ],
+      "desktopOnlyCommands": [
+        "tritonloot report",
+        "tritonloot enable"
+      ],
+      "runtimeSafety": {
+        "safeModeDefault": true,
+        "startupMutation": false,
+        "startupLoops": false,
+        "manualActivationOnly": true,
+        "broadDiscoveryDefault": false,
+        "scanCaps": {
+          "targetPaths": 6,
+          "arrayEntries": 8,
+          "propertiesPerObject": 48,
+          "recursionDepth": 1
+        },
+        "protectedCalls": true,
+        "nilGuards": true,
+        "killSwitch": {
+          "command": "tritonloot disable",
+          "marker": "console-disable scans_enabled=false"
+        },
+        "stableMarkers": [
+          "loaded",
+          "console-interface registered",
+          "target-begin",
+          "target-found",
+          "target-miss",
+          "exact-prop",
+          "exact-array",
+          "field-probe-prop",
+          "console-handoff focus=tritonloot"
+        ],
+        "retiredUnsafeScans": [
+          "FindAllOf(\"Class\")",
+          "ForEachUObject",
+          "broad actor dump",
+          "runtime inventory grant"
+        ],
+        "mobileMutationAllowed": false
+      }
+    }
   },
   "files": [],
   "packageProvenance": {
@@ -80,7 +147,7 @@
   "sourceTrust": {
     "status": "workbench-authored",
     "sourceUrl": "",
-    "checkedDate": "2026-05-24",
+    "checkedDate": "2026-05-25",
     "evidenceLabel": "local-confirmed",
     "notes": "Workbench-authored target spec based on local UE4SS Object Dump and local FModel export leads. Source trust does not prove the gameplay change works.",
     "permissions": "Private project source by Brian; no third-party or extracted game asset files are bundled."
@@ -97,6 +164,43 @@
       "Pickup resource state is represented by business-rule actors with generated loot and destroyed flags, so save/reload behavior must be tested."
     ],
     "backupRequired": true
+  },
+  "runtimeSafety": {
+    "safeModeDefault": true,
+    "startupMutation": false,
+    "startupLoops": false,
+    "manualActivationOnly": true,
+    "broadDiscoveryDefault": false,
+    "scanCaps": {
+      "targetPaths": 6,
+      "arrayEntries": 8,
+      "propertiesPerObject": 48,
+      "recursionDepth": 1
+    },
+    "protectedCalls": true,
+    "nilGuards": true,
+    "killSwitch": {
+      "command": "tritonloot disable",
+      "marker": "console-disable scans_enabled=false"
+    },
+    "stableMarkers": [
+      "loaded",
+      "console-interface registered",
+      "target-begin",
+      "target-found",
+      "target-miss",
+      "exact-prop",
+      "exact-array",
+      "field-probe-prop",
+      "console-handoff focus=tritonloot"
+    ],
+    "retiredUnsafeScans": [
+      "FindAllOf(\"Class\")",
+      "ForEachUObject",
+      "broad actor dump",
+      "runtime inventory grant"
+    ],
+    "mobileMutationAllowed": false
   },
   "sourceAssets": [
     {
@@ -156,7 +260,15 @@
       "evidence": "local FModel export, 2026-05-24"
     }
   ],
-  "dependencies": [],
+  "dependencies": [
+    {
+      "id": "UE4SS",
+      "required": false,
+      "purpose": "Local-only read-only runtime scout evidence. Not required for the future pak/IoStore gameplay package route.",
+      "evidenceLabel": "local-confirmed",
+      "checkedDate": "2026-05-25"
+    }
+  ],
   "conflicts": [
     {
       "id": "mods-changing-DA_LT_PickupResource_TritonsTrumpet",
@@ -174,10 +286,17 @@
       "sessionId": "2026-05-24_WR_TritonsTrumpet_BeachBundle_v001_source_target_spec",
       "summaryPath": "mods/WR_TritonsTrumpet_BeachBundle_v001/sessions/2026-05-24_WR_TritonsTrumpet_BeachBundle_v001_source_target_spec/summary.md",
       "result": "source-target-spec-prepared-no-package"
+    },
+    {
+      "sessionId": "2026-05-25_WR_TritonsTrumpet_BeachBundle_v002_loot_scout_prepared",
+      "summaryPath": "mods/WR_TritonsTrumpet_BeachBundle_v001/sessions/2026-05-25_WR_TritonsTrumpet_BeachBundle_v002_loot_scout_prepared/summary.md",
+      "result": "source-only-read-only-scout-prepared-no-runtime-test"
     }
   ],
   "knownRisks": [
     "No cooked package exists yet, so this is not installable and not proven in game.",
+    "The UE4SS scout source is prepared but has not been installed or run in Windrose yet.",
+    "UE4SS may expose LootData entries as LocalUnrealParam or RemoteUnrealParam handles. If that happens, use the result as a blocker/lead rather than broadening scans.",
     "The target loot table type must grant all four rows. If the exported table uses weighted single-roll behavior, the package must set a proven all-list mode or use a nested proven bundle table instead.",
     "The pickup appears as a generated collection actor, not a simple loose item. Preserve pickup params, interaction, destruction, and generated-loot behavior.",
     "Changing pickup rewards may affect save state, progression, and client/server authority.",
