@@ -1,7 +1,7 @@
 # Pirate Treasure Delusion Gameplay-Impact Investigation Plan
 
 Date: 2026-05-22
-Last updated: 2026-05-24
+Last updated: 2026-05-25
 
 ## Current Status Banner
 
@@ -10,18 +10,15 @@ The active current-truth file is
 `mods/PirateTreasureDelusion/CURRENT-STATE.md`, and the regression ledger is
 `mods/PirateTreasureDelusion/notes/known-working-paths.md`.
 
-Current goal: prepare PTD v0.76 low-clunk visible-root trace and scan-budget
-tuning after the v0.75.1 mixed proof. v0.75.1 fixed the v0.75 helper-scope
-error and confirmed the stale-root guard route can eventually show paint on
-both toolbelt and inventory Piastre after repeated cues. The proof remains
-mixed because first-attempt visibility stayed unreliable, detailed
-`root_id`/`surface_hint` lines were not visible at normal log level, and UI
-scans still reached roughly `689` to `816` TextBlocks with some
-`stopped_early=false` passes. The next route should make compact root evidence
-visible in normal log/cockpit/handoff output, prevent confusing repeated
-delayed cues, and reduce scan cost. It should not add automatic polling, real
-treasure, map markers, rewards, inventory writes, save writes, status-effect
-mutation, helmet detection, hotkeys, or new flavor modules.
+Current goal: start the host/server-first PTD feasibility track before
+expanding live UE4SS tooltip painting. The first success target is not coin
+tooltip painting; it is a tiny vanilla Rum/status display-text proof using the
+marker `PTD_HOST_PROOF_RUM_TEXT`. v0.75.1 remains the current client-side
+lab/scout proof, and v0.76 low-clunk visible-root trace is paused unless it is
+needed as comparison evidence. The host-only route must not add automatic
+polling, real treasure, map markers, rewards, inventory writes, save writes,
+status-duration changes, stat changes, status ownership changes, helmet
+detection, hotkeys, or new flavor modules.
 Brian's design direction is that the coins should give absurd dig directions
 and keep encouraging the player to go one pace farther and deeper than a dog can
 dig.

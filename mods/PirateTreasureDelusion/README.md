@@ -16,8 +16,11 @@ Current route: v0.75.1 runtime-confirmed the helper-scope hotfix and proved the
 stale-root guard route can eventually show paint on both toolbelt and inventory
 Piastre after repeated cues. It is still a mixed proof because first-attempt
 visibility stayed unreliable and some passes scanned hundreds of TextBlocks.
-The next work is v0.76 low-clunk visible-root trace and scan-budget tuning, not
-new triggers, hotkeys, inventory mutation, or flavor expansion.
+The strategic next work has shifted to host/server-first feasibility: prove
+whether vanilla Rum/status UI text can carry a PTD marker from data/package
+evidence before expanding live UE4SS tooltip painting. v0.76 low-clunk
+visible-root trace remains a client-side comparison path, not the release
+direction.
 
 The active story idea remains The Conquistador's Curse: money starts talking to
 the player through absurd false treasure directions. This is tooltip flavor
@@ -33,9 +36,9 @@ reward, item consumption, save change, or inventory mutation.
   humor, and player feel.
 - Latest proof: `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.75.1_stale_root_surface_guard_hotfix_runtime/summary.md`
 - Prepared hotfix record: `mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.75.1_stale_root_surface_guard_hotfix_prepared/summary.md`
-- Current task: build v0.76 to make root selection visible in normal
-  log/cockpit/handoff output, prevent confusing repeated delayed cues, and
-  reduce scan cost while preserving the v0.70 Rum guard and display-only safety.
+- Current task: prove host-only vanilla UI feasibility by finding the exact
+  Rum long-effect/status display-text owner and preparing a tiny
+  display-text-only proof package. No runtime code or package proof exists yet.
 
 Do not treat the current visible-paint issue as if PTD never painted Piastre or
 Guinea. Earlier builds repeatedly proved display-only tooltip paint. Read
@@ -56,11 +59,32 @@ Guinea. Earlier builds repeatedly proved display-only tooltip paint. Read
   `Scripts/CurrencyLoreMarketState.txt`, but that line is not reward, loot,
   economy, or inventory proof.
 
+## Host-Only Feasibility
+
+Brian chose the host-only route first. For now, the desired proof target moves
+from coin tooltips to the active Rum Bottle long-effect/status tooltip because
+that is the safest vanilla UI surface PTD has already distinguished from the
+ordinary Rum inventory item tooltip.
+
+The proof marker is `PTD_HOST_PROOF_RUM_TEXT`. The source-only proof spec lives
+at `source/host-only/rum-status-text-proof-v001.json`, and the research note
+lives at `notes/host-only-route-research-2026-05-25.md`.
+
+Current host-only confidence is `unverified`. WindrosePlus is a useful
+`community-claim` lead for `Food_RumBottle`, `CT_Food_GE_Values`, and
+`CT_Consumable_GE_Values`, but no local package proof has shown that Rum/status
+text can be changed, that clients receive host-provided text, or that coin
+tooltips can be host-only. Keep the current UE4SS tooltip painting route as lab
+evidence only while this is being proven.
+
+The host-only proof must not edit Rum duration, stat values, inventory,
+currency, saves, rewards, map markers, item ownership, or status ownership.
+
 ## Install Target
 
 - Type: `ue4ss-lua`
 - Target: `ue4ss-runtime`
-- Tested install requirement: client-only local runtime tool, multiplayer requirement unverified
+- Tested install requirement: client-only local runtime tool; host-only vanilla data/package route is unverified
 - Current helper: install the staged UE4SS folder through the Workbench Mods page
 - Legacy local admin installers named for old builds are historical helpers, not
   current guidance. If a manual local helper is needed, use the version-neutral

@@ -1,5 +1,21 @@
 # Changelog
 
+## Host-only feasibility track - 2026-05-25
+
+- Added a PTD host/server-first feasibility track separate from the current
+  client-side UE4SS tooltip-paint scout.
+- Recorded the current research answer: Rum exposes a real visible
+  long-effect/status UI locally, WindrosePlus provides `Food_RumBottle`,
+  `CT_Food_GE_Values`, and `CT_Consumable_GE_Values` leads, but exact
+  Rum/status text ownership and host-to-client visibility are still unverified.
+- Added a source-only proof spec for `WR_PTD_RumStatusTextProof_v001` using the
+  marker `PTD_HOST_PROOF_RUM_TEXT`.
+- Kept v0.75.1 as lab/scout evidence and paused expansion of live widget
+  painting while host-only feasibility is being proven.
+- No runtime code, staged install files, packages, inventory behavior, save
+  behavior, status duration, stats, rewards, maps, item ownership, or currency
+  data changed in this slice.
+
 ## v0.75.1-stale-root-surface-guard-hotfix - 2026-05-24
 
 - Reviewed Brian's v0.75 gameplay report and copied log. The blocked/no-buff

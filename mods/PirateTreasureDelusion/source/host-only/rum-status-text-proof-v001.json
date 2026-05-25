@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "windrose-host-only-proof-spec-v1",
+  "id": "WR_PTD_RumStatusTextProof_v001",
+  "displayName": "PTD Rum Status Text Proof",
+  "date": "2026-05-25",
+  "status": "source-spec-only",
+  "releaseChannel": "lab",
+  "confidence": "candidate",
+  "goal": "Prove whether active Rum Bottle long-effect/status tooltip text can be changed through vanilla data/package evidence without live UE4SS tooltip painting.",
+  "markerText": "PTD_HOST_PROOF_RUM_TEXT",
+  "hostOnlyQuestion": "If only the host has the proof package installed, can a joining client with no PTD files see the Rum/status text marker through vanilla UI?",
+  "allowedChanges": [
+    "Change only a display text field used by the active Rum Bottle long-effect/status tooltip.",
+    "Use an obvious marker string so the solo and multiplayer proof cannot be mistaken for normal game text."
+  ],
+  "forbiddenChanges": [
+    "Do not edit Potion_RumBottle_Duration.",
+    "Do not edit Potion_RumBottle_MaxHealth.",
+    "Do not edit inventory counts, currency stacks, toolbar slots, item ownership, saves, rewards, maps, loot, recipes, quest state, health/stat values, or status duration.",
+    "Do not use UE4SS live widget painting, hotkeys, or runtime polling for the proof package."
+  ],
+  "candidateTargets": [
+    {
+      "name": "Food_RumBottle",
+      "kind": "WindrosePlus food config lead",
+      "evidenceLabel": "community-claim",
+      "checkedDate": "2026-05-25",
+      "source": "https://raw.githubusercontent.com/HumanGenome/WindrosePlus/main/config/windrose_plus.food.default.ini",
+      "notes": "Current public config maps Food_RumBottle to CT_Food_GE_Values and lists raw Potion_RumBottle_Duration and Potion_RumBottle_MaxHealth rows. These are non-text sibling rows, not approved edit targets."
+    },
+    {
+      "name": "CT_Food_GE_Values",
+      "kind": "curve table lead",
+      "evidenceLabel": "community-claim",
+      "checkedDate": "2026-05-25",
+      "source": "https://github.com/HumanGenome/WindrosePlus/blob/main/docs/config-reference.md",
+      "notes": "WindrosePlus describes this table as the food buff tuning table. Text ownership is not proven."
+    },
+    {
+      "name": "CT_Consumable_GE_Values",
+      "kind": "curve table lead",
+      "evidenceLabel": "community-claim",
+      "checkedDate": "2026-05-25",
+      "source": "https://github.com/HumanGenome/WindrosePlus/blob/main/docs/config-reference.md",
+      "notes": "WindrosePlus describes this table as a consumable tuning table. Text ownership is not proven."
+    },
+    {
+      "assetPath": "/Game/UI/HUD/StatusEffects/ST_LongEffectEntity_Data",
+      "kind": "local UI data struct lead",
+      "evidenceLabel": "local-confirmed",
+      "source": "_analysis/WindroseAssetLibrary/requests/20260524-180758-ptd-tooltip-status-research.md",
+      "notes": "Local-only asset dossier reports tooltip, related item/effect handle, total time, and progress-style fields. Exact text owner still needs package proof."
+    },
+    {
+      "assetPath": "/Game/UI/HUD/StatusEffects/WBP_LongEffectEntity.WBP_LongEffectEntity_C",
+      "kind": "local UI widget lead",
+      "evidenceLabel": "local-confirmed",
+      "source": "_analysis/WindroseAssetLibrary/requests/20260524-180758-ptd-tooltip-status-research.md",
+      "notes": "Active Rum Bottle long-effect/status UI surface used by the current PTD Rum guard."
+    },
+    {
+      "assetPath": "/Game/UI/META/Inventory/WBP_Tooltip_Item.WBP_Tooltip_Item_C",
+      "kind": "local tooltip widget lead",
+      "evidenceLabel": "local-confirmed",
+      "source": "_analysis/WindroseAssetLibrary/requests/20260524-180758-ptd-tooltip-status-research.md",
+      "notes": "Shared tooltip display surface. This is a display lead, not a server-ownership proof."
+    }
+  ],
+  "packageProofRequirements": {
+    "packageType": "unknown-until-source-container-confirmed",
+    "expectedTool": "retoc-candidate-if-iostore",
+    "currentBlocker": "No local retoc.exe or repak.exe was found in the active shell or Workbench tools folder on 2026-05-25.",
+    "mustRecord": [
+      "source container path and sidecar files",
+      "source asset or localization path",
+      "tool name and version",
+      "exact package command",
+      "install route",
+      "package-load proof",
+      "no raw extracted assets committed"
+    ]
+  },
+  "soloAcceptance": [
+    "Install only the proof package and restart Windrose.",
+    "Drink Rum in-game.",
+    "Active Rum Bottle long-effect/status tooltip shows PTD_HOST_PROOF_RUM_TEXT.",
+    "Ordinary Rum inventory item tooltip remains unchanged unless deliberately targeted.",
+    "Copy + Prepare Analysis and local screenshot evidence record the marker.",
+    "No inventory, save, item ownership, currency, duration, health/stat, reward, map, or status ownership behavior changes."
+  ],
+  "multiplayerAcceptance": [
+    "Host installs only the proof package.",
+    "Joining client has no PTD or proof package files installed.",
+    "Client drinks Rum and sees PTD_HOST_PROOF_RUM_TEXT on the active status tooltip.",
+    "If the client does not see the marker, classify visible text as client-local or hybrid-required until better evidence exists."
+  ],
+  "rejectionCriteria": [
+    "The proof requires live UE4SS widget painting.",
+    "The proof changes duration, health/stat values, inventory, saves, rewards, ownership, or economy data.",
+    "The solo marker appears only on the host but not on a clean client in the multiplayer proof."
+  ],
+  "sourceLinks": [
+    "https://github.com/HumanGenome/WindrosePlus",
+    "https://github.com/HumanGenome/WindrosePlus/blob/main/docs/config-reference.md",
+    "https://github.com/HumanGenome/WindrosePlus/blob/main/docs/scripting-guide.md",
+    "https://github.com/HumanGenome/WindrosePlus/blob/main/docs/storage-hook-research.md",
+    "https://raw.githubusercontent.com/HumanGenome/WindrosePlus/main/config/windrose_plus.food.default.ini"
+  ]
+}

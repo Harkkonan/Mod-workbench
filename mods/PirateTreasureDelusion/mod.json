@@ -6,13 +6,13 @@
   "version": "0.75.1",
   "workbenchBuild": "v0.75.1-stale-root-surface-guard-hotfix",
   "modType": "ue4ss-lua",
-  "summary": "PTD v0.75.1 runtime-confirmed the helper-scope hotfix and stale-root guard as a mixed proof: blocked/no-Rum and ordinary Rum item-tooltip guards held, active Rum long-effect/status tooltip started the local buff, and both toolbelt and inventory Piastre eventually became visible after repeated delayed cues. First-attempt visibility and scan cost remain unresolved, so the next route is v0.76 low-clunk visible-root trace and scan-budget tuning.",
+  "summary": "PTD v0.75.1 remains the current client-side lab/scout proof: blocked/no-Rum and ordinary Rum item-tooltip guards held, active Rum long-effect/status tooltip started the local buff, and both toolbelt and inventory Piastre eventually became visible after repeated delayed cues. First-attempt visibility and scan cost remain unresolved. On 2026-05-25 the strategic next route shifted to host/server-first vanilla UI feasibility: find the Rum long-effect/status display-text owner and prove PTD_HOST_PROOF_RUM_TEXT through a tiny display-text-only package before expanding live UE4SS tooltip painting.",
   "game": "Windrose",
   "gameVersionTested": "unknown-2026-05-15",
   "releaseChannel": "scout",
   "confidence": "linked",
   "createdUtc": "2026-05-14T00:00:00Z",
-  "updatedUtc": "2026-05-24T23:45:00Z",
+  "updatedUtc": "2026-05-25T17:12:29Z",
   "installTargets": [
     "client",
     "ue4ss-runtime"
@@ -228,7 +228,7 @@
   },
   "variants": {
     "runtimeTool": "console-only-v0751-stale-root-surface-guard-hotfix-plus-v075-stale-root-surface-guard-plus-v074-visible-paint-narrowing-plus-v073-broad-paint-diagnostic-plus-v072-delayed-hover-cue-plus-v070-rum-surface-guard-plus-v069-false-treasure-directions-plus-v068-timed-buff-feel-window-plus-v067-low-clunk-tooltip-paint-baseline-plus-v0661-timed-buff-message-pool-fix-plus-food-status-rum-trigger-plus-trigger-lifecycle-plus-connected-lore-state-plus-helmet-scout-disabled-plus-currency-lore-tooltip-framework-display-only",
-    "triggerPlan": "v0.76 next route after v0.75.1 mixed proof: preserve the v0.70 Rum surface guard, v0.72 delayed hover cue, v0.74/v0.75.1 two-root/two-paint safety posture, runtime-only 120-second Rum Delusion timed buff, console-only testing, and no inventory/save/status mutation. Improve first-attempt visible reliability by making compact root_id/surface_hint/stale-skip/fresh-root evidence visible in normal log/cockpit/handoff output, preventing overlapping delayed cues, and reducing scan cost before adding new triggers, flavor, or equipment detection.",
+    "triggerPlan": "Host/server-first feasibility is now the strategic next route. Preserve v0.75.1 as the current client-side lab/scout proof, but pause expansion of live UE4SS tooltip painting while PTD tries to prove a vanilla Rum/status display-text package with marker PTD_HOST_PROOF_RUM_TEXT. v0.76 low-clunk visible-root trace remains a comparison path if client-side tooltip evidence is needed. Do not add new triggers, flavor, hotkeys, inventory/save/status mutation, or equipment detection while host-only feasibility is being proven.",
     "currencyTargets": "Piastre, Guinea",
     "connectedLoreState": "Reads CurrencyLoreMarketState.txt directMessage/message/provider fields for display-only connected-mod tooltip lines.",
     "bridgeCommands": [
@@ -319,8 +319,8 @@
       "ptd delay": "scout",
       "ptd delayed": "scout"
     },
-    "nextTest": "Next PTD route: build v0.76 low-clunk visible-root trace and scan-budget tuning. v0.75.1 proved the helper-scope hotfix and eventual visible toolbelt/inventory Piastre after repeated cues, but first-attempt visibility stayed unreliable and scan passes still reached about 689 to 816 TextBlocks. Preserve the Rum surface guard, local-only screenshot labels, console-only testing, icon_paints=0, no hotkeys, and no inventory/save/status mutation.",
-    "futureTimedBuff": "PTD still uses the runtime-only 120-second Rum Delusion window that starts from the active Rum status/long-effect tooltip surface, not item ownership or an ordinary item tooltip. The current work tunes visible tooltip reliability and scan cost before expanding safer equipment detection or additional flavor modules."
+    "nextTest": "Next PTD route: host-only feasibility static proof. Find the exact Rum long-effect/status display-text owner, confirm package provenance and tool route, then build a tiny display-text-only proof package with marker PTD_HOST_PROOF_RUM_TEXT. Solo proof comes first; two-client host-only proof comes later. v0.75.1 and v0.76 client-side tooltip work are lab/comparison only during this route.",
+    "futureTimedBuff": "PTD still uses the runtime-only 120-second Rum Delusion window in the UE4SS lab scout. The host-only track is different: it should target vanilla Rum/status display text first and must not edit duration, stat values, status ownership, inventory, saves, rewards, maps, or currency."
   },
   "runtimeMarkers": {
     "version": "v0.75.1-stale-root-surface-guard-hotfix",
@@ -741,6 +741,34 @@
       "evidence": "_analysis/WindroseAssetLibrary/requests/20260517-035004-Pirate_Treasure_Delusion_tooltip_equipment_status_research.md"
     },
     {
+      "assetPath": "/Game/UI/HUD/StatusEffects/ST_LongEffectEntity_Data",
+      "class": "UserDefinedStruct",
+      "changeSummary": "Host-only feasibility lead for the active Rum Bottle long-effect/status tooltip. Use only to find display-text ownership; do not edit duration, progress, related handle, status ownership, or gameplay values.",
+      "confidence": "candidate",
+      "evidence": "mods/PirateTreasureDelusion/notes/host-only-route-research-2026-05-25.md"
+    },
+    {
+      "assetPath": "/Game/UI/HUD/StatusEffects/WBP_LongEffectEntity.WBP_LongEffectEntity_C",
+      "class": "WidgetBlueprintGeneratedClass",
+      "changeSummary": "Host-only feasibility lead for the active Rum Bottle long-effect/status UI surface distinguished by the v0.70 Rum guard.",
+      "confidence": "candidate",
+      "evidence": "mods/PirateTreasureDelusion/notes/host-only-route-research-2026-05-25.md"
+    },
+    {
+      "assetPath": "WindrosePlus:windrose_plus.food.default.ini/[Food_RumBottle]",
+      "class": "community-claim food config lead",
+      "changeSummary": "Public WindrosePlus config identifies Food_RumBottle and CT_Food_GE_Values with Potion_RumBottle_Duration and Potion_RumBottle_MaxHealth sibling rows. These are research leads only, not approved edit targets for the text proof.",
+      "confidence": "community-claim",
+      "evidence": "mods/PirateTreasureDelusion/notes/host-only-route-research-2026-05-25.md"
+    },
+    {
+      "assetPath": "WindrosePlus:CT_Consumable_GE_Values",
+      "class": "community-claim curve table lead",
+      "changeSummary": "Public WindrosePlus config reference identifies CT_Consumable_GE_Values as a consumable tuning lead. Text ownership and host-to-client visibility remain unverified.",
+      "confidence": "community-claim",
+      "evidence": "mods/PirateTreasureDelusion/notes/host-only-route-research-2026-05-25.md"
+    },
+    {
       "assetPath": "/R5BusinessRules/InventoryItems/Equipments/Armor/DA_EID_Armor_Conquistador_Base_Head.DA_EID_Armor_Conquistador_Base_Head",
       "class": "Inventory item data asset",
       "changeSummary": "Active trigger-gated paint target. Agent export identifies it as head armor with item tag EquipData.Armor.Conquistador.Base.Head; runtime status evidence comes from Conquistador/Bulwark Character Info rows.",
@@ -1115,7 +1143,11 @@
     "Screenshot evidence for v0.74 is local-only. Track screenshot labels, tested surfaces, visible/not-visible conclusions, and ptd mark screenshot_* log markers in summaries; do not commit raw screenshots.",
     "v0.74 proved two roots/two display paints can be stable and visible on toolbelt Piastre, but inventory Piastre can still log successful paint without visible confirmation. Treat the next issue as inventory-surface visibility, not a trigger failure or reason to revive unsafe paths.",
     "v0.75.1 is runtime-confirmed as mixed proof after fixing the v0.75 helper-scope regression. It proved eventual visible toolbelt and inventory Piastre after repeated cues while preserving display-only safety, but first-attempt visibility remains unreliable and scan passes still reached about 689 to 816 TextBlocks with brief player-felt stutter. v0.76 should improve root evidence and scan budget before adding triggers, flavor, hotkeys, or equipment detection.",
-    "The stale-root guard skips tooltip roots whose amount text already contains a PTD-appended message. If inventory still misses after fresh roots are logged, the next issue is fresh-root visibility/focus rather than triggers, Rum detection, performance, or basic paint ability."
+    "The stale-root guard skips tooltip roots whose amount text already contains a PTD-appended message. If inventory still misses after fresh roots are logged, the next issue is fresh-root visibility/focus rather than triggers, Rum detection, performance, or basic paint ability.",
+    "Host-only feasibility is source-only as of 2026-05-25. No proof package has been built or loaded, and no solo or two-client proof exists yet.",
+    "WindrosePlus Food_RumBottle, CT_Food_GE_Values, and CT_Consumable_GE_Values are community-claim research leads, not local release proof. Current evidence points to duration/stat rows, not confirmed display-text ownership.",
+    "Assume Rum/status and coin tooltip text are client-local until a host-only two-client proof shows a clean client can see PTD_HOST_PROOF_RUM_TEXT from the host package.",
+    "The host-only proof must be display-text-only. Do not edit Rum duration, health/stat rows, inventory, currency, saves, rewards, maps, item ownership, status ownership, or economy data for this proof."
   ],
   "uninstall": {
     "strategy": "remove-listed-files",
