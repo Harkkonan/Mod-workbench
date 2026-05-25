@@ -1,0 +1,81 @@
+{
+  "schemaVersion": "windrose.cooked-loot-target-spec.v1",
+  "id": "WR_TritonsTrumpet_BeachBundle_v001",
+  "createdDate": "2026-05-24",
+  "status": "source-only-target-spec",
+  "releaseGate": {
+    "isInstallable": false,
+    "packageReady": false,
+    "reason": "No cooked asset export, package build, package-load proof, pickup proof, save/reload proof, or uninstall proof exists yet."
+  },
+  "targetPickup": {
+    "assetPath": "/Game/Gameplay/Foliage/PickupResources/DA_Coast_Jungle_PickupResource_TritonsTrumpet.DA_Coast_Jungle_PickupResource_TritonsTrumpet",
+    "class": "R5PickupResourceParams",
+    "evidenceLabel": "local-confirmed",
+    "evidence": "UE4SS Object Dump, 2026-05-24",
+    "notes": "Pickup params has LootParams. Preserve interaction, destruction, damageable, sound, and effect fields unless a later export proves a minimal loot-table-only override is enough."
+  },
+  "targetLootTable": {
+    "assetPath": "/R5BusinessRules/LootTables/PickupResource/DA_LT_PickupResource_TritonsTrumpet.DA_LT_PickupResource_TritonsTrumpet",
+    "class": "R5BLLootParams",
+    "evidenceLabel": "local-confirmed",
+    "evidence": "UE4SS Object Dump, 2026-05-24",
+    "fieldsOfInterest": [
+      "LootTableId",
+      "LootTableType",
+      "LootData"
+    ],
+    "desiredLootTableType": "List",
+    "lootTableTypeGate": "Confirm by export and in-game pickup test that List grants every LootData row. If not, use the proven all-row table type or a nested bundle table."
+  },
+  "desiredLootData": [
+    {
+      "label": "wood",
+      "lootItem": "/R5BusinessRules/InventoryItems/DefaultItems/Resource/DA_DID_Resource_Wood_T01.DA_DID_Resource_Wood_T01",
+      "min": 10,
+      "max": 10,
+      "weight": 1,
+      "evidenceLabel": "local-confirmed"
+    },
+    {
+      "label": "stone",
+      "lootItem": "/R5BusinessRules/InventoryItems/DefaultItems/Resource/DA_DID_Resource_Stone_T01.DA_DID_Resource_Stone_T01",
+      "min": 10,
+      "max": 10,
+      "weight": 1,
+      "evidenceLabel": "local-confirmed"
+    },
+    {
+      "label": "plant fiber",
+      "lootItem": "/R5BusinessRules/InventoryItems/DefaultItems/Resource/DA_DID_Resource_FiberPlant_T01.DA_DID_Resource_FiberPlant_T01",
+      "min": 10,
+      "max": 10,
+      "weight": 1,
+      "evidenceLabel": "local-confirmed"
+    },
+    {
+      "label": "Triton's Trumpet",
+      "lootItem": "/R5BusinessRules/InventoryItems/DefaultItems/Resource/DA_DID_Resource_TritonsTrumpet_T01.DA_DID_Resource_TritonsTrumpet_T01",
+      "min": 1,
+      "max": 1,
+      "weight": 1,
+      "evidenceLabel": "local-confirmed"
+    }
+  ],
+  "doNotTouch": [
+    "Do not commit extracted cooked assets or generated package files.",
+    "Do not directly edit save files.",
+    "Do not replace the visible mesh or icon unless a later design explicitly asks for a visual change.",
+    "Do not use a UE4SS runtime inventory grant as the first implementation path."
+  ],
+  "firstProofChecklist": [
+    "Export current DA_LT_PickupResource_TritonsTrumpet and DA_Coast_Jungle_PickupResource_TritonsTrumpet.",
+    "Record original LootTableType and original LootData shape in a note without committing raw cooked exports.",
+    "Build a minimal pak/IoStore override with a verified Windrose UE 5.6.x-compatible toolchain.",
+    "Install all required sidecars together in R5/Content/Paks/~mods.",
+    "Pick up one beach Triton's Trumpet in a backed-up throwaway world.",
+    "Verify exact inventory delta: +10 wood, +10 stone, +10 plant fiber, +1 Triton's Trumpet.",
+    "Save/reload and verify pickup state plus inventory counts persist.",
+    "Uninstall package, restart, and verify no load/save errors."
+  ]
+}
