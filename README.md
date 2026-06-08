@@ -4,6 +4,8 @@ This is the clean Windrose mod-making workspace. It tracks durable standards, Wo
 
 It intentionally does not track extracted game assets, pak archives, crash dumps, installers, logs, screenshots, private save data, local settings, or generated packages.
 
+Public readers should start with `AI_MODDING_ATTEMPTS.md`. The repo is being published as examples of AI-assisted attempts to mod Windrose, including active lab/scout work and preserved historical attempts. It is not a bundle of ready-to-install mods.
+
 ## Canonical Workspace
 
 Active work now lives at:
@@ -21,6 +23,7 @@ Private OneDrive evidence folders such as `New project` and `Agent edit` are not
 Read these first when opening a new Codex chat or starting a new mod:
 
 - `AGENTS.md` (AI assistant instructions for this repo)
+- `AI_MODDING_ATTEMPTS.md` (public reader guide for the tracked mod attempts)
 - `WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md` (legacy filename; current Workbench charter)
 - `_analysis/windrose-mod-workbench-doc-index.md`
 - `_analysis/windrose-chat-starter-guide.md`

@@ -28,6 +28,10 @@ After the 2026-05-17 workspace migration, the old OneDrive `Mod workbench` copy 
 - `README.md`
   - Root overview for the clean workspace: what belongs here, what stays local-only, and which active mods migrated.
 
+- `AI_MODDING_ATTEMPTS.md`
+  - Public reader guide for the tracked, non-archive mod attempts in `mods/`.
+  - Use this to explain the repository as AI-assisted modding examples without implying the folders are ready-to-install public mods.
+
 - `WINDROSE_MOD_WORKBENCH_REWRITE_PLAN.md`
   - Legacy filename; current root-level Workbench charter.
   - Defines the active browser dashboard posture, workspace standards, local-only boundaries, safety rules, asset/name relationship-library purpose, and backlog handoff.
