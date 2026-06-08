@@ -10,15 +10,16 @@ The active current-truth file is
 `mods/PirateTreasureDelusion/CURRENT-STATE.md`, and the regression ledger is
 `mods/PirateTreasureDelusion/notes/known-working-paths.md`.
 
-Current goal: start the host/server-first PTD feasibility track before
-expanding live UE4SS tooltip painting. The first success target is not coin
-tooltip painting; it is a tiny vanilla Rum/status display-text proof using the
-marker `PTD_HOST_PROOF_RUM_TEXT`. v0.75.1 remains the current client-side
-lab/scout proof, and v0.76 low-clunk visible-root trace is paused unless it is
-needed as comparison evidence. The host-only route must not add automatic
-polling, real treasure, map markers, rewards, inventory writes, save writes,
-status-duration changes, stat changes, status ownership changes, helmet
-detection, hotkeys, or new flavor modules.
+Current goal for manifest build `v0.75.1-stale-root-surface-guard-hotfix`:
+start the host/server-first PTD feasibility track before expanding live UE4SS
+tooltip painting. The first success target is not coin tooltip painting; it is
+a tiny vanilla Rum/status display-text proof using the marker
+`PTD_HOST_PROOF_RUM_TEXT`. v0.75.1 remains the current client-side lab/scout
+proof, and v0.76 low-clunk visible-root trace is paused unless it is needed as
+comparison evidence. The host-only route must not add automatic polling, real
+treasure, map markers, rewards, inventory writes, save writes, status-duration
+changes, stat changes, status ownership changes, helmet detection, hotkeys, or
+new flavor modules.
 Brian's design direction is that the coins should give absurd dig directions
 and keep encouraging the player to go one pace farther and deeper than a dog can
 dig.
