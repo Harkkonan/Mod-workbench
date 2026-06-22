@@ -1,94 +1,291 @@
-# Windrose Mod Workbench Agent Instructions
+# AGENTS.md - Windrose Modding
 
-Purpose: give Codex and other AI coding assistants the durable project rules before they touch Windrose mod files, Workbench code, or research notes.
+## Scope
 
-## Read First
+This repository is for Windrose mod research and development. It may contain UE4SS Lua or C++ mods, server-side WindrosePlus submods, pak/IoStore data mods, Blueprint LogicMods, tooling scripts, and local research notes.
 
-Before editing, read these files in order:
+Follow this file before changing code, asset patches, build scripts, or documentation.
 
-1. `README.md`
-2. `_analysis/windrose-mod-workbench-doc-index.md`
-3. `_analysis/windrose-mod-release-readiness-audit.md`
-4. `_analysis/windrose-mod-decision-index.md`
-5. `_analysis/windrose-community-research-index.md`
-6. `_analysis/windrose-community-mod-standard.md`
-7. `_analysis/windrose-agent-research-and-standards-workflow-2026-05-19.md`
-8. `_analysis/windrose-compatibility-matrix.md`
-9. `_analysis/windrose-mod-manifest-schema.md`
-10. `_analysis/windrose-mod-release-workflow.md`
-11. `_analysis/windrose-release-gate-checklist.md`
-12. `_analysis/windrose-ethical-modding-policy.md`
-13. `_analysis/windrose-save-cloud-safety-notes.md`
-14. `_analysis/windrose-fmodel-asset-library-guide.md`
+## Non-negotiable facts
 
-For a specific mod, also read its `CURRENT-STATE.md` first when present, then its `README.md`, `CHANGELOG.md`, `manifest/mod.json`, latest `notes/` entry, and latest `sessions/` summary before changing it.
+- Game: **Windrose**.
+- Internal Unreal project/codename: **`R5`**. Most paths begin under `R5\...`.
+- Current public modding baseline: **Unreal Engine 5.6.1**.
+- UE4SS must use this engine override:
 
-## Workspace Rules
+```ini
+[EngineVersionOverride]
+MajorVersion = 5
+MinorVersion = 6
+```
 
-- `C:\Dev\WindroseModWorkbench` is the active repo. The old OneDrive copy is archive-only.
-- Do not edit, stage, commit, or push from archive folders.
-- Keep extracted game assets, raw FModel exports, saves, crash dumps, logs, generated packages, installers, and local machine settings out of Git.
-- Preserve unrelated worktree changes. If the tree is dirty, inspect first and patch narrowly.
-- Use `mods/<ModName>/source/` for hand-authored source, `stage/` for install-ready layout, and `dist/` only for generated packages.
+- Client binary path pattern: `R5\Binaries\Win64\Windrose-Win64-Shipping.exe`.
+- Main pak path pattern: `R5\Content\Paks\`.
+- Steam client AppID is reported in community docs as `3041230`; dedicated server AppID is reported as `4129620`. Verify before automating SteamCMD.
+- Windrose is Early Access. Treat every game update as potentially breaking offsets, dumps, `.usmap`, cooked assets, and function paths.
 
-## Git Checkpoint Rules
+## Safety and ethics
 
-- At the end of a meaningful documentation, Workbench, or mod-edit slice, decide whether the completed work is ready for a checkpoint commit.
-- Codex has standing permission to create local checkpoint commits for completed, meaningful Windrose work when the relevant reviewer hat says it is proper and the required safety checks pass.
-- Do not merely recommend that the project owner ask for a commit again. If the safe next step is a local checkpoint commit, stage and commit the completed slice.
-- Explain Git state in plain language when relevant:
-  - `dirty`: there are local file changes not yet committed.
-  - `ahead`: local commits exist that have not been pushed.
-  - `behind`: remote commits exist that have not been pulled.
-- Stage only the files that belong to the completed task. List unrelated dirty files that were left alone.
-- Never push automatically. Do not pull, reset, clean, or rewrite history unless the user explicitly asks for that action.
-- Do not auto-commit generated packages, local settings, logs, crash dumps, extracted game assets, private saves, secrets, unclear WIP, failed checks, or changes whose ownership is unclear.
-- If a commit is not safe, explain the blocker plainly and suggest the next safe action.
-- Before committing or deciding not to commit, run or report the appropriate checks for the change type and use a concise commit message.
+- Work only on local installs, private saves, or servers the user owns or administrates.
+- Do **not** bypass anti-cheat, DRM, authentication, server ownership checks, or access control.
+- Do **not** build stealth cheats, public-server exploits, griefing tools, or PvP advantage mods.
+- Prefer dedicated-server or offline analysis for dumps. Do not inject tooling into protected online clients.
+- Never redistribute proprietary game assets, full SDK dumps, full cooked asset extracts, or game binaries.
+- Back up saves and server worlds before testing any pak, Lua, or binary-hook change.
 
-## Windrose Modding Rules
+## Source-of-truth order
 
-- Treat every mod as unpublishable until release-readiness evidence says otherwise.
-- Do not claim a mod works until a test session proves the intended behavior, not just package presence.
-- Use the ethical north star from `_analysis/windrose-ethical-modding-policy.md`: learn the letter, respect the purpose, document reasoning, and do not use ambiguity as camouflage for harm.
-- When platform rules, game intent, server authority, permissions, or safety boundaries are ambiguous, choose the conservative interpretation and record why.
-- Keep save, inventory, economy, progression, spawning, ownership, and server-authority work lab-only until backed by backups and explicit proof.
-- For pak or IoStore work, record package provenance before packaging or publishing.
-- For release-shaped mods, keep the work transparent: add README `How It Works` or `Reviewer Notes` sections and use concise code comments for non-obvious or risky Lua/pak behavior.
-- Current local evidence says Windrose reported Unreal Engine `5.6.1` metadata on 2026-05-18. Do not require UE `4.27` for Windrose unless a later test proves that exact need.
-- Treat UE `5.7.x` packaging tools as unverified for Windrose `5.6.x` until a package-load session proves compatibility.
-- Keep F12 free for Steam screenshots unless the project owner explicitly overrides that rule.
+When sources disagree, use this priority order:
 
-## Evidence Rules
+1. The user's explicit request.
+2. Current repository files and local generated dumps.
+3. Vetted Windrose community references:
+   - `https://github.com/UberMorgott/Windrose-Modding-Toolkit`
+   - `https://github.com/HumanGenome/WindrosePlus`
+   - `https://github.com/themelektaus/windrose-quartermaster-mod`
+4. Official UE4SS documentation: `https://docs.ue4ss.com/`
+5. Host install guides for path conventions only.
+6. Forum, Reddit, Discord, or comment claims only after local verification.
 
-Use these labels in research notes, compatibility entries, and release decisions:
+Never invent Windrose class names, function names, or property names. A plausible Unreal-style name is still wrong unless a dump, source file, or memo proves it.
 
-- `local-confirmed`: verified from this machine, repo, installed game files, logs, or controlled test sessions.
-- `official-source`: verified from official project, vendor, platform, or tool documentation.
-- `community-claim`: reported by Discord, Nexus, CurseForge, GitHub issues, forums, or another modder, but not locally proven.
-- `project-contributor-input`: direct input from Brian or an invited private project contributor/consultant, recorded with role, date, scope, and permission notes.
-- `volatile-web-count`: a live count or status that can change, such as mod counts, active projects, or store metadata.
-- `unverified`: plausible but not yet backed by local proof or a checked source.
+## Where to find game functions and data
 
-Do not turn ChatGPT output, Discord messages, or web counts into durable project facts without a source link, check date, and evidence label.
-Treat `project-contributor-input` as design, intent, review, or playtest evidence, not proof of game behavior unless paired with a `local-confirmed` test.
+Use these sources for function and data discovery:
 
-## Manual-Run Agent Workflows
+- `UE4SS_ObjectDump.txt` - authoritative list of currently loaded UObject full paths. Use this before typing a path into `RegisterHook`.
+- `CXXHeaderDump/` - reflected class, struct, enum, property, and candidate UFunction declarations generated by UE4SS.
+- `UHTHeaderDump/` - optional UHT-compatible headers for a mirror Unreal project.
+- `Mappings.usmap` - required for reliable unversioned-property reading in UE5 cooked assets. Regenerate after game updates.
+- `R5\Content\Paks\` - cooked pak/IoStore source data. Expect `.pak`, `.utoc`, and `.ucas` files.
+- `.research/strings-dump/shipping.ascii.txt` - source paths and C++ symbol strings from the shipping binary. Useful for anchors, not sufficient for Lua hookability.
+- `.research/strings-dump/shipping.utf16.txt` - reflected FName strings. If a method name is only in ASCII and not in reflection/FName data, treat it as non-hookable C++ until proven otherwise.
+- `.research/ghidra/decompiled/` - decompiled C++ behavior. Use for understanding logic, but cross-check reflected names before using UE4SS hooks.
+- `WindrosePlus` source - known server-side patterns and known reflected classes.
+- `Windrose Quartermaster` source - examples for data-pak mods, `.usmap` handling, CUE4Parse usage, `repak`, and `retoc`-based build flows.
 
-This repo does not currently define repo-scoped skills, subagents, `.codex/config.toml`, or background automations. Treat role names such as Standards Reviewer, Windrose Researcher, Compatibility Analyst, Release Gatekeeper, Log Triage, and Source Policy Reviewer as manual-run workflows described in `_analysis/windrose-agent-research-and-standards-workflow-2026-05-19.md`.
+Known public facts as of 2026-06-22:
 
-## Reviewer Hat Trigger Rules
+- Windrose exposes **zero generally Lua-callable R5 UFunctions** in current public notes. Prefer `RegisterHook`, read replicated properties, mutate pre-hook params when safe, or use pak/Blueprint logic for Blueprint-callable behavior.
+- Publicly confirmed UFunction path: `/Script/R5.R5MovementComponent:ServerSaveMoveInput`.
+- Publicly known R5 class names include `R5Character`, `R5GameMode`, `R5GameState`, `R5PlayerState`, `R5MineralNode`, and `R5MovementComponent`.
+- Treat all other UFunction paths as unknown until confirmed by a local dump or a cited research memo.
 
-When a task clearly matches a reviewer role, briefly name the reviewer hat you are taking and why, then continue. If the review would be larger than the current task, recommend a separate reviewer pass instead of burying it inside implementation.
+Useful search anchors, not guaranteed APIs:
 
-- New mod idea, folder creation, manifest shape, or release-state decision: use Standards Reviewer and Release Gatekeeper.
-- UE version, UnrealPak, `repak`, `retoc`, UE4SS, FModel, IoStore, install path, dependencies, or conflicts: use Compatibility Analyst.
-- Discord, ChatGPT, web research, mod counts, community claims, or changing a project rule from outside evidence: use Windrose Researcher.
-- Nexus/CurseForge imports, third-party mods, private contributor input, raw artwork/design files, asset permissions, source trust, save data, or anti-cheat/server-boundary questions: use Source Policy Reviewer.
-- Crash, fatal error, UE4SS log, game log, dump file, dashboard command marker, or test-session evidence: use Log Triage.
-- Publishing, calling something stable, promoting from lab/scout, or packaging for other players: use Release Gatekeeper.
-- Contradictory docs, old guidance, duplicated standards, or future-chat discoverability: use Standards Reviewer.
+- Ship model: `R5ShipPawnBase`, `R5ShipOwnerComponent`, `R5ShipEmbarkComponent`, `R5ShipHoldComponent`, `ServerDisembarkCaptain`.
+- Ship management UI: `UR5HFSMShipManageComponent`, `UR5ShipManageVM`, `LaunchHFSM`, `StopHFSM`, `TriggerHFSM`.
+- Interaction/input: `IA_Interact`, `IA_SecondaryInteract`, `/Script/EnhancedInput`, `ServerTryActivateAbility`.
+- Gameplay Ability System: `K2_CanActivateAbility`, `K2_ActivateAbility`, `/Script/GameplayAbilities`.
+- Business rules: `R5BL*`, `R5BusinessRules`, versioned names such as `_V0_8_0` or `_V0_9_0`.
 
-## Verification
+## UE4SS setup rules
 
-For documentation-only changes, run `git diff --check` and targeted `rg` checks. For dashboard or runtime source changes, also run the Workbench edit guard and the syntax/runtime checks named in the community standard and release workflow.
+Install UE4SS only into the appropriate game or dedicated-server tree:
+
+```text
+R5\Binaries\Win64\dwmapi.dll
+R5\Binaries\Win64\ue4ss\UE4SS-settings.ini
+R5\Binaries\Win64\ue4ss\Mods\
+```
+
+Required Windrose engine override:
+
+```ini
+[EngineVersionOverride]
+MajorVersion = 5
+MinorVersion = 6
+DebugBuild =
+```
+
+Do not blindly toggle UE4SS hook settings. Start from the current Windrose UE4SS release or the current WindrosePlus `UE4SS-settings.ini`. Older guidance about `HookEngineTick` and dispatch methods has conflicted with newer WindrosePlus crash guidance.
+
+If UE4SS fails to load, check:
+
+```text
+R5\Binaries\Win64\ue4ss\UE4SS.log
+```
+
+## Mod install locations
+
+Common local and server install paths:
+
+```text
+# Pak mods
+R5\Content\Paks\~mods\<ModName>_P.pak
+R5\Content\Paks\~mods\<ModName>_P.utoc
+R5\Content\Paks\~mods\<ModName>_P.ucas
+
+# Blueprint LogicMods
+R5\Content\Paks\LogicMods\<ModName>\...
+
+# Raw UE4SS Lua mods
+R5\Binaries\Win64\ue4ss\Mods\<ModName>\scripts\main.lua
+R5\Binaries\Win64\ue4ss\Mods\mods.txt
+
+# WindrosePlus submods
+R5\Binaries\Win64\ue4ss\Mods\WindrosePlus\Mods\<mod-id>\mod.json
+R5\Binaries\Win64\ue4ss\Mods\WindrosePlus\Mods\<mod-id>\init.lua
+```
+
+Some mods must be installed on both server and client. Do not assume server-only or client-only; check the mod design and test matrix.
+
+## Recommended repository layout
+
+Create these folders if the repo is new:
+
+```text
+AGENTS.md
+README.md
+.gitignore
+docs/
+  research/
+  test-plans/
+mods/
+  lua/
+  pak/
+  logicmods/
+scripts/
+tools/
+.research/              # local only; gitignored
+  dumps/
+  extracted/
+  ghidra/
+  strings-dump/
+```
+
+Keep durable, non-copyright research summaries in `docs/research/`. Keep generated dumps, extracted assets, binaries, save files, and local game paths under `.research/` and out of git.
+
+## Discovery workflow for a new feature
+
+1. Write the desired behavior in `docs/research/YYYY-MM-DD-<topic>.md`.
+2. Identify likely keywords: `Ship`, `Storage`, `Hold`, `Inventory`, `Interact`, `Ability`, `Requirement`, `Craft`, `Loot`, etc.
+3. Generate or refresh live dumps after the current patch:
+   - `DumpAllObjects()` or Ctrl+J -> `UE4SS_ObjectDump.txt`.
+   - CXX header dump or Ctrl+H -> `CXXHeaderDump/`.
+   - UHT header dump or Ctrl+Numpad 9 -> `UHTHeaderDump/` when useful.
+   - `DumpUSMAP()` or Ctrl+Numpad 6 -> `Mappings.usmap` when cooked asset property values matter.
+4. Grep the dumps and record exact paths:
+
+```powershell
+rg -n "Ship|Storage|Hold|Inventory|Interact|Ability|Requirement" .\CXXHeaderDump .\UE4SS_ObjectDump.txt
+```
+
+5. For cooked assets, list and extract only the candidate subset:
+
+```powershell
+# Example only. Adjust paths and retoc location.
+$Game = "C:\Program Files (x86)\Steam\steamapps\common\Windrose"
+$Paks = "$Game\R5\Content\Paks"
+retoc.exe to-legacy --version UE5_6 --filter "Interact" $Paks .\.research\extracted\legacy\interact
+```
+
+6. If a C++ method appears only in binary strings, confirm whether it is reflected before trying UE4SS. Debug/source strings are not enough.
+7. End every research pass with a short memo containing:
+   - `VERIFIED` facts.
+   - `INFERRED` assumptions.
+   - `UNKNOWN` items.
+   - Evidence file paths and commands used.
+
+## Coding rules
+
+### Lua / UE4SS
+
+- Use a unique log prefix, for example `[MyMod]`.
+- Guard every UObject with `obj and obj:IsValid()` before reading from it.
+- Do not call R5 UFunctions from Lua unless a local dump and a test prove the call works.
+- Prefer `RegisterHook("/Script/Module.Class:Function", preFn, postFn)` on confirmed full paths.
+- Remember that hooks require the target UFunction to be loaded in memory. Delay registration until the relevant actor/class exists if needed.
+- Keep hooks minimal. Avoid expensive object scans every tick.
+- Wrap risky logic in `pcall` and log failures without crashing the server.
+- Avoid global variables except one namespaced table for the mod.
+
+### Pak / data mods
+
+- Make the smallest possible asset change.
+- Preserve original paths unless the mod intentionally redirects an FName or DataAsset reference.
+- Use `_P` suffix for patch paks when packaging for Unreal's pak priority behavior.
+- Document every edited asset path and original value.
+- Test on a new world and a backed-up existing save.
+- Watch for save-state risk when editing inventory, stack size, character stats, crops, construction, or persistent containers.
+
+### C# / WPF / GUI tooling
+
+- Keep UI code separate from game-data patch logic.
+- Hash or version generated output so stale paks can be detected and removed.
+- Never hard-code a Steam install path. Allow manual game-root selection and validate by checking for `R5\Binaries\Win64\Windrose-Win64-Shipping.exe` and `R5\Content\Paks\`.
+
+### Go / CLI tools
+
+- Prefer deterministic input/output paths.
+- Never mutate source game files in place.
+- Write patched output into `.research/patched/` or `dist/`.
+- Print exact files read and written.
+
+## Testing checklist
+
+Before calling a mod working:
+
+- Game version/build recorded.
+- UE version assumption checked against current dump or executable metadata.
+- Saves backed up.
+- Mod tested in a fresh world.
+- Mod tested against a copied existing save if it touches persistent data.
+- Dedicated server tested if the feature is server-side.
+- Client join tested if multiplayer behavior is affected.
+- `UE4SS.log` has no new errors.
+- Removing the mod returns the game/server to vanilla behavior.
+- Research memo updated with exact UFunction/class/property evidence.
+
+## Git hygiene
+
+Add or keep these patterns ignored unless the repository intentionally ships a release artifact:
+
+```gitignore
+.research/
+CXXHeaderDump/
+UHTHeaderDump/
+UE4SS_ObjectDump.txt
+Mappings.usmap
+*.pak
+*.utoc
+*.ucas
+*.exe
+*.dll
+*.pdb
+*.sav
+*.log
+```
+
+Do not commit:
+
+- Proprietary game assets or extracted cooked content.
+- Full generated SDK dumps.
+- Game binaries or third-party tool binaries unless their license allows redistribution and the repo policy explicitly permits it.
+- Absolute local paths, Steam credentials, RCON passwords, server tokens, or private IP allowlists.
+
+## Pull request / handoff requirements
+
+Every change should include:
+
+- What changed and why.
+- Mod type: Lua, pak, LogicMod, WindrosePlus submod, tool, or docs.
+- Files/assets/functions touched.
+- Evidence for every Windrose class, function, and property name used.
+- Test steps and results.
+- Rollback steps.
+- Known risks, especially save-state or multiplayer compatibility risks.
+
+## Update policy after Windrose patches
+
+After every Windrose update:
+
+1. Record the game build/version and date.
+2. Regenerate `Mappings.usmap` if any cooked asset work is planned.
+3. Refresh `UE4SS_ObjectDump.txt` and `CXXHeaderDump/` before editing function hooks.
+4. Re-run the smoke tests for existing mods.
+5. Update `docs/research/` if class names, asset paths, or behavior changed.
+
+## When uncertain
+
+Stop and write down the unknown. Do not fill gaps with guesses. For Windrose, wrong function names and stale `.usmap` files waste more time than a short research pass.
