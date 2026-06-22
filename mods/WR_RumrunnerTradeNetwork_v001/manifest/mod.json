@@ -1,0 +1,245 @@
+{
+  "schemaVersion": "1.0",
+  "id": "WR_RumrunnerTradeNetwork_v001",
+  "displayName": "Rumrunner Trade Network",
+  "author": "Brian",
+  "version": "0.1.0",
+  "workbenchBuild": "v001-umbrella-planning",
+  "modType": "hybrid",
+  "summary": "Umbrella planning folder combining Pirate Treasure Delusion's display-only Rum and coin warning surface with TradeNetwork's evidence-first trade outpost, Drowned merchant, player-market, and salvage economy routes. No combined runtime module or package exists yet.",
+  "game": "Windrose",
+  "gameVersionTested": "unknown-2026-06-21",
+  "releaseChannel": "lab",
+  "confidence": "candidate",
+  "createdUtc": "2026-06-22T02:57:45Z",
+  "updatedUtc": "2026-06-22T02:57:45Z",
+  "isInstallable": false,
+  "packageReady": false,
+  "installTargets": [
+    "workbench-only"
+  ],
+  "requiresAllPlayers": "unknown",
+  "serverSupport": "unknown",
+  "loadOrder": {
+    "prefix": "100",
+    "hint": "planning-only-hybrid-economy-ui",
+    "mustLoadAfter": [],
+    "mustLoadBefore": []
+  },
+  "variants": {
+    "sourceMods": [
+      "PirateTreasureDelusion",
+      "TradeNetwork"
+    ],
+    "currentMilestone": "Merged planning and evidence ownership",
+    "implementationStatus": "documentation-only; no combined runtime, source, stage, dist, or package files yet",
+    "firstMergedProof": "TradeNetwork fake warning state displayed through Pirate Treasure Delusion coin-message route with no economy, inventory, save, price, reward, map, or storage mutation",
+    "warningSurface": "Pirate Treasure Delusion display-only coin and Rum/status text",
+    "economySurface": "TradeNetwork TradeOutpost, Drowned Merchant, Player Merchant Network, and Immersive Salvage Network planning",
+    "plannedModes": [
+      "Drowned Merchant Visual optional presentation layer",
+      "Player Merchant Network optional private/co-op listing mode",
+      "Immersive Salvage Network optional finite sunk-ship salvage mode"
+    ]
+  },
+  "optionalModules": [
+    {
+      "id": "ptdRumrunnerWarningVoice",
+      "displayName": "PTD Rumrunner Warning Voice",
+      "sourceModId": "PirateTreasureDelusion",
+      "status": "in-process-source-evidence",
+      "publicStandaloneMod": false,
+      "currentRuntimeFolder": "PirateTreasureDelusion",
+      "releaseTogglePolicy": "Optional display-only warning surface. Must remain non-authoritative and fail closed when TradeNetwork authority or ownership checks are missing.",
+      "currentEvidence": [
+        "PTD v0.75.1 mixed runtime proof for display-only Piastre paint after repeated cues",
+        "PTD host-only Rum/status text proof route is source-only and unverified"
+      ],
+      "safety": {
+        "inventoryMutation": false,
+        "saveMutation": false,
+        "economyMutation": false,
+        "statusDurationMutation": false,
+        "serverRisk": false
+      }
+    },
+    {
+      "id": "tradeOutpostEvidencePipeline",
+      "displayName": "TradeOutpost Evidence Pipeline",
+      "sourceModId": "TradeNetwork",
+      "status": "in-process-evidence-pipeline",
+      "publicStandaloneMod": false,
+      "releaseTogglePolicy": "Not a gameplay feature. Use only for read-only proof until exact fields, package behavior, stack behavior, save/reload, and authority are proven.",
+      "currentEvidence": [
+        "Clay order baseline observed character Piastre consumption and timed cargo flow",
+        "TradeNetworkScout runtime-confirmed core Clay, outpost, and currency classes plus top-level fields"
+      ],
+      "safety": {
+        "startupMutation": false,
+        "inventoryMutation": false,
+        "saveMutation": false,
+        "economyMutation": false,
+        "serverRisk": false
+      }
+    },
+    {
+      "id": "drownedMerchantVisual",
+      "displayName": "Drowned Merchant Visual",
+      "sourceModId": "TradeNetwork",
+      "status": "lab-harness-in-source-folder",
+      "publicStandaloneMod": false,
+      "currentRuntimeFolder": "TradeNetworkDrownedMerchantVisual",
+      "releaseTogglePolicy": "Optional presentation layer only after Resources, Food, Animals, trade interaction, save/reload, removal, and visual success proof exist.",
+      "currentEvidence": [
+        "v005 Resources mesh pass did not crash",
+        "v005 Resources mesh pass did not visibly change the buyer body"
+      ],
+      "safety": {
+        "startupMutation": false,
+        "gameplayMutation": "visual-components-only in old lab harness",
+        "inventoryMutation": false,
+        "tradeUiMutation": false,
+        "saveMutation": false,
+        "serverRisk": false
+      }
+    },
+    {
+      "id": "playerMerchantNetwork",
+      "displayName": "Player Merchant Network",
+      "sourceModId": "TradeNetwork",
+      "status": "design-only-blocked-pending-evidence",
+      "publicStandaloneMod": false,
+      "releaseTogglePolicy": "Default off unless read-only storage proof, fake listing proof, queue proof, transaction authority, save/reload, uninstall, and private/co-op consent proof pass.",
+      "safety": {
+        "startupMutation": false,
+        "inventoryMutation": "blocked-pending-read-only-storage-proof",
+        "saveMutation": false,
+        "crossPlayerTrade": "blocked-pending-private-coop-authority-proof",
+        "serverRisk": true,
+        "requiresConsent": true,
+        "packageReady": false
+      }
+    },
+    {
+      "id": "immersiveSalvageNetwork",
+      "displayName": "Immersive Salvage Network",
+      "sourceModId": "TradeNetwork",
+      "status": "design-only-blocked-pending-evidence",
+      "publicStandaloneMod": false,
+      "releaseTogglePolicy": "Default off unless sunk-ship event proof, salvage source proof, fake 100-entry/28-day list proof, queue proof, authority, save/reload, uninstall, and consent proof pass.",
+      "safety": {
+        "startupMutation": false,
+        "inventoryMutation": "blocked-pending-sunk-ship-salvage-proof",
+        "saveMutation": false,
+        "crossPlayerTrade": "blocked-pending-private-coop-authority-proof",
+        "playerShipSalvageConsent": "unverified-required-before-release",
+        "serverRisk": true,
+        "requiresConsent": true,
+        "packageReady": false
+      }
+    }
+  ],
+  "entryBehavior": {
+    "kind": "unknown",
+    "notes": "No combined user-facing entry exists yet. Future trade listings, merchant UI, or salvage entries must classify whether they replace existing entries, reuse hidden entries, or create new user-facing entries."
+  },
+  "saveRisk": {
+    "level": "unknown",
+    "reasons": [
+      "Current folder has no installed files or runtime behavior.",
+      "Planned player merchant and salvage modes would touch storage, currency flow, listings, transfer queues, multiplayer consent, and persistence if implemented.",
+      "Those planned routes are blocked until read-only and fake-data proofs pass."
+    ],
+    "backupRequired": true
+  },
+  "runtimeSafety": {
+    "safeModeDefault": true,
+    "startupMutation": false,
+    "startupLoops": false,
+    "manualActivationOnly": true,
+    "broadDiscoveryDefault": false,
+    "scanCaps": {
+      "objectLimit": 0,
+      "outputLimit": 0,
+      "recursionDepth": 0,
+      "cooldownMs": 0
+    },
+    "protectedCalls": true,
+    "nilGuards": true,
+    "killSwitch": {
+      "command": "",
+      "marker": "no-runtime-module"
+    },
+    "stableMarkers": [
+      "no-runtime-module"
+    ],
+    "retiredUnsafeScans": [
+      "PirateTreasureDelusion direct R5PlayerEquipment walk",
+      "PirateTreasureDelusion icon-count paint",
+      "TradeNetwork broad authority class hunt",
+      "TradeNetworkDrownedMerchantVisual composite/material/rebuild mutation after crash"
+    ],
+    "mobileMutationAllowed": false
+  },
+  "sourceAssets": [],
+  "dependencies": [],
+  "conflicts": [
+    {
+      "id": "mods-touching-currency-storage-trade-or-salvage",
+      "severity": "warning",
+      "reason": "Future Rumrunner Trade Network features may overlap with currency items, TradeOutpost rows, player storage, campfire ownership, sunk-ship salvage, or merchant UI routes. Any overlap needs a dedicated compatibility review before implementation."
+    }
+  ],
+  "evidenceReferences": [
+    {
+      "sourceModId": "PirateTreasureDelusion",
+      "path": "mods/PirateTreasureDelusion/CURRENT-STATE.md",
+      "evidenceLabel": "local-confirmed",
+      "use": "Current PTD display-only warning and host-only Rum/status proof route."
+    },
+    {
+      "sourceModId": "PirateTreasureDelusion",
+      "path": "mods/PirateTreasureDelusion/sessions/2026-05-24_PirateTreasureDelusion_v0.75.1_stale_root_surface_guard_hotfix_runtime/summary.md",
+      "evidenceLabel": "local-confirmed",
+      "use": "Mixed runtime proof for display-only Piastre warning route."
+    },
+    {
+      "sourceModId": "TradeNetwork",
+      "path": "mods/TradeNetwork/notes/tradeoutpost-evidence-matrix.md",
+      "evidenceLabel": "local-confirmed",
+      "use": "Current TradeOutpost evidence gates and Drowned mode matrices."
+    },
+    {
+      "sourceModId": "TradeNetwork",
+      "path": "mods/TradeNetwork/sessions/2026-05-20_TradeNetworkScout_runtime_asset_pass/summary.md",
+      "evidenceLabel": "local-confirmed",
+      "use": "Runtime-confirmed Clay, outpost, and currency classes plus top-level fields."
+    },
+    {
+      "sourceModId": "TradeNetwork",
+      "path": "mods/TradeNetwork/sessions/2026-05-20_TradeNetwork_clay_order_baseline/summary.md",
+      "evidenceLabel": "local-confirmed",
+      "use": "Vanilla Clay order comparator for purchase flow."
+    }
+  ],
+  "testSessions": [],
+  "knownRisks": [
+    "The combined folder is planning-only; do not install or package it.",
+    "PTD host-only viability is unverified until solo and two-client proof passes.",
+    "PTD client-side warning paint remains mixed proof because first-attempt visibility and scan cost are unresolved.",
+    "TradeNetwork economy exact fields, package override behavior, duplicate currency stacks, save/reload, and host/client authority are unresolved.",
+    "Player Merchant Network could duplicate, lose, or misprice items if storage ownership, reservation, failure handling, transfer queue, and authority are not proven first.",
+    "Immersive Salvage Network could affect player losses, world economy, save state, and multiplayer expectations if sunk-ship source, consent, expiry, persistence, and authority are not proven first.",
+    "PTD warning text is not an authority check and must not allow a sale when TradeNetwork cannot prove ownership, price, storage, or transfer safety."
+  ],
+  "uninstall": {
+    "strategy": "remove-listed-files",
+    "notes": "No files are installed by this combined planning folder. Future packages must list every installed file before testing."
+  },
+  "links": {
+    "source": "",
+    "nexus": "",
+    "curseforge": "",
+    "github": ""
+  }
+}

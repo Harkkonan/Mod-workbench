@@ -58,6 +58,7 @@ Current migrated mod folders:
 
 - `mods/ConsoleEnablerMod/` (Workbench utility for the visible in-game console)
 - `mods/AlphaGoatProject/`
+- `mods/WR_RumrunnerTradeNetwork_v001/` (new umbrella planning folder combining Pirate Treasure Delusion and TradeNetwork)
 - `mods/PirateTreasureDelusion/`
 - `mods/TradeNetwork/`
 - `mods/WR_DrownedEnemyDirector_v001/`

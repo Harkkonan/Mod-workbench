@@ -27,6 +27,7 @@ Also check `confidence`, `isInstallable`, and `packageReady` in each manifest. A
 | --- | --- | --- | --- |
 | `mods/ConsoleEnablerMod` | A shared UE4SS utility used to expose a visible console for local testing. | `scout`; utility only, not a gameplay mod. | `mods/ConsoleEnablerMod/README.md` |
 | `mods/AlphaGoatProject` | AI-assisted pak/IoStore target narrowing for goat strength and stat experiments. | `lab`; source/preflight research, not installable or package-ready. | `mods/AlphaGoatProject/README.md` and `mods/AlphaGoatProject/notes/research-tool-pak-targets.md` |
+| `mods/WR_RumrunnerTradeNetwork_v001` | The new umbrella plan combining PTD display-only warnings with TradeNetwork economy, Drowned merchant, player-market, and salvage routes. | `lab`; planning only, no combined runtime module or package. | `mods/WR_RumrunnerTradeNetwork_v001/CURRENT-STATE.md` |
 | `mods/PirateTreasureDelusion` | A long-running display-only tooltip/UI experiment, plus a host/server-first feasibility route. | `scout`; mixed client-side proof, no host-only package proof yet. | `mods/PirateTreasureDelusion/CURRENT-STATE.md` |
 | `mods/TradeNetwork` | An economy-mod evidence pipeline for merchant/outpost, currency, player-market, and salvage ideas. | `lab`; no release-ready economy package. | `mods/TradeNetwork/README.md` |
 | `mods/WR_DrownedEnemyDirector_v001` | Drowned enemy data, BusinessRules targets, and read-only runtime scout profile ownership. | `lab`; no installable gameplay package. | `mods/WR_DrownedEnemyDirector_v001/README.md` |
