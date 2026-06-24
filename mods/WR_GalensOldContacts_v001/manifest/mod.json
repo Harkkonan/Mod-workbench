@@ -1,0 +1,146 @@
+{
+  "schemaVersion": "1.0",
+  "id": "WR_GalensOldContacts_v001",
+  "displayName": "Galen's Old Contacts - Market Start",
+  "author": "Workbench Contributor",
+  "version": "0.1.0",
+  "workbenchBuild": "v001-planning",
+  "modType": "hybrid",
+  "summary": "Lab planning folder for a Windrose starting-situation mod where Doctor Galen offers old contacts, Letters of Favor, and starter Piastre so the player can enter the People of Tortuga merchant-contract route through normal Bounty Agent and Provisioner gameplay.",
+  "game": "Windrose",
+  "gameVersionTested": "unknown-2026-06-23",
+  "releaseChannel": "lab",
+  "confidence": "candidate",
+  "createdUtc": "2026-06-23T00:00:00Z",
+  "updatedUtc": "2026-06-23T00:00:00Z",
+  "isInstallable": false,
+  "packageReady": false,
+  "installTargets": [
+    "workbench-only"
+  ],
+  "requiresAllPlayers": "unknown",
+  "serverSupport": "unknown",
+  "loadOrder": {
+    "prefix": "100",
+    "hint": "planning-only-progression-starting-situation",
+    "mustLoadAfter": [],
+    "mustLoadBefore": []
+  },
+  "variants": {
+    "currentMilestone": "Design and evidence gates",
+    "desiredStartPackage": "10x Letter of Favor plus 500 Piastre for the balanced People of Tortuga market-start route",
+    "optionalGenerousStartPackage": "10x Letter of Favor plus 2000 Piastre as a separate generous variant",
+    "storyHook": "Doctor Galen remembers old contacts who can help the player reach the People of Tortuga merchant-contract economy through normal Bounty Agent and Provisioner gameplay.",
+    "factionGateToProve": "People of Tortuga Level 2, Merchant Contract Food, Merchant Contract Natural Resources, and any exact market permit, quest flag, recipe unlock, or TradeOutpost progression required by local data",
+    "preferredImplementationRoute": "Use existing dialogue, quest, reward, Letter of Favor, Bounty Agent, and Provisioner systems before considering any direct reputation or inventory mutation.",
+    "fallbackImplementationRoute": "Direct reputation or unlock setting only after exact fields, thresholds, authority, save/reload, and rollback are proven on a throwaway save.",
+    "startingCurrencyTarget": {
+      "displayName": "Piastre",
+      "balancedAmount": 500,
+      "generousAmount": 2000,
+      "knownPathFromTradeNetwork": "/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinPiastre_T02",
+      "grantStatus": "planned-blocked-pending-quest-reward-proof"
+    },
+    "startingReputationTarget": {
+      "displayName": "Letter of Favor",
+      "balancedAmount": 10,
+      "knownPath": "",
+      "grantStatus": "planned-blocked-pending-local-item-proof"
+    }
+  },
+  "entryBehavior": {
+    "kind": "unknown",
+    "notes": "Future Galen dialogue, quest, market, or turn-in entries must prove whether they replace an existing entry, expose an existing hidden entry, or add a new user-facing entry."
+  },
+  "saveRisk": {
+    "level": "high",
+    "reasons": [
+      "Planned route touches reputation, progression, quest state, inventory, and currency.",
+      "Direct reputation or currency mutation could affect saves, multiplayer authority, and market unlock state.",
+      "The current folder is planning-only and performs no writes."
+    ],
+    "backupRequired": true
+  },
+  "runtimeSafety": {
+    "safeModeDefault": true,
+    "startupMutation": false,
+    "startupLoops": false,
+    "manualActivationOnly": true,
+    "broadDiscoveryDefault": false,
+    "scanCaps": {
+      "objectLimit": 0,
+      "outputLimit": 0,
+      "recursionDepth": 0,
+      "cooldownMs": 0
+    },
+    "protectedCalls": true,
+    "nilGuards": true,
+    "killSwitch": {
+      "command": "",
+      "marker": "no-runtime-module"
+    },
+    "stableMarkers": [
+      "no-runtime-module"
+    ],
+    "retiredUnsafeScans": [],
+    "mobileMutationAllowed": false
+  },
+  "sourceAssets": [
+    {
+      "assetPath": "/R5BusinessRules/InventoryItems/DefaultItems/Misc/DA_DID_Misc_CoinPiastre_T02",
+      "class": "R5BLInventoryItem",
+      "changeSummary": "Known Piastre currency item path from TradeNetwork evidence. This is mapping evidence only; it does not approve a grant route.",
+      "confidence": "runtime-confirmed",
+      "evidence": "mods/TradeNetwork/sessions/2026-05-20_TradeNetworkScout_runtime_asset_pass/summary.md"
+    }
+  ],
+  "dependencies": [],
+  "conflicts": [
+    {
+      "id": "mods-touching-starting-quests-reputation-or-market-unlocks",
+      "severity": "warning",
+      "reason": "Future versions may alter Galen dialogue, quest progression, reputation, market permits, recipe unlocks, or starter rewards. Any mod touching the same surfaces needs a compatibility review."
+    },
+    {
+      "id": "mods-touching-piastre-or-inventory-grants",
+      "severity": "warning",
+      "reason": "Future versions may grant 500 Piastre, or 2000 Piastre in a generous variant, through a quest/reward path if proven. Currency stack and inventory behavior must be checked before implementation."
+    }
+  ],
+  "evidenceReferences": [
+    {
+      "path": "mods/TradeNetwork/README.md",
+      "evidenceLabel": "local-confirmed",
+      "use": "Current TradeNetwork notes on Piastre, merchant access, progression, and exact-field blockers."
+    },
+    {
+      "path": "mods/TradeNetwork/notes/tradeoutpost-evidence-matrix.md",
+      "evidenceLabel": "local-confirmed",
+      "use": "TradeOutpost and currency evidence gates."
+    },
+    {
+      "path": "mods/TradeNetwork/sessions/2026-05-20_TradeNetworkScout_runtime_asset_pass/summary.md",
+      "evidenceLabel": "local-confirmed",
+      "use": "Runtime-confirmed Piastre item path and related trade objects."
+    }
+  ],
+  "testSessions": [],
+  "knownRisks": [
+    "The exact People of Tortuga faction, reputation, and merchant-contract gates are unknown.",
+    "Direct reputation setting may be unsafe or authority-sensitive.",
+    "Direct currency grants may choose the wrong inventory stack or desync in multiplayer.",
+    "Starting packages can trivialize early progression if they bypass more than the intended gathering grind.",
+    "Galen dialogue or quest changes may conflict with other story or progression mods.",
+    "No package, runtime helper, or gameplay proof exists yet."
+  ],
+  "uninstall": {
+    "strategy": "remove-listed-files",
+    "notes": "No files are installed by this planning folder. Future packages must list every installed file and prove rollback behavior before testing."
+  },
+  "links": {
+    "source": "",
+    "nexus": "",
+    "curseforge": "",
+    "github": ""
+  }
+}
